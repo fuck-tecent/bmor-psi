@@ -4522,4 +4522,175 @@ theorem dilated_primeSum_model_error_uniform (K : ℕ) :
   exact (dilated_primeSum_model_error (n / a) q a h ha hq β).trans
     (mul_le_mul_of_nonneg_right (hn q a h hq hqR) (by positivity))
 
+/-! ### Milestone 64: exact inner/skirt radius split -/
+
+/-- Inner arc radius, always clipped to the original wide-arc radius. -/
+def innerArcRadius (n q H₀ : ℕ) : ℝ :=
+  min ((H₀ : ℝ)/((q:ℝ)*(n:ℝ))) ((cutoffH n : ℝ)/((q:ℝ)*(n:ℝ)))
+
+/-- The inner radius is nonnegative and bounded by the wide radius. -/
+theorem innerArcRadius_nonneg_le (n q H₀ : ℕ) :
+    0 ≤ innerArcRadius n q H₀ ∧
+      innerArcRadius n q H₀ ≤ (cutoffH n : ℝ)/((q:ℝ)*(n:ℝ)) := by
+  exact ⟨le_min (by positivity) (by positivity), min_le_right _ _⟩
+
+/-- Adjacent-interval algebra for one inner interval and the two skirt intervals. -/
+theorem intervalIntegral_eq_inner_add_skirt (f : ℝ → ℂ) (hf : Continuous f) (ρ ρ₀ : ℝ) :
+    (∫ β in -ρ..ρ, f β) = (∫ β in -ρ₀..ρ₀, f β) +
+      ((∫ β in -ρ..-ρ₀, f β) + (∫ β in ρ₀..ρ, f β)) := by
+  have h₁ : (∫ β in -ρ..-ρ₀, f β) + (∫ β in -ρ₀..0, f β) =
+      ∫ β in -ρ..0, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₂ : (∫ β in 0..ρ₀, f β) + (∫ β in ρ₀..ρ, f β) =
+      ∫ β in 0..ρ, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₃ : (∫ β in -ρ..0, f β) + (∫ β in 0..ρ, f β) =
+      ∫ β in -ρ..ρ, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₄ : (∫ β in -ρ₀..0, f β) + (∫ β in 0..ρ₀, f β) =
+      ∫ β in -ρ₀..ρ₀, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  calc
+    _ = (∫ β in -ρ..0, f β) + (∫ β in 0..ρ, f β) := h₃.symm
+    _ = ((∫ β in -ρ..-ρ₀, f β) + (∫ β in -ρ₀..0, f β)) +
+        ((∫ β in 0..ρ₀, f β) + (∫ β in ρ₀..ρ, f β)) := by rw [h₁, h₂]
+    _ = ((∫ β in -ρ₀..0, f β) + (∫ β in 0..ρ₀, f β)) +
+        ((∫ β in -ρ..-ρ₀, f β) + (∫ β in ρ₀..ρ, f β)) := by ring
+    _ = _ := by rw [h₄]
+
+/-- Inner part of the small-modulus arc sum. -/
+def innerSmallShiftedArcSum (n R H₀ : ℕ) (F : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+        ∫ β in (-innerArcRadius n q H₀)..innerArcRadius n q H₀,
+          F q a β * phase (-(n:ℝ)*β)
+
+/-- Two-sided skirt part of the small-modulus arc sum. -/
+def skirtSmallShiftedArcSum (n R H₀ : ℕ) (F : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+        ((∫ β in (-((cutoffH n : ℝ)/((q:ℝ)*(n:ℝ))))..(-innerArcRadius n q H₀),
+            F q a β * phase (-(n:ℝ)*β)) +
+          (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ)/((q:ℝ)*(n:ℝ))),
+            F q a β * phase (-(n:ℝ)*β)))
+
+/-- Exact small-arc decomposition for a continuous local integrand. -/
+theorem smallShiftedArcSum_eq_inner_add_skirt (n R H₀ : ℕ) (F : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) :
+    smallShiftedArcSum n R F = innerSmallShiftedArcSum n R H₀ F +
+      skirtSmallShiftedArcSum n R H₀ F := by
+  classical
+  unfold smallShiftedArcSum shiftedArcSumFilter innerSmallShiftedArcSum skirtSmallShiftedArcSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← mul_add]
+  congr 1
+  exact intervalIntegral_eq_inner_add_skirt _ ((hF q a).mul (by unfold phase; fun_prop)) _ _
+
+/-- Actual local integrand is continuous on every shifted arc. -/
+theorem continuous_actualArcIntegrand (n q a : ℕ) :
+    Continuous (fun β : ℝ => plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) := by
+  unfold plainPolynomial phase
+  fun_prop
+
+/-- The concrete dilated prime model satisfies the continuity side condition. -/
+theorem continuous_dilatedPrimeModel (n q h : ℕ) : Continuous (dilatedPrimeModel n q h) := by
+  unfold dilatedPrimeModel GoldbachMajorArc.kernel GoldbachMajorArc.phase
+  fun_prop
+
+/-- Signed inner-arc replacement error. -/
+def InnerMajorArcDiscrepancy (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n =>
+    innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+      plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+    innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2))
+
+/-- Signed two-sided skirt replacement error. -/
+def SkirtMajorArcDiscrepancy (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n =>
+    skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+      plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+    skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2))
+
+/-- Inner and skirt errors assemble to the full small-modulus discrepancy. -/
+theorem smallMajorArcDiscrepancy_of_inner_skirt
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ)
+    (hmodel : ∀ n q h : ℕ, Continuous (model n q h))
+    (hinner : InnerMajorArcDiscrepancy model R H₀)
+    (hskirt : SkirtMajorArcDiscrepancy model R H₀) :
+    SmallMajorArcDiscrepancy model R := by
+  intro e he
+  obtain ⟨N₁, h₁⟩ := hinner (e/2) (half_pos he)
+  obtain ⟨N₂, h₂⟩ := hskirt (e/2) (half_pos he)
+  refine ⟨max N₁ N₂, fun n hn heven => ?_⟩
+  have hn₁ : N₁ ≤ n := (le_max_left ..).trans hn
+  have hn₂ : N₂ ≤ n := (le_max_right ..).trans hn
+  have hactual := smallShiftedArcSum_eq_inner_add_skirt n (R n) (H₀ n)
+    (fun q a β => plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2)
+    (fun q a => continuous_actualArcIntegrand n q a)
+  have hmodeled := smallShiftedArcSum_eq_inner_add_skirt n (R n) (H₀ n)
+    (fun q a β => model n q a β ^ 2) (fun q a => (hmodel n q a).pow 2)
+  change ‖smallActualShiftedArcSum n (R n) - smallModeledShiftedArcSum n (R n) model‖ ≤
+    e * (n : ℝ)
+  unfold smallActualShiftedArcSum smallModeledShiftedArcSum
+  rw [hactual, hmodeled]
+  have heq :
+      (innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) +
+        skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2)) -
+      (innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2) +
+        skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)) =
+      (innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+        innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)) +
+      (skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+        skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)) := by ring
+  rw [heq]
+  calc
+    _ ≤ ‖innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+        innerSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)‖ +
+      ‖skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+        skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)‖ := norm_add_le ..
+    _ ≤ (e/2) * (n : ℝ) + (e/2) * (n : ℝ) :=
+      add_le_add (h₁ n hn₁ heven) (h₂ n hn₂ heven)
+    _ = e * (n : ℝ) := by ring
+
+/-- Four-input bridge: inner arcs, skirt, large moduli, and the model main term. -/
+theorem evenSmall_deepIntegral_of_inner_skirt_large_model
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ)
+    (hdecomp : HasShiftedArcDecomposition)
+    (hmodel : ∀ n q h : ℕ, Continuous (model n q h))
+    (hinner : InnerMajorArcDiscrepancy model R H₀)
+    (hskirt : SkirtMajorArcDiscrepancy model R H₀)
+    (hlarge : LargeMajorArcDiscrepancy model R)
+    (hmain : ModelMainTerm model) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_small_large_model model R hdecomp
+    (smallMajorArcDiscrepancy_of_inner_skirt model R H₀ hmodel hinner hskirt) hlarge hmain
+
+/-- The four-input bridge specialized to the concrete dilated prime model. -/
+theorem evenSmall_deepIntegral_of_inner_skirt_large_dilatedPrimeModel
+    (R H₀ : ℕ → ℕ) (hdecomp : HasShiftedArcDecomposition)
+    (hinner : InnerMajorArcDiscrepancy dilatedPrimeModel R H₀)
+    (hskirt : SkirtMajorArcDiscrepancy dilatedPrimeModel R H₀)
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel R)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_inner_skirt_large_model dilatedPrimeModel R H₀ hdecomp
+    continuous_dilatedPrimeModel hinner hskirt hlarge hmain
+
 end B1B1Port

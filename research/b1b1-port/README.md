@@ -3766,3 +3766,81 @@ Accordingly M63 stops at the uniform centerwise estimate.  No unconditional
 `SmallMajorArcDiscrepancy` on the original full-width arcs is claimed.  The next exact
 formal step is an inner/skirt radius split, followed by the polylogarithmic inner-arc
 square-error assembly.
+
+## Milestone 64: exact inner/skirt split and the specialized four-input bridge
+
+For a natural inner height `H₀`, define
+
+```lean
+innerArcRadius n q H₀ = min (H₀/(q*n)) (cutoffH n/(q*n)) .
+```
+
+Thus the inner radius is nonnegative and never exceeds the original wide radius.  For a
+continuous local integrand, `intervalIntegral_eq_inner_add_skirt` proves that the full
+integral on `[-ρ,ρ]` is exactly the sum of
+
+* the inner integral on `[-ρ₀,ρ₀]`;
+* the left skirt integral on `[-ρ,-ρ₀]`;
+* the right skirt integral on `[ρ₀,ρ]`.
+
+The proof uses only adjacent-interval integration, with all integrability supplied by
+continuity.  Summing over the small-modulus arcs gives
+
+```lean
+smallShiftedArcSum_eq_inner_add_skirt
+innerSmallShiftedArcSum
+skirtSmallShiftedArcSum .
+```
+
+The skirt remains a **two-sided signed integral**; it has not been replaced by an absolute
+value or by two independent arc models.
+
+The new analytic predicates are
+
+```lean
+InnerMajorArcDiscrepancy model R H₀
+SkirtMajorArcDiscrepancy model R H₀ .
+```
+
+Under continuity of the model, `smallMajorArcDiscrepancy_of_inner_skirt` allocates `e/2`
+to each total signed error and recovers `SmallMajorArcDiscrepancy`.  Combining this with
+the large-modulus and main-term inputs yields
+
+```lean
+evenSmall_deepIntegral_of_inner_skirt_large_model .
+```
+
+The actual local integrand is continuous by `continuous_actualArcIntegrand`.  More
+importantly, the candidate model is also continuous:
+
+```lean
+continuous_dilatedPrimeModel .
+```
+
+Therefore all model side conditions are discharged in the specialized theorem
+
+```lean
+evenSmall_deepIntegral_of_inner_skirt_large_dilatedPrimeModel
+  (hdecomp : HasShiftedArcDecomposition)
+  (hinner : InnerMajorArcDiscrepancy dilatedPrimeModel R H₀)
+  (hskirt : SkirtMajorArcDiscrepancy dilatedPrimeModel R H₀)
+  (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel R)
+  (hmain : ModelMainTerm dilatedPrimeModel) :
+  EvenSmall deepIntegral .
+```
+
+These four inputs remain explicit assumptions; M64 proves only their checked assembly.
+The next inner-arc step is now purely quantitative.  On each inner interval use
+
+```text
+F² - G² = (F-G)(F+G)
+```
+
+to reduce the squared-model error to a linear-error bound times an amplitude cap.  After
+integration, summing over numerators and denominators should produce a factor `C·E`
+times the total inner-arc length.  That length is at most `2 H₀ R/n` up to the harmless
+denominator truncation, which is precisely the budget needed for the M63 estimate when
+`H₀` and `R` are polylogarithmic.  The remaining formal work is to prove this generic
+square-error/arc-length lemma and instantiate its two caps, including the separate
+prime-power correction.  The skirt and large-modulus inputs remain research-level and
+are not claimed by M64.
