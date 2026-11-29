@@ -3450,3 +3450,71 @@ real square root.  No `sorry` is used.
 **Scope at M57.**  This strengthens the prime cell itself.  The reciprocal residual in
 M55–M56 still used the earlier row support based on `bigPrimes n` (`p > √n`).  M58 below
 supplies the new row-support reindexing and removes this limitation.
+
+## Milestone 60: the zero Fourier mode has power saving
+
+The zero mode extracted in M59 can now be discarded unconditionally.  For `B = cutoffL n`
+and `B < q`, `ZMod.dft_apply_zero` and the short-row support give
+
+```lean
+rowMode_zero :
+  rowMode n p q 0 = (q : ℂ)⁻¹ *
+    ∑ a ∈ range (B+1), primeRowCoeff n U U B p a .
+```
+
+The existing coefficient envelope therefore yields
+
+```text
+‖rowMode n p q 0‖ ≤ (B+1) · M / q ,
+M = C n^(1/128) log n .
+```
+
+Every strong prime lies in `Icc 1 n`, so its reciprocal sum is at most `harmonic n`.
+Extending the nonnegative norm sum from distant pairs to all ordered strong-prime pairs
+and factoring the double sum gives
+
+```lean
+strongZeroMode_norm_le_squared :
+  ‖strongZeroMode n‖ ≤ (((B+1) * M) * harmonic n)^2 .
+```
+
+Put `X = n^(1/128)`.  Then
+
+```text
+B+1 ≤ 2X^32 ,   M ≤ 128C X^2 ,   harmonic n ≤ 1 + log n ≤ 129X .
+```
+
+Consequently the verified explicit estimate is
+
+```lean
+strongZeroMode_power_saving :
+  ∃ K > 0, ∀ n ≥ 1, ‖strongZeroMode n‖ ≤ K * n^(35/64) .
+```
+
+Here `X^70 = n^(35/64)`; the exponent is strictly below `1`.  The usual negative-power
+limit converts this to `strongZeroMode_eventually` and `smallEven_strongZeroMode`.
+
+Define
+
+```lean
+strongOscillatoryResidual n = strongNonzeroMode n - strongWidePrimePairs n .
+```
+
+The old and new residuals differ exactly by `strongZeroMode n`.  Two applications of
+`smallEven_transfer` therefore prove
+
+```lean
+fullCell_iff_strongOscillatoryResidual :
+  smallEven fullCell ↔ smallEven strongOscillatoryResidual
+
+frozen_iff_strongOscillatoryResidual :
+  (the exact L-goldbach-frontier-type2-b1-b1 statement) ↔
+    smallEven strongOscillatoryResidual .
+```
+
+The wide-arc term is unchanged, including all strong-prime pairs.  M60 removes only the
+`(u,v) = (0,0)` component; it does **not** estimate the nonzero modes.  The remaining task
+is still the signed cancellation between `strongNonzeroMode` and `strongWidePrimePairs`,
+now without any separate zero-mode contribution.  No solution of that residual is claimed.
+
+`fixed_target.lean` passes the full Lean 4.36.0 check after M60, with no `sorry`.

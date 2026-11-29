@@ -1680,4 +1680,313 @@ theorem strongReciprocalResidual_eq_zero_nonzero_sub_wide (n : ℕ) :
   unfold strongReciprocalResidual
   rw [strongReciprocalTotal_eq_zero_add_nonzero]
 
+/-! ### Milestone 60: the zero mode is negligible -/
+
+/-- A prime-row coefficient vanishes above the short-divisor cutoff. -/
+theorem primeRowCoeff_eq_zero_of_cutoffL_lt (n p a : ℕ) (ha : cutoffL n < a) :
+    primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a = 0 := by
+  unfold primeRowCoeff
+  rw [if_neg]
+  intro h
+  have hmem := (Finset.mem_filter.mp h).1
+  have haB : a ≤ cutoffL n := Nat.le_of_lt_succ
+    (Finset.mem_range.mp (Finset.mem_product.mp hmem).2)
+  omega
+
+/-- The zero Fourier mode is the normalized sum of the short row. -/
+theorem rowMode_zero (n p q : ℕ) (hq : cutoffL n < q) :
+    rowMode n p q 0 = (q : ℂ)⁻¹ *
+      ∑ a ∈ range (cutoffL n + 1),
+        primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a := by
+  classical
+  have hq0 : q ≠ 0 := by omega
+  letI : NeZero q := ⟨hq0⟩
+  simp only [rowMode, dif_neg hq0, Nat.cast_zero, ZMod.dft_apply_zero]
+  rw [sum_zmod_eq_range]
+  congr 1
+  calc
+    (∑ a ∈ range q, rowLift n p q (a : ZMod q)) =
+        ∑ a ∈ range q, primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a := by
+      apply sum_congr rfl
+      intro a ha
+      simp only [rowLift, ZMod.val_natCast_of_lt (mem_range.mp ha)]
+    _ = _ := by
+      symm
+      apply sum_subset
+      · intro a ha
+        simp only [mem_range] at ha ⊢
+        omega
+      · intro a haq haB
+        simp only [mem_range] at haq haB
+        exact primeRowCoeff_eq_zero_of_cutoffL_lt n p a (by omega)
+
+/-- Norm bound for a zero mode from a bound on the short-row coefficients. -/
+theorem rowMode_zero_norm_le (n p q : ℕ) (M : ℝ)
+    (hq : cutoffL n < q)
+    (hc : ∀ a ∈ range (cutoffL n + 1),
+      ‖primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a‖ ≤ M) :
+    ‖rowMode n p q 0‖ ≤ ((cutoffL n + 1 : ℕ) : ℝ) * M * (q : ℝ)⁻¹ := by
+  rw [rowMode_zero n p q hq]
+  have hq0 : 0 < q := by omega
+  have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+  have hnormq : ‖(q : ℂ)⁻¹‖ = (q : ℝ)⁻¹ := by simp
+  rw [norm_mul, hnormq]
+  have hs : ‖∑ a ∈ range (cutoffL n + 1),
+      primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a‖ ≤
+      ((cutoffL n + 1 : ℕ) : ℝ) * M := by
+    calc
+      _ ≤ ∑ a ∈ range (cutoffL n + 1),
+          ‖primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a‖ := norm_sum_le ..
+      _ ≤ ∑ _a ∈ range (cutoffL n + 1), M := sum_le_sum hc
+      _ = _ := by simp
+  calc
+    _ ≤ (q : ℝ)⁻¹ * (((cutoffL n + 1 : ℕ) : ℝ) * M) :=
+      mul_le_mul_of_nonneg_left hs (inv_nonneg.mpr hqR.le)
+    _ = _ := by ring
+
+/-- The divisor envelope gives a uniform zero-mode row bound. -/
+theorem rowMode_zero_norm_le_envelope (n p q : ℕ) (hn : 1 ≤ n)
+    (hq : cutoffL n < q) {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ m ≤ n, (m.divisors.card : ℝ) ≤ C * (n : ℝ) ^ (1 / 128 : ℝ)) :
+    ‖rowMode n p q 0‖ ≤ ((cutoffL n + 1 : ℕ) : ℝ) *
+      (C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n) * (q : ℝ)⁻¹ := by
+  apply rowMode_zero_norm_le n p q _ hq
+  intro a _ha
+  exact primeRowCoeff_norm_le_envelope n hn hC0 hC p a
+
+/-- Strong primes lie in the interval `1 ≤ p ≤ n`. -/
+theorem strongPrimes_subset_Icc (n : ℕ) : strongPrimes n ⊆ Icc 1 n := by
+  intro p hp
+  obtain ⟨hpN, _hpD, hpprime⟩ := mem_filter.mp hp
+  exact mem_Icc.mpr ⟨hpprime.pos, Nat.lt_succ_iff.mp (mem_range.mp hpN)⟩
+
+/-- The reciprocal sum over strong primes is at most the harmonic sum. -/
+theorem sum_strongPrimes_inv_le_harmonic (n : ℕ) :
+    ∑ p ∈ strongPrimes n, (p : ℝ)⁻¹ ≤ (harmonic n : ℝ) := by
+  calc
+    _ ≤ ∑ p ∈ Icc 1 n, (p : ℝ)⁻¹ :=
+      sum_le_sum_of_subset_of_nonneg (strongPrimes_subset_Icc n)
+        (fun p _ _ => inv_nonneg.mpr (Nat.cast_nonneg p))
+    _ = _ := by rw [harmonic_eq_sum_Icc]; push_cast; rfl
+
+/-- The zero-mode mass is bounded by a squared short-row reciprocal sum. -/
+theorem strongZeroMode_norm_le_squared (n : ℕ) (hn : 1 ≤ n) (M : ℝ) (hM0 : 0 ≤ M)
+    (hc : ∀ p a, ‖primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a‖ ≤ M) :
+    ‖strongZeroMode n‖ ≤
+      ((((cutoffL n + 1 : ℕ) : ℝ) * M) * (harmonic n : ℝ)) ^ 2 := by
+  classical
+  let A := ((cutoffL n + 1 : ℕ) : ℝ) * M
+  have hA0 : 0 ≤ A := mul_nonneg (Nat.cast_nonneg _) hM0
+  have hpoint (pq : ℕ × ℕ) (hpq : pq ∈ farPairs (strongPrimes n) (distanceCut n)) :
+      ‖rowMode n pq.1 pq.2 0 * rowMode n pq.2 pq.1 0‖ ≤
+        (A * (pq.1 : ℝ)⁻¹) * (A * (pq.2 : ℝ)⁻¹) := by
+    obtain ⟨hm, _hout⟩ := mem_sdiff.mp hpq
+    obtain ⟨hp, hq⟩ := mem_product.mp hm
+    have hpD := (mem_filter.mp hp).2.1
+    have hqD := (mem_filter.mp hq).2.1
+    have hpB : cutoffL n < pq.1 := (cutoffL_le_distanceCut hn).trans_lt hpD
+    have hqB : cutoffL n < pq.2 := (cutoffL_le_distanceCut hn).trans_lt hqD
+    rw [norm_mul]
+    calc
+      _ ≤ (A * (pq.2 : ℝ)⁻¹) * (A * (pq.1 : ℝ)⁻¹) := by
+        apply mul_le_mul
+        · exact rowMode_zero_norm_le n pq.1 pq.2 M hqB (fun a _ha => hc pq.1 a)
+        · exact rowMode_zero_norm_le n pq.2 pq.1 M hpB (fun a _ha => hc pq.2 a)
+        · exact norm_nonneg _
+        · exact mul_nonneg hA0 (inv_nonneg.mpr (Nat.cast_nonneg _))
+      _ = _ := by ring
+  have hsubset : farPairs (strongPrimes n) (distanceCut n) ⊆
+      strongPrimes n ×ˢ strongPrimes n := fun _pq hpq => (mem_sdiff.mp hpq).1
+  have hsum0 : 0 ≤ ∑ p ∈ strongPrimes n, (p : ℝ)⁻¹ :=
+    sum_nonneg fun p _hp => inv_nonneg.mpr (Nat.cast_nonneg p)
+  have hharm := sum_strongPrimes_inv_le_harmonic n
+  have hH0 : 0 ≤ (harmonic n : ℝ) := hsum0.trans hharm
+  change ‖strongZeroMode n‖ ≤ (A * (harmonic n : ℝ)) ^ 2
+  calc
+    _ ≤ ∑ pq ∈ farPairs (strongPrimes n) (distanceCut n),
+        ‖rowMode n pq.1 pq.2 0 * rowMode n pq.2 pq.1 0‖ := norm_sum_le ..
+    _ ≤ ∑ pq ∈ farPairs (strongPrimes n) (distanceCut n),
+        (A * (pq.1 : ℝ)⁻¹) * (A * (pq.2 : ℝ)⁻¹) := sum_le_sum hpoint
+    _ ≤ ∑ pq ∈ strongPrimes n ×ˢ strongPrimes n,
+        (A * (pq.1 : ℝ)⁻¹) * (A * (pq.2 : ℝ)⁻¹) :=
+      sum_le_sum_of_subset_of_nonneg hsubset
+        (fun pq _hpq _hnot => mul_nonneg
+          (mul_nonneg hA0 (inv_nonneg.mpr (Nat.cast_nonneg pq.1)))
+          (mul_nonneg hA0 (inv_nonneg.mpr (Nat.cast_nonneg pq.2))))
+    _ = (∑ p ∈ strongPrimes n, A * (p : ℝ)⁻¹) *
+        (∑ q ∈ strongPrimes n, A * (q : ℝ)⁻¹) := by
+      simp only [sum_product]
+      rw [Finset.sum_mul_sum]
+    _ = (A * ∑ p ∈ strongPrimes n, (p : ℝ)⁻¹) *
+        (A * ∑ q ∈ strongPrimes n, (q : ℝ)⁻¹) := by
+      simp only [← Finset.mul_sum]
+    _ ≤ (A * (harmonic n : ℝ)) * (A * (harmonic n : ℝ)) := by
+      apply mul_le_mul
+      · exact mul_le_mul_of_nonneg_left hharm hA0
+      · exact mul_le_mul_of_nonneg_left hharm hA0
+      · exact mul_nonneg hA0 hsum0
+      · exact mul_nonneg hA0 hH0
+    _ = _ := by ring
+
+/-- The divisor envelope turns the squared row bound into a harmonic estimate. -/
+theorem strongZeroMode_norm_le_envelope (n : ℕ) (hn : 1 ≤ n) {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ m ≤ n, (m.divisors.card : ℝ) ≤ C * (n : ℝ) ^ (1 / 128 : ℝ)) :
+    ‖strongZeroMode n‖ ≤
+      ((((cutoffL n + 1 : ℕ) : ℝ) *
+        (C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n)) * (harmonic n : ℝ)) ^ 2 := by
+  apply strongZeroMode_norm_le_squared n hn _ (by positivity)
+  intro p a
+  exact primeRowCoeff_norm_le_envelope n hn hC0 hC p a
+
+/-- **Zero-mode power saving.**  The zero mode is at most a constant times `n^(35/64)`. -/
+theorem strongZeroMode_power_saving :
+    ∃ K : ℝ, 0 < K ∧ ∀ n : ℕ, 1 ≤ n →
+      ‖strongZeroMode n‖ ≤ K * (n : ℝ) ^ (35 / 64 : ℝ) := by
+  obtain ⟨C, hC, hdiv⟩ := divisor_envelope
+  let K := (33024 * C) ^ 2
+  refine ⟨K, by dsimp [K]; positivity, fun n hn => ?_⟩
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by positivity
+  let X := (n : ℝ) ^ (1 / 128 : ℝ)
+  have hX0 : 0 < X := Real.rpow_pos_of_pos hn0 _
+  have hX1 : 1 ≤ X := Real.one_le_rpow hnR (by norm_num)
+  have hXpow (k : ℕ) : X ^ k = (n : ℝ) ^ ((k : ℝ) / 128) := by
+    dsimp [X]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+    congr 1
+    ring
+  have hlog : Real.log n ≤ 128 * X := by
+    have h := Real.log_le_rpow_div (x := (n : ℝ)) (Nat.cast_nonneg n)
+      (by norm_num : (0 : ℝ) < 1 / 128)
+    calc Real.log n ≤ X / (1 / 128 : ℝ) := by simpa only [X] using h
+      _ = 128 * X := by ring
+  have hB : (cutoffL n : ℝ) ≤ X ^ 32 := by
+    rw [hXpow]
+    norm_num
+    exact Nat.floor_le (by positivity)
+  have hB1 : ((cutoffL n + 1 : ℕ) : ℝ) ≤ 2 * X ^ 32 := by
+    push_cast
+    have h1 : 1 ≤ X ^ 32 := one_le_pow₀ hX1
+    linarith
+  have hn1 : (n : ℝ) ^ (1 / 128 : ℝ) = X := by
+    simpa using (hXpow 1).symm
+  have hM : C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n ≤ 128 * C * X ^ 2 := by
+    rw [hn1]
+    calc
+      _ ≤ (C * X) * (128 * X) := by gcongr
+      _ = _ := by ring
+  have hHarm : (harmonic n : ℝ) ≤ 129 * X := by
+    calc
+      _ ≤ 1 + Real.log n := harmonic_le_one_add_log n
+      _ ≤ 1 + 128 * X := add_le_add (le_refl 1) hlog
+      _ ≤ 129 * X := by nlinarith
+  have hA : ((cutoffL n + 1 : ℕ) : ℝ) *
+      (C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n) ≤ (256 * C) * X ^ 34 := by
+    calc
+      _ ≤ (2 * X ^ 32) * (128 * C * X ^ 2) := by gcongr
+      _ = _ := by ring
+  have hAH : (((cutoffL n + 1 : ℕ) : ℝ) *
+      (C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n)) * (harmonic n : ℝ) ≤
+        (33024 * C) * X ^ 35 := by
+    have hsum0 : 0 ≤ ∑ p ∈ strongPrimes n, (p : ℝ)⁻¹ :=
+      sum_nonneg fun p _hp => inv_nonneg.mpr (Nat.cast_nonneg p)
+    have hH0 : 0 ≤ (harmonic n : ℝ) := hsum0.trans (sum_strongPrimes_inv_le_harmonic n)
+    calc
+      _ ≤ ((256 * C) * X ^ 34) * (129 * X) := by gcongr
+      _ = _ := by ring
+  have hbase0 : 0 ≤ (((cutoffL n + 1 : ℕ) : ℝ) *
+      (C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n)) * (harmonic n : ℝ) := by
+    have hlog0 : 0 ≤ Real.log n := Real.log_nonneg hnR
+    have hsum0 : 0 ≤ ∑ p ∈ strongPrimes n, (p : ℝ)⁻¹ :=
+      sum_nonneg fun p _hp => inv_nonneg.mpr (Nat.cast_nonneg p)
+    have hH0 : 0 ≤ (harmonic n : ℝ) := hsum0.trans (sum_strongPrimes_inv_le_harmonic n)
+    positivity
+  calc
+    _ ≤ ((((cutoffL n + 1 : ℕ) : ℝ) *
+        (C * (n : ℝ) ^ (1 / 128 : ℝ) * Real.log n)) * (harmonic n : ℝ)) ^ 2 :=
+      strongZeroMode_norm_le_envelope n hn (by positivity) (fun m hm => hdiv n m hm)
+    _ ≤ ((33024 * C) * X ^ 35) ^ 2 := pow_le_pow_left₀ hbase0 hAH 2
+    _ = K * X ^ 70 := by dsimp [K]; ring
+    _ = K * (n : ℝ) ^ (35 / 64 : ℝ) := by rw [hXpow]; norm_num
+
+/-- The zero mode is eventually below any linear error budget. -/
+theorem strongZeroMode_eventually (e : ℝ) (he : 0 < e) :
+    ∀ᶠ n : ℕ in atTop, ‖strongZeroMode n‖ ≤ e * (n : ℝ) := by
+  obtain ⟨K, _hK, hbound⟩ := strongZeroMode_power_saving
+  have hlim : Tendsto (fun n : ℕ => K * (n : ℝ) ^ (-(29 / 64 : ℝ))) atTop (𝓝 0) := by
+    have hp := (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 29 / 64)).comp
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+    simpa only [Function.comp_def, mul_zero] using (tendsto_const_nhds (x := K)).mul hp
+  filter_upwards [eventually_ge_atTop 1, hlim.eventually_lt_const he] with n hn hsmall
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  calc
+    _ ≤ K * (n : ℝ) ^ (35 / 64 : ℝ) := hbound n hn
+    _ = (K * (n : ℝ) ^ (-(29 / 64 : ℝ))) * (n : ℝ) := by
+      rw [mul_assoc, show (35 / 64 : ℝ) = -(29 / 64 : ℝ) + 1 by norm_num,
+        Real.rpow_add hn0, Real.rpow_one]
+    _ ≤ _ := mul_le_mul_of_nonneg_right hsmall.le hn0.le
+
+/-- Residual after deleting the negligible zero mode. -/
+def strongOscillatoryResidual (n : ℕ) : ℂ :=
+  strongNonzeroMode n - strongWidePrimePairs n
+
+/-- The two residuals differ exactly by the zero mode. -/
+theorem strongReciprocalResidual_sub_oscillatory (n : ℕ) :
+    strongReciprocalResidual n - strongOscillatoryResidual n = strongZeroMode n := by
+  unfold strongReciprocalResidual strongOscillatoryResidual strongNonzeroMode
+  ring
+
+/-- The zero mode itself satisfies the `smallEven` estimate. -/
+theorem smallEven_strongZeroMode : smallEven strongZeroMode := by
+  intro e he
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (strongZeroMode_eventually e he)
+  exact ⟨N, fun n hn _heven => hN n hn⟩
+
+/-- The reciprocal and oscillatory residuals have equivalent `o(n)` fates. -/
+theorem strongReciprocalResidual_iff_oscillatory :
+    smallEven strongReciprocalResidual ↔ smallEven strongOscillatoryResidual := by
+  constructor
+  · intro hres
+    refine smallEven_transfer (f := strongOscillatoryResidual)
+      (g := strongReciprocalResidual) ?_ hres
+    intro e he
+    filter_upwards [strongZeroMode_eventually e he] with n hn
+    rw [norm_sub_rev, strongReciprocalResidual_sub_oscillatory]
+    exact hn
+  · intro hosc
+    refine smallEven_transfer (f := strongReciprocalResidual)
+      (g := strongOscillatoryResidual) ?_ hosc
+    intro e he
+    filter_upwards [strongZeroMode_eventually e he] with n hn
+    simpa only [strongReciprocalResidual_sub_oscillatory] using hn
+
+/-- **M60 reduction:** the zero mode can be discarded from the strong reciprocal residual. -/
+theorem fullCell_iff_strongOscillatoryResidual :
+    smallEven fullCell ↔ smallEven strongOscillatoryResidual :=
+  fullCell_iff_strongReciprocalResidual.trans strongReciprocalResidual_iff_oscillatory
+
+/-- Definitional comparison of the frozen catalogue statement with the oscillatory residual. -/
+theorem frozen_iff_strongOscillatoryResidual :
+    (let E := fun x : ℝ => Complex.exp (((2*Real.pi*x:ℝ):ℂ)*Complex.I);
+    let S := fun (n : ℕ) (u : ℕ → ℝ) (t : ℝ) => Finset.sum (Finset.range (n+1))
+      (fun k => (u k:ℂ)*E ((k:ℝ)*t));
+    let Q := fun n : ℕ => (Nat.log 2 (n+2))^2;
+    let Q₁ := fun n : ℕ => ⌊(n:ℝ)^(1/3:ℝ)⌋₊;
+    let H := fun n : ℕ => 256 * Q₁ n * Q n;
+    let wideArcs := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1≤q ∧ q≤Q₁ n ∧ a≤q ∧
+      Nat.Coprime a q ∧ |t-(a:ℝ)/(q:ℝ)| ≤ (H n:ℝ)/((q:ℝ)*(n:ℝ))};
+    let Λ := ArithmeticFunction.vonMangoldt;
+    let μ := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ);
+    let U := fun n : ℕ => ⌊(n:ℝ)^(1/16:ℝ)⌋₊;
+    let B₁ := fun n : ℕ => ⌊(n:ℝ)^(1/4:ℝ)⌋₊;
+    let τ₁ := fun (n m : ℕ) => ∑ a ∈ (Nat.divisors m).filter
+      (fun a => U n < a ∧ a ≤ B₁ n ∧ U n < m / a),
+      (∑ d ∈ (Nat.divisors a).filter (fun d => U n < d), μ d) * Λ (m / a);
+    let Jdeep := fun (n : ℕ) (u v : ℕ → ℝ) => intervalIntegral
+      (fun t => (wideArcs n)ᶜ.indicator
+        (fun x => S n u x * S n v x * E (-(n:ℝ)*x)) t) (0:ℝ) 1 MeasureTheory.volume;
+    ∀ e : ℝ, 0 < e → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → Even n →
+      ‖Jdeep n (τ₁ n) (τ₁ n)‖ ≤ e * (n : ℝ)) ↔ smallEven strongOscillatoryResidual := by
+  exact frozen_iff_strongReciprocalResidual.trans strongReciprocalResidual_iff_oscillatory
+
 end B1B1Fixed
