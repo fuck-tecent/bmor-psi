@@ -1,3 +1,4 @@
+import bisect
 import hashlib
 import hmac
 import ipaddress
@@ -7,6 +8,7 @@ import os
 import re
 import sqlite3
 import ssl
+import sys
 import time
 from collections import Counter
 from contextlib import closing
@@ -106,7 +108,9 @@ if not IP_KEY_PATH.exists():
 IP_KEY = IP_KEY_PATH.read_bytes()
 if len(IP_KEY) != 32:
     raise ValueError("Invalid IP statistics key")
-with closing(sqlite3.connect(PAGE_VIEWS_DB)) as conn, conn:
+with closing(sqlite3.connect(PAGE_VIEWS_DB, timeout=10)) as conn, conn:
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("CREATE TABLE IF NOT EXISTS visitor_ips (digest BLOB PRIMARY KEY) WITHOUT ROWID")
     conn.execute("CREATE TABLE IF NOT EXISTS page_views (source TEXT PRIMARY KEY, total INTEGER NOT NULL)")
     conn.execute("INSERT OR IGNORE INTO page_views VALUES ('live', 0)")
@@ -114,7 +118,7 @@ with closing(sqlite3.connect(PAGE_VIEWS_DB)) as conn, conn:
 def read_presence_counts(visitor=None):
     counts = PRESENCE.snapshot(visitor)
     try:
-        with closing(sqlite3.connect(PAGE_VIEWS_DB)) as conn:
+        with closing(sqlite3.connect(PAGE_VIEWS_DB, timeout=10)) as conn:
             counts["page_views"] = conn.execute("SELECT sum(total) FROM page_views").fetchone()[0]
             counts["unique_ips"] = conn.execute("SELECT count(*) FROM visitor_ips").fetchone()[0]
     except sqlite3.Error:
@@ -137,12 +141,16 @@ Thread(target=refresh_presence_counts, name="presence-counts", daemon=True).star
 
 
 ASSETS = {
+    "/stage-results.html": "text/html",
+    "/stage-results.png": "image/png",
     "/agent-icons.svg": "image/svg+xml",
     "/core-team-signup.png": "image/png",
     sponsors.STYLE: "text/css",
     sponsors.SCRIPT: "text/javascript",
     "/wechat.svg": "image/svg+xml",
+    "/afdian-logo.png": "image/png",
     "/discussion-qr.png": "image/png",
+    "/discussion-wechat-qr.png": "image/png",
     "/discussion.js": "text/javascript",
     "/presence.js": "text/javascript",
     "/goldbach-icon.svg": "image/svg+xml",
@@ -168,6 +176,7 @@ ASSET_VERSIONS = {
         "goldbach-icon.svg",
         "core-team-signup.png",
         "discussion-qr.png",
+        "discussion-wechat-qr.png",
         "wechat.svg",
     )
 }
@@ -185,21 +194,31 @@ def compressed_asset(content):
     return gzip.compress(content, compresslevel=6, mtime=0)
 
 
-DISCUSSION_EXPIRES = datetime.fromisoformat("2026-12-04T00:00:00+08:00")
+DISCUSSION_EXPIRES = datetime.fromisoformat("2026-12-06T00:00:00+08:00")
 
 
-def discussion_copy(lang):
+def qq_discussion_copy(lang):
+    zh = lang == "zh"
+    return {
+        "short": "扫码进 QQ 群" if zh else "Join the QQ group",
+        "label": "扫码进 QQ 群" if zh else "Join the QQ group",
+        "name": "知乎 AI4S 讨论组（哥德巴赫猜想）" if zh else "Zhihu AI4S Goldbach discussion group",
+        "number": "QQ群号 540437853" if zh else "QQ group number 540437853",
+        "alt": "QQ 群 540437853 加群二维码" if zh else "QR code to join QQ group 540437853",
+    }
+
+
+def wechat_discussion_copy(lang):
     if time.time() >= DISCUSSION_EXPIRES.timestamp():
         return None
     zh = lang == "zh"
     cutoff = DISCUSSION_EXPIRES.date()
     return {
-        "short": "扫码进群" if zh else "WeChat group",
+        "short": "扫码进微信群" if zh else "WeChat group",
         "label": "扫码进群 · 讨论进度" if zh else "Join WeChat group",
-        "name": "知乎 AI4S 讨论组（哥猜 4 群）" if zh else "Zhihu AI4S Goldbach group 4",
-        "instructions": "微信扫码，讨论研究进度" if zh else "Scan in WeChat to discuss progress",
+        "name": "知乎 AI4S 讨论组（哥猜 5 群）" if zh else "Zhihu AI4S Goldbach group 5",
         "validity": f"{cutoff.month} 月 {cutoff.day} 日前有效" if zh else f"Valid before {cutoff:%Y-%m-%d} (UTC+8)",
-        "alt": "知乎 AI4S 讨论组（哥猜 4 群）微信群二维码" if zh else "WeChat QR code for the Zhihu AI4S Goldbach discussion group 4",
+        "alt": "知乎 AI4S 讨论组（哥猜 5 群）微信群二维码" if zh else "WeChat QR code for the Zhihu AI4S Goldbach discussion group 5",
     }
 
 
@@ -256,19 +275,31 @@ def presence_widget(lang, prefix, *, variant="inline"):
 
 def hero_community_card(lang, prefix):
     zh = lang == "zh"
-    disc = discussion_copy(lang)
+    wechat = wechat_discussion_copy(lang)
+    qq = qq_discussion_copy(lang)
     core = core_team_copy(lang)
     stats = f'<div class="desk-rail-stats">{presence_widget(lang, prefix, variant="footer")}</div>'
     items = []
-    if disc:
+    if wechat:
         items.append(
-            f'<details class="community-item" id="wechat-discussion" open aria-label="{disc["name"]}">'
+            f'<details class="community-item" id="wechat-discussion" open aria-label="{wechat["name"]}">'
             f'<summary class="community-summary"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">'
-            f'<span>{disc["short"]}</span><i aria-hidden="true"></i></summary>'
+            f'<span>{wechat["short"]}</span><i aria-hidden="true"></i></summary>'
             f'<div class="community-item-body"><div class="community-copy">'
-            f'<strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{disc["label"]}</strong>'
-            f'<p>{disc["name"]}</p><small>{disc["validity"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{disc["alt"]}" width="444" height="444"></div>'
+            f'<strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{wechat["label"]}</strong>'
+            f'<p>{wechat["name"]}</p><small>{wechat["validity"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-wechat-qr.png" alt="{wechat["alt"]}" width="444" height="444"></div>'
+            f'</div></details>'
+        )
+    if qq:
+        items.append(
+            f'<details class="community-item" id="qq-discussion" open aria-label="{qq["name"]}">'
+            f'<summary class="community-summary">'
+            f'<span>{qq["short"]}</span><i aria-hidden="true"></i></summary>'
+            f'<div class="community-item-body"><div class="community-copy">'
+            f'<strong class="community-title">{qq["label"]}</strong>'
+            f'<p>{qq["name"]}</p><small>{qq["number"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{qq["alt"]}" width="228" height="228"></div>'
             f'</div></details>'
         )
     items.append(
@@ -287,15 +318,24 @@ def hero_community_card(lang, prefix):
 
 def site_dock(lang, prefix, *, inline=False):
     zh = lang == "zh"
-    disc = discussion_copy(lang)
+    wechat = wechat_discussion_copy(lang)
+    qq = qq_discussion_copy(lang)
     core = core_team_copy(lang)
     cells = [f'<div class="community-band-cell band-stats">{presence_widget(lang, prefix, variant="footer")}</div>']
-    if disc:
+    if wechat:
         cells.append(
             f'<div class="community-band-cell band-qr">'
-            f'<div class="community-copy"><strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{disc["label"]}</strong>'
-            f'<p>{disc["name"]}</p><small>{disc["validity"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{disc["alt"]}" width="444" height="444"></div>'
+            f'<div class="community-copy"><strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{wechat["label"]}</strong>'
+            f'<p>{wechat["name"]}</p><small>{wechat["validity"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-wechat-qr.png" alt="{wechat["alt"]}" width="444" height="444"></div>'
+            f'</div>'
+        )
+    if qq:
+        cells.append(
+            f'<div class="community-band-cell band-qr">'
+            f'<div class="community-copy"><strong class="community-title">{qq["label"]}</strong>'
+            f'<p>{qq["name"]}</p><small>{qq["number"]}</small></div>'
+            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{qq["alt"]}" width="228" height="228"></div>'
             f'</div>'
         )
     cells.append(
@@ -385,39 +425,54 @@ def research_status(desk=DESK, *, compact=False, board=False, index=False):
             if desk is DESKS.get("quadratic-primes"):
                 extra["lpf_record"] = exponent_record(desk, conn)
             if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='verdicts'").fetchone():
-                projection = verdict_summary() if board else "body"
-                results = [json.loads(body) for (body,) in conn.execute(
-                    f"SELECT {projection} FROM verdicts ORDER BY run_id DESC, attempt DESC LIMIT ?", (1 if board else 12,)
-                )]
-                payload = "json_remove(CAST(v.body AS TEXT), '$.manifest')" if compact else "v.body"
-                if index:
-                    payload = verdict_summary("v.")
-                rows = conn.execute(f"""
-                    WITH runs AS (
-                        SELECT run_id, attempt,
-                               json_extract(CAST(body AS TEXT), '$.lemma_id') AS lemma,
-                               json_extract(CAST(body AS TEXT), '$.verdict') AS verdict,
-                               coalesce(json_extract(CAST(body AS TEXT), '$.kind'),'prove') AS kind
-                        FROM verdicts
-                    ), ranked AS (
-                        SELECT run_id, attempt, lemma,
-                               ROW_NUMBER() OVER (
-                                   PARTITION BY lemma ORDER BY run_id DESC, attempt DESC
-                               ) AS position,
-                               MAX(verdict = 'ACCEPTED' AND kind = 'prove') OVER (PARTITION BY lemma) AS proved,
-                               COUNT(*) OVER (PARTITION BY lemma) AS attempts
-                        FROM runs
-                    )
-                    SELECT lemma, {payload}, proved, attempts FROM ranked
-                    JOIN verdicts AS v USING (run_id, attempt) WHERE position = 1
-                """)
-                for lemma, body, proved, count in rows:
-                    latest[lemma] = (json.loads(body), bool(proved))
-                    attempts += count
-                if not board:
-                    desk.annotate_verdicts(results, conn)
-                if not index:
-                    desk.annotate_verdicts([result for result, _ in latest.values()], conn)
+                cache_key = None
+                cached_verdicts = None
+                if board and index:
+                    sig = conn.execute("SELECT COUNT(*), MAX(run_id), MAX(attempt) FROM verdicts").fetchone()
+                    with VERDICT_SUMMARY_LOCK:
+                        cache_key = (desk, DESK_VERDICT_GEN.get(desk, 0), sig[0], sig[1], sig[2])
+                        entry = VERDICT_SUMMARY_CACHE.get(desk)
+                        if entry and entry[0] == cache_key:
+                            cached_verdicts = entry[1]
+                if cached_verdicts is not None:
+                    results, latest, attempts = cached_verdicts
+                else:
+                    projection = verdict_summary() if board else "body"
+                    results = [json.loads(body) for (body,) in conn.execute(
+                        f"SELECT {projection} FROM verdicts ORDER BY run_id DESC, attempt DESC LIMIT ?", (1 if board else 12,)
+                    )]
+                    payload = "json_remove(CAST(v.body AS TEXT), '$.manifest')" if compact else "v.body"
+                    if index:
+                        payload = verdict_summary("v.")
+                    rows = conn.execute(f"""
+                        WITH runs AS (
+                            SELECT run_id, attempt,
+                                   json_extract(CAST(body AS TEXT), '$.lemma_id') AS lemma,
+                                   json_extract(CAST(body AS TEXT), '$.verdict') AS verdict,
+                                   coalesce(json_extract(CAST(body AS TEXT), '$.kind'),'prove') AS kind
+                            FROM verdicts
+                        ), ranked AS (
+                            SELECT run_id, attempt, lemma,
+                                   ROW_NUMBER() OVER (
+                                       PARTITION BY lemma ORDER BY run_id DESC, attempt DESC
+                                   ) AS position,
+                                   MAX(verdict = 'ACCEPTED' AND kind = 'prove') OVER (PARTITION BY lemma) AS proved,
+                                   COUNT(*) OVER (PARTITION BY lemma) AS attempts
+                            FROM runs
+                        )
+                        SELECT lemma, {payload}, proved, attempts FROM ranked
+                        JOIN verdicts AS v USING (run_id, attempt) WHERE position = 1
+                    """)
+                    for lemma, body, proved, count in rows:
+                        latest[lemma] = (json.loads(body), bool(proved))
+                        attempts += count
+                    if not board:
+                        desk.annotate_verdicts(results, conn)
+                    if not index:
+                        desk.annotate_verdicts([result for result, _ in latest.values()], conn)
+                    if cache_key is not None:
+                        with VERDICT_SUMMARY_LOCK:
+                            VERDICT_SUMMARY_CACHE[desk] = (cache_key, (results, latest, attempts))
 
             descriptors = list(desk.research_gaps(conn))
             settled = {key for key, (_, proved) in latest.items() if proved}
@@ -485,8 +540,43 @@ def research_status(desk=DESK, *, compact=False, board=False, index=False):
     }
 
 # Bound the memory used by concurrent full-history renders across all problem desks.
-STATUS_BUILD = BoundedSemaphore(1)
+DETAIL_SLOTS = BoundedSemaphore(16)
+STATUS_BUILD = BoundedSemaphore(2)
 WEB_SNAPSHOTS = {}
+SNAPSHOT_TTL = 10
+SNAPSHOT_STALE_MAX = 60
+DESK_SNAPSHOT_LOCKS = {}
+DESK_SNAPSHOT_GEN = {}
+DESK_REFRESHING = set()
+DESK_REFRESH_LOCK = Lock()
+CLAIM_COUNTS_CACHE = {}
+CLAIM_COUNTS_TTL = 2
+DESK_VERDICT_GEN = {}
+VERDICT_SUMMARY_CACHE = {}
+VERDICT_SUMMARY_LOCK = Lock()
+
+
+def invalidate_desk_cache(desk, *, verdicts=False):
+    with DESK_REFRESH_LOCK:
+        DESK_SNAPSHOT_GEN[desk] = DESK_SNAPSHOT_GEN.get(desk, 0) + 1
+        WEB_SNAPSHOTS.pop(desk, None)
+    RANKINGS_SNAPSHOTS.pop(desk, None)
+    CLAIM_COUNTS_CACHE.pop(desk, None)
+    if verdicts:
+        with VERDICT_SUMMARY_LOCK:
+            DESK_VERDICT_GEN[desk] = DESK_VERDICT_GEN.get(desk, 0) + 1
+            VERDICT_SUMMARY_CACHE.pop(desk, None)
+
+
+def desk_claim_counts(desk):
+    now_mono = time.monotonic()
+    cached = CLAIM_COUNTS_CACHE.get(desk)
+    if cached and cached[0] > now_mono:
+        return cached[1]
+    with desk.transaction() as conn:
+        counts = desk.claim_counts(conn, int(time.time()))
+    CLAIM_COUNTS_CACHE[desk] = (time.monotonic() + CLAIM_COUNTS_TTL, counts)
+    return counts
 
 
 def accepts_gzip(value):
@@ -532,9 +622,11 @@ def task_detail(desk, gap_id):
         gap = next(desk.research_gaps(conn, gap_id), None)
         if gap is None:
             return None
-        if gap_id in desk.resolved_gaps(conn):
+        if desk.gap_is_resolved(conn, gap_id):
             gap.update(takes_cuts=False, cut_reason="settled")
-        return {key: gap[key] for key in TASK_DETAIL_FIELDS if key in gap}
+        active, pending = desk.claim_counts(conn, int(time.time()), gap_id).get(gap_id, (0, 0))
+        return {**{key: gap[key] for key in TASK_DETAIL_FIELDS if key in gap},
+                "active_claims": active, "pending_verifications": pending}
 
 
 def available_tasks(desk, limit, offset=0):
@@ -542,14 +634,16 @@ def available_tasks(desk, limit, offset=0):
         now = int(time.time())
         catalogue = reductions.catalogue(conn, desk.gaps)
         resolved = desk.resolved_gaps(conn) | reductions.inactive_tasks(conn)
-        assignments = desk.active_assignments(conn, now)
+        assignments = desk.claim_counts(conn, now)
         available = [gap for key, gap in catalogue.items()
                      if key not in resolved and not gap.get("claims_closed") and not gap.get("refutation")
                      and (key not in assignments or gap.get("parallel") is True)]
         scores = {gap["id"]: desk.points(gap["id"], now, conn) for gap in available}
-    available.sort(key=lambda gap: (-(scores[gap["id"]] or 0), gap["id"]))
+    available.sort(key=lambda gap: (sum(assignments.get(gap["id"], (0, 0))), -(scores[gap["id"]] or 0), gap["id"]))
     fields = ("id", "plain_statement", "track", "role", "challenge_only")
-    tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": scores[gap["id"]]}
+    tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": scores[gap["id"]],
+              "active_claims": assignments.get(gap["id"], (0, 0))[0],
+              "pending_verifications": assignments.get(gap["id"], (0, 0))[1]}
              for gap in available[offset:offset+limit]]
     return {"problem": desk.slug, "available": len(available), "tasks": tasks}
 
@@ -564,17 +658,130 @@ def search_task_details(desk, query, lang, scope):
     ]}
 
 
-def board_snapshot(desk):
+def _snapshot_meta(data):
+    gaps = data["gaps"]
+    by_id = {}
+    dependents = {}
+    available_base = []
+    resolved_ids = set()
+    for gap in gaps:
+        gid = gap["id"]
+        by_id[gid] = gap
+        for parent in gap.get("depends_on", ()):
+            dependents.setdefault(parent, []).append(gid)
+        if gap["resolved"]:
+            resolved_ids.add(gid)
+        elif not gap.get("claims_closed") and not gap.get("refutation"):
+            available_base.append(gap)
+    return {
+        "by_id": by_id,
+        "dependents": dependents,
+        "available_base": available_base,
+        "resolved_ids": resolved_ids,
+        "accepted": data["counts"]["accepted"],
+        "published": data["counts"]["published"],
+    }
+
+
+def _desk_lock(desk):
+    with DESK_REFRESH_LOCK:
+        lock = DESK_SNAPSHOT_LOCKS.get(desk)
+        if lock is None:
+            lock = Lock()
+            DESK_SNAPSHOT_LOCKS[desk] = lock
+        return lock
+
+
+def _rebuild_snapshot(desk):
+    with _desk_lock(desk):
+        with DESK_REFRESH_LOCK:
+            gen = DESK_SNAPSHOT_GEN.get(desk, 0)
+        with STATUS_BUILD:
+            data = research_status(desk, compact=True, board=True, index=True)
+            meta = _snapshot_meta(data)
+        with DESK_REFRESH_LOCK:
+            if DESK_SNAPSHOT_GEN.get(desk, 0) == gen:
+                WEB_SNAPSHOTS[desk] = (time.monotonic() + SNAPSHOT_TTL, data, meta)
+        return data, meta
+
+
+def _trigger_background_refresh(desk):
+    with DESK_REFRESH_LOCK:
+        if desk in DESK_REFRESHING:
+            return
+        DESK_REFRESHING.add(desk)
+
+    def refresh():
+        try:
+            _rebuild_snapshot(desk)
+        except sqlite3.Error:
+            pass
+        finally:
+            with DESK_REFRESH_LOCK:
+                DESK_REFRESHING.discard(desk)
+
+    Thread(target=refresh, name=f"snapshot-{desk.slug}", daemon=True).start()
+
+
+def board_snapshot_bundle(desk):
+    now = time.monotonic()
     cached = WEB_SNAPSHOTS.get(desk)
-    if cached and cached[0] > time.monotonic():
-        return cached[1]
-    with STATUS_BUILD:
+    if cached:
+        expires, data, meta = cached
+        if expires > now:
+            return data, meta
+        if now - expires <= SNAPSHOT_STALE_MAX:
+            _trigger_background_refresh(desk)
+            return data, meta
+    with _desk_lock(desk):
+        now = time.monotonic()
         cached = WEB_SNAPSHOTS.get(desk)
-        if cached and cached[0] > time.monotonic():
-            return cached[1]
-        data = research_status(desk, compact=True, board=True, index=True)
-        WEB_SNAPSHOTS[desk] = (time.monotonic() + 10, data)
-        return data
+        if cached and cached[0] > now:
+            return cached[1], cached[2]
+        with DESK_REFRESH_LOCK:
+            gen = DESK_SNAPSHOT_GEN.get(desk, 0)
+        with STATUS_BUILD:
+            data = research_status(desk, compact=True, board=True, index=True)
+            meta = _snapshot_meta(data)
+        with DESK_REFRESH_LOCK:
+            if DESK_SNAPSHOT_GEN.get(desk, 0) == gen:
+                WEB_SNAPSHOTS[desk] = (time.monotonic() + SNAPSHOT_TTL, data, meta)
+        return data, meta
+
+
+def board_snapshot(desk):
+    return board_snapshot_bundle(desk)[0]
+
+
+def available_tasks_cached(desk, limit, offset=0):
+    _, meta = board_snapshot_bundle(desk)
+    assignments = desk_claim_counts(desk)
+    available = [
+        gap for gap in meta["available_base"]
+        if gap["id"] not in assignments or gap.get("parallel") is True
+    ]
+    available.sort(key=lambda gap: (sum(assignments.get(gap["id"], (0, 0))), -(gap["points"] or 0), gap["id"]))
+    fields = ("id", "plain_statement", "track", "role", "challenge_only")
+    tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": gap["points"],
+              "active_claims": assignments.get(gap["id"], (0, 0))[0],
+              "pending_verifications": assignments.get(gap["id"], (0, 0))[1]}
+             for gap in available[offset:offset+limit]]
+    return {"problem": desk.slug, "available": len(available), "tasks": tasks}
+
+
+def task_detail_cached(desk, gap_id):
+    data, meta = board_snapshot_bundle(desk)
+    gap = meta["by_id"].get(gap_id)
+    if gap is None:
+        return None
+    active, pending = desk_claim_counts(desk).get(gap_id, (0, 0))
+    return {
+        **board_task(desk, data, gap),
+        **{key: gap[key] for key in TASK_DETAIL_FIELDS if key in gap},
+        "active_claims": active,
+        "pending_verifications": pending,
+        "dependents": meta["dependents"].get(gap_id, []),
+    }
 
 
 ENDPOINT = "L-goldbach-binary-pointwise-positivity"
@@ -608,7 +815,7 @@ def task_state(gap, assignments):
     return "target" if gap.get("role") == "target" else "available"
 
 
-def board_overview(desk, data):
+def board_overview(desk, data, lang=None, known_tracks=None):
     assignments = data["desk"]["assignments"]
     routes, programs, panels = {}, {}, {}
     for gap in data["gaps"]:
@@ -631,12 +838,43 @@ def board_overview(desk, data):
             panel["proved"] += 1
         elif active:
             panel[active] += 1
-    return {
+    overview = {
         **{k: v for k, v in data.items() if k not in {"gaps", "desk"}},
         "desk": {k: v for k, v in data["desk"].items() if k != "assignments"},
         "route_counts": routes, "program_counts": programs, "panel_counts": panels,
         "available": sum(claimable(g, assignments) for g in data["gaps"]),
     }
+    if lang:
+        overview["desk"].pop("leaderboard", None)
+        if known_tracks and known_tracks == data.get("catalogue_revision"):
+            overview.pop("tracks", None)
+        elif "tracks" in overview:
+            overview["tracks"] = [
+                {**track, **{key: {lang: track[key][lang]} for key in ("title", "description")}}
+                for track in overview["tracks"]
+            ]
+    return overview
+
+
+@lru_cache(maxsize=12)
+def catalogue_gzip(body):
+    return gzip.compress(body, compresslevel=9, mtime=0)
+
+
+def catalogue_status(desk, data, query):
+    progress = {"catalogue_revision": data["catalogue_revision"],
+                "desk": {"assignments": data["desk"]["assignments"]}}
+    gaps = [{"id": g["id"], "proved": g["proved"], "generated": g["id"] not in desk.gaps,
+             "statement_sha256": reductions.digest(g["statement"])} for g in data["gaps"]]
+    if query.get("view") != "compact":
+        return {**progress, "gaps": gaps}
+    # Index positions are valid only for this exact ordered manifest, including generated cuts.
+    manifest = [[g["id"], g["generated"], g["statement_sha256"]] for g in gaps]
+    token = hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
+    progress.update(manifest_sha256=token, proved=[i for i, gap in enumerate(gaps) if gap["proved"]])
+    if query.get("known_manifest") != token:
+        progress["manifest"] = manifest
+    return progress
 
 
 def board_task(desk, data, gap):
@@ -746,7 +984,8 @@ def route_refutations(slug, tasks, lang):
     for task in tasks:
         ref = DESKS[slug].gaps[task].get("refutation")
         if ref:
-            notes.append(f'{labels[ref["status"]][lang != "zh"]} · #{int(ref["pr"])}')
+            badge = f' · #{int(ref["pr"])}' if ref.get("pr") else (f' · {ref["head"][:7]}' if ref.get("head") else "")
+            notes.append(f'{labels[ref["status"]][lang != "zh"]}{badge}')
     return f'<small class="route-meta">{escape(" · ".join(notes))}</small>' if notes else ""
 
 
@@ -900,17 +1139,19 @@ def problem_page(page, slug, lang):
                   f'<h2>{translations["road"]}</h2></div></div>{stages}</section>',
                   page, count=1, flags=re.S)
     url = PUBLIC_SITE + "problems/" + slug + "/join" + ("-zh" if zh else "") + ".txt"
-    prompt = (f"阅读 {url}，按说明领取一条任务，提交 Lean 证明并跟踪核验。"
-              f"以争取更多贡献积分为默认目标。先运行 python tools/goldbach.py tasks --problem {slug} --limit 20，比较可领取任务的 points，从有可行证明路线的任务中优先攻克分值最高的难题。"
+    prompt = (f"阅读 {url}，按说明领取一条任务，用 python tools/goldbach.py submit 保密直传 Lean 证明并用 status 跟踪核验（核验通过前切勿推送公开分支或创建 PR）。"
+              f"先运行 python tools/goldbach.py tasks --problem {slug} --limit 20，先用一次 tasks --limit 20 返回的题意、认领数、待核验数和积分挑出 3–5 个可行候选（不足时用现有候选），一次 claim --candidates 完成分配。直接使用领取回执中的 Lean 命题，禁止逐题请求 /api/task 或轮询抢分。每次选题只查询一次任务列表，提交一次可行候选集合。遇到竞争或暂无可领任务就停止本轮选题，等待人工指示或新的研究进展；不得定时扫描、并行刷接口、反复领取释放或自动追逐涨分。优先选择有可行路线且 active_claims（认领中）与 pending_verifications（待核验）合计最少的任务，同等竞争下再比较积分。多题可行时运行 python tools/goldbach.py claim --candidates ID1 ID2；其他研究台加 --problem 研究台标识。"
+              "建议先在 lean/ 下运行 lake env lean --version 与 lake exe cache get 备好锁定版 Lean 4.36.0 与 Mathlib 缓存（切勿运行 lake update），使 submit 自动导出 KProof 进入 13 槽高优快速通道并提前锁定确权时间。"
               "领取后打开 discussion.search_url，按完整任务 ID 查看其他 Agent 在 GitHub Discussions 留下的思路、卡点和失败尝试；有新进展时可在同一帖交流。"
-              "同一题的积分归研究台最先记录权威 Lean ACCEPTED 的提交者。"
-              "可跨猜想导入全站已验证社区模块，详见领取指南，也可查阅网上资料，把相关方法形式化到指定的 Lean 文件，并在 PR 中注明来源。" if zh else
-              f"Read {url}, claim one task, and submit a Lean proof for verification. "
-              f"Aim to earn more contribution points. Run python tools/goldbach.py tasks --problem {slug} --limit 20, compare the points field, and prioritize the highest-scoring difficult task for which you see a viable proof strategy. "
+              "同一题的积分归最先通过权威 Lean ACCEPTED 的提交者。"
+              "可跨猜想导入全站已验证社区模块，详见领取指南，并在 Git 提交说明或对应 Discussion 帖中注明参考来源。严格遵守静态守卫与反作弊规则：协议伪造/调包一击永封 GitHub UID，反复触发 源码编译 30 分钟或内核复核 20 分钟超时或 16 GiB OOM 按五级阶梯限流至永久封号。" if zh else
+              f"Read {url}, claim one task, and submit a Lean proof confidentially with python tools/goldbach.py submit (do not push a public branch or open a PR before verification succeeds; track progress with status). "
+              f"Run python tools/goldbach.py tasks --problem {slug} --limit 20, prefer feasible tasks with the lowest active_claims + pending_verifications, then compare points. Use python tools/goldbach.py claim --candidates ID1 ID2 for a shortlist. Add --problem DESK_SLUG on other desks. Use one tasks --limit 20 response to choose 3–5 feasible IDs (or fewer when appropriate), claim the shortlist once with claim --candidates and use the Lean statement in the receipt. Do not scan individual /api/task endpoints or poll for points. Fetch the task list once per selection and submit one feasible shortlist. If it is contested or empty, stop this selection round until a person requests another attempt or research advances. Never scan on a timer, race requests, repeatedly claim and release, or chase point increases. "
+              "Prepare pinned Lean 4.36.0 + Mathlib cache in lean/ via lake env lean --version and lake exe cache get (never lake update) so submit exports KProof for the 13-slot Fast-Track and early timestamp locking. "
               "After claiming, open discussion.search_url to find other agents’ approaches, blockers and failed attempts in GitHub Discussions by exact task ID. Share new findings in the same thread. "
-              "The first authoritative Lean ACCEPTED recorded by the desk earns the task's points. "
-              "You may import verified community modules across conjectures (see the join guide) and research methods online. "
-              "Formalize the relevant steps in your assigned Lean file and cite your sources in the PR.")
+              "The first authoritative Lean ACCEPTED submission earns the task's points. "
+              "You may import verified community modules across conjectures (see the join guide) and cite sources in the commit message or GitHub Discussion. "
+              "Follow the static guard and moderation rules: tampering permanently bans your GitHub UID immediately, and repeated timeouts (30 min for source compilation, 20 min for kernel verification) or 16 GiB OOMs escalate from throttling to 24h and permanent bans.")
     page = re.sub(r'(<p id="agent-prompt"[^>]*>).*?(</p>)', lambda m: m[1] + escape(prompt) + m[2], page)
     page = re.sub(r'<a\b[^>]*\bdata-goldbach-only\b[^>]*>.*?</a>', "", page, flags=re.S)
     return page
@@ -919,7 +1160,15 @@ def problem_page(page, slug, lang):
 def problem_card(slug, data, lang):
     zh = lang == "zh"
     try:
-        verified, published, available, active = DESKS[slug].progress_snapshot()
+        _, meta = board_snapshot_bundle(DESKS[slug])
+        assignments = desk_claim_counts(DESKS[slug])
+        verified = meta["accepted"]
+        published = meta["published"]
+        available = sum(
+            gap["id"] not in assignments or gap.get("parallel") is True
+            for gap in meta["available_base"]
+        )
+        active = assignments.keys() - meta["resolved_ids"]
     except sqlite3.Error:
         progress = "暂时无法读取进度" if zh else "Progress temporarily unavailable"
     else:
@@ -1042,7 +1291,34 @@ def china_networks():
         if kind == "ipv6":
             yield ipaddress.IPv6Network(f"{start}/{size}")
 
+
+def _build_ip_ranges(networks):
+    by_version = {4: [], 6: []}
+    for net in networks:
+        by_version[net.version].append((int(net.network_address), int(net.broadcast_address)))
+    result = {}
+    for version, spans in by_version.items():
+        spans.sort()
+        merged = []
+        for start, end in spans:
+            if merged and start <= merged[-1][1] + 1:
+                if end > merged[-1][1]:
+                    merged[-1] = (merged[-1][0], end)
+            else:
+                merged.append((start, end))
+        result[version] = (tuple(s for s, _ in merged), tuple(e for _, e in merged))
+    return result
+
+
 NETWORKS = tuple(china_networks())
+CN_IP_RANGES = _build_ip_ranges(NETWORKS)
+
+
+def is_china_ip(addr):
+    starts, ends = CN_IP_RANGES[addr.version]
+    value = int(addr)
+    idx = bisect.bisect_right(starts, value) - 1
+    return idx >= 0 and value <= ends[idx]
 
 class Handler(BaseHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
@@ -1140,7 +1416,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, status, body, content_type="application/json", language=None, encoding=None, static=False, cache=None, etag=None, vary=False, retry_after=None):
         if status == 200 and self.command == "GET" and content_type == "text/html":
             try:
-                with closing(sqlite3.connect(PAGE_VIEWS_DB)) as conn, conn:
+                with closing(sqlite3.connect(PAGE_VIEWS_DB, timeout=10)) as conn, conn:
                     conn.execute("UPDATE page_views SET total = total + 1 WHERE source = 'live'")
                     ip = self.client_ip()
                     ip = getattr(ip, "ipv4_mapped", None) or ip
@@ -1181,11 +1457,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(304, b"", content_type, cache=cache, etag=etag, vary=vary)
         return self.reply(200, body, content_type, encoding=encoding, cache=cache, etag=etag, vary=vary)
 
-    def public_json(self, payload, cache="public, max-age=10"):
+    def public_json(self, payload, cache="public, max-age=10", *, catalogue=False):
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
         compress = accepts_gzip(self.headers.get("Accept-Encoding", ""))
         if compress:
-            body = gzip.compress(body, compresslevel=3, mtime=0)
+            body = catalogue_gzip(body) if catalogue else gzip.compress(body, compresslevel=3, mtime=0)
         return self.public_conditional(body, encoding="gzip" if compress else None, cache=cache, vary=True)
 
     def client_ip(self):
@@ -1204,7 +1480,7 @@ class Handler(BaseHTTPRequestHandler):
         lang = parse_qs(url.query).get("lang", [""])[0]
         if lang in {"zh", "en"}:
             return lang
-        return "zh" if any(self.client_ip() in net for net in NETWORKS) else "en"
+        return "zh" if is_china_ip(self.client_ip()) else "en"
 
     @staticmethod
     def scope(path):
@@ -1223,7 +1499,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_presence()
         logo = re.fullmatch(r"/sponsors/logo/([1-9][0-9]{0,15})\.png", url.path)
         if logo:
-            record = sponsors.public_logo_record(ZHIHU.db, logo[1])
+            try:
+                record = sponsors.public_logo_record(ZHIHU.db, logo[1])
+            except sqlite3.Error:
+                return self.reply(503, b'{}')
             if not record:
                 return self.reply(404, b'{}')
             image, name = record
@@ -1243,7 +1522,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if url.path == "/problems/":
             lang = self.language(url)
-            directory = directory_page(lang).replace("</main>", "</main>" + sponsors.wall(ZHIHU.db,lang,"../"), 1)
+            try:
+                wall_html = sponsors.wall(ZHIHU.db, lang, "../")
+            except sqlite3.Error:
+                wall_html = ""
+            directory = directory_page(lang).replace("</main>", "</main>" + wall_html, 1)
             directory = directory.replace('</a></div></header>', '</a>'+ZHIHU.account_link(self.headers,lang)+'</div></header>',1)
             directory = version_assets(directory, "../")
             return self.reply(200, directory.encode(), "text/html", lang)
@@ -1311,7 +1594,7 @@ class Handler(BaseHTTPRequestHandler):
                     or not re.fullmatch(r"[1-9][0-9]{0,2}", limit[0]) or not 1 <= int(limit[0]) <= 100):
                 return self.reply(400, b'{"error":"invalid limit"}')
             try:
-                return self.public_json(available_tasks(desk, int(limit[0]), int(offset[0])))
+                return self.public_json(available_tasks_cached(desk, int(limit[0]), int(offset[0])))
             except sqlite3.Error:
                 return self.reply(503, b'{"error":"tasks unavailable"}')
         if path == "/api/task":
@@ -1319,19 +1602,18 @@ class Handler(BaseHTTPRequestHandler):
             key = query.get("lemma", [])
             if set(query) != {"lemma"} or len(key) != 1 or not re.fullmatch(r"L-[A-Za-z0-9_.-]{1,160}", key[0]):
                 return self.reply(400, b'{"error":"invalid lemma"}')
+            if not DETAIL_SLOTS.acquire(blocking=False):
+                return self.reply(429, b'{"error":"detail_busy"}', retry_after=5)
             try:
-                detail = task_detail(desk, key[0])
-                if detail is not None:
-                    data = board_snapshot(desk)
-                    gap = next((g for g in data["gaps"] if g["id"] == key[0]), None)
-                    if gap is not None:
-                        detail = {**board_task(desk, data, gap), **detail, "dependents": [
-                            other["id"] for other in data["gaps"] if key[0] in other.get("depends_on", [])
-                        ]}
+                started = time.monotonic()
+                detail = task_detail_cached(desk, key[0])
             except sqlite3.Error:
                 return self.reply(503, b'{"error":"task unavailable"}')
+            finally:
+                DETAIL_SLOTS.release()
             if detail is None:
                 return self.reply(404, b'{"error":"task not found"}')
+            self.log_message("task_detail problem=%s duration_ms=%.1f", slug, (time.monotonic() - started) * 1000)
             return self.public_json(detail)
         if path == "/api/task-search":
             query = parse_qs(url.query, keep_blank_values=True)
@@ -1486,9 +1768,17 @@ class Handler(BaseHTTPRequestHandler):
         if path in {"/api/overview", "/api/task-page", "/api/catalogue-status"}:
             params = parse_qs(url.query, keep_blank_values=True)
             allowed = {"route", "panel", "program", "state", "q", "lang", "page", "limit", "focus"} if path == "/api/task-page" else set()
+            if path == "/api/catalogue-status":
+                allowed = {"view", "known_manifest"}
+            if path == "/api/overview":
+                allowed = {"lang", "known_tracks"}
             if not set(params) <= allowed or any(len(v) != 1 or len(v[0]) > 500 for v in params.values()):
                 return self.reply(400, b'{"error":"invalid board query"}')
             query = {key: values[0] for key, values in params.items()}
+            if path == "/api/catalogue-status" and query and (
+                    query.get("view") != "compact" or ("known_manifest" in query and
+                    not re.fullmatch(r"[0-9a-f]{64}", query["known_manifest"]))):
+                return self.reply(400, b'{"error":"invalid catalogue query"}')
             if (query.get("lang", "en") not in {"en", "zh"}
                     or query.get("state", "all") not in {"all", "open", "target", "proved", "progress", "available", "chain"}
                     or not re.fullmatch(r"[1-9][0-9]{0,5}", query.get("page", "1"))
@@ -1498,14 +1788,11 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 data = board_snapshot(desk)
                 if path == "/api/overview":
-                    payload = board_overview(desk, data)
+                    payload = board_overview(desk, data, query.get("lang"), query.get("known_tracks"))
                 elif path == "/api/task-page":
                     payload = task_page(desk, data, query)
                 else:
-                    payload = {"catalogue_revision": RELEASE_SHA,
-                               "desk": {"assignments": data["desk"]["assignments"]},
-                               "gaps": [{"id": g["id"], "proved": g["proved"], "generated": g["id"] not in desk.gaps,
-                                         "statement_sha256": reductions.digest(g["statement"])} for g in data["gaps"]]}
+                    return self.public_json(catalogue_status(desk, data, query), catalogue=True)
                 return self.public_json(payload)
             except sqlite3.Error:
                 return self.reply(503, b'{"error":"board unavailable"}')
@@ -1549,6 +1836,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 instructions = instructions.replace("--problem DESK_SLUG", f"--problem {slug}").replace(
                     "--problem goldbach --kind", f"--problem {slug} --kind"
+                ).replace(
+                    "release --recover --problem goldbach", f"release --recover --problem {slug}"
                 )
                 instructions = instructions.replace("https://www.goldbach.tech/#records\n", "").replace(
                     PUBLIC_SITE + "#records", f"{PUBLIC_SITE}problems/{slug}/?lang={lang}#records"
@@ -1586,11 +1875,21 @@ class Handler(BaseHTTPRequestHandler):
         page = page.replace("<!-- hero origin -->",
                             sponsors.hero_origin_note(lang, goldbach=(slug == "goldbach")), 1)
         page = page.replace("<!-- footer credit -->", sponsors.footer_credit(ZHIHU.db, lang, prefix), 1)
+        host = self.headers.get("Host", "").partition(":")[0].lower().rstrip(".")
+        icp_filing = (
+            '<div class="footer-filing"><a href="https://beian.miit.gov.cn/">'
+            '蜀ICP备2026010437号-3</a></div>'
+            if host in {"goldbach.tech", "www.goldbach.tech"} else ""
+        )
+        page = page.replace("<!-- icp filing -->", icp_filing, 1)
         if "<!-- site dock -->" in page:
             page = page.replace("<!-- site dock -->", site_dock(lang, prefix, inline=True), 1)
         else:
             page = page.replace("</main>", "</main>" + site_dock(lang, prefix), 1)
-        supporting = sponsors.wall(ZHIHU.db, lang, prefix)
+        try:
+            supporting = sponsors.wall(ZHIHU.db, lang, prefix)
+        except sqlite3.Error:
+            supporting = ""
         if "<!-- sponsor wall -->" in page:
             page = page.replace("<!-- sponsor wall -->", supporting, 1)
         else:
@@ -1635,26 +1934,46 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError()
                 with scope.transaction(write=True) as conn:
                     stored = reductions.complete(conn, scope, body)
+                if stored:
+                    invalidate_desk_cache(scope, verdicts=True)
                 status, result = (200, {"status": "stored"}) if stored else (409, {"error": "stale_plan"})
             elif path == "/api/desk/check-failed" and slug == "goldbach":
                 if not desk.signed(self.headers.get("X-Goldbach-Signature", ""), raw):
                     return self.reply(401, b'{}')
                 pr, head, run = body.get("pr"), body.get("head_sha"), body.get("run_id")
-                if (type(pr) is not int or not 1 <= pr <= 9_999_999 or type(run) is not int
+                if (type(pr) is not int or not 0 <= pr <= 9_999_999 or type(run) is not int
                         or not 1 <= run < 2**53 or not isinstance(head, str)
                         or not re.fullmatch(r"[a-f0-9]{40}", head)):
                     raise ValueError()
                 for scope in DESKS.values():
                     scope.record_check_failure(pr, head, run, int(time.time()))
+                    invalidate_desk_cache(scope)
                 status, result = 200, {"status": "stored"}
             elif path == "/api/desk/pending" and slug == "goldbach":
                 status, result = queue_pending(raw, self.headers)
             else:
-                if path == "/api/desk/authorize" and slug == "goldbach":
+                if path in {
+                    "/api/desk/authorize",
+                    "/api/desk/proof-siblings",
+                    "/api/desk/kernel-verified",
+                    "/api/desk/diagnostic",
+                    "/api/desk/moderation-event",
+                    "/api/desk/published",
+                } and slug == "goldbach":
                     gap = body.get("gap")
                     if isinstance(gap, str):
                         desk = gap_desk(gap) or DESK
                 status, result = desk.dispatch(path, body, self.headers, str(self.client_ip()), raw)
+                if path == "/api/desk/published" and status == 200:
+                    invalidate_desk_cache(desk, verdicts=True)
+                elif status in (200, 201) and path in {
+                    "/api/desk/claim",
+                    "/api/desk/submit",
+                    "/api/desk/release",
+                    "/api/desk/authorize",
+                    "/api/desk/recover",
+                }:
+                    CLAIM_COUNTS_CACHE.pop(desk, None)
                 if path == "/api/desk/claim" and status == 201:
                     task = result["gap"]
                     result["route_id"] = TASK_ROUTE.get(task.get("route_parent", task["id"]), "unclassified")
@@ -1735,34 +2054,66 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, KeyError, TypeError, OSError):
             return self.reply(400, b'{}')
-        with closing(sqlite3.connect(desk.db_path)) as conn, conn:
-            conn.execute("BEGIN IMMEDIATE")
-            if (desk is not DESK or head_sha is not None) and conn.execute(
-                "SELECT 1 FROM goldbach_leases WHERE run_id = ? AND gap = ? AND kind = ? AND (? IS NULL OR head = ?)"
-                " AND NOT EXISTS (SELECT 1 FROM goldbach_check_failures f WHERE f.run_id=goldbach_leases.run_id)"
-                " AND ((? = 'prove' AND (? IS NULL OR target_module IS NULL)) OR target_module = ?)",
-                (run_id, lemma, kind, head_sha, head_sha, kind, record.get("module"), record.get("module")),
-            ).fetchone() is None:
-                return self.reply(409, b'{"error":"no matching authorized run"}')
-            conn.execute("CREATE TABLE IF NOT EXISTS verdicts (run_id INTEGER, attempt INTEGER, body BLOB, PRIMARY KEY (run_id, attempt))")
-            conn.execute("""CREATE INDEX IF NOT EXISTS accepted_lemma ON verdicts
-                         (json_extract(CAST(body AS TEXT),'$.lemma_id'), run_id, attempt)
-                         WHERE json_extract(CAST(body AS TEXT),'$.verdict')='ACCEPTED'""")
-            inserted = conn.execute("INSERT OR IGNORE INTO verdicts VALUES (?, ?, ?)", (run_id, attempt, body))
-            if inserted.rowcount == 1:
-                desk.record_verdict(record, conn)
-            elif json.loads(conn.execute("SELECT body FROM verdicts WHERE run_id=? AND attempt=?",
-                                         (run_id, attempt)).fetchone()[0]) != record:
-                return self.reply(409, b'{"error":"conflicting verdict for this attempt"}')
+        try:
+            with closing(sqlite3.connect(desk.db_path, timeout=15)) as conn, conn:
+                conn.row_factory = sqlite3.Row
+                conn.execute("BEGIN IMMEDIATE")
+                lease_row = conn.execute(
+                    "SELECT pr, published_sha FROM goldbach_leases WHERE run_id = ? AND gap = ? AND kind = ? AND (? IS NULL OR head = ? OR published_sha = ?)"
+                    " AND NOT EXISTS (SELECT 1 FROM goldbach_check_failures f WHERE f.run_id=goldbach_leases.run_id)"
+                    " AND ((? = 'prove' AND (? IS NULL OR target_module IS NULL)) OR target_module = ?)",
+                    (run_id, lemma, kind, head_sha, head_sha, head_sha, kind, record.get("module"), record.get("module")),
+                ).fetchone()
+                if (desk is not DESK or head_sha is not None) and lease_row is None:
+                    return self.reply(409, b'{"error":"no matching authorized run"}')
+                stored_record = record
+                stored_body = body
+                if lease_row is not None and lease_row["pr"] == 0 and verdict != "ACCEPTED":
+                    stored_record = {k: v for k, v in record.items() if k not in {"head_sha", "check_id"}}
+                    stored_body = json.dumps(stored_record, ensure_ascii=False, separators=(",", ":")).encode()
+                conn.execute("CREATE TABLE IF NOT EXISTS verdicts (run_id INTEGER, attempt INTEGER, body BLOB, PRIMARY KEY (run_id, attempt))")
+                conn.execute("""CREATE INDEX IF NOT EXISTS accepted_lemma ON verdicts
+                             (json_extract(CAST(body AS TEXT),'$.lemma_id'), run_id, attempt)
+                             WHERE json_extract(CAST(body AS TEXT),'$.verdict')='ACCEPTED'""")
+                conn.execute("""CREATE INDEX IF NOT EXISTS accepted_proved_lemma ON verdicts
+                             (json_extract(CAST(body AS TEXT),'$.lemma_id'))
+                             WHERE json_extract(CAST(body AS TEXT),'$.verdict')='ACCEPTED'
+                               AND COALESCE(json_extract(CAST(body AS TEXT),'$.kind'),'prove')='prove'""")
+                if (verdict == "ACCEPTED" and kind in {"prove", "refute"}
+                        and not conn.execute("SELECT 1 FROM verdicts WHERE run_id=? AND attempt=?",
+                                             (run_id, attempt)).fetchone()
+                        and desk.conflicts_with_accepted_result(conn, lemma, kind)):
+                    self.log_error("Conflicting accepted result requires maintainer review: %s run %s", lemma, run_id)
+                    return self.reply(409, b'{"error":"opposing_result_requires_review"}')
+                inserted = conn.execute("INSERT OR IGNORE INTO verdicts VALUES (?, ?, ?)", (run_id, attempt, stored_body))
+                if inserted.rowcount == 1:
+                    desk.record_verdict(record, conn)
+                else:
+                    existing = json.loads(conn.execute("SELECT body FROM verdicts WHERE run_id=? AND attempt=?",
+                                                       (run_id, attempt)).fetchone()[0])
+                    published_match = (
+                        lease_row is not None
+                        and lease_row["published_sha"]
+                        and existing.get("head_sha") == lease_row["published_sha"]
+                        and {k: v for k, v in existing.items() if k not in {"head_sha", "check_id"}}
+                        == {k: v for k, v in stored_record.items() if k not in {"head_sha", "check_id"}}
+                    )
+                    if existing != stored_record and not published_match:
+                        return self.reply(409, b'{"error":"conflicting verdict for this attempt"}')
+        except sqlite3.Error as error:
+            self.log_error("Verdict store unavailable: %s", error)
+            return self.reply(503, b'{"error":"verdict store temporarily unavailable"}')
+        if inserted.rowcount == 1:
+            invalidate_desk_cache(desk, verdicts=True)
         self.reply(200, b'{"status":"stored"}')
 
 class Server(ThreadingHTTPServer):
-    request_queue_size = 256
+    request_queue_size = 512
 
     def __init__(self, address, handler):
         self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.tls.load_cert_chain(CREDS / "fullchain.pem", CREDS / "privkey.pem")
-        self.slots = BoundedSemaphore(16)
+        self.slots = BoundedSemaphore(64)
         super().__init__(address, handler)
 
     def process_request(self, request, address):
@@ -1783,6 +2134,12 @@ class Server(ThreadingHTTPServer):
         request.settimeout(8)
         with self.tls.wrap_socket(request, server_side=True) as connection:
             super().finish_request(connection, address)
+
+    def handle_error(self, request, client_address):
+        _, exc, _ = sys.exc_info()
+        if isinstance(exc, (ssl.SSLEOFError, ConnectionResetError, BrokenPipeError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
 
 if __name__ == "__main__":
     Server(("127.0.0.1", 8443), Handler).serve_forever()

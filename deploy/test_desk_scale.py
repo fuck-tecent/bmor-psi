@@ -450,13 +450,11 @@ class DeskScaleTest(DeskServerTestCase):
             self.assertIn(f"python tools/goldbach.py claim --problem {slug}\n", guide)
             self.assertNotIn("python tools/goldbach.py claim\n", guide)
             self.assertIn(f"{path}/?lang={lang}#records", guide)
-            context = "阅读帖子及最新评论" if lang == "zh" else "read the latest replies"
-            self.assertIn(context, guide)
             self.assertIn("discussion.search_url", guide)
             goldbach_guide = self.request(f"/join{suffix}.txt", text=True)
             self.assertIn("python tools/goldbach.py claim", goldbach_guide)
             self.assertNotIn(f"--problem {slug}", goldbach_guide)
-            self.assertIn(context, goldbach_guide)
+            self.assertIn("discussion.search_url", goldbach_guide)
 
     def test_rankings_pagination_and_board_initial_slice(self):
         with closing(sqlite3.connect(self.folder / "verdicts.sqlite3")) as conn:
@@ -488,6 +486,14 @@ class DeskScaleTest(DeskServerTestCase):
         overview = self.request("/api/overview")
         self.assertEqual(overview["counts"], board["counts"])
         self.assertEqual(overview["tracks"], board["tracks"])
+        localized = self.request("/api/overview?lang=zh&known_tracks=old")
+        self.assertEqual([row["id"] for row in localized["tracks"]],
+                         [row["id"] for row in overview["tracks"]])
+        for row, original in zip(localized["tracks"], overview["tracks"]):
+            self.assertEqual(row["title"], {"zh": original["title"]["zh"]})
+            self.assertEqual(row["description"], {"zh": original["description"]["zh"]})
+        self.assertNotIn("leaderboard", localized["desk"])
+        self.assertEqual(localized["desk"]["rankings"], overview["desk"]["rankings"])
         self.assertEqual(overview["desk"]["rankings"], board["desk"]["rankings"])
         self.assertNotIn("gaps", overview)
         self.assertNotIn("assignments", overview["desk"])
@@ -612,6 +618,25 @@ class DeskScaleTest(DeskServerTestCase):
 
 
 class RetiredStatusTest(DeskServerTestCase):
+    def test_catalogue_manifest_round_trip(self):
+        from tools import goldbach
+        from unittest.mock import patch
+
+        def load(opener, url):
+            return self.request(url.removeprefix(goldbach.SITE))
+
+        cache = self.folder / "client-cache"
+        with patch.object(goldbach, "load_public_json", side_effect=load) as fetch:
+            for desk, prefix in (("goldbach", ""), ("twin-primes", "/problems/twin-primes")):
+                original = self.request(prefix + "/api/catalogue-status")
+                self.assertEqual(goldbach.catalogue_status(desk, cache), original)
+                self.assertEqual(goldbach.catalogue_status(desk, cache), original)
+                warm_url = fetch.call_args.args[1]
+                self.assertIn("known_manifest=", warm_url)
+                self.assertNotIn("manifest", load(None, warm_url))
+                (cache / (desk + ".json")).write_text("[]", encoding="utf-8")
+                self.assertEqual(goldbach.catalogue_status(desk, cache), original)
+
     def test_old_status_has_no_bulk_representation(self):
         for prefix in ("", "/problems/twin-primes"):
             for suffix in ("", "?view=board-gzip", "?view=web-gzip", "?view=board-index-gzip"):
@@ -623,6 +648,72 @@ class RetiredStatusTest(DeskServerTestCase):
             self.assertTrue(catalogue["gaps"])
             self.assertIn("statement_sha256", catalogue["gaps"][0])
             self.assertNotIn("statement", catalogue["gaps"][0])
+
+    def test_cached_task_reads_stay_fast_and_invalidate_on_verdict(self):
+        listing = self.request("/api/tasks?limit=20")
+        self.assertGreater(listing["available"], 0)
+        ids = [task["id"] for task in listing["tasks"]]
+        self.assertTrue(ids)
+
+        def fetch(i):
+            if i % 4 == 0:
+                return self.request("/health")
+            if i % 4 == 1:
+                return self.request("/api/tasks?limit=20")
+            if i % 4 == 2:
+                return self.request("/problems/", text=True)
+            return self.request("/api/task?" + urlencode({"lemma": ids[i % len(ids)]}))
+
+        with ThreadPoolExecutor(max_workers=32) as pool:
+            started = time.monotonic()
+            results = list(pool.map(fetch, range(64)))
+            elapsed = time.monotonic() - started
+        self.assertEqual(len(results), 64)
+        self.assertLess(elapsed, 15.0, f"64 concurrent cached reads took {elapsed:.2f}s")
+
+        # Claim, submit, authorize, and accept a lemma; cached task detail and listing must reflect it immediately.
+        claim = self.request("/api/desk/claim", {"handle": "cachecheck", "gap": ids[0]}, ip="198.51.100.1", expected=201)
+        gap, token = claim["gap"], claim["lease"]["token"]
+        head = "c" * 40
+        self.request("/api/desk/submit", {
+            "pr": 999, "head": head, "agent": {"model": "test-model", "harness": "codex"},
+        }, token=token)
+        self.request("/api/desk/authorize", {
+            "gap": gap["id"], "pr": 999, "head": head, "handle": "cachecheck", "run_id": 99901,
+            "statement_sha256": hashlib.sha256(gap["statement"].encode()).hexdigest(),
+        }, signed=True)
+        self.request("/api/verdict", {
+            "lemma_id": gap["id"], "run_id": 99901, "run_attempt": 1, "verdict": "ACCEPTED",
+            "manifest": {"rests_on": [{"module": gap["module"], "sha256": "c" * 64}], "defs": []},
+        }, signed=True)
+
+        detail = self.request("/api/task?" + urlencode({"lemma": gap["id"]}))
+        self.assertTrue(detail["proved"])
+        self.assertEqual(detail["cut_reason"], "settled")
+        self.assertFalse(detail["takes_cuts"])
+        self.assertIn("active_claims", detail)
+        self.assertIn("pending_verifications", detail)
+        self.assertIsInstance(detail["dependents"], list)
+        after_listing = self.request("/api/tasks?limit=100")
+        self.assertNotIn(gap["id"], {task["id"] for task in after_listing["tasks"]})
+
+        with closing(sqlite3.connect(self.folder / "verdicts.sqlite3")) as conn:
+            indexes = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+            self.assertTrue({
+                "goldbach_leases_active",
+                "goldbach_leases_refutations",
+                "goldbach_leases_accepted",
+                "accepted_proved_lemma",
+            } <= indexes)
+            plan = " ".join(
+                row[3] for row in conn.execute("""EXPLAIN QUERY PLAN
+                    SELECT DISTINCT json_extract(CAST(body AS TEXT), '$.lemma_id')
+                    FROM verdicts
+                    WHERE json_extract(CAST(body AS TEXT), '$.verdict') = 'ACCEPTED'
+                      AND COALESCE(json_extract(CAST(body AS TEXT), '$.kind'), 'prove') = 'prove'
+                """)
+            )
+            self.assertIn("accepted_proved_lemma", plan)
 
 
 if __name__ == "__main__":

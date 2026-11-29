@@ -32,6 +32,9 @@ A = "∀ n : ℕ, n = 0"
 B = "∀ n : ℕ, n + 0 = n"
 C = "∀ n : ℕ, n = n"
 
+# Cuts are frozen in production; this suite exercises the enabled behaviour end to end.
+os.environ["GOLDBACH_CUTS_ENABLED"] = "1"
+
 
 class CutFlow(DeskServerTestCase):
     def configure_catalogue(self, folder):
@@ -84,9 +87,9 @@ class CutFlow(DeskServerTestCase):
         verdict = dict(lemma_id=ident, run_id=i, run_attempt=1, head_sha=head, kind=kind,
                        module=gap["module"], manifest=manifest, verdict="REJECTED" if rejected else "ACCEPTED")
         self.request("/api/verdict", dict(verdict, head_sha="f" * 40), signed=True, expected=409)
-        def deliver():
+        def deliver(expected=200):
             with ThreadPoolExecutor(max_workers=2) as threads:
-                list(threads.map(lambda _: self.request("/api/verdict", verdict, signed=True), range(2)))
+                return list(threads.map(lambda _: self.request("/api/verdict", verdict, signed=True, expected=expected), range(2)))
         if defer:
             return deliver
         deliver()
@@ -231,6 +234,18 @@ class CutFlow(DeskServerTestCase):
         self.assertFalse(detail["proved"])
         self.assertEqual([(x["run_id"], x["points"]) for x in detail["cuts"]], [(12, 1)])
 
+    def test_opposite_verdict_requires_review_in_both_orders(self):
+        self.native = False
+        for gap, first, second in ((PARENT, "prove", "refute"), (OTHER, "refute", "prove")):
+            with self.subTest(first=first):
+                deliver = self.submit_task(gap, second, "pending", "", defer=True)
+                self.submit_task(gap, first, "winner", "")
+                for response in deliver(expected=409):
+                    self.assertEqual(response["error"], "opposing_result_requires_review")
+                detail = self.request("/api/task?lemma=" + gap)
+                self.assertEqual(detail["proved"], first == "prove")
+                self.assertEqual(bool(detail.get("refutation")), first == "refute")
+
     def test_catalogued_negative_proof_settles_original_and_blocks_dependent_cuts(self):
         self.native = False
         self.submit_task(PARENT, "cut", "split-original", [A, B])
@@ -276,14 +291,31 @@ class CutFlow(DeskServerTestCase):
             with self.subTest(desk=prefix):
                 ident = task["id"]
                 self.assertTrue(self.request(f"{prefix}/api/task?lemma={ident}")["takes_cuts"])
-                self.assertEqual(self.request(prefix + DESK + "claim", {
-                    "gap": ident, "kind": "refute", "handle": f"smoke-{index}",
-                }, expected=409)["error"], "refutations_disabled")
+                proof = self.request(prefix + DESK + "claim", {
+                    "gap": ident, "handle": f"prove-{index}",
+                }, expected=201)
+                refute = self.request(prefix + DESK + "claim", {
+                    "gap": ident, "kind": "refute", "handle": f"refute-{index}",
+                }, expected=201)
+                self.assertEqual(refute["gap"]["statement"], proof["gap"]["statement"])
+                self.assertEqual(refute["gap"]["points"], proof["gap"]["points"])
+                self.assertTrue(refute["gap"]["module"].startswith("Conjectures.Cuts.Refute"))
+                for lease in (proof, refute):
+                    self.request(prefix + DESK + "release", {"reason": "other"}, token=lease["lease"]["token"])
                 receipt = self.request(prefix + DESK + "claim", {
                     "gap": ident, "kind": "cut", "handle": f"smoke-{index}",
                 }, expected=201)
                 self.assertEqual(receipt["gap"]["id"], ident)
                 self.request(prefix + DESK + "release", {"reason": "other"}, token=receipt["lease"]["token"])
+
+    def test_numeric_copies_do_not_publish_or_score(self):
+        self.native = False
+        self.submit_task(PARENT, "cut", "instances", ["Nat.Prime 71", "Nat.Prime 73"])
+        parent = next(g for g in self.request("/fixture-status")["gaps"] if g["id"] == PARENT)
+        cut, = parent["cuts"]
+        self.assertEqual(cut["reason"], "numeric_instance_series")
+        self.assertFalse(cut["children"])
+        self.assertEqual(cut.get("points", 0), 0)
 
     def test_limits_inheritance_and_reuse(self):
         self.native = False
@@ -325,8 +357,8 @@ class CutFlow(DeskServerTestCase):
             self.assertTrue(by_id[child]["takes_cuts"])
 
         cursor = by_id[a]["cuts"][0]["children"][0]
-        for depth in range(3, 9):
-            self.submit_task(cursor, "cut", f"depth-maker-{depth}", [f"input-{depth}-left", f"input-{depth}-right"])
+        for depth, premise in enumerate(("Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta"), 3):
+            self.submit_task(cursor, "cut", f"depth-maker-{depth}", [f"{premise}Left", f"{premise}Right"])
             parent_detail = self.request(f"/api/task?lemma={cursor}")
             cursor = parent_detail["cuts"][0]["children"][0]
             detail = self.request(f"/api/task?lemma={cursor}")
@@ -350,6 +382,7 @@ class CutFlow(DeskServerTestCase):
         self.assertEqual(scores["c1"]["points"], 1)
 
     def test_cli_receipt_and_templates(self):
+        state_home = self.enterContext(tempfile.TemporaryDirectory())
         for kind in ("cut", "refute"):
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory, chdir(directory):
                 subprocess.run(["git", "init", "-q"], check=True)
@@ -361,7 +394,10 @@ class CutFlow(DeskServerTestCase):
                 state = Path(".git/goldbach-lease.json")
                 with patch.object(cli, "authenticated_login", return_value="cli-user"), patch.object(
                         cli, "SITE", f"https://127.0.0.1:{self.port}"), patch.dict(
-                        os.environ, {"SSL_CERT_FILE": str(self.published / "fullchain.pem")}), redirect_stdout(StringIO()):
+                        os.environ, {
+                            "SSL_CERT_FILE": str(self.published / "fullchain.pem"),
+                            "XDG_STATE_HOME": state_home,
+                        }), redirect_stdout(StringIO()):
                     cli.claim(state, PARENT, "goldbach", kind)
                     receipt = json.loads(state.read_bytes())
                     gap = receipt["gap"]
@@ -373,6 +409,67 @@ class CutFlow(DeskServerTestCase):
                     self.assertIn("expires_at", cli.desk("beat", {}, receipt["token"]))
                     cli.desk("release", {"reason": "statement_seems_false"}, receipt["token"])
                 self.assertFalse(any(g.get("refutation") for g in self.request("/fixture-status")["gaps"] if g["id"] == PARENT))
+
+        # Simulate a post-commit response timeout during `claim`: the server commits the lease,
+        # both initial HTTP reads time out, and a subsequent `claim` recovers via the pending journal.
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            subprocess.run(["git", "init", "-q"], check=True)
+            Path("research").mkdir()
+            Path("research/gaps.json").write_bytes((self.published / "gaps.json").read_bytes())
+            subprocess.run(["git", "add", "research"], check=True)
+            subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                            "commit", "-qm", "catalogue"], check=True)
+            state = Path(".git/goldbach-lease.json")
+            pending = Path(".git/goldbach-claim-pending.json")
+            real_build_opener = cli.urllib.request.build_opener
+            dropped = {"calls": 0}
+
+            def flaky_opener(*handlers):
+                opener = real_build_opener(*handlers)
+                real_open = opener.open
+
+                def open_and_drop(req, timeout=30):
+                    resp = real_open(req, timeout=timeout)
+                    resp.read()
+                    resp.close()
+                    dropped["calls"] += 1
+                    if dropped["calls"] == 2:
+                        # Simulate Nginx 504 Gateway Timeout on second retry to ensure 5xx preserves pending journal.
+                        raise cli.urllib.error.HTTPError(req.full_url, 504, "Gateway Time-out", {}, None)
+                    raise TimeoutError("timed out waiting for claim response")
+
+                opener.open = open_and_drop
+                return opener
+
+            with patch.object(cli, "authenticated_login", return_value="timeout-user"), patch.object(
+                cli, "SITE", f"https://127.0.0.1:{self.port}"
+            ), patch.object(cli.time, "sleep"), patch.dict(
+                os.environ, {
+                    "SSL_CERT_FILE": str(self.published / "fullchain.pem"),
+                    "XDG_STATE_HOME": state_home,
+                }
+            ), redirect_stdout(StringIO()):
+                with patch.object(cli.urllib.request, "build_opener", side_effect=flaky_opener):
+                    with self.assertRaises(SystemExit):
+                        cli.claim(state, PARENT, "goldbach", "cut")
+                self.assertEqual(dropped["calls"], 2)
+                self.assertFalse(state.exists())
+                self.assertTrue(pending.is_file())
+
+                # Re-running `claim` in the same checkout replays the journaled token instead of 409.
+                cli.claim(state, PARENT, "goldbach", "cut")
+                self.assertTrue(state.is_file())
+                self.assertFalse(pending.exists())
+
+                # Deleting `.git/goldbach-lease.json` on the same machine still recovers via user-state store
+                # without creating any GitHub Gist or calling api.github.com.
+                state.unlink()
+                with patch.object(cli.subprocess, "check_output", side_effect=AssertionError("should not call gh gist")):
+                    cli.recover_lease("other")
+                self.assertEqual(
+                    self.request(DESK + "claim", {"gap": PARENT, "handle": "timeout-user", "kind": "cut"}, expected=201)["kind"],
+                    "cut",
+                )
 
     @skipUnless(os.environ.get("GOLDBACH_TEST_LEAN") == "1", "requires pinned Lean and built mathlib cache")
     def test_kernel_flow(self):

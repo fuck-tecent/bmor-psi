@@ -1,6 +1,7 @@
 """Persist checked reductions and their premises alongside a desk's lease ledger."""
 import hashlib
 import json
+import os
 import re
 import time
 
@@ -8,6 +9,11 @@ MAX_DEPTH = 8
 MAX_LIVE = 3
 CREDIT_POINTS = 1
 KINDS = ("prove", "cut", "refute")
+
+
+def cuts_enabled():
+    """New cuts are frozen unless the desk process sets GOLDBACH_CUTS_ENABLED=1."""
+    return os.environ.get("GOLDBACH_CUTS_ENABLED") == "1"
 GENERATED_ID = re.compile(r"L-([a-z]+(?:-[a-z]+)*)-cut-([0-9a-f]{24})")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cut_tasks (
@@ -38,6 +44,8 @@ def target(gap, module):
 
 
 def cut_reason(gap, live, depth=0):
+    if not cuts_enabled():
+        return "cuts_closed"
     if max(gap.get("depth", 0), depth) >= MAX_DEPTH:
         return "cut_depth_limit"
     if live >= MAX_LIVE:
@@ -80,8 +88,17 @@ def inactive_tasks(conn):
     """)}
 
 
+def cut_descriptor(data):
+    gap = {**json.loads(data), "parallel": True}
+    # This persisted cut copied the old module name from its parent before the namespace migration.
+    if (gap["id"] == "L-goldbach-cut-2227bc30cdcedfaeb5f95979"
+            and gap.get("imports") == ["PEqualNP.Outside.L_goldbach_skirt_paired_annulus_kernel"]):
+        gap["imports"] = ["Conjectures.Goldbach.SkirtPairedAnnulusKernel"]
+    return gap
+
+
 def catalogue(conn, static):
-    return {**static, **{key: {**json.loads(data), "parallel": True} for key, data in conn.execute(
+    return {**static, **{key: cut_descriptor(data) for key, data in conn.execute(
         "SELECT id,descriptor FROM cut_tasks")}}
 
 
@@ -106,6 +123,23 @@ def register(conn, parent, lease, children, gaps, slug, refuted, proved, descrip
     if parent["id"] in inactive_tasks(conn):
         reason = "cut_inactive"
     by_statement = {g["statement"]: g for g in gaps.values()}
+    # Keep the checked implication, but do not issue another numerical instance.
+    def numeric_pattern(statement):
+        tokens = re.findall(r"\w+|[^\w\s]", statement)
+        return tuple(None if t.isascii() and t.isdecimal() else t for t in tokens)
+
+    new_patterns = {numeric_pattern(s) for s in children if s not in by_statement}
+    new_patterns = {p for p in new_patterns if None in p}
+    if not reason and new_patterns:
+        seen = set()
+        for statement in dict.fromkeys([*children, *by_statement]):
+            pattern = numeric_pattern(statement)
+            if pattern in new_patterns:
+                if pattern in seen:
+                    reason = "numeric_instance_series"
+                    break
+                seen.add(pattern)
+
     forbidden = {key for key, in conn.execute("""
         WITH RECURSIVE ancestors(gap) AS (
           SELECT ? UNION SELECT r.parent FROM ancestors a

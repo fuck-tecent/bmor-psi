@@ -135,7 +135,8 @@ class ZhihuLinkTests(unittest.TestCase):
         desk = sponsors.DESK
         owner_url = "https://www.zhihu.com/people/cg-22-2"
         self.enterContext(patch.dict("os.environ", {"GOLDBACH_INITIAL_ADMIN_PROFILE": owner_url, "GOLDBACH_INITIAL_ADMIN_UID": ""}))
-        self.exchange.return_value.update(name="lifesize", avatar_url="https://picx.zhimg.com/a.jpg")
+        self.exchange.return_value.update(name="lifesize", avatar_url="https://picx.zhimg.com/a.jpg",
+                                          profile_url="https://www.zhihu.com/people/example-author")
         user, csrf = self.login()
         head = self.app.account_link({"Host":"www.goldbach.tech","Cookie":user},"zh")
         self.assertIn("设置",head)
@@ -163,6 +164,15 @@ class ZhihuLinkTests(unittest.TestCase):
         admin, token = self.login()
         pending = self.request("GET",desk,{"view":"pending"},admin)[2].decode()
         self.assertIn('/sponsor-settings.css',pending)
+        self.assertIn("提交人",pending)
+        self.assertIn('href="https://www.zhihu.com/people/example-author"',pending)
+        self.assertIn("UID 123",pending)
+        self.assertNotIn("提交人",self.request("GET",desk,{},user)[2].decode())
+        self.assertIn('href="https://ifdian.net/a/lifesize"',pending)
+        self.assertIn('src="/afdian-logo.png"',pending)
+        self.assertIn("打赏中心组维护小站服务器",pending)
+        self.assertIn("可以请请中心组熬夜的同学喝一杯瑞幸咖啡吗 谢谢喵！（可选，用于服务器维护成本）",pending)
+        self.assertLess(pending.index('class="tip"'),pending.index("提交审核"))
         self.assertIn('class="status pending"',pending)
         self.assertIn('value="approved"',pending)
         self.assertIn('https://example.org/research?a=1&amp;b=2', pending)
@@ -199,7 +209,8 @@ class ZhihuLinkTests(unittest.TestCase):
         self.assertEqual(self.request("POST",desk+"/order",sort,admin)[0],303)
         rendered = sponsors.wall(self.app.db,"zh","")
         self.assertLess(rendered.index("Second Lab"),rendered.index("Example &lt;Org&gt;"))
-        self.assertIn("支持机构", rendered)
+        self.assertIn("<h2>参与单位</h2>", rendered)
+        self.assertIn("登记挂上参与单位logo", rendered)
         colophon_without_logo = sponsors.author_colophon(self.app.db, "zh", "")
         self.assertIn("发起人", colophon_without_logo)
         self.assertIn("@lifesize", colophon_without_logo)
@@ -235,6 +246,15 @@ class ZhihuLinkTests(unittest.TestCase):
         self.assertIsNone(sponsors.public_logo(self.app.db,1))
         self.assertEqual(self.request("POST",desk+"/logout",{"csrf":token},admin)[0],303)
         self.assertNotIn("设置",self.app.account_link({"Host":"www.goldbach.tech","Cookie":admin},"zh"))
+
+    def test_explicit_language_parameter_wins_over_session_language(self):
+        import sponsors
+        user, _ = self.login()
+        self.assertIn("提交单位 Logo", self.request("GET", sponsors.DESK, {}, user)[2].decode())
+        self.assertIn("Submit a logo", self.request("GET", sponsors.DESK, {"lang": "en"}, user)[2].decode())
+        self.assertIn("Submit a logo", self.request("GET", sponsors.DESK, {}, user)[2].decode())
+        self.assertIn("提交单位 Logo", self.request("GET", sponsors.DESK, {"lang": "zh"}, user)[2].decode())
+        self.assertIn("提交单位 Logo", self.request("GET", sponsors.DESK, {}, user)[2].decode())
 
     def test_unrelated_session_missing_or_wrong_state_do_not_exchange(self):
         cookie, state = self.start()
