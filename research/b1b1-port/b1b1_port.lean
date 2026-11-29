@@ -1,7 +1,7 @@
 import Mathlib
-import PEqualNP.Outside.L_goldbach_frontier_type2_b1_b4
+import Conjectures.Goldbach.FrontierType2B1B4
 import Conjectures.Goldbach.FrontierType2B1B1BilinearExpansion
-import PEqualNP.Outside.L_goldbach_bulk_density_one
+import Conjectures.Goldbach.BulkDensityOne
 
 set_option maxHeartbeats 4000000
 
