@@ -4210,4 +4210,90 @@ theorem plainPolynomial_topPrime_dilated (n V : ℕ) (hUV : cutoffU n ≤ V)
   refine Finset.sum_congr rfl fun a ha => ?_
   rw [primeWave_eq_dilated a V (n / a) t (hV a ha)]
 
+/-! ### Milestone 61: the two-input major-arc bridge
+
+The analytic input is kept parametric.  A model is not required to have any particular
+form here; the small-modulus computation can later instantiate it with dilated Dirichlet
+kernels.  Both error sums remain signed, in particular no absolute value is taken over
+the arc denominators. -/
+
+/-- `o(n)` along sufficiently large even targets. -/
+def EvenSmall (f : ℕ → ℂ) : Prop :=
+  ∀ e : ℝ, 0 < e → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → Even n → ‖f n‖ ≤ e * (n : ℝ)
+
+/-- A sum over shifted arcs for an arbitrary local integrand. -/
+def shiftedArcSum (n : ℕ) (F : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ Finset.Icc 1 (cutoffB n),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+        ∫ β in (-((cutoffH n:ℝ)/((q:ℝ)*(n:ℝ))))..((cutoffH n:ℝ)/((q:ℝ)*(n:ℝ))),
+          F q a β * phase (-(n:ℝ)*β)
+
+/-- The actual shifted wide-arc sum in M33. -/
+def actualShiftedArcSum (n : ℕ) : ℂ :=
+  shiftedArcSum n (fun q a β =>
+    plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2)
+
+/-- The shifted-arc sum obtained by replacing `S` with a local model. -/
+def modeledShiftedArcSum (n : ℕ) (model : ℕ → ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  shiftedArcSum n (fun q a β => model n q a β ^ 2)
+
+/-- First analytic input: replacement of the actual arcs by their model is `o(n)`.
+The subtraction is inside the `EvenSmall` predicate, so the denominator sum stays signed. -/
+def MajorArcDiscrepancy (model : ℕ → ℕ → ℕ → ℝ → ℂ) : Prop :=
+  EvenSmall (fun n => actualShiftedArcSum n - modeledShiftedArcSum n model)
+
+/-- Second analytic input: the modeled wide arcs recover the full-circle diagonal. -/
+def ModelMainTerm (model : ℕ → ℕ → ℕ → ℝ → ℂ) : Prop :=
+  EvenSmall (fun n => diagonalSum n - modeledShiftedArcSum n model)
+
+/-- The existing exact arc decomposition, packaged as an eventual identity. -/
+def HasShiftedArcDecomposition : Prop :=
+  ∀ᶠ n : ℕ in Filter.atTop,
+    deepIntegral n = diagonalSum n - actualShiftedArcSum n
+
+/-- M33's shifted arc decomposition in the new notation. -/
+theorem deepIntegral_eq_diagonal_sub_actualShiftedArcSum (n : ℕ)
+    (hn : 512 * (cutoffB n)^2 * logSq n < n) (hQ : 1 ≤ cutoffB n)
+    (hρ0 : 0 ≤ (cutoffH n : ℝ)/(n:ℝ))
+    (hρ1 : (cutoffH n : ℝ)/(n:ℝ) < 1)
+    (hint : ∀ q ∈ Finset.Icc 2 (cutoffB n),
+      ∀ a ∈ (Finset.range (q+1)).filter (fun a => Nat.Coprime a q),
+        0 < (a:ℝ)/(q:ℝ) - (cutoffH n:ℝ)/((q:ℝ)*(n:ℝ)) ∧
+          (a:ℝ)/(q:ℝ) + (cutoffH n:ℝ)/((q:ℝ)*(n:ℝ)) < 1) :
+    deepIntegral n = diagonalSum n - actualShiftedArcSum n := by
+  exact deepIntegral_eq_diagonal_sub_shifted_arc_sum n hn hQ hρ0 hρ1 hint
+
+/-- Pointwise algebra: the deep integral is the main-term error minus the arc-model error. -/
+theorem deepIntegral_eq_main_error_sub_arc_error (n : ℕ)
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ)
+    (hdecomp : deepIntegral n = diagonalSum n - actualShiftedArcSum n) :
+    deepIntegral n = (diagonalSum n - modeledShiftedArcSum n model) -
+      (actualShiftedArcSum n - modeledShiftedArcSum n model) := by
+  rw [hdecomp]
+  ring
+
+/-- **Two-input bridge.**  Signed major-arc discrepancy plus signed model-main-term
+accuracy imply the b1-b1 estimate in the port's normal form. -/
+theorem evenSmall_deepIntegral_of_majorArc_model
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ)
+    (hdecomp : HasShiftedArcDecomposition)
+    (herr : MajorArcDiscrepancy model) (hmain : ModelMainTerm model) :
+    EvenSmall deepIntegral := by
+  intro e he
+  obtain ⟨N₁, h₁⟩ := herr (e/2) (half_pos he)
+  obtain ⟨N₂, h₂⟩ := hmain (e/2) (half_pos he)
+  obtain ⟨N₀, h₀⟩ := Filter.eventually_atTop.mp hdecomp
+  refine ⟨max N₀ (max N₁ N₂), fun n hn heven => ?_⟩
+  have hn₀ : N₀ ≤ n := (le_max_left ..).trans hn
+  have hn₁ : N₁ ≤ n := (le_max_left ..).trans ((le_max_right ..).trans hn)
+  have hn₂ : N₂ ≤ n := (le_max_right ..).trans ((le_max_right ..).trans hn)
+  rw [deepIntegral_eq_main_error_sub_arc_error n model (h₀ n hn₀)]
+  calc
+    _ ≤ ‖diagonalSum n - modeledShiftedArcSum n model‖ +
+        ‖actualShiftedArcSum n - modeledShiftedArcSum n model‖ := norm_sub_le ..
+    _ ≤ (e/2) * (n : ℝ) + (e/2) * (n : ℝ) :=
+      add_le_add (h₂ n hn₂ heven) (h₁ n hn₁ heven)
+    _ = e * (n : ℝ) := by ring
+
 end B1B1Port

@@ -3518,3 +3518,121 @@ is still the signed cancellation between `strongNonzeroMode` and `strongWidePrim
 now without any separate zero-mode contribution.  No solution of that residual is claimed.
 
 `fixed_target.lean` passes the full Lean 4.36.0 check after M60, with no `sorry`.
+
+## Milestone 61: a two-input major-arc bridge and denominator-wise diagnostics
+
+M60 leaves a signed analytic problem.  M61 isolates the same problem in the original
+arc coordinates, without choosing a model in advance or taking absolute values over
+moduli.
+
+### 61.1 The exact Lean interface
+
+For an arbitrary local model `model n q a β`, `b1b1_port.lean` now defines
+
+```lean
+actualShiftedArcSum n
+modeledShiftedArcSum n model
+EvenSmall f                         -- ‖f n‖ = o(n) on sufficiently large even n
+MajorArcDiscrepancy model :
+  EvenSmall (fun n => actualShiftedArcSum n - modeledShiftedArcSum n model)
+ModelMainTerm model :
+  EvenSmall (fun n => diagonalSum n - modeledShiftedArcSum n model)
+```
+
+The M33 decomposition is identified with `actualShiftedArcSum` by
+`deepIntegral_eq_diagonal_sub_actualShiftedArcSum`.  Pointwise algebra gives
+
+```text
+Jdeep = (D - W_model) - (W_actual - W_model) .
+```
+
+Consequently the verified bridge is
+
+```lean
+evenSmall_deepIntegral_of_majorArc_model
+  (hdecomp : HasShiftedArcDecomposition)
+  (herr : MajorArcDiscrepancy model)
+  (hmain : ModelMainTerm model) :
+  EvenSmall deepIntegral .
+```
+
+The proof allocates `e/2` to each signed error.  `HasShiftedArcDecomposition` is the
+eventual packaging of M33's arc-disjointness and interior-arc side conditions; it is
+bookkeeping, not one of the two analytic inputs.  Neither `MajorArcDiscrepancy` nor
+`ModelMainTerm` is asserted unconditionally.
+
+### 61.2 Candidate small-modulus model
+
+Write
+
+```text
+v_N(θ) = ∑_{1≤m≤N} e(mθ) ,   g = gcd(a,q) ,   r = q/g .
+```
+
+Reducing the dilated rational center gives `a h/q = (a/g)h/r` in lowest terms.  The
+usual reduced-class prime model therefore suggests
+
+```text
+M_{n,q,h}(β) =
+  ∑_{a∈(U,B₁]} c_U(a) · μ(r)/φ(r) · (v_(n/a)(aβ) - v_U(aβ)) .
+```
+
+The two Dirichlet kernels are the `n/a` main sum and the short `U` truncation from
+`primeWave_eq_dilated`.  Prime powers remain a separate correction.  At `q = 1` the
+local factor is `1`, as required.  At a general small `q`, the factor is the Ramanujan
+value `μ(r)/φ(r)`, not `μ(q)/φ(q)` unless `a` is coprime to `q`.
+
+For polylogarithmically bounded `q`, the existing Siegel–Walfisz machinery is the
+appropriate input: its exponential logarithmic saving can absorb the short-divisor
+sum.  For `q` growing like a power of `n`, neither summing per-arc errors nor summing
+per-`a` errors meets the `o(n)` budget.  The required large-modulus input remains a
+joint signed average over `q,h` and the gcd fibres, as isolated by
+`MajorArcDiscrepancy`.
+
+The model-main-term computation must retain the moving cutoff in `c_U` and in both
+Dirichlet kernels.  Replacing it immediately by a fixed limit density would discard
+precisely the slowly growing main term seen in the `D` numerics.
+
+### 61.3 Exact arc-contribution numerics
+
+New script: `arc_numerics.py`.  If
+
+```text
+d(k) = ∑_{m₁+m₂=n+k} τ₁(m₁)τ₁(m₂) ,   ρ_q = H/(qn) ,
+```
+
+then the formal contribution of denominator `q` is computed without arc quadrature as
+
+```text
+A_q = ∑_k d(k) · c_q(k) · 2ρ_q · sinc(2kρ_q) ,
+```
+
+where `c_q(k)` is Ramanujan's sum and `sinc(x) = sin(πx)/(πx)`.  The convolution is
+computed directly at small sizes and by FFT at larger sizes.  The report groups both
+`Σ A_q` and `Σ |A_q|` by dyadic denominator range, so signed cancellation and the
+triangle-inequality loss are visible separately.
+
+Checks performed:
+
+* At `n = 10^4`, the script gives `D/n = 3.68811375`, matching `theta_numerics.py`.
+* The closed Ramanujan formula was checked against direct character sums for every
+  `q ≤ 30` and `|k| ≤ 8`.
+
+The audit also gives a **negative methodological result**.  At these computable sizes
+the actual height is far from the arc-disjoint asymptotic regime:
+
+```text
+n = 10^3 : Q₁ = 10 , ρ₁ = H/n = 207.36
+n = 10^4 : Q₁ = 21 , ρ₁ = H/n = 90.8544
+```
+
+M33's sufficient disjointness certificate is false in both cases.  The resulting formal
+arc sums are huge and overlapping; they say nothing reliable about which denominators
+survive asymptotically.  Accordingly **no large-`q` conclusion is drawn from these
+runs**.  A meaningful future audit must either reach the localized regime with a more
+scalable implementation or use an explicitly labelled reduced-height surrogate.
+
+The immediate mathematical target is now precise: instantiate the small-modulus model,
+prove its signed discrepancy on the small-`q` initial segment, and determine the large-`q`
+contribution without splitting the signed denominator sum.  This is still an analytic
+research problem; M61 supplies the checked interface and prevents a lossy assembly.
