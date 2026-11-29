@@ -12,7 +12,7 @@ open Filter Topology Finset MeasureTheory
 open GoldbachTransitionSquare DyadicMixedB4Fourier
 
 set_option maxHeartbeats 4000000
-set_option maxRecDepth 4096
+set_option maxRecDepth 8192
 
 noncomputable section
 
@@ -1538,5 +1538,146 @@ theorem frozen_iff_strongReciprocalResidual :
     ∀ e : ℝ, 0 < e → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → Even n →
       ‖Jdeep n (τ₁ n) (τ₁ n)‖ ≤ e * (n : ℝ)) ↔ smallEven strongReciprocalResidual := by
   exact fullCell_iff_strongReciprocalResidual
+
+/-! ### Milestone 59: exact Fourier/CRT expansion and zero-mode split -/
+
+/-- Lift a row coefficient to `ZMod q` using residue values. -/
+def rowLift (n p q : ℕ) (a : ZMod q) : ℂ :=
+  primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p a.val
+
+/-- Normalized DFT of a row coefficient, with a zero-modulus branch. -/
+def rowMode (n p q : ℕ) (u : ℕ) : ℂ :=
+  if hq : q = 0 then 0 else
+    letI : NeZero q := ⟨hq⟩
+    (q : ℂ)⁻¹ * ZMod.dft (rowLift n p q) (u : ZMod q)
+
+/-- Sum over `ZMod q` as a sum over its residue values. -/
+theorem sum_zmod_eq_range (q : ℕ) [NeZero q] (F : ZMod q → ℂ) :
+    (∑ u : ZMod q, F u) = ∑ u ∈ range q, F (u : ZMod q) := by
+  rw [← (ZMod.finEquiv q).toEquiv.sum_comp]
+  calc
+    (∑ i : Fin q, F ((ZMod.finEquiv q).toEquiv i)) =
+        ∑ i : Fin q, F (i.val : ZMod q) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      congr 1
+      cases q with
+      | zero => simp at *
+      | succ q => exact (Fin.cast_val_eq_self i).symm
+    _ = _ := Fin.sum_univ_eq_sum_range (fun u => F (u : ZMod q)) q
+
+/-- DFT inversion for a row coefficient. -/
+theorem rowLift_expand (n p q : ℕ) [NeZero q] (x : ZMod q) :
+    rowLift n p q x = ∑ u ∈ range q, rowMode n p q u * ZMod.stdAddChar ((u : ZMod q) * x) := by
+  have hinv := congrFun (ZMod.dft.symm_apply_apply (rowLift n p q)) x
+  rw [ZMod.invDFT_apply, sum_zmod_eq_range] at hinv
+  calc
+    rowLift n p q x = (q : ℂ)⁻¹ *
+        ∑ u ∈ range q, ZMod.stdAddChar ((u : ZMod q) * x) * ZMod.dft (rowLift n p q) u := by
+      simpa only [smul_eq_mul] using hinv.symm
+    _ = _ := by
+      simp only [rowMode, dif_neg (NeZero.ne q)]
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      ring
+
+/-- Expand a row coefficient at the inverse residue `n·p⁻¹ mod q`. -/
+theorem primeRowCoeff_inverse_expand (n p q : ℕ) [NeZero q] :
+    primeRowCoeff n (cutoffU n) (cutoffU n) (cutoffL n) p (inverseResidue n p q) =
+      ∑ u ∈ range q, rowMode n p q u *
+        ZMod.stdAddChar ((u : ZMod q) * (inverseResidue n p q : ZMod q)) := by
+  have hval : ((inverseResidue n p q : ZMod q)).val = inverseResidue n p q := by
+    apply ZMod.val_natCast_of_lt
+    unfold inverseResidue
+    exact ZMod.val_lt _
+  calc
+    _ = rowLift n p q (inverseResidue n p q : ZMod q) := by simp [rowLift, hval]
+    _ = _ := rowLift_expand n p q (inverseResidue n p q : ZMod q)
+
+/-- The combined CRT phase `e_(pq)(a p + b q)`, written without typeclass assumptions. -/
+def crtPhase (n p q : ℕ) (u v : ℕ) : ℂ :=
+  Complex.exp (((2 * Real.pi *
+    (((u * inverseResidue n p q * p + v * inverseResidue n q p * q : ℕ) : ℝ) /
+      ((p * q : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I)
+
+/-- Elementary character product identity behind the CRT phase. -/
+theorem crt_char (p q a b : ℕ) [NeZero p] [NeZero q] :
+    ZMod.stdAddChar (N := q) (a : ZMod q) * ZMod.stdAddChar (N := p) (b : ZMod p) =
+      ZMod.stdAddChar (N := p * q) ((a * p + b * q : ℕ) : ZMod (p * q)) := by
+  simp only [show (a : ZMod q) = ((a : ℤ) : ZMod q) by simp,
+    show (b : ZMod p) = ((b : ℤ) : ZMod p) by simp,
+    show ((a * p + b * q : ℕ) : ZMod (p * q)) =
+      (((a * p + b * q : ℕ) : ℤ) : ZMod (p * q)) by simp]
+  rw [ZMod.stdAddChar_coe, ZMod.stdAddChar_coe, ZMod.stdAddChar_coe]
+  push_cast
+  rw [← Complex.exp_add]
+  congr 1
+  have hp : (p : ℂ) ≠ 0 := by exact_mod_cast (NeZero.ne p)
+  have hq : (q : ℂ) ≠ 0 := by exact_mod_cast (NeZero.ne q)
+  field_simp
+
+/-- The two inverse-residue characters combine into `crtPhase`. -/
+theorem inverse_char_mul_eq_crtPhase (n p q : ℕ) [NeZero p] [NeZero q]
+    (u v : ℕ) :
+    ZMod.stdAddChar ((u : ZMod q) * (inverseResidue n p q : ZMod q)) *
+      ZMod.stdAddChar ((v : ZMod p) * (inverseResidue n q p : ZMod p)) = crtPhase n p q u v := by
+  have h := crt_char p q (u * inverseResidue n p q) (v * inverseResidue n q p)
+  simp only [Nat.cast_mul] at h
+  rw [h]
+  unfold crtPhase
+  simp only [show ((u * inverseResidue n p q * p + v * inverseResidue n q p * q : ℕ) :
+      ZMod (p * q)) = (((u * inverseResidue n p q * p + v * inverseResidue n q p * q : ℕ) : ℤ) :
+      ZMod (p * q)) by simp]
+  rw [ZMod.stdAddChar_coe]
+  push_cast
+  congr 1
+  ring
+
+/-- One Fourier mode in the strong reciprocal sum. -/
+def strongFourierTerm (n p q : ℕ) (u v : ℕ) : ℂ :=
+  rowMode n p q u * rowMode n q p v * crtPhase n p q u v
+
+/-- **Exact Fourier/CRT expansion of `strongReciprocalTotal`.** -/
+theorem strongReciprocalTotal_eq_fourier (n : ℕ) :
+    strongReciprocalTotal n =
+      ∑ pq ∈ farPairs (strongPrimes n) (distanceCut n),
+        ∑ u ∈ range pq.2, ∑ v ∈ range pq.1, strongFourierTerm n pq.1 pq.2 u v := by
+  classical
+  unfold strongReciprocalTotal
+  refine Finset.sum_congr rfl fun pq hpq => ?_
+  obtain ⟨hm, hout⟩ := Finset.mem_sdiff.mp hpq
+  obtain ⟨hp, hq⟩ := Finset.mem_product.mp hm
+  letI : NeZero pq.1 := ⟨(Finset.mem_filter.mp hp).2.2.ne_zero⟩
+  letI : NeZero pq.2 := ⟨(Finset.mem_filter.mp hq).2.2.ne_zero⟩
+  rw [primeRowCoeff_inverse_expand, primeRowCoeff_inverse_expand, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  refine Finset.sum_congr rfl fun v _ => ?_
+  unfold strongFourierTerm
+  calc
+    _ = rowMode n pq.1 pq.2 u * rowMode n pq.2 pq.1 v *
+        (ZMod.stdAddChar ((u : ZMod pq.2) * (inverseResidue n pq.1 pq.2 : ZMod pq.2)) *
+          ZMod.stdAddChar ((v : ZMod pq.1) * (inverseResidue n pq.2 pq.1 : ZMod pq.1))) := by ring
+    _ = _ := by rw [inverse_char_mul_eq_crtPhase]
+
+/-- Zero-mode mass of the strong reciprocal sum. -/
+def strongZeroMode (n : ℕ) : ℂ :=
+  ∑ pq ∈ farPairs (strongPrimes n) (distanceCut n),
+    rowMode n pq.1 pq.2 0 * rowMode n pq.2 pq.1 0
+
+/-- Contribution of all nonzero modes, defined as the exact remainder after zero-mode
+extraction.  `strongReciprocalTotal_eq_fourier` supplies its mode-by-mode expansion. -/
+def strongNonzeroMode (n : ℕ) : ℂ := strongReciprocalTotal n - strongZeroMode n
+
+/-- **Exact zero/nonzero-mode split.** -/
+theorem strongReciprocalTotal_eq_zero_add_nonzero (n : ℕ) :
+    strongReciprocalTotal n = strongZeroMode n + strongNonzeroMode n := by
+  unfold strongNonzeroMode
+  ring
+
+/-- The wide-arc term is unchanged by the Fourier split. -/
+theorem strongReciprocalResidual_eq_zero_nonzero_sub_wide (n : ℕ) :
+    strongReciprocalResidual n = (strongZeroMode n + strongNonzeroMode n) - strongWidePrimePairs n := by
+  unfold strongReciprocalResidual
+  rw [strongReciprocalTotal_eq_zero_add_nonzero]
 
 end B1B1Fixed

@@ -3363,6 +3363,53 @@ form.  The signed estimate itself remains open.
 
 The complete `fixed_target.lean` passes Lean 4.36.0 after M58, with no `sorry`.
 
+## Milestone 59: exact Fourier/CRT expansion and zero-mode extraction
+
+The row coefficient is lifted to a residue ring by
+
+```lean
+rowLift n p q a = primeRowCoeff n U U B₁ p a.val .
+```
+
+Its normalized transform `rowMode` uses `ZMod.dft`, with a zero-modulus branch so the
+definition is total.  `rowLift_expand` proves DFT inversion after converting the sum over
+`ZMod q` to `range q` via `ZMod.finEquiv`.  Consequently
+`primeRowCoeff_inverse_expand` expands the coefficient at `(n p⁻¹ mod q).val` into additive
+characters.
+
+The elementary identity
+
+```text
+e_q(a) · e_p(b) = e_(pq)(a p + b q)
+```
+
+is `crt_char`.  Substituting the two inverse residues gives `inverse_char_mul_eq_crtPhase`,
+where `crtPhase` is the explicit exponential of `(a p + b q)/(p q)`.  Then
+
+```lean
+strongReciprocalTotal_eq_fourier :
+  strongReciprocalTotal n =
+    ∑ pq ∈ farPairs (strongPrimes n) D,
+      ∑ u ∈ range pq.2, ∑ v ∈ range pq.1,
+        rowMode n pq.1 pq.2 u * rowMode n pq.2 pq.1 v * crtPhase n pq.1 pq.2 u v .
+```
+
+This preserves the varying moduli, prime restrictions, distant-pair cutoff, and all
+coefficient supports.  It is not asserted to be a standard fixed-modulus Kloosterman sum.
+
+The zero mode is
+
+```lean
+strongZeroMode n = ∑ pq ∈ farPairs ..., rowMode ... 0 * rowMode ... 0 ,
+```
+
+and `strongNonzeroMode` is defined as the exact remainder `strongReciprocalTotal −
+strongZeroMode`.  The split `strongReciprocalTotal = strongZeroMode + strongNonzeroMode`
+and the residual formula `(zero + nonzero) − strongWidePrimePairs` are proved.  The wide-arc
+term is untouched.  No cancellation estimate for the nonzero modes is claimed.
+
+`fixed_target.lean` passes the full Lean 4.36.0 check after M59, with no `sorry`.
+
 ## Milestone 57: the prime lower cutoff can also be raised to `n^(2/3)`
 
 The merge did not add a directly applicable fixed-target theorem.  In particular, the B13
