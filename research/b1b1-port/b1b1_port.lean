@@ -4296,4 +4296,230 @@ theorem evenSmall_deepIntegral_of_majorArc_model
       add_le_add (h₂ n hn₂ heven) (h₁ n hn₁ heven)
     _ = e * (n : ℝ) := by ring
 
+/-! ### Milestone 62: the concrete dilated prime model -/
+
+/-- Reduced modulus after dilating an arc by `a`. -/
+def dilatedModulus (q a : ℕ) : ℕ := q / Nat.gcd a q
+
+/-- Numerator of the dilated center before reduction modulo the new modulus. -/
+def dilatedNumerator (q a h : ℕ) : ℕ := (a / Nat.gcd a q) * h
+
+/-- Local mean of the prime sum at the reduced dilated center. -/
+def dilatedLocalMean (q a h : ℕ) : ℂ :=
+  GoldbachMajorArc.unitMean (dilatedModulus q a) (dilatedNumerator q a h)
+
+/-- The candidate major-arc model obtained by applying the prime model to every atom. -/
+def dilatedPrimeModel (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (dilatedLocalMean q a h *
+          GoldbachMajorArc.kernel (n / a) ((a:ℝ) * β) -
+        dilatedLocalMean q a h *
+          GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ) * β))
+
+/-- The reduced modulus is positive and divides the original modulus. -/
+theorem dilatedModulus_pos_dvd {q : ℕ} (hq : 0 < q) (a : ℕ) :
+    0 < dilatedModulus q a ∧ dilatedModulus q a ∣ q := by
+  have hg : 0 < Nat.gcd a q := Nat.gcd_pos_of_pos_right a hq
+  exact ⟨Nat.div_pos (Nat.le_of_dvd hq (Nat.gcd_dvd_right a q)) hg,
+    Nat.div_dvd_of_dvd (Nat.gcd_dvd_right a q)⟩
+
+/-- The reduced dilated numerator is coprime to its modulus when the arc numerator was coprime. -/
+theorem coprime_dilatedNumerator {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q) (a : ℕ) :
+    (dilatedNumerator q a h).Coprime (dilatedModulus q a) := by
+  have hg : 0 < Nat.gcd a q := Nat.gcd_pos_of_pos_right a hq
+  have ha : (a / Nat.gcd a q).Coprime (dilatedModulus q a) :=
+    Nat.coprime_div_gcd_div_gcd hg
+  have hr : h.Coprime (dilatedModulus q a) :=
+    hh.of_dvd_right (dilatedModulus_pos_dvd hq a).2
+  exact ha.mul_left hr
+
+/-- Exact center identity: dilation and reduction commute with the local archimedean shift. -/
+theorem dilated_center (q a h : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :
+    (a:ℝ) * ((h:ℝ)/(q:ℝ) + β) =
+      ((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ) + (a:ℝ) * β := by
+  have hg : 0 < Nat.gcd a q := Nat.gcd_pos_of_pos_right a hq
+  have hgR : (Nat.gcd a q : ℝ) ≠ 0 := by exact_mod_cast hg.ne'
+  have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
+  have hga : ((a / Nat.gcd a q : ℕ) : ℝ) = (a:ℝ) / (Nat.gcd a q : ℝ) :=
+    Nat.cast_div (Nat.gcd_dvd_left a q) hgR
+  have hgq : ((q / Nat.gcd a q : ℕ) : ℝ) = (q:ℝ) / (Nat.gcd a q : ℝ) :=
+    Nat.cast_div (Nat.gcd_dvd_right a q) hgR
+  unfold dilatedNumerator dilatedModulus
+  rw [Nat.cast_mul, hga, hgq, mul_add]
+  congr 1
+  field_simp
+
+/-- The port's prime sum is definitionally the major-arc library's prime sum. -/
+theorem primeSum_eq_goldbachMajorArc (N : ℕ) (θ : ℝ) :
+    primeSum N θ = GoldbachMajorArc.primeSum N θ := by
+  unfold primeSum GoldbachMajorArc.primeSum GoldbachMajorArc.primeWeight
+  apply sum_congr rfl
+  intro k _hk
+  by_cases hk : k.Prime <;>
+    simp [hk, phase, GoldbachMajorArc.phase]
+
+/-- **Atom-level major-arc approximation.**  Abel summation applies after reducing the
+dilated center; no Siegel–Walfisz hypothesis is needed for this exact interface. -/
+theorem dilated_primeSum_model_error (N q a h : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :
+    ‖primeSum N ((a:ℝ) * ((h:ℝ)/(q:ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a:ℝ) * β)‖ ≤
+        GoldbachMajorArc.prefixError N
+          (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ))
+          (dilatedLocalMean q a h) *
+          (1 + 2 * Real.pi * (N : ℝ) * |(a:ℝ) * β|) := by
+  rw [dilated_center q a h ha hq β, primeSum_eq_goldbachMajorArc]
+  exact GoldbachMajorArc.shifted_sum_error N _ _ _
+
+/-- At the zero arc the local mean is exactly one. -/
+theorem dilatedLocalMean_one (a h : ℕ) : dilatedLocalMean 1 a h = 1 := by
+  unfold dilatedLocalMean dilatedModulus
+  simp only [Nat.gcd_one_right, Nat.div_one]
+  rw [GoldbachMajorArc.unitMean_eq_ram (by simp), GoldbachMajorArc.ram_one]
+  simp
+
+/-! ### Milestone 62: exact small/large-modulus discrepancy split -/
+
+/-- Shifted arc sum restricted by a predicate on the denominator. -/
+def shiftedArcSumFilter (n : ℕ) (p : ℕ → Prop) [DecidablePred p]
+    (F : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter p,
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+        ∫ β in (-((cutoffH n:ℝ)/((q:ℝ)*(n:ℝ))))..((cutoffH n:ℝ)/((q:ℝ)*(n:ℝ))),
+          F q a β * phase (-(n:ℝ)*β)
+
+/-- The initial segment `q ≤ R` of a shifted arc sum. -/
+def smallShiftedArcSum (n R : ℕ) (F : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  shiftedArcSumFilter n (fun q => q ≤ R) F
+
+/-- The complementary segment `R < q` of a shifted arc sum. -/
+def largeShiftedArcSum (n R : ℕ) (F : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  shiftedArcSumFilter n (fun q => R < q) F
+
+/-- Exact partition of the signed arc sum at any cutoff. -/
+theorem shiftedArcSum_eq_small_add_large (n R : ℕ) (F : ℕ → ℕ → ℝ → ℂ) :
+    shiftedArcSum n F = smallShiftedArcSum n R F + largeShiftedArcSum n R F := by
+  classical
+  unfold shiftedArcSum smallShiftedArcSum largeShiftedArcSum shiftedArcSumFilter
+  symm
+  simpa only [not_le] using
+    (Finset.sum_filter_add_sum_filter_not (Finset.Icc 1 (cutoffB n)) (fun q => q ≤ R)
+      (fun q => ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+          ∫ β in (-((cutoffH n:ℝ)/((q:ℝ)*(n:ℝ))))..((cutoffH n:ℝ)/((q:ℝ)*(n:ℝ))),
+            F q a β * phase (-(n:ℝ)*β)))
+
+/-- Actual and modeled initial arc segments. -/
+def smallActualShiftedArcSum (n R : ℕ) : ℂ :=
+  smallShiftedArcSum n R (fun q a β =>
+    plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2)
+
+def smallModeledShiftedArcSum (n R : ℕ) (model : ℕ → ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  smallShiftedArcSum n R (fun q a β => model n q a β ^ 2)
+
+/-- Actual and modeled complementary arc segments. -/
+def largeActualShiftedArcSum (n R : ℕ) : ℂ :=
+  largeShiftedArcSum n R (fun q a β =>
+    plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2)
+
+def largeModeledShiftedArcSum (n R : ℕ) (model : ℕ → ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  largeShiftedArcSum n R (fun q a β => model n q a β ^ 2)
+
+/-- Signed small-modulus replacement error, with a possibly moving cutoff. -/
+def SmallMajorArcDiscrepancy (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => smallActualShiftedArcSum n (R n) -
+    smallModeledShiftedArcSum n (R n) model)
+
+/-- Signed large-modulus replacement error. -/
+def LargeMajorArcDiscrepancy (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualShiftedArcSum n (R n) -
+    largeModeledShiftedArcSum n (R n) model)
+
+/-- The full discrepancy is exactly the sum of its small and large segments. -/
+theorem actual_sub_modeled_eq_small_add_large (n : ℕ)
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R : ℕ) :
+    actualShiftedArcSum n - modeledShiftedArcSum n model =
+      (smallActualShiftedArcSum n R - smallModeledShiftedArcSum n R model) +
+      (largeActualShiftedArcSum n R - largeModeledShiftedArcSum n R model) := by
+  unfold actualShiftedArcSum modeledShiftedArcSum smallActualShiftedArcSum
+    smallModeledShiftedArcSum largeActualShiftedArcSum largeModeledShiftedArcSum
+  rw [shiftedArcSum_eq_small_add_large n R, shiftedArcSum_eq_small_add_large n R]
+  ring
+
+/-- Small and large signed estimates assemble without a triangle inequality over moduli. -/
+theorem majorArcDiscrepancy_of_small_large
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R : ℕ → ℕ)
+    (hsmall : SmallMajorArcDiscrepancy model R)
+    (hlarge : LargeMajorArcDiscrepancy model R) :
+    MajorArcDiscrepancy model := by
+  intro e he
+  obtain ⟨N₁, h₁⟩ := hsmall (e/2) (half_pos he)
+  obtain ⟨N₂, h₂⟩ := hlarge (e/2) (half_pos he)
+  refine ⟨max N₁ N₂, fun n hn heven => ?_⟩
+  have hn₁ : N₁ ≤ n := (le_max_left ..).trans hn
+  have hn₂ : N₂ ≤ n := (le_max_right ..).trans hn
+  change ‖actualShiftedArcSum n - modeledShiftedArcSum n model‖ ≤ e * (n : ℝ)
+  rw [actual_sub_modeled_eq_small_add_large n model (R n)]
+  calc
+    _ ≤ ‖smallActualShiftedArcSum n (R n) - smallModeledShiftedArcSum n (R n) model‖ +
+        ‖largeActualShiftedArcSum n (R n) - largeModeledShiftedArcSum n (R n) model‖ :=
+      norm_add_le ..
+    _ ≤ (e/2) * (n : ℝ) + (e/2) * (n : ℝ) :=
+      add_le_add (h₁ n hn₁ heven) (h₂ n hn₂ heven)
+    _ = e * (n : ℝ) := by ring
+
+/-- Three-input form of the bridge, exposing the large-modulus core separately. -/
+theorem evenSmall_deepIntegral_of_small_large_model
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R : ℕ → ℕ)
+    (hdecomp : HasShiftedArcDecomposition)
+    (hsmall : SmallMajorArcDiscrepancy model R)
+    (hlarge : LargeMajorArcDiscrepancy model R)
+    (hmain : ModelMainTerm model) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_majorArc_model model hdecomp
+    (majorArcDiscrepancy_of_small_large model R hsmall hlarge) hmain
+
+/-! ### Milestone 63: Siegel–Walfisz at every dilated atom center -/
+
+/-- Polylogarithmic initial modulus cutoff. -/
+def smallModulusCutoff (n : ℕ) : ℕ := GoldbachMajorArc.Polylog.cutoff 1 n
+
+/-- **Uniform reduced-center prefix estimate.**  Monotonicity in the endpoint lets the
+endpoint-`n` Siegel–Walfisz envelope dominate every atom length `n/a`. -/
+theorem dilated_prefixError_uniform (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q a h : ℕ, 0 < q → q ≤ smallModulusCutoff n →
+        GoldbachMajorArc.prefixError (n / a)
+          (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ))
+          (dilatedLocalMean q a h) ≤
+            (dilatedModulus q a : ℝ) *
+              GoldbachMajorArc.Polylog.errorEnvelope 1 K M n := by
+  obtain ⟨M, hM, hbound⟩ := GoldbachMajorArc.Polylog.uniform_prefix_error 1 K (by decide)
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with n hn
+  intro q a h hq hqR
+  have hr : 0 < dilatedModulus q a := (dilatedModulus_pos_dvd hq a).1
+  have hrR : dilatedModulus q a ≤ smallModulusCutoff n :=
+    (Nat.div_le_self q (Nat.gcd a q)).trans hqR
+  have hN : n / a ≤ n := Nat.div_le_self n a
+  exact (BulkCircle.pref_mono hN _ _).trans
+    (hn (dilatedModulus q a) (dilatedNumerator q a h) hr hrR)
+
+/-- The atom approximation with a uniform polylogarithmic Siegel–Walfisz envelope. -/
+theorem dilated_primeSum_model_error_uniform (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q a h : ℕ, 0 < q → q ≤ smallModulusCutoff n → 0 < a → ∀ β : ℝ,
+        ‖primeSum (n / a) ((a:ℝ) * ((h:ℝ)/(q:ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a:ℝ) * β)‖ ≤
+            ((dilatedModulus q a : ℝ) *
+              GoldbachMajorArc.Polylog.errorEnvelope 1 K M n) *
+              (1 + 2 * Real.pi * ((n / a : ℕ) : ℝ) * |(a:ℝ) * β|) := by
+  obtain ⟨M, hM, hbound⟩ := dilated_prefixError_uniform K
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with n hn
+  intro q a h hq hqR ha β
+  exact (dilated_primeSum_model_error (n / a) q a h ha hq β).trans
+    (mul_le_mul_of_nonneg_right (hn q a h hq hqR) (by positivity))
+
 end B1B1Port

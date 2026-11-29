@@ -3636,3 +3636,133 @@ The immediate mathematical target is now precise: instantiate the small-modulus 
 prove its signed discrepancy on the small-`q` initial segment, and determine the large-`q`
 contribution without splitting the signed denominator sum.  This is still an analytic
 research problem; M61 supplies the checked interface and prevents a lossy assembly.
+
+## Milestones 62–63: concrete dilated model and reduced-center Siegel–Walfisz input
+
+### 62.1 The model is now instantiated
+
+`b1b1_port.lean` defines
+
+```lean
+dilatedModulus q a = q / gcd(a,q)
+dilatedNumerator q a h = (a / gcd(a,q)) * h
+dilatedLocalMean q a h =
+  GoldbachMajorArc.unitMean (dilatedModulus q a) (dilatedNumerator q a h)
+```
+
+The candidate `dilatedPrimeModel` is the sum over `a ∈ (U,B₁]` of `c_U(a)` times the
+difference of the two modeled prime sums at lengths `n/a` and `U`, using the existing
+`GoldbachMajorArc.kernel`.  Thus it uses exactly the same normalization and endpoints as
+the library's Abel-summation theorem.
+
+The following are verified:
+
+```lean
+dilatedModulus_pos_dvd
+coprime_dilatedNumerator
+dilated_center
+primeSum_eq_goldbachMajorArc
+dilated_primeSum_model_error
+dilatedLocalMean_one                    -- the q = 1 local factor is exactly 1
+```
+
+In particular `dilated_center` proves
+
+```text
+a · (h/q + β) = (dilatedNumerator q a h)/(dilatedModulus q a) + aβ .
+```
+
+After this identity, `dilated_primeSum_model_error` is literally the library's
+`GoldbachMajorArc.shifted_sum_error`; no new progression estimate is hidden in the
+reduction.
+
+### 62.2 Exact small/large modulus split
+
+The signed arc sum now has an arbitrary denominator filter and an exact partition
+`q ≤ R`, `R < q`:
+
+```lean
+shiftedArcSum_eq_small_add_large
+SmallMajorArcDiscrepancy
+LargeMajorArcDiscrepancy
+majorArcDiscrepancy_of_small_large
+evenSmall_deepIntegral_of_small_large_model
+```
+
+Only one triangle inequality is used, between the two total signed errors.  There is no
+triangle inequality over the individual denominators.  The final bridge therefore has
+three analytic inputs: small-modulus discrepancy, large-modulus discrepancy, and the
+model-main-term identity.
+
+### 63.1 Uniform Siegel–Walfisz envelope at all reduced atom centers
+
+Choose
+
+```lean
+smallModulusCutoff n = GoldbachMajorArc.Polylog.cutoff 1 n .
+```
+
+The library theorem `uniform_prefix_error 1 K` applies to the reduced modulus and
+numerator.  Since `n/a ≤ n`, `BulkCircle.pref_mono` gives
+`prefixError (n/a) ≤ prefixError n`; consequently the endpoint-`n` envelope dominates
+all atom lengths without a separate threshold argument for `n/a`.  Verified:
+
+```lean
+dilated_prefixError_uniform (K : ℕ)
+dilated_primeSum_model_error_uniform (K : ℕ)
+```
+
+For every `q ≤ smallModulusCutoff n` and every positive `a`, the atom error is bounded by
+
+```text
+(dilatedModulus q a) · errorEnvelope 1 K M n ·
+  (1 + 2π · (n/a) · |aβ|) .
+```
+
+This is a genuine unconditional analytic input at the reduced dilated centers.
+
+### 63.2 Quantitative obstruction: do not integrate this bound over the full wide arc
+
+Before attempting `SmallMajorArcDiscrepancy` directly, the arc-width budget must be
+observed.  On an arc, `|β| ≤ H/(qn)`, so for `N = n/a`,
+
+```text
+N · |aβ| ≤ H/q .
+```
+
+After summing the weighted atoms, the Abel/Siegel–Walfisz linear-error bound has scale
+`H n log^(-K+O(1))`.  The actual and modeled sums themselves have scale `n log^O(1)`.
+Multiplying the linear and square-error bounds, integrating over the arc width
+`H/(qn)`, and summing over the arc numerators leaves scale
+
+```text
+H² · n · log^(-K+O(1))
+```
+
+per small-modulus range, up to further polylogarithmic factors.  The actual wide-arc
+height `H = 256 Q₁ Q` has order `n^(1/3)` times logarithms, so this becomes
+
+```text
+n^(5/3) · log^(-K+O(1)) .
+```
+
+Increasing the Siegel–Walfisz exponent `K` cannot repair a positive power of `n`.
+This does **not** disprove the signed discrepancy; it shows that the naive per-atom
+Abel estimate followed by absolute-value integration over the full wide arc is not a
+viable proof.
+
+The same calculation explains the correct next decomposition.  If the height is instead
+polylogarithmic, `H₀ = log^O(1)n`, then the displayed budget is
+`n log^(-K+O(1))`, which is `o(n)` after choosing `K` large enough.  Therefore:
+
+1. use the M63 estimate only on a polylogarithmic **inner arc**;
+2. on the remaining small-`q` **skirt**, retain the signed Ramanujan/archimedean sum and
+   use oscillation or a joint averaged estimate—Abel summation with the growing factor
+   `1+N|aβ|` is too lossy;
+3. leave the power-of-`n` denominator range as the separate
+   `LargeMajorArcDiscrepancy` input.
+
+Accordingly M63 stops at the uniform centerwise estimate.  No unconditional
+`SmallMajorArcDiscrepancy` on the original full-width arcs is claimed.  The next exact
+formal step is an inner/skirt radius split, followed by the polylogarithmic inner-arc
+square-error assembly.
