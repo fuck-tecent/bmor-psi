@@ -4003,3 +4003,94 @@ The remaining M67 work is scalar assembly: sum the two reduced-center atom error
 `properWeight_sum_le`/hyperbola estimates, and then choose `K` so that M65's
 `C*E*(2H₀R/n)` is `o(n)`.  Until that assembly is complete, no unconditional
 `InnerMajorArcDiscrepancy` is claimed.
+
+## Milestone 67: the coarse scalar cap was discarded
+
+A first scalar assembly bounded every atom by the endpoint-`n` envelope and then replaced
+the short-divisor sum by `B₁+1` terms.  This was both heartbeat-heavy and quantitatively
+too weak for the target: the long atom needs an `n/a` envelope and a harmonic/weighted
+sum, while the short atom should be handled by its small size rather than by another
+Siegel–Walfisz application.  The coarse declarations were removed before acceptance and
+are not claimed as verified results.
+
+## Milestone 68: long-endpoint threshold and the sharper long/short cap
+
+The threshold theorem is now verified:
+
+```lean
+eventually_n_div_lowCut_ge (N₀ : ℕ) :
+  ∀ᶠ n, N₀ ≤ n / lowCut n .
+```
+
+Indeed `lowCut n ≤ n^(1/4)`, so `n/lowCut n ≥ n^(3/4)`, which tends to infinity.
+Consequently the library's eventual prefix estimate can be applied at `N = n/a`, not
+merely at the coarse endpoint `n`.  With
+
+```lean
+longModulusCutoff n = Nat.log 2 (n / lowCut n) ,
+```
+
+`dilated_primeSum_long_model_error_uniform` bounds the long-atom error by
+`errorEnvelope (n/a)` at its actual length.
+
+The error now splits exactly as
+
+```lean
+dilatedPrimePart_sub_model_eq_long_sub_short :
+  primePart-model = (longPart-longModel) - (shortPart-shortModel) .
+```
+
+The long cap preserves the weighted sum without replacing it by a divisor count:
+
+```lean
+dilatedLongModelErrorCap n R H₀ K M T =
+  T * R * (1+2πH₀) * ∑_{a∈(U,B₁]} errorEnvelope 1 K M (n/a) .
+```
+
+`dilatedLongPrimePart_sub_model_norm_le_cap` proves the corresponding bound on inner
+arcs, using `inner_atom_amplification_le`.
+
+The short part uses only `primeSum_norm_le_theta` and `θ(U) ≤ log(4)·U`.  Its scalar cap
+is
+
+```lean
+dilatedShortModelErrorCap n T =
+  (B₁+1) * T * (log 4 + 1) * (U+1) ,
+```
+
+proved by `dilatedShortPrimePart_sub_model_norm_le_cap`.  No progression estimate is
+used for the short part.  These assemble through
+`dilatedPrimePart_sub_model_norm_le_sharp_cap` and
+`actual_sub_dilatedPrimeModel_norm_le_sharp_cap`, with
+`dilatedSharpLinearErrorCap_eventually_nonneg` providing nonnegativity once `2 ≤ n/a`
+throughout the band.
+
+## Milestone 69: proper-prime-power mass is bounded by `2√N log N`
+
+The nonprime von Mangoldt weight is now isolated as `properPrimePowerWeight`.  Its
+nonnegativity and the estimate
+
+```lean
+sum_properPrimePowerWeight_le (N : ℕ) (hn : 1 ≤ N) :
+  ∑ b ∈ Icc 1 N, properPrimePowerWeight b ≤ 2 * √N * log N
+```
+
+are verified by identifying the sum with `ψ(N)-θ(N)` and applying
+`Chebyshev.psi_sub_theta_le`.  `dilatedPrimePowerCap_le_coarse` then proves
+
+```lean
+dilatedPrimePowerCap n T ≤
+  2*T*(B₁+1)*√n*log n
+```
+
+with the lower-cutoff sum embedded in `Icc 1 N` and the usual `n/a = 0` case handled
+separately.  The coarse cap is nonnegative by `dilatedPrimePowerCap_nonneg`.
+
+M68–M69 therefore provide a sharper linear-error cap compatible with the eventual
+logarithmic budget, rather than the discarded `B₁`-loss form.  The next work is the
+asymptotic assembly itself: bound the long-envelope sum and the amplitude cap, then
+substitute everything into M65's `C*E*(2H₀R/n)`.  No unconditional
+`InnerMajorArcDiscrepancy`, skirt estimate, large-modulus estimate, or model-main-term
+identity is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M68–M69, with no `sorry`.

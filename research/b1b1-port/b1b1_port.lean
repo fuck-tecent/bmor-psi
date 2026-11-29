@@ -5116,4 +5116,448 @@ theorem inner_atom_amplification_le (n q H₀ N a : ℕ) (hn : 0 < n) (hq : 0 < 
   have h := mul_le_mul_of_nonneg_left hmul (show 0 ≤ 2 * Real.pi by positivity)
   nlinarith
 
+/-! ### Milestone 68: long-atom endpoint threshold -/
+
+/-- Any fixed threshold is eventually below `n / lowCut n`. -/
+theorem eventually_n_div_lowCut_ge (N₀ : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop, N₀ ≤ n / lowCut n := by
+  have hlim : Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ (3 / 4 : ℝ)) Filter.atTop Filter.atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 3 / 4)).comp
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [Filter.eventually_ge_atTop 1, hlim.eventually_ge_atTop (N₀ : ℝ)] with n hn hlarge
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hB0 : 0 < lowCut n :=
+    (Nat.one_le_floor_iff _).mpr (Real.one_le_rpow hnR (by norm_num))
+  have hB0R : (0 : ℝ) < lowCut n := by exact_mod_cast hB0
+  have hB : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hpow : (n : ℝ) ^ (3 / 4 : ℝ) * (lowCut n : ℝ) ≤ n := by
+    calc
+      _ ≤ (n : ℝ) ^ (3 / 4 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) :=
+        mul_le_mul_of_nonneg_left hB (by positivity)
+      _ = n := by
+        rw [← Real.rpow_add (by positivity : (0 : ℝ) < n)]
+        norm_num
+  have hdiv : (N₀ : ℝ) ≤ (n : ℝ) / (lowCut n : ℝ) := by
+    change (N₀ : ℝ) ≤ (n : ℝ) ^ (3 / 4 : ℝ) at hlarge
+    apply (le_div_iff₀ hB0R).mpr
+    exact (mul_le_mul_of_nonneg_right (by exact_mod_cast hlarge) hB0R.le).trans hpow
+  have hprod : (N₀ : ℝ) * (lowCut n : ℝ) ≤ n := (le_div_iff₀ hB0R).mp hdiv
+  have hnat : N₀ * lowCut n ≤ n := by exact_mod_cast hprod
+  exact (Nat.le_div_iff_mul_le hB0).mpr hnat
+
+/-- Modulus cutoff valid at every long-atom endpoint `n/a`. -/
+def longModulusCutoff (n : ℕ) : ℕ := Nat.log 2 (n / lowCut n)
+
+/-- Siegel–Walfisz at the actual long-atom length `n/a`, preserving the `1/a` scale. -/
+theorem dilated_primeSum_long_model_error_uniform (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q a h : ℕ, 0 < q → q ≤ longModulusCutoff n → 0 < a → a ≤ lowCut n → ∀ β : ℝ,
+        ‖primeSum (n / a) ((a:ℝ) * ((h:ℝ)/(q:ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a:ℝ) * β)‖ ≤
+            ((dilatedModulus q a : ℝ) *
+              GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a)) *
+              (1 + 2 * Real.pi * ((n / a : ℕ) : ℝ) * |(a:ℝ) * β|) := by
+  obtain ⟨M, hM, hbound⟩ := GoldbachMajorArc.Polylog.uniform_prefix_error 1 K (by decide)
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hbound
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [eventually_n_div_lowCut_ge (max N₀ 2)] with n hn
+  intro q a h hq hqR ha0 haB β
+  have hr : 0 < dilatedModulus q a := (dilatedModulus_pos_dvd hq a).1
+  have hNA : n / lowCut n ≤ n / a := Nat.div_le_div_left haB ha0
+  have hN : N₀ ≤ n / a := (le_max_left N₀ 2).trans (hn.trans hNA)
+  have hN2 : 2 ≤ n / a := (le_max_right N₀ 2).trans (hn.trans hNA)
+  have hrN : dilatedModulus q a ≤ GoldbachMajorArc.Polylog.cutoff 1 (n / a) := by
+    calc
+      dilatedModulus q a ≤ q := Nat.div_le_self q (Nat.gcd a q)
+      _ ≤ Nat.log 2 (n / lowCut n) := hqR
+      _ ≤ Nat.log 2 (n / a) := Nat.log_mono_right hNA
+      _ ≤ GoldbachMajorArc.Polylog.cutoff 1 (n / a) := by
+        unfold GoldbachMajorArc.Polylog.cutoff
+        simp only [pow_one]
+        exact Nat.log_mono_right (Nat.le_add_right _ _)
+  have hpre := hN₀ (n / a) hN (dilatedModulus q a) (dilatedNumerator q a h) hr hrN
+  have hlogN : 0 ≤ Real.log ((n / a : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ n / a by omega))
+  exact (dilated_primeSum_model_error (n / a) q a h ha0 hq β).trans
+    (mul_le_mul_of_nonneg_right hpre (by positivity))
+
+/-- Long prime part and its model. -/
+def dilatedLongPrimePart (n : ℕ) (t : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * primeSum (n / a) ((a:ℝ)*t)
+
+def dilatedLongPrimeModel (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a:ℝ)*β))
+
+/-- Short prime part and its model. -/
+def dilatedShortPrimePart (n : ℕ) (t : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * primeSum (cutoffU n) ((a:ℝ)*t)
+
+def dilatedShortPrimeModel (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ)*β))
+
+/-- Long/short decomposition of the prime-part model error. -/
+theorem dilatedPrimePart_sub_model_eq_long_sub_short (n q h : ℕ) (β : ℝ) :
+    dilatedPrimePart n ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β =
+      (dilatedLongPrimePart n ((h:ℝ)/(q:ℝ) + β) -
+        dilatedLongPrimeModel n q h β) -
+      (dilatedShortPrimePart n ((h:ℝ)/(q:ℝ) + β) -
+        dilatedShortPrimeModel n q h β) := by
+  unfold dilatedPrimePart dilatedPrimeModel dilatedLongPrimePart dilatedLongPrimeModel
+    dilatedShortPrimePart dilatedShortPrimeModel
+  simp only [mul_sub, Finset.sum_sub_distrib]
+  ring
+
+/-- Norm split into separate long and short model errors. -/
+theorem dilatedPrimePart_sub_model_norm_le_long_short (n q h : ℕ) (β : ℝ) :
+    ‖dilatedPrimePart n ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β‖ ≤
+      ‖dilatedLongPrimePart n ((h:ℝ)/(q:ℝ) + β) -
+        dilatedLongPrimeModel n q h β‖ +
+      ‖dilatedShortPrimePart n ((h:ℝ)/(q:ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ := by
+  rw [dilatedPrimePart_sub_model_eq_long_sub_short]
+  exact norm_sub_le ..
+
+/-- Weighted long-atom error cap, preserving `errorEnvelope (n/a)`. -/
+def dilatedLongModelErrorCap (n R H₀ K : ℕ) (M T : ℝ) : ℝ :=
+  T * (R : ℝ) * (1 + 2 * Real.pi * (H₀ : ℝ)) *
+    ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a)
+
+/-- The long model error is bounded by the weighted long-atom cap. -/
+theorem dilatedLongPrimePart_sub_model_norm_le_cap (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q h R : ℕ, 0 < q → q ≤ longModulusCutoff n → q ≤ R →
+        ∀ H₀ : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+        ∀ T : ℝ, 0 ≤ T →
+        (∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) →
+          ‖dilatedLongPrimePart n ((h:ℝ)/(q:ℝ) + β) -
+            dilatedLongPrimeModel n q h β‖ ≤ dilatedLongModelErrorCap n R H₀ K M T := by
+  obtain ⟨M, hM, hbound⟩ := dilated_primeSum_long_model_error_uniform K
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound, Filter.eventually_ge_atTop 2, eventually_n_div_lowCut_ge 2] with n hn hn2 hN2
+  intro q h R hq hqsmall hqRR H₀ β hβ T hT hc
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hn0 : 0 < n := by exact_mod_cast hnR
+  have hlog : 0 ≤ Real.log n := Real.log_nonneg hnR
+  have hA0 : 0 ≤ 1 + 2 * Real.pi * (H₀ : ℝ) := by positivity
+  have hρ : 0 ≤ innerArcRadius n q H₀ := (innerArcRadius_nonneg_le n q H₀).1
+  have hβabs : |β| ≤ innerArcRadius n q H₀ := by
+    rw [Set.uIoc_of_le (by linarith : -innerArcRadius n q H₀ ≤ innerArcRadius n q H₀)] at hβ
+    exact abs_le.mpr ⟨by linarith [hβ.1], hβ.2⟩
+  unfold dilatedLongPrimePart dilatedLongPrimeModel dilatedLongModelErrorCap
+  rw [← Finset.sum_sub_distrib]
+  simp_rw [← mul_sub]
+  have hterm (a : ℕ) (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (primeSum (n / a) ((a:ℝ)*((h:ℝ)/(q:ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a:ℝ)*β))‖ ≤
+        T * ((R : ℝ) * (1 + 2 * Real.pi * (H₀ : ℝ)) *
+          GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a)) := by
+    obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+    have ha0 : 0 < a := by omega
+    have hNa : (n / a) * a ≤ n := Nat.div_mul_le_self n a
+    have hlong := hn q a h hq hqsmall ha0 haB β
+    have hA := inner_atom_amplification_le n q H₀ (n / a) a hn0 hq hNa β hβabs
+    have hrE0 : 0 ≤ (dilatedModulus q a : ℝ) *
+        GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) := by
+      have hN2a : 2 ≤ n / a := hN2.trans (Nat.div_le_div_left haB ha0)
+      have hlogN : 0 ≤ Real.log ((n / a : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ n / a by omega))
+      have hE0 : 0 ≤ GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) := by
+        unfold GoldbachMajorArc.Polylog.errorEnvelope
+        positivity
+      positivity
+    have hrR : (dilatedModulus q a : ℝ) ≤ R := by
+      exact_mod_cast (Nat.div_le_self q (Nat.gcd a q)).trans hqRR
+    have hrE_le : (dilatedModulus q a : ℝ) *
+        GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) *
+          (1 + 2 * Real.pi * (H₀ : ℝ)) ≤
+            (R : ℝ) * (1 + 2 * Real.pi * (H₀ : ℝ)) *
+              GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) := by
+      have hEnv0 : 0 ≤ GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) := by
+        have hN2a : 2 ≤ n / a := hN2.trans (Nat.div_le_div_left haB ha0)
+        have hlogN : 0 ≤ Real.log ((n / a : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ n / a by omega))
+        unfold GoldbachMajorArc.Polylog.errorEnvelope
+        positivity
+      have h := mul_le_mul_of_nonneg_right hrR (mul_nonneg hA0 hEnv0)
+      convert h using 1 <;> ring
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    exact mul_le_mul (hc a (by omega) haB)
+      ((hlong.trans (mul_le_mul_of_nonneg_left hA hrE0)).trans hrE_le)
+      (norm_nonneg _) hT
+  calc
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ‖(lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (primeSum (n / a) ((a:ℝ)*((h:ℝ)/(q:ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a:ℝ)*β))‖ :=
+      norm_sum_le ..
+    _ ≤ _ := sum_le_sum hterm
+    _ = _ := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro a _ha
+      ring
+
+/-- The prime sum is bounded by Chebyshev's `θ`. -/
+theorem primeSum_norm_le_theta (N : ℕ) (t : ℝ) :
+    ‖primeSum N t‖ ≤ (Chebyshev.theta N : ℝ) := by
+  rw [primeSum_eq_goldbachMajorArc]
+  unfold GoldbachMajorArc.primeSum
+  calc
+    _ ≤ ∑ k ∈ Finset.range (N + 1),
+        ‖(GoldbachMajorArc.primeWeight k : ℂ) * GoldbachMajorArc.phase ((k:ℝ)*t)‖ :=
+      norm_sum_le ..
+    _ = ∑ k ∈ Finset.range (N + 1), GoldbachMajorArc.primeWeight k := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      rw [norm_mul, GoldbachMajorArc.phase, Complex.norm_exp_ofReal_mul_I, mul_one,
+        Complex.norm_real, Real.norm_eq_abs]
+      by_cases hk : k.Prime
+      · have hlog : 0 ≤ Real.log k := Real.log_nonneg (by exact_mod_cast hk.one_le)
+        simp [GoldbachMajorArc.primeWeight, hk, abs_of_nonneg hlog]
+      · simp [GoldbachMajorArc.primeWeight, hk]
+    _ = (Chebyshev.theta N : ℝ) := by
+      rw [Chebyshev.theta_eq_sum_primesLE_log, Nat.primesLE_eq_filter_range, sum_filter]
+      rfl
+
+/-- Scalar cap for the short model error. -/
+def dilatedShortModelErrorCap (n : ℕ) (T : ℝ) : ℝ :=
+  ((lowCut n + 1 : ℕ) : ℝ) * T * ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ))
+
+/-- The short model error is bounded directly, without Siegel–Walfisz. -/
+theorem dilatedShortPrimePart_sub_model_norm_le_cap (n q h : ℕ)
+    (hq : 0 < q) (β : ℝ) {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) :
+    ‖dilatedShortPrimePart n ((h:ℝ)/(q:ℝ) + β) -
+      dilatedShortPrimeModel n q h β‖ ≤ dilatedShortModelErrorCap n T := by
+  unfold dilatedShortPrimePart dilatedShortPrimeModel dilatedShortModelErrorCap
+  rw [← Finset.sum_sub_distrib]
+  simp_rw [← mul_sub]
+  have hterm (a : ℕ) (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (primeSum (cutoffU n) ((a:ℝ)*((h:ℝ)/(q:ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ)*β))‖ ≤
+        T * ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ)) := by
+    obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+    have hmean : ‖dilatedLocalMean q a h‖ ≤ 1 := by
+      unfold dilatedLocalMean
+      exact BulkCircle.unitMean_norm _ _ (dilatedModulus_pos_dvd hq a).1
+    have hmodel : ‖dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ)*β)‖ ≤
+        ((cutoffU n + 1 : ℕ) : ℝ) := by
+      rw [norm_mul]
+      calc
+        _ ≤ 1 * ((cutoffU n + 1 : ℕ) : ℝ) :=
+          mul_le_mul hmean (goldbachMajorArc_kernel_norm_le _ _) (norm_nonneg _) (by norm_num)
+        _ = _ := one_mul _
+    have hprime := primeSum_norm_le_theta (cutoffU n) ((a:ℝ)*((h:ℝ)/(q:ℝ) + β))
+    have htheta : (Chebyshev.theta (cutoffU n) : ℝ) ≤ Real.log 4 * (cutoffU n : ℝ) :=
+      Chebyshev.theta_le_log4_mul_x (by positivity)
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    apply mul_le_mul (hc a (by omega) haB) _ (norm_nonneg _) hT
+    have herr := (norm_sub_le _ _).trans (add_le_add hprime hmodel)
+    have herr' : ‖primeSum (cutoffU n) ((a:ℝ)*((h:ℝ)/(q:ℝ) + β)) -
+        dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ)*β)‖ ≤
+          (Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ) := by
+      calc
+        _ ≤ (Chebyshev.theta (cutoffU n) : ℝ) + ((cutoffU n + 1 : ℕ) : ℝ) := herr
+        _ ≤ Real.log 4 * (cutoffU n : ℝ) + ((cutoffU n + 1 : ℕ) : ℝ) :=
+          add_le_add htheta (le_refl _)
+        _ ≤ (Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ) := by
+          have hlog4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+          push_cast
+          nlinarith
+    exact herr'
+  calc
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ‖(lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (primeSum (cutoffU n) ((a:ℝ)*((h:ℝ)/(q:ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ)*β))‖ :=
+      norm_sum_le ..
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        T * ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ)) := sum_le_sum hterm
+    _ ≤ ∑ _a ∈ Finset.Icc 1 (lowCut n + 1),
+        T * ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ)) := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro a ha
+        obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+        exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      · intro a _ha _hnot
+        have hlog4 : 0 ≤ Real.log 4 + 1 := by positivity
+        positivity
+    _ = _ := by
+      simp only [sum_const, Nat.card_Icc, nsmul_eq_mul]
+      push_cast
+      ring
+
+/-- Sharper linear-error cap separating long, short, and proper-power contributions. -/
+def dilatedSharpLinearErrorCap (n R H₀ K : ℕ) (M T : ℝ) : ℝ :=
+  dilatedLongModelErrorCap n R H₀ K M T + dilatedShortModelErrorCap n T +
+    dilatedPrimePowerCap n T
+
+/-- The prime-part error is bounded by the sharper long/short cap. -/
+theorem dilatedPrimePart_sub_model_norm_le_sharp_cap (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q h R : ℕ, 0 < q → q ≤ longModulusCutoff n → q ≤ R →
+        ∀ H₀ : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+        ∀ T : ℝ, 0 ≤ T →
+        (∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) →
+          ‖dilatedPrimePart n ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β‖ ≤
+            dilatedLongModelErrorCap n R H₀ K M T + dilatedShortModelErrorCap n T := by
+  obtain ⟨M, hM, hbound⟩ := dilatedLongPrimePart_sub_model_norm_le_cap K
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with n hn
+  intro q h R hq hqsmall hqRR H₀ β hβ T hT hc
+  exact (dilatedPrimePart_sub_model_norm_le_long_short n q h β).trans
+    (add_le_add (hn q h R hq hqsmall hqRR H₀ β hβ T hT hc)
+      (dilatedShortPrimePart_sub_model_norm_le_cap n q h hq β hT hc))
+
+/-- The full linear error is bounded by the sharper long/short/proper-power cap. -/
+theorem actual_sub_dilatedPrimeModel_norm_le_sharp_cap (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q h R : ℕ, 0 < q → q ≤ longModulusCutoff n → q ≤ R →
+        (∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a) →
+        ∀ H₀ : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+        ∀ T : ℝ, 0 ≤ T →
+        (∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) →
+          ‖plainPolynomial n (tauCoeff n) ((h:ℝ)/(q:ℝ) + β) -
+            dilatedPrimeModel n q h β‖ ≤ dilatedSharpLinearErrorCap n R H₀ K M T := by
+  obtain ⟨M, hM, hbound⟩ := dilatedPrimePart_sub_model_norm_le_sharp_cap K
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with n hn
+  intro q h R hq hqsmall hqRR hUa H₀ β hβ T hT hc
+  exact (actual_sub_dilatedPrimeModel_norm_le n q h β hUa).trans
+    (add_le_add (hn q h R hq hqsmall hqRR H₀ β hβ T hT hc)
+      (dilatedPrimePowerPart_norm_le_cap n _ hT hc))
+
+/-- Eventually all three components of the sharper linear-error cap are nonnegative. -/
+theorem dilatedSharpLinearErrorCap_eventually_nonneg (K : ℕ) {M T : ℝ}
+    (hM : 0 < M) (hT : 0 ≤ T) :
+    ∀ᶠ n : ℕ in Filter.atTop, 0 ≤ dilatedSharpLinearErrorCap n (Nat.log 2 (n / lowCut n))
+      (Nat.log 2 (n / lowCut n)) K M T := by
+  filter_upwards [eventually_n_div_lowCut_ge 2, Filter.eventually_ge_atTop 2] with n hN hn
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hlog : 0 ≤ Real.log n := Real.log_nonneg hnR
+  have hN2a : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), 2 ≤ n / a := by
+    intro a ha
+    have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+    have hB0 : 0 < lowCut n :=
+      (Nat.one_le_floor_iff _).mpr (Real.one_le_rpow hnR (by norm_num))
+    have hprod : 2 * lowCut n ≤ n := (Nat.le_div_iff_mul_le hB0).mp hN
+    apply (Nat.le_div_iff_mul_le ha0).mpr
+    calc
+      2 * a ≤ 2 * lowCut n := Nat.mul_le_mul_left 2 (Finset.mem_Icc.mp ha).2
+      _ ≤ n := hprod
+  have hE (a : ℕ) (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+      0 ≤ GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) := by
+    have hNpos : 1 ≤ n / a := by have := hN2a a ha; omega
+    have hlogN : 0 ≤ Real.log ((n / a : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast hNpos)
+    unfold GoldbachMajorArc.Polylog.errorEnvelope
+    positivity
+  unfold dilatedSharpLinearErrorCap dilatedLongModelErrorCap dilatedShortModelErrorCap
+  have hlong : 0 ≤ T * (Nat.log 2 (n / lowCut n) : ℝ) * (1 + 2 * Real.pi * (Nat.log 2 (n / lowCut n) : ℝ)) *
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        GoldbachMajorArc.Polylog.errorEnvelope 1 K M (n / a) := by
+    have hR0 : 0 ≤ (Nat.log 2 (n / lowCut n) : ℝ) := Nat.cast_nonneg _
+    have hA0 : 0 ≤ 1 + 2 * Real.pi * (Nat.log 2 (n / lowCut n) : ℝ) := by positivity
+    exact mul_nonneg (mul_nonneg (mul_nonneg hT hR0) hA0) (sum_nonneg fun a ha => hE a ha)
+  have hshort : 0 ≤ ((lowCut n + 1 : ℕ) : ℝ) * T *
+      ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ)) := by positivity
+  exact add_nonneg (add_nonneg hlong hshort) (dilatedPrimePowerCap_nonneg n hT)
+
+/-! ### Milestone 69: proper-prime-power mass -/
+
+/-- Nonprime von Mangoldt weight. -/
+def properPrimePowerWeight (b : ℕ) : ℝ :=
+  if b.Prime then 0 else ArithmeticFunction.vonMangoldt b
+
+theorem properPrimePowerWeight_nonneg (b : ℕ) : 0 ≤ properPrimePowerWeight b := by
+  unfold properPrimePowerWeight
+  split_ifs <;> simp [ArithmeticFunction.vonMangoldt_nonneg]
+
+/-- Proper-prime-power mass is at most `2√N log N`. -/
+theorem sum_properPrimePowerWeight_le (N : ℕ) (hn : 1 ≤ N) :
+    ∑ b ∈ Finset.Icc 1 N, properPrimePowerWeight b ≤ 2 * Real.sqrt N * Real.log N := by
+  have eqn : ∑ b ∈ Finset.Icc 0 N, properPrimePowerWeight b =
+      Chebyshev.psi N - Chebyshev.theta N := by
+    rw [Chebyshev.psi_eq_sum_Icc, Chebyshev.theta_eq_sum_Icc, Nat.floor_natCast,
+      Finset.sum_filter, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    by_cases h : b.Prime
+    · simp [properPrimePowerWeight, h, ArithmeticFunction.vonMangoldt_apply_prime h]
+    · simp [properPrimePowerWeight, h]
+  refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (t := Finset.Icc 0 N)
+    (fun b hb => Finset.mem_Icc.mpr ⟨Nat.zero_le b, (Finset.mem_Icc.mp hb).2⟩)
+    (fun _ _ _ => properPrimePowerWeight_nonneg _)) ?_
+  rw [eqn]
+  exact Chebyshev.psi_sub_theta_le (by exact_mod_cast hn)
+
+/-- Coarse scalar cap for all proper-prime-power contributions. -/
+def dilatedPrimePowerCoarseCap (n : ℕ) (T : ℝ) : ℝ :=
+  2 * T * ((lowCut n + 1 : ℕ) : ℝ) * Real.sqrt n * Real.log n
+
+/-- The weighted proper-power mass has a `√n` logarithmic cap. -/
+theorem dilatedPrimePowerCap_le_coarse (n : ℕ) (hn : 0 < n) {T : ℝ} (hT : 0 ≤ T) :
+    dilatedPrimePowerCap n T ≤ dilatedPrimePowerCoarseCap n T := by
+  unfold dilatedPrimePowerCap dilatedPrimePowerCoarseCap
+  calc
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        T * (2 * Real.sqrt ((n / a : ℕ) : ℝ) * Real.log ((n / a : ℕ) : ℝ)) := by
+      apply sum_le_sum
+      intro a ha
+      obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+      have ha0 : 0 < a := by omega
+      have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+      have hBn : lowCut n ≤ n :=
+        Nat.floor_le_of_le (Real.rpow_le_self_of_one_le hnR (by norm_num))
+      have haN : a ≤ n := haB.trans hBn
+      by_cases hzero : n / a = 0
+      · simp [hzero, properPrimePowerWeight]
+      · have hN : 1 ≤ n / a := Nat.one_le_iff_ne_zero.mpr hzero
+        have hproper : (∑ k ∈ Finset.Icc (cutoffU n + 1) (n / a),
+            if k.Prime then 0 else ArithmeticFunction.vonMangoldt k) ≤
+              2 * Real.sqrt ((n / a : ℕ) : ℝ) * Real.log ((n / a : ℕ) : ℝ) := by
+          calc
+            _ ≤ ∑ k ∈ Finset.Icc 1 (n / a), properPrimePowerWeight k := by
+              apply sum_le_sum_of_subset_of_nonneg
+              · intro k hk
+                obtain ⟨hkU, hkN⟩ := Finset.mem_Icc.mp hk
+                exact Finset.mem_Icc.mpr ⟨by omega, hkN⟩
+              · intro k _hk _hnot
+                exact properPrimePowerWeight_nonneg k
+            _ ≤ _ := sum_properPrimePowerWeight_le _ hN
+        exact mul_le_mul_of_nonneg_left hproper hT
+    _ ≤ ∑ _a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        T * (2 * Real.sqrt n * Real.log n) := by
+      apply sum_le_sum
+      intro a _ha
+      apply mul_le_mul_of_nonneg_left _ hT
+      have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+      have hN : n / a ≤ n := Nat.div_le_self n a
+      have hlog : Real.log ((n / a : ℕ) : ℝ) ≤ Real.log n := by
+        by_cases hzero : n / a = 0
+        · rw [hzero]
+          simp [Real.log_nonneg hnR]
+        · exact Real.log_le_log (by exact_mod_cast (Nat.pos_of_ne_zero hzero)) (by exact_mod_cast hN)
+      have hs : Real.sqrt ((n / a : ℕ) : ℝ) ≤ Real.sqrt n :=
+        Real.sqrt_le_sqrt (by exact_mod_cast hN)
+      have hs2 : 2 * Real.sqrt ((n / a : ℕ) : ℝ) ≤ 2 * Real.sqrt n := by gcongr
+      exact mul_le_mul_of_nonneg hs2 hlog (by positivity) (Real.log_nonneg hnR)
+    _ ≤ ∑ _a ∈ Finset.Icc 1 (lowCut n + 1),
+        T * (2 * Real.sqrt n * Real.log n) := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro a ha
+        obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+        exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      · intro a _ha _hnot
+        have hlog : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast (show 1 ≤ n by omega))
+        positivity
+    _ = _ := by
+      simp only [sum_const, Nat.card_Icc, nsmul_eq_mul]
+      push_cast
+      ring
+
 end B1B1Port
