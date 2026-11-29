@@ -85,3 +85,36 @@ Still to do: instantiate `T ≤ B₁` (needs `a.divisors.card ≤ a`) and the di
 3. Either merge `research/b1b1-exponent-fix`, or re-do the peeling for τ₁ on your branch
    using the lemmas above.
 4. Do **not** build further on `Jdeep(τ₃,τ₃) = Jdeep(main,main) + o(n)`.
+
+## 6. M67 budget warning (added 2026-11-30, fork review of M66)
+
+M66 compiles clean and is correct as stated. But the M67 plan in the README
+("sum the two reduced-center atom errors over `a`, choose `K` so `C*E*(2H₀R/n)`
+is `o(n)`") **fails for every `K` if the long/short atom errors are bounded with
+`dilated_primeSum_model_error_uniform_of_le`** (the uniform endpoint-`n` envelope).
+
+There are `B₁ − U ≈ n^{1/4}` atoms, each paying the full endpoint-`n` envelope:
+
+```text
+E ≈ n^{1/4} · R · M·2^{K+1}·n/(log n)^{K+1} · H₀ = Θ(n^{5/4}/(log n)^K)·polylog
+C·E·(2H₀R/n) ≈ M·2^{K+2}·n^{5/4}·H₀²/(log n)^{K−2}   (C ≈ 1.19·T·n·log n, R ≈ log n)
+```
+
+The `n^{1/4}` atom count is fatal; `K` only buys polylogs.
+
+**Fix:** `GoldbachMajorArc.Polylog.uniform_prefix_error` holds at every endpoint.
+Instantiate it at `N = n/a` (long atom) and `N = U` (short atom) instead:
+
+```text
+∑_{a∈(U,B₁]} (n/a)/(log(n/a))^{K+1} ≈ n·log(B₁/U)/(log n)^{K+1} = Θ(n/(log n)^K)
+```
+
+Then the budget is `n·polylog/(log n)^{K−O(1)} = o(n)` for large `K`. The
+prime-power cap is harmless: `∑ₐ √(n/a)·log n ≈ n^{5/8}·log n`.
+
+**Edge:** the per-atom envelope needs `q ≤ cutoff B (n/a)`, but
+`cutoff 1 (n/a) ≈ ¾·log₂ n < R = cutoff 1 n`. Use **`B = 2`** for the per-atom
+estimates (`cutoff 2 (n/a) ≈ (¾·log₂ n)² ≫ R`, likewise at `U`); the extra
+`4^B·(log N)^{B+1}` envelope term stays polylog. The `atTop` threshold is uniform
+in `a` since `n/a ≥ n^{3/4} → ∞`. Keep `uniform_of_le` only as a fallback, not on
+the budget-critical path.

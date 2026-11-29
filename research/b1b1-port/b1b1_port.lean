@@ -4897,4 +4897,223 @@ theorem dilatedPrimeModel_inner_error_le_budget (n R H₀ : ℕ) (hn : 0 < n)
     (fun q a => continuous_actualArcAmplitude n q a)
     (fun q a => continuous_dilatedPrimeModel n q a) C E hC0 hE0 hC hE
 
+/-! ### Milestone 66: amplitude caps -/
+
+/-- Pointwise amplitude of the actual `τ₁` polynomial. -/
+theorem plainPolynomial_tauCoeff_norm_le (n : ℕ) (hn : 0 < n) (t : ℝ)
+    {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) :
+    ‖plainPolynomial n (tauCoeff n) t‖ ≤
+      ((n + 1 : ℕ) : ℝ) * T * Real.log n := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hlog0 : 0 ≤ Real.log n := Real.log_nonneg hnR
+  unfold plainPolynomial
+  calc
+    _ ≤ ∑ m ∈ Finset.range (n + 1), ‖tauCoeff n m * phase ((m:ℝ)*t)‖ := norm_sum_le ..
+    _ = ∑ m ∈ Finset.range (n + 1), ‖tauCoeff n m‖ := by simp
+    _ ≤ ∑ _m ∈ Finset.range (n + 1), T * Real.log n := by
+      apply sum_le_sum
+      intro m hm
+      have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+      have h₁ := tauCoeff_abs_le n m hT hc
+      rcases Nat.eq_zero_or_pos m with hm0 | hmpos
+      · subst m
+        have hzero : tauCoeff n 0 = 0 := by simp [tauCoeff, lowBandCoefficient]
+        rw [hzero, norm_zero]
+        exact mul_nonneg hT hlog0
+      · exact h₁.trans (mul_le_mul_of_nonneg_left
+          (Real.log_le_log (by exact_mod_cast hmpos) (by exact_mod_cast hmn)) hT)
+    _ = ((n + 1 : ℕ) : ℝ) * T * Real.log n := by
+      simp only [sum_const, card_range, nsmul_eq_mul]
+      push_cast
+      ring
+
+/-- The major-arc Dirichlet kernel has norm at most its number of terms. -/
+theorem goldbachMajorArc_kernel_norm_le (N : ℕ) (β : ℝ) :
+    ‖GoldbachMajorArc.kernel N β‖ ≤ ((N + 1 : ℕ) : ℝ) := by
+  unfold GoldbachMajorArc.kernel
+  calc
+    _ ≤ ∑ k ∈ Finset.range (N + 1),
+        ‖GoldbachMajorArc.phase ((k:ℝ)*β)‖ := norm_sum_le ..
+    _ = ((N + 1 : ℕ) : ℝ) := by
+      simp only [GoldbachMajorArc.phase, Complex.norm_exp_ofReal_mul_I, sum_const,
+        card_range, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one]
+
+/-- Weighted amplitude cap for the concrete model. -/
+def dilatedModelAmplitudeCap (n : ℕ) (T : ℝ) : ℝ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    T * (((n / a + 1 : ℕ) : ℝ) + ((cutoffU n + 1 : ℕ) : ℝ))
+
+/-- Pointwise model bound from `unitMean` and the two Dirichlet kernels. -/
+theorem dilatedPrimeModel_norm_le_cap (n q h : ℕ) (hq : 0 < q) (β : ℝ)
+    {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) :
+    ‖dilatedPrimeModel n q h β‖ ≤ dilatedModelAmplitudeCap n T := by
+  unfold dilatedPrimeModel dilatedModelAmplitudeCap
+  apply (norm_sum_le ..).trans
+  apply sum_le_sum
+  intro a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  have hmean : ‖dilatedLocalMean q a h‖ ≤ 1 := by
+    unfold dilatedLocalMean
+    exact BulkCircle.unitMean_norm _ _ (dilatedModulus_pos_dvd hq a).1
+  have hmain : ‖dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a:ℝ)*β)‖ ≤
+      ((n / a + 1 : ℕ) : ℝ) := by
+    rw [norm_mul]
+    calc
+      _ ≤ 1 * ((n / a + 1 : ℕ) : ℝ) :=
+        mul_le_mul hmean (goldbachMajorArc_kernel_norm_le _ _) (norm_nonneg _) (by norm_num)
+      _ = _ := one_mul _
+  have hshort : ‖dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a:ℝ)*β)‖ ≤
+      ((cutoffU n + 1 : ℕ) : ℝ) := by
+    rw [norm_mul]
+    calc
+      _ ≤ 1 * ((cutoffU n + 1 : ℕ) : ℝ) :=
+        mul_le_mul hmean (goldbachMajorArc_kernel_norm_le _ _) (norm_nonneg _) (by norm_num)
+      _ = _ := one_mul _
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  apply mul_le_mul (hc a (by omega) haB) _ (norm_nonneg _) hT
+  exact (norm_sub_le _ _).trans (add_le_add hmain hshort)
+
+/-- Total amplitude cap for the actual and modeled sums. -/
+def dilatedInnerAmplitudeCap (n : ℕ) (T : ℝ) : ℝ :=
+  ((n + 1 : ℕ) : ℝ) * T * Real.log n + dilatedModelAmplitudeCap n T
+
+/-- The concrete amplitude-sum cap required by M65. -/
+theorem dilatedPrimeModel_amplitude_sum_le_cap (n q h : ℕ) (hn : 0 < n) (hq : 0 < q) (β : ℝ)
+    {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) :
+    ‖plainPolynomial n (tauCoeff n) ((h:ℝ)/(q:ℝ) + β)‖ +
+      ‖dilatedPrimeModel n q h β‖ ≤ dilatedInnerAmplitudeCap n T := by
+  exact add_le_add (plainPolynomial_tauCoeff_norm_le n hn _ hT hc)
+    (dilatedPrimeModel_norm_le_cap n q h hq β hT hc)
+
+/-- The amplitude cap is nonnegative. -/
+theorem dilatedInnerAmplitudeCap_nonneg (n : ℕ) (hn : 0 < n) {T : ℝ} (hT : 0 ≤ T) :
+    0 ≤ dilatedInnerAmplitudeCap n T := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hlog : 0 ≤ Real.log n := Real.log_nonneg hnR
+  unfold dilatedInnerAmplitudeCap dilatedModelAmplitudeCap
+  positivity
+
+/-! ### Milestone 66: linear-error decomposition -/
+
+/-- Uniform reduced-center estimate for any atom length `N ≤ n`, including the short cutoff. -/
+theorem dilated_primeSum_model_error_uniform_of_le (K : ℕ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ N q a h : ℕ, N ≤ n → 0 < q → q ≤ smallModulusCutoff n → 0 < a → ∀ β : ℝ,
+        ‖primeSum N ((a:ℝ) * ((h:ℝ)/(q:ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a:ℝ) * β)‖ ≤
+            ((dilatedModulus q a : ℝ) *
+              GoldbachMajorArc.Polylog.errorEnvelope 1 K M n) *
+              (1 + 2 * Real.pi * (N : ℝ) * |(a:ℝ) * β|) := by
+  obtain ⟨M, hM, hbound⟩ := GoldbachMajorArc.Polylog.uniform_prefix_error 1 K (by decide)
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with n hn
+  intro N q a h hN hq hqR ha β
+  have hr : 0 < dilatedModulus q a := (dilatedModulus_pos_dvd hq a).1
+  have hrR : dilatedModulus q a ≤ smallModulusCutoff n :=
+    (Nat.div_le_self q (Nat.gcd a q)).trans hqR
+  have hpre : GoldbachMajorArc.prefixError N
+      (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ))
+      (dilatedLocalMean q a h) ≤
+        (dilatedModulus q a : ℝ) * GoldbachMajorArc.Polylog.errorEnvelope 1 K M n :=
+    (BulkCircle.pref_mono hN _ _).trans
+      (hn (dilatedModulus q a) (dilatedNumerator q a h) hr hrR)
+  exact (dilated_primeSum_model_error N q a h ha hq β).trans
+    (mul_le_mul_of_nonneg_right hpre (by positivity))
+
+/-- The actual sum of the two prime-indicator atom sums. -/
+def dilatedPrimePart (n : ℕ) (t : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (primeSum (n / a) ((a:ℝ)*t) - primeSum (cutoffU n) ((a:ℝ)*t))
+
+/-- The prime-power part omitted by the prime-indicator model. -/
+def dilatedPrimePowerPart (n : ℕ) (t : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) *
+      primePowerCorrection a (cutoffU n) (n / a) t
+
+/-- Exact separation of the prime and prime-power linear errors. -/
+theorem plainPolynomial_tauCoeff_eq_primePart_add_power (n : ℕ) (t : ℝ)
+    (hUa : ∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a) :
+    plainPolynomial n (tauCoeff n) t = dilatedPrimePart n t + dilatedPrimePowerPart n t := by
+  rw [plainPolynomial_tauCoeff_dilated n t hUa]
+  unfold dilatedPrimePart dilatedPrimePowerPart
+  simp_rw [mul_sub]
+  rw [Finset.sum_sub_distrib]
+
+/-- Norm split for the actual-minus-model linear error. -/
+theorem actual_sub_dilatedPrimeModel_norm_le (n q h : ℕ) (β : ℝ)
+    (hUa : ∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a) :
+    ‖plainPolynomial n (tauCoeff n) ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β‖ ≤
+      ‖dilatedPrimePart n ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β‖ +
+        ‖dilatedPrimePowerPart n ((h:ℝ)/(q:ℝ) + β)‖ := by
+  rw [plainPolynomial_tauCoeff_eq_primePart_add_power n _ hUa]
+  have heq : dilatedPrimePart n ((h:ℝ)/(q:ℝ) + β) +
+      dilatedPrimePowerPart n ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β =
+    (dilatedPrimePart n ((h:ℝ)/(q:ℝ) + β) - dilatedPrimeModel n q h β) +
+      dilatedPrimePowerPart n ((h:ℝ)/(q:ℝ) + β) := by ring
+  rw [heq]
+  exact norm_add_le ..
+
+/-- Weighted cap for the prime-power correction. -/
+def dilatedPrimePowerCap (n : ℕ) (T : ℝ) : ℝ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    T * ∑ k ∈ Finset.Icc (cutoffU n + 1) (n / a),
+      if k.Prime then 0 else ArithmeticFunction.vonMangoldt k
+
+/-- The prime-power part is bounded by its weighted proper-power mass. -/
+theorem dilatedPrimePowerPart_norm_le_cap (n : ℕ) (t : ℝ)
+    {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n → |lowMoebiusWeight (cutoffU n) a| ≤ T) :
+    ‖dilatedPrimePowerPart n t‖ ≤ dilatedPrimePowerCap n T := by
+  unfold dilatedPrimePowerPart dilatedPrimePowerCap
+  apply (norm_sum_le ..).trans
+  apply sum_le_sum
+  intro a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  exact mul_le_mul (hc a (by omega) haB) (primePowerCorrection_norm_le _ _ _ _)
+    (norm_nonneg _) hT
+
+/-- The prime-power cap is nonnegative. -/
+theorem dilatedPrimePowerCap_nonneg (n : ℕ) {T : ℝ} (hT : 0 ≤ T) :
+    0 ≤ dilatedPrimePowerCap n T := by
+  unfold dilatedPrimePowerCap
+  apply sum_nonneg
+  intro a _ha
+  apply mul_nonneg hT
+  apply sum_nonneg
+  intro k _hk
+  split_ifs
+  · exact le_rfl
+  · exact ArithmeticFunction.vonMangoldt_nonneg
+
+/-- On an inner arc, the Abel amplification is uniformly bounded by the inner height. -/
+theorem inner_atom_amplification_le (n q H₀ N a : ℕ) (hn : 0 < n) (hq : 0 < q)
+    (hNa : N * a ≤ n) (β : ℝ) (hβ : |β| ≤ innerArcRadius n q H₀) :
+    1 + 2 * Real.pi * (N : ℝ) * |(a:ℝ) * β| ≤ 1 + 2 * Real.pi * (H₀ : ℝ) := by
+  have hq1 : 1 ≤ q := by omega
+  have hqR : (1 : ℝ) ≤ q := by exact_mod_cast hq1
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hqR0 : (0 : ℝ) < q := by exact_mod_cast hq
+  have hβle : |β| ≤ (H₀ : ℝ)/((q:ℝ)*(n:ℝ)) :=
+    hβ.trans (min_le_left _ _)
+  have hmul : (N : ℝ) * |(a:ℝ) * β| ≤ (H₀ : ℝ) := by
+    calc
+      _ = ((N * a : ℕ) : ℝ) * |β| := by
+        rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg a)]
+        push_cast
+        ring
+      _ ≤ ((N * a : ℕ) : ℝ) * ((H₀ : ℝ)/((q:ℝ)*(n:ℝ))) :=
+        mul_le_mul_of_nonneg_left hβle (Nat.cast_nonneg _)
+      _ ≤ (n : ℝ) * ((H₀ : ℝ)/((q:ℝ)*(n:ℝ))) :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hNa) (by positivity)
+      _ = (H₀ : ℝ) / (q : ℝ) := by field_simp
+      _ ≤ (H₀ : ℝ) := div_le_self (Nat.cast_nonneg _) hqR
+  have h := mul_le_mul_of_nonneg_left hmul (show 0 ≤ 2 * Real.pi by positivity)
+  nlinarith
+
 end B1B1Port

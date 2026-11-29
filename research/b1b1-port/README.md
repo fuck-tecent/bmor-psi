@@ -3916,3 +3916,90 @@ Three inputs remain before `InnerMajorArcDiscrepancy` can be proved by this rout
 M65 proves the generic and specialized inequalities, not these caps and not yet an
 unconditional `InnerMajorArcDiscrepancy`.  The skirt, large-modulus, and main-term inputs
 remain separate exactly as in M64.
+
+## Milestone 66: amplitude caps, short endpoints, and prime-power decomposition
+
+### 66.1 Actual and modeled amplitudes
+
+The actual polynomial now has the pointwise bound
+
+```lean
+plainPolynomial_tauCoeff_norm_le :
+  ‖plainPolynomial n (tauCoeff n) t‖ ≤ (n+1) * T * log n
+```
+
+under the usual coefficient bound `|c_U(a)| ≤ T`.  For the model,
+`goldbachMajorArc_kernel_norm_le` gives `‖kernel N β‖ ≤ N+1`, and
+`BulkCircle.unitMean_norm` gives `‖unitMean‖ ≤ 1`.  Their weighted assembly is
+
+```lean
+dilatedModelAmplitudeCap n T =
+  ∑_{a∈(U,B₁]} T * ((n/a+1) + (U+1))
+
+dilatedPrimeModel_norm_le_cap :
+  ‖dilatedPrimeModel n q h β‖ ≤ dilatedModelAmplitudeCap n T .
+```
+
+The total cap is
+
+```lean
+dilatedInnerAmplitudeCap n T =
+  (n+1)*T*log n + dilatedModelAmplitudeCap n T
+```
+
+and `dilatedPrimeModel_amplitude_sum_le_cap` proves exactly the `‖F‖+‖G‖ ≤ C`
+hypothesis required by M65.  Nonnegativity is proved by
+`dilatedInnerAmplitudeCap_nonneg`.
+
+### 66.2 The short truncation is covered by the same progression estimate
+
+`dilated_primeSum_model_error_uniform_of_le` generalizes M63 from `N = n/a` to every
+`N ≤ n`.  The proof again uses `BulkCircle.pref_mono` and the endpoint-`n` uniform
+prefix estimate.  Thus both terms in
+
+```text
+primeSum (n/a) - primeSum U
+```
+
+have the same reduced-center Siegel–Walfisz envelope, with no additional progression
+input for the short cutoff.
+
+### 66.3 Exact prime/prime-power split
+
+The definitions
+
+```lean
+dilatedPrimePart
+dilatedPrimePowerPart
+```
+
+separate the two prime-indicator atom sums from the proper-prime-power correction.
+Under the standard endpoint hypothesis `U ≤ n/a`,
+`plainPolynomial_tauCoeff_eq_primePart_add_power` proves the exact decomposition, and
+`actual_sub_dilatedPrimeModel_norm_le` bounds the linear error by
+
+```text
+‖dilatedPrimePart-dilatedPrimeModel‖ + ‖dilatedPrimePowerPart‖ .
+```
+
+The correction is not left symbolic: `dilatedPrimePowerCap` is its weighted proper-power
+mass, and `dilatedPrimePowerPart_norm_le_cap` proves the corresponding norm bound.
+
+### 66.4 Inner Abel amplification
+
+For `N*a ≤ n`, `inner_atom_amplification_le` proves that on every inner interval
+
+```text
+1 + 2π N |aβ| ≤ 1 + 2π H₀ .
+```
+
+The calculation uses `N*a|β| ≤ N*a*H₀/(qn) ≤ H₀/q ≤ H₀`.  It applies to the long atom
+because `(n/a)*a ≤ n`, and to the short atom when `U ≤ n/a`.  Consequently the Abel
+factor is uniformly polylogarithmic whenever `H₀` is.
+
+M66 therefore supplies the amplitude cap and all object-specific linear-error pieces.
+The remaining M67 work is scalar assembly: sum the two reduced-center atom errors over
+`a`, add `dilatedPrimePowerCap`, simplify that proper-power mass by the existing
+`properWeight_sum_le`/hyperbola estimates, and then choose `K` so that M65's
+`C*E*(2H₀R/n)` is `o(n)`.  Until that assembly is complete, no unconditional
+`InnerMajorArcDiscrepancy` is claimed.
