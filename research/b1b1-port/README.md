@@ -3844,3 +3844,75 @@ denominator truncation, which is precisely the budget needed for the M63 estimat
 square-error/arc-length lemma and instantiate its two caps, including the separate
 prime-power correction.  The skirt and large-modulus inputs remain research-level and
 are not claimed by M64.
+
+## Milestone 65: generic inner square-error bound and explicit arc-length budget
+
+M65 introduces `innerSmallShiftedArcDifference`, in which the integrand is directly
+`(F²-G²)e(-nβ)`.  For continuous amplitudes,
+`innerSmallShiftedArcDifference_eq_sub` identifies this with the difference of the two
+inner arc sums.  The proof uses interval integrability and `integral_sub`; in particular
+it compares `innerSum F²` with `innerSum G²`, not `innerSum F` with `innerSum G`.
+
+On one inner interval, the pointwise identity
+
+```text
+F²-G² = (F-G)(F+G)
+```
+
+and `intervalIntegral.norm_integral_le_of_norm_le_const` give the generic estimate
+
+```lean
+innerSmallShiftedArcDifference_norm_le :
+  ‖innerSmallShiftedArcDifference n R H₀ F G‖ ≤
+    C * E * totalInnerArcLength n R H₀
+```
+
+under the two `uIoc` hypotheses
+
+```text
+‖F‖+‖G‖ ≤ C ,   ‖F-G‖ ≤ E .
+```
+
+`innerSmallShiftedArcSum_sub_norm_le` gives the equivalent difference-of-sums form.
+No modulus triangle inequality has been introduced beyond the total norm bound already
+used for this inner segment.
+
+For the length, `innerArcRadius ≤ H₀/(qn)`.  There are at most `q` reduced numerators, so
+the total inner length attached to a denominator is at most `2H₀/n`.  At most `R`
+denominators pass the small-modulus filter.  The verified result is exactly
+
+```lean
+totalInnerArcLength_le (hn : 0 < n) :
+  totalInnerArcLength n R H₀ ≤ 2 * H₀ * R / n .
+```
+
+Combining the two estimates yields `innerSmallShiftedArcSum_sub_norm_le_budget`:
+
+```text
+‖innerSum F²-innerSum G²‖ ≤ C*E*(2H₀R/n) .
+```
+
+Finally, `dilatedPrimeModel_inner_error_le_budget` specializes this interface to the
+actual `τ₁` polynomial and `dilatedPrimeModel`.  Its remaining hypotheses are precisely
+the amplitude cap and linear-error cap on every inner interval; continuity is discharged
+by the existing `continuous_actualArcAmplitude` and `continuous_dilatedPrimeModel`.
+
+### The next cap assembly (M66)
+
+Three inputs remain before `InnerMajorArcDiscrepancy` can be proved by this route:
+
+1. **Amplitude cap.**  For the actual polynomial use `tauCoeff_abs_le` and the finite
+   frequency sum.  For the model combine `‖unitMean‖ ≤ 1`, the Dirichlet-kernel bound
+   `‖kernel N‖ ≤ N+1`, and a weighted short-divisor sum.
+2. **Linear-error split.**  Separate the prime-part error from the prime-power correction.
+   The M63 estimate handles the long atom `n/a`; the short truncation `U` needs the same
+   uniform envelope through `prefixError U ≤ prefixError n`.  The correction can then be
+   bounded independently using proper-prime-power mass.
+3. **Logarithmic budget.**  Substitute the caps into `C*E*(2H₀R/n)`.  With `H₀` and `R`
+   polylogarithmic and the actual/model amplitudes of size `n log^O(1)n`, the M63 envelope
+   supplies `n log^(-K+O(1))` in `E`; choosing `K` large enough should give `o(n)` once the
+   precise weighted sums are bounded.
+
+M65 proves the generic and specialized inequalities, not these caps and not yet an
+unconditional `InnerMajorArcDiscrepancy`.  The skirt, large-modulus, and main-term inputs
+remain separate exactly as in M64.

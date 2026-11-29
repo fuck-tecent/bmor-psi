@@ -4693,4 +4693,208 @@ theorem evenSmall_deepIntegral_of_inner_skirt_large_dilatedPrimeModel
   evenSmall_deepIntegral_of_inner_skirt_large_model dilatedPrimeModel R H₀ hdecomp
     continuous_dilatedPrimeModel hinner hskirt hlarge hmain
 
+/-! ### Milestone 65: generic inner square-error and arc-length bounds -/
+
+/-- Inner arc error written directly as a sum of integrals of squared differences. -/
+def innerSmallShiftedArcDifference (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+        ∫ β in (-innerArcRadius n q H₀)..innerArcRadius n q H₀,
+          (F q a β ^ 2 - G q a β ^ 2) * phase (-(n:ℝ)*β)
+
+/-- Total length of the inner arcs, counted with arc multiplicity. -/
+def totalInnerArcLength (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ _a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      2 * innerArcRadius n q H₀
+
+/-- The direct squared difference is the difference of the two inner arc sums. -/
+theorem innerSmallShiftedArcDifference_eq_sub (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) (hG : ∀ q a : ℕ, Continuous (G q a)) :
+    innerSmallShiftedArcDifference n R H₀ F G =
+      innerSmallShiftedArcSum n R H₀ (fun q a β => F q a β ^ 2) -
+        innerSmallShiftedArcSum n R H₀ (fun q a β => G q a β ^ 2) := by
+  classical
+  unfold innerSmallShiftedArcDifference innerSmallShiftedArcSum
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← mul_sub]
+  congr 1
+  have hphase : Continuous (fun β : ℝ => phase (-(n:ℝ)*β)) := by unfold phase; fun_prop
+  have hiF : IntervalIntegrable (fun β => F q a β ^ 2 * phase (-(n:ℝ)*β))
+      MeasureTheory.volume (-innerArcRadius n q H₀) (innerArcRadius n q H₀) :=
+    (((hF q a).pow 2).mul hphase).intervalIntegrable _ _
+  have hiG : IntervalIntegrable (fun β => G q a β ^ 2 * phase (-(n:ℝ)*β))
+      MeasureTheory.volume (-innerArcRadius n q H₀) (innerArcRadius n q H₀) :=
+    (((hG q a).pow 2).mul hphase).intervalIntegrable _ _
+  rw [← intervalIntegral.integral_sub hiF hiG]
+  apply intervalIntegral.integral_congr
+  intro β _hβ
+  ring
+
+/-- **Generic inner square-error bound.**  A linear error `E` and an amplitude-sum cap `C`
+give an integrated squared error at most `C*E` times total inner arc length. -/
+theorem innerSmallShiftedArcDifference_norm_le (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ)
+    (C E : ℝ) (_hC0 : 0 ≤ C) (hE0 : 0 ≤ E)
+    (hC : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖F q a β‖ + ‖G q a β‖ ≤ C)
+    (hE : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖F q a β - G q a β‖ ≤ E) :
+    ‖innerSmallShiftedArcDifference n R H₀ F G‖ ≤
+      C * E * totalInnerArcLength n R H₀ := by
+  classical
+  have harc (q a : ℕ) :
+      ‖phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+        ∫ β in (-innerArcRadius n q H₀)..innerArcRadius n q H₀,
+          (F q a β ^ 2 - G q a β ^ 2) * phase (-(n:ℝ)*β)‖ ≤
+            C * E * (2 * innerArcRadius n q H₀) := by
+    have hρ : 0 ≤ innerArcRadius n q H₀ := (innerArcRadius_nonneg_le n q H₀).1
+    have hpoint : ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+        ‖(F q a β ^ 2 - G q a β ^ 2) * phase (-(n:ℝ)*β)‖ ≤ C * E := by
+      intro β hβ
+      rw [norm_mul, show ‖phase (-(n:ℝ)*β)‖ = 1 by simp, mul_one]
+      calc
+        ‖F q a β ^ 2 - G q a β ^ 2‖ = ‖(F q a β - G q a β) * (F q a β + G q a β)‖ := by
+          congr 1
+          ring
+        _ = ‖F q a β - G q a β‖ * ‖F q a β + G q a β‖ := norm_mul ..
+        _ ≤ E * C := by
+          apply mul_le_mul (hE q a β hβ) _ (norm_nonneg _) hE0
+          exact (norm_add_le _ _).trans (hC q a β hβ)
+        _ = C * E := by ring
+    have hi := intervalIntegral.norm_integral_le_of_norm_le_const hpoint
+    rw [norm_mul, show ‖phase (-(n:ℝ)*((a:ℝ)/(q:ℝ)))‖ = 1 by simp, one_mul]
+    calc
+      _ ≤ C * E * |innerArcRadius n q H₀ - (-innerArcRadius n q H₀)| := hi
+      _ = C * E * (2 * innerArcRadius n q H₀) := by
+        rw [show innerArcRadius n q H₀ - (-innerArcRadius n q H₀) =
+          2 * innerArcRadius n q H₀ by ring, abs_of_nonneg (by linarith)]
+  unfold innerSmallShiftedArcDifference
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+            ∫ β in (-innerArcRadius n q H₀)..innerArcRadius n q H₀,
+              (F q a β ^ 2 - G q a β ^ 2) * phase (-(n:ℝ)*β)‖ := norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖phase (-(n:ℝ)*((a:ℝ)/(q:ℝ))) *
+            ∫ β in (-innerArcRadius n q H₀)..innerArcRadius n q H₀,
+              (F q a β ^ 2 - G q a β ^ 2) * phase (-(n:ℝ)*β)‖ := by
+      apply sum_le_sum
+      intro q _hq
+      exact norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          C * E * (2 * innerArcRadius n q H₀) := by
+      apply sum_le_sum
+      intro q _hq
+      apply sum_le_sum
+      intro a _ha
+      exact harc q a
+    _ = C * E * totalInnerArcLength n R H₀ := by
+      simp only [totalInnerArcLength, Finset.mul_sum, mul_assoc]
+
+/-- Difference-of-sums form of the generic inner square-error bound. -/
+theorem innerSmallShiftedArcSum_sub_norm_le (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) (hG : ∀ q a : ℕ, Continuous (G q a))
+    (C E : ℝ) (hC0 : 0 ≤ C) (hE0 : 0 ≤ E)
+    (hC : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖F q a β‖ + ‖G q a β‖ ≤ C)
+    (hE : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖F q a β - G q a β‖ ≤ E) :
+    ‖innerSmallShiftedArcSum n R H₀ (fun q a β => F q a β ^ 2) -
+      innerSmallShiftedArcSum n R H₀ (fun q a β => G q a β ^ 2)‖ ≤
+      C * E * totalInnerArcLength n R H₀ := by
+  rw [← innerSmallShiftedArcDifference_eq_sub n R H₀ F G hF hG]
+  exact innerSmallShiftedArcDifference_norm_le n R H₀ F G C E hC0 hE0 hC hE
+
+/-- **Total inner length bound:** at most `2*H₀*R/n`. -/
+theorem totalInnerArcLength_le (n R H₀ : ℕ) (hn : 0 < n) :
+    totalInnerArcLength n R H₀ ≤ 2 * (H₀ : ℝ) * (R : ℝ) / (n : ℝ) := by
+  classical
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hrow (q : ℕ) (hq : q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)) :
+      ∑ _a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        2 * innerArcRadius n q H₀ ≤ 2 * (H₀ : ℝ) / (n : ℝ) := by
+    have hq0 : 0 < q := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+      omega
+    have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+    have hcard : (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ) ≤ q := by
+      exact_mod_cast ((Finset.card_filter_le (Finset.range q) _).trans_eq (Finset.card_range q))
+    calc
+      _ ≤ ∑ _a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          2 * ((H₀ : ℝ)/((q:ℝ)*(n:ℝ))) := by
+        apply sum_le_sum
+        intro a _ha
+        exact mul_le_mul_of_nonneg_left (min_le_left _ _) (by norm_num)
+      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ) *
+          (2 * ((H₀ : ℝ)/((q:ℝ)*(n:ℝ)))) := by simp
+      _ ≤ (q : ℝ) * (2 * ((H₀ : ℝ)/((q:ℝ)*(n:ℝ)))) :=
+        mul_le_mul_of_nonneg_right hcard (by positivity)
+      _ = 2 * (H₀ : ℝ) / (n : ℝ) := by field_simp
+  have hsubset : (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R) ⊆ Finset.Icc 1 R := by
+    intro q hq
+    obtain ⟨hqq, hqR⟩ := Finset.mem_filter.mp hq
+    exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hqq).1, hqR⟩
+  have hcard : (((Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)).card : ℝ) ≤ R := by
+    have h := (Finset.card_le_card hsubset).trans_eq (Nat.card_Icc 1 R)
+    exact_mod_cast h
+  unfold totalInnerArcLength
+  calc
+    _ ≤ ∑ _q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        2 * (H₀ : ℝ) / (n : ℝ) := sum_le_sum hrow
+    _ = (((Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)).card : ℝ) *
+        (2 * (H₀ : ℝ) / (n : ℝ)) := by simp
+    _ ≤ (R : ℝ) * (2 * (H₀ : ℝ) / (n : ℝ)) :=
+      mul_le_mul_of_nonneg_right hcard (by positivity)
+    _ = 2 * (H₀ : ℝ) * (R : ℝ) / (n : ℝ) := by ring
+
+/-- Generic square-error bound with the explicit polylogarithmic arc-length budget. -/
+theorem innerSmallShiftedArcSum_sub_norm_le_budget (n R H₀ : ℕ) (hn : 0 < n)
+    (F G : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) (hG : ∀ q a : ℕ, Continuous (G q a))
+    (C E : ℝ) (hC0 : 0 ≤ C) (hE0 : 0 ≤ E)
+    (hC : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖F q a β‖ + ‖G q a β‖ ≤ C)
+    (hE : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖F q a β - G q a β‖ ≤ E) :
+    ‖innerSmallShiftedArcSum n R H₀ (fun q a β => F q a β ^ 2) -
+      innerSmallShiftedArcSum n R H₀ (fun q a β => G q a β ^ 2)‖ ≤
+        C * E * (2 * (H₀ : ℝ) * (R : ℝ) / (n : ℝ)) := by
+  exact (innerSmallShiftedArcSum_sub_norm_le n R H₀ F G hF hG C E hC0 hE0 hC hE).trans
+    (mul_le_mul_of_nonneg_left (totalInnerArcLength_le n R H₀ hn) (mul_nonneg hC0 hE0))
+
+/-- Continuity of the actual amplitude before squaring. -/
+theorem continuous_actualArcAmplitude (n q a : ℕ) :
+    Continuous (fun β : ℝ => plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β)) := by
+  unfold plainPolynomial phase
+  fun_prop
+
+/-- **Concrete cap interface.**  The inner error for `dilatedPrimeModel` is bounded once an
+amplitude cap `C` and a linear error `E` are supplied on the inner intervals. -/
+theorem dilatedPrimeModel_inner_error_le_budget (n R H₀ : ℕ) (hn : 0 < n)
+    (C E : ℝ) (hC0 : 0 ≤ C) (hE0 : 0 ≤ E)
+    (hC : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β)‖ +
+        ‖dilatedPrimeModel n q a β‖ ≤ C)
+    (hE : ∀ q a : ℕ, ∀ β ∈ Set.uIoc (-innerArcRadius n q H₀) (innerArcRadius n q H₀),
+      ‖plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) -
+        dilatedPrimeModel n q a β‖ ≤ E) :
+    ‖innerSmallShiftedArcSum n R H₀ (fun q a β =>
+        plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β) ^ 2) -
+      innerSmallShiftedArcSum n R H₀ (fun q a β => dilatedPrimeModel n q a β ^ 2)‖ ≤
+        C * E * (2 * (H₀ : ℝ) * (R : ℝ) / (n : ℝ)) := by
+  exact innerSmallShiftedArcSum_sub_norm_le_budget n R H₀ hn
+    (fun q a β => plainPolynomial n (tauCoeff n) ((a:ℝ)/(q:ℝ) + β))
+    (fun q a β => dilatedPrimeModel n q a β)
+    (fun q a => continuous_actualArcAmplitude n q a)
+    (fun q a => continuous_dilatedPrimeModel n q a) C E hC0 hE0 hC hE
+
 end B1B1Port
