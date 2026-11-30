@@ -4440,3 +4440,47 @@ zero mode and gcd fibres uniformly.  The analytic large-sieve/maximal-prefix est
 remain open; M77 is an exact algebraic milestone only.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M77, with no `sorry`.
+
+## Milestones 78–79: numerator collapse and exact zero/nonzero split
+
+Since the reduced local mean is independent of the coprime numerator,
+`dilatedModelScalar` evaluates it once and for all.  The identity
+`dilatedModelCoeff_eq_scalar` leads to the numerator-collapsed model expansion
+
+```lean
+largeModeledShiftedArcSum_eq_fourier :
+  largeModeledShiftedArcSum n R dilatedPrimeModel = largeModelFourierSum n R .
+```
+
+Both actual and model large arcs now use `ramanujanPhase` and `wideArcModeKernel`.
+
+M79 splits each sum at exactly zero frequency:
+
+```text
+largeActualFourierSum = largeActualZeroFourierSum + largeActualNonzeroFourierSum
+largeModelFourierSum  = largeModelZeroFourierSum  + largeModelNonzeroFourierSum .
+```
+
+Consequently the signed large discrepancy is exactly
+
+```text
+(actualZero-modelZero) + (actualNonzero-modelNonzero).
+```
+
+`LargeZeroModeDiscrepancy`, `LargeNonzeroModeDiscrepancy`, and
+`largeMajorArcDiscrepancy_of_zero_nonzero` package this as a two-input bridge.  This
+provides an alternative to M75's stronger energy hypotheses.
+
+The actual zero mode has also been evaluated explicitly.  Using
+`ramanujanPhase_zero = φ(q)`, it factors as
+
+```lean
+largeActualZeroFourierSum_eq_diagonal_mul_weight :
+  largeActualZeroFourierSum n R = diagonalSum n * largeActualZeroWeight n R
+```
+
+where the modulus weight is the sum of `2Hφ(q)/(qn)` over `R < q ≤ cutoffB n`.
+The remaining signed inputs are therefore model-zero comparison and nonzero-mode
+dispersion; neither is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M78–M79, with no `sorry`.

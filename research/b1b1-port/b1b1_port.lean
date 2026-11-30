@@ -8192,4 +8192,266 @@ theorem shiftedWideArc_model_eq_fourier_modes (n q h : ℕ) (hn : 0 < n) :
   simp_rw [dilatedPrimeModel_eq_exponentialPolynomial n q h hn]
   exact exponentialPolynomial_sq_shiftedArc n q h _ _ _
 
+/-! ### Milestone 78: numerator collapse of the modeled large arcs -/
+
+/-- Model coefficient after evaluating the reduced local mean. -/
+def dilatedModelScalar (n q : ℕ) (i : (ℕ × ℕ) × ℕ) : ℂ :=
+  if i.1.2 = 0 then
+    if i.2 ≤ n / i.1.1 then
+      (lowMoebiusWeight (cutoffU n) i.1.1 : ℂ) *
+        ((ArithmeticFunction.moebius (dilatedModulus q i.1.1) : ℂ) /
+          (dilatedModulus q i.1.1).totient)
+    else 0
+  else
+    if i.2 ≤ cutoffU n then
+      -((lowMoebiusWeight (cutoffU n) i.1.1 : ℂ) *
+        ((ArithmeticFunction.moebius (dilatedModulus q i.1.1) : ℂ) /
+          (dilatedModulus q i.1.1).totient))
+    else 0
+
+/-- On reduced numerators, the model coefficient is independent of the numerator. -/
+theorem dilatedModelCoeff_eq_scalar {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q)
+    (n : ℕ) (i : (ℕ × ℕ) × ℕ) :
+    dilatedModelCoeff n q h i = dilatedModelScalar n q i := by
+  unfold dilatedModelCoeff dilatedModelScalar
+  rw [dilatedLocalMean_eq_moebius hq hh]
+
+/-- Signed Ramanujan/Fourier form of the modeled large arcs. -/
+def largeModelFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+      dilatedModelScalar n q i * dilatedModelScalar n q j *
+        ramanujanPhase q (-(n : ℝ)) *
+        wideArcModeKernel n q
+          (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))
+
+/-- The modeled large arcs equal their numerator-collapsed Fourier expansion. -/
+theorem largeModeledShiftedArcSum_eq_fourier (n R : ℕ) (hn : 0 < n) :
+    largeModeledShiftedArcSum n R dilatedPrimeModel = largeModelFourierSum n R := by
+  classical
+  unfold largeModeledShiftedArcSum largeShiftedArcSum shiftedArcSumFilter largeModelFourierSum
+  apply Finset.sum_congr rfl
+  intro q hq
+  have hq0 : 0 < q := by
+    have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    omega
+  calc
+    _ = ∑ h ∈ (Finset.range q).filter (fun h => Nat.Coprime h q),
+        ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+          dilatedModelCoeff n q h i * dilatedModelCoeff n q h j *
+            phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+            wideArcModeKernel n q
+              (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)) := by
+      apply Finset.sum_congr rfl
+      intro h _hh
+      exact shiftedWideArc_model_eq_fourier_modes n q h hn
+    _ = ∑ h ∈ (Finset.range q).filter (fun h => Nat.Coprime h q),
+        ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+          dilatedModelScalar n q i * dilatedModelScalar n q j *
+            phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+            wideArcModeKernel n q
+              (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)) := by
+      apply Finset.sum_congr rfl
+      intro h hh
+      have hh' : h.Coprime q := (Finset.mem_filter.mp hh).2
+      simp only [dilatedModelCoeff_eq_scalar hq0 hh']
+    _ = ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+        ∑ h ∈ (Finset.range q).filter (fun h => Nat.Coprime h q),
+          dilatedModelScalar n q i * dilatedModelScalar n q j *
+            phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+            wideArcModeKernel n q
+              (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)) := by
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro i _hi
+      rw [Finset.sum_comm]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro i _hi
+      apply Finset.sum_congr rfl
+      intro j _hj
+      unfold ramanujanPhase
+      simp only [Finset.mul_sum, Finset.sum_mul]
+
+/-! ### Milestone 79: exact zero/nonzero-mode split for large moduli -/
+
+/-- Zero-frequency part of the actual large-arc Fourier sum. -/
+def largeActualZeroFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+      if ((m : ℤ) + (m' : ℤ) - (n : ℤ)) = 0 then
+        tauCoeff n m * tauCoeff n m' *
+          ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))
+      else 0
+
+/-- Nonzero-frequency part of the actual large-arc Fourier sum. -/
+def largeActualNonzeroFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+      if ((m : ℤ) + (m' : ℤ) - (n : ℤ)) ≠ 0 then
+        tauCoeff n m * tauCoeff n m' *
+          ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))
+      else 0
+
+/-- Zero-frequency part of the modeled large-arc Fourier sum. -/
+def largeModelZeroFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+      if dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ) = 0 then
+        dilatedModelScalar n q i * dilatedModelScalar n q j *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q
+            (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))
+      else 0
+
+/-- Nonzero-frequency part of the modeled large-arc Fourier sum. -/
+def largeModelNonzeroFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+      if dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ) ≠ 0 then
+        dilatedModelScalar n q i * dilatedModelScalar n q j *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q
+            (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))
+      else 0
+
+/-- Actual Fourier sum is its zero mode plus nonzero modes. -/
+theorem largeActualFourierSum_eq_zero_add_nonzero (n R : ℕ) :
+    largeActualFourierSum n R =
+      largeActualZeroFourierSum n R + largeActualNonzeroFourierSum n R := by
+  classical
+  unfold largeActualFourierSum largeActualZeroFourierSum largeActualNonzeroFourierSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro m _hm
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro m' _hm'
+  by_cases hz : ((m : ℤ) + (m' : ℤ) - (n : ℤ)) = 0 <;> simp [hz]
+
+/-- Model Fourier sum is its zero mode plus nonzero modes. -/
+theorem largeModelFourierSum_eq_zero_add_nonzero (n R : ℕ) :
+    largeModelFourierSum n R =
+      largeModelZeroFourierSum n R + largeModelNonzeroFourierSum n R := by
+  classical
+  unfold largeModelFourierSum largeModelZeroFourierSum largeModelNonzeroFourierSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _hi
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j _hj
+  by_cases hz : dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ) = 0 <;>
+    simp [hz]
+
+/-- The large discrepancy is exactly zero-mode error plus nonzero-mode error. -/
+theorem largeShiftedArcSum_sub_eq_fourier_zero_add_nonzero (n R : ℕ) (hn : 0 < n) :
+    largeActualShiftedArcSum n R - largeModeledShiftedArcSum n R dilatedPrimeModel =
+      (largeActualZeroFourierSum n R - largeModelZeroFourierSum n R) +
+        (largeActualNonzeroFourierSum n R - largeModelNonzeroFourierSum n R) := by
+  rw [largeActualShiftedArcSum_eq_fourier, largeModeledShiftedArcSum_eq_fourier n R hn,
+    largeActualFourierSum_eq_zero_add_nonzero, largeModelFourierSum_eq_zero_add_nonzero]
+  ring
+
+/-- Signed zero-mode large-modulus discrepancy. -/
+def LargeZeroModeDiscrepancy (R : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualZeroFourierSum n (R n) - largeModelZeroFourierSum n (R n))
+
+/-- Signed nonzero-mode large-modulus discrepancy. -/
+def LargeNonzeroModeDiscrepancy (R : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualNonzeroFourierSum n (R n) - largeModelNonzeroFourierSum n (R n))
+
+/-- Zero-mode matching and nonzero-mode dispersion imply large-modulus accuracy. -/
+theorem largeMajorArcDiscrepancy_of_zero_nonzero (R : ℕ → ℕ)
+    (hzero : LargeZeroModeDiscrepancy R) (hnonzero : LargeNonzeroModeDiscrepancy R) :
+    LargeMajorArcDiscrepancy dilatedPrimeModel R := by
+  intro e he
+  obtain ⟨N₀, h₀⟩ := hzero (e / 2) (half_pos he)
+  obtain ⟨N₁, h₁⟩ := hnonzero (e / 2) (half_pos he)
+  refine ⟨max (max N₀ N₁) 1, fun n hn heven => ?_⟩
+  have hn1 : 0 < n := by
+    have : 1 ≤ n := le_trans (le_max_right _ _) hn
+    omega
+  have hn₀ : N₀ ≤ n := (le_max_left _ _).trans ((le_max_left _ _).trans hn)
+  have hn₁ : N₁ ≤ n := (le_max_right _ _).trans ((le_max_left _ _).trans hn)
+  change ‖largeActualShiftedArcSum n (R n) -
+    largeModeledShiftedArcSum n (R n) dilatedPrimeModel‖ ≤ e * (n : ℝ)
+  rw [largeShiftedArcSum_sub_eq_fourier_zero_add_nonzero n (R n) hn1]
+  calc
+    _ ≤ ‖largeActualZeroFourierSum n (R n) - largeModelZeroFourierSum n (R n)‖ +
+        ‖largeActualNonzeroFourierSum n (R n) - largeModelNonzeroFourierSum n (R n)‖ :=
+      norm_add_le ..
+    _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+      add_le_add (h₀ n hn₀ heven) (h₁ n hn₁ heven)
+    _ = e * (n : ℝ) := by ring
+
+/-- The Ramanujan sum at zero is the totient. -/
+theorem ramanujanPhase_zero {q : ℕ} (hq : 0 < q) :
+    ramanujanPhase q 0 = (q.totient : ℂ) := by
+  have hcard : ((Finset.range q).filter (fun a => Nat.Coprime a q)).card = q.totient := by
+    rw [Nat.totient_eq_card_coprime]
+    congr 1
+    ext a
+    simp only [Finset.mem_filter, Nat.coprime_comm]
+  unfold ramanujanPhase
+  simp only [zero_mul, show phase 0 = 1 by simp [phase], Finset.sum_const, nsmul_eq_mul,
+    mul_one, hcard]
+
+/-- Explicit modulus weight of the actual large-arc zero mode. -/
+def largeActualZeroWeight (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    (((2 * (cutoffH n : ℝ) * (q.totient : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ)
+
+/-- The actual large zero mode factors as diagonal sum times an explicit modulus weight. -/
+theorem largeActualZeroFourierSum_eq_diagonal_mul_weight (n R : ℕ) :
+    largeActualZeroFourierSum n R = diagonalSum n * largeActualZeroWeight n R := by
+  classical
+  unfold largeActualZeroFourierSum largeActualZeroWeight
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q hq
+  have hq0 : 0 < q := by
+    have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    omega
+  have hterm (m m' : ℕ) :
+      (if ((m : ℤ) + (m' : ℤ) - (n : ℤ)) = 0 then
+        tauCoeff n m * tauCoeff n m' *
+          ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))
+      else 0) =
+      (if m + m' = n then tauCoeff n m * tauCoeff n m' else 0) *
+        (((2 * (cutoffH n : ℝ) * (q.totient : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ) := by
+    by_cases hmn : m + m' = n
+    · have hz : ((m : ℤ) + (m' : ℤ) - (n : ℤ)) = 0 := by
+        have : (m : ℤ) + (m' : ℤ) = (n : ℤ) := by exact_mod_cast hmn
+        omega
+      have hzR : (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) = 0 := by rw [hz]; simp
+      simp only [hmn, hz, if_pos, hzR]
+      norm_num only [Int.cast_zero]
+      rw [ramanujanPhase_zero hq0]
+      simp [wideArcModeKernel]
+      ring
+    · have hz : ((m : ℤ) + (m' : ℤ) - (n : ℤ)) ≠ 0 := by
+        intro hzero
+        apply hmn
+        have : (m : ℤ) + (m' : ℤ) = (n : ℤ) := by omega
+        exact_mod_cast this
+      simp [hmn, hz]
+  unfold diagonalSum
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro m _hm
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro m' _hm'
+  exact hterm m m'
+
 end B1B1Port
