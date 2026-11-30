@@ -10614,5 +10614,223 @@ theorem largeActualModeKernel_norm_le_shell (n R Z j : ℕ) (hB : 0 < cutoffB n)
   apply hbase.trans
   exact div_le_div_of_nonneg_left hnum hpow0 hpow
 
+/-! ### Milestone 93: scalar high-shell envelopes -/
+
+/-- Divisor-weighted actual pair-coefficient envelope on one high shell. -/
+def actualHighShellEnvelope (n Z j : ℕ) : ℝ :=
+  ∑ z ∈ highOffsetShell n Z j,
+    ‖actualPairCoeff n z‖ * (z.natAbs.divisors.card : ℝ)
+
+/-- Gcd-weighted model pair-coefficient envelope on one high shell. -/
+def modelHighShellEnvelope (n R Z j : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ highOffsetShell n Z j, (q.gcd n : ℝ) * ‖modelPairCoeff n q z‖
+
+/-- Actual high shell is bounded by its scalar envelope. -/
+theorem largeActualGroupedHighShell_norm_le (n R Z j : ℕ) (hB : 0 < cutoffB n) :
+    ‖largeActualGroupedHighShell n R Z j‖ ≤
+      ((cutoffB n : ℝ) * (1 + Real.log (cutoffB n)) / (Real.pi * (2 ^ j : ℝ))) *
+        actualHighShellEnvelope n Z j := by
+  classical
+  unfold largeActualGroupedHighShell actualHighShellEnvelope
+  calc
+    _ ≤ ∑ z ∈ highOffsetShell n Z j,
+        ‖actualPairCoeff n z * largeActualModeKernel n R z‖ := norm_sum_le ..
+    _ ≤ ∑ z ∈ highOffsetShell n Z j,
+        (((cutoffB n : ℝ) * (1 + Real.log (cutoffB n)) / Real.pi) *
+          (z.natAbs.divisors.card : ℝ) / (2 ^ j : ℝ)) * ‖actualPairCoeff n z‖ := by
+      apply sum_le_sum
+      intro z hz
+      rw [norm_mul]
+      have hk := largeActualModeKernel_norm_le_shell n R Z j hB hz
+      have h := mul_le_mul_of_nonneg_left hk (norm_nonneg (actualPairCoeff n z))
+      convert h using 1 <;> ring
+    _ = _ := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro z _hz
+      field_simp [Real.pi_ne_zero]
+
+/-- Model high shell is bounded by its scalar gcd envelope. -/
+theorem largeModelGroupedHighShell_norm_le (n R Z j : ℕ) :
+    ‖largeModelGroupedHighShell n R Z j‖ ≤
+      (1 / (Real.pi * (2 ^ j : ℝ))) * modelHighShellEnvelope n R Z j := by
+  classical
+  unfold largeModelGroupedHighShell modelHighShellEnvelope
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖∑ z ∈ highOffsetShell n Z j,
+          modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z‖ :=
+      norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ z ∈ highOffsetShell n Z j,
+          ‖modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z‖ := by
+      apply sum_le_sum
+      intro q _hq
+      exact norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ z ∈ highOffsetShell n Z j,
+          (1 / (Real.pi * (2 ^ j : ℝ))) * ((q.gcd n : ℝ) * ‖modelPairCoeff n q z‖) := by
+      apply sum_le_sum
+      intro q hq
+      apply sum_le_sum
+      intro z hz
+      have hq0 : 0 < q := by
+        have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+        omega
+      have hz0 : z ≠ 0 := by
+        have hzZ := (Finset.mem_filter.mp (Finset.mem_filter.mp hz).1).2
+        intro h
+        subst z
+        simp at hzZ
+      have hr : ‖ramanujanPhase q (-(n : ℝ))‖ ≤ (q.gcd n : ℝ) := by
+        convert ramanujanPhase_int_norm_le_gcd q (-(n : ℤ)) using 1 <;> simp
+      have hk := wideArcModeKernel_norm_le_inv n q hz0
+      have hpow := two_pow_le_abs_of_mem_highOffsetShell hz
+      have hpow0 : (0 : ℝ) < 2 ^ j := by positivity
+      have hki : ‖wideArcModeKernel n q z‖ ≤ 1 / (Real.pi * (2 ^ j : ℝ)) := by
+        apply hk.trans
+        have h' := mul_le_mul_of_nonneg_left hpow Real.pi_pos.le
+        exact one_div_le_one_div_of_le (by positivity) h'
+      rw [norm_mul, norm_mul]
+      have hprod := mul_le_mul hr hki (norm_nonneg _) (Nat.cast_nonneg _)
+      have hprod' := mul_le_mul_of_nonneg_left hprod (norm_nonneg (modelPairCoeff n q z))
+      convert hprod' using 1 <;> ring
+    _ = _ := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro q _hq
+      rw [Finset.mul_sum]
+
+/-! ### Milestone 94: unified signed `(q,z)` nonzero summand -/
+
+/-- Unified actual-minus-model coefficient and kernel at one modulus and offset. -/
+def groupedNonzeroSummand (n R : ℕ) (q : ℕ) (z : ℤ) : ℂ :=
+  (actualPairCoeff n z * ramanujanPhase q (z : ℝ) -
+    modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ))) * wideArcModeKernel n q z
+
+/-- Double sum of the unified signed nonzero summand. -/
+def largeGroupedNonzeroDoubleSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0),
+      groupedNonzeroSummand n R q z
+
+/-- The grouped nonzero discrepancy is exactly the unified double sum. -/
+theorem largeGroupedNonzeroDifference_eq_doubleSum (n R : ℕ) :
+    largeActualGroupedNonzeroFourierSum n R - largeModelGroupedNonzeroFourierSum n R =
+      largeGroupedNonzeroDoubleSum n R := by
+  classical
+  unfold largeActualGroupedNonzeroFourierSum largeModelGroupedNonzeroFourierSum
+    largeGroupedNonzeroDoubleSum groupedNonzeroSummand largeActualModeKernel
+  have hactual :
+      (∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0),
+        actualPairCoeff n z *
+          ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+            ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z) =
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+          ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0),
+            actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+    calc
+      _ = ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0),
+          ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+            actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+        apply Finset.sum_congr rfl
+        intro z _hz
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q _hq
+        ring
+      _ = _ := by rw [Finset.sum_comm]
+  rw [hactual, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro z _hz
+  ring
+
+/-- Unified summand restricted to a high dyadic shell. -/
+def largeGroupedHighShellDoubleSum (n R Z j : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ highOffsetShell n Z j, groupedNonzeroSummand n R q z
+
+/-- Each signed high shell difference is exactly its unified double sum. -/
+theorem largeGroupedHighShellDifference_eq_doubleSum (n R Z j : ℕ) :
+    largeGroupedHighShellDifference n R Z j = largeGroupedHighShellDoubleSum n R Z j := by
+  classical
+  unfold largeGroupedHighShellDifference largeActualGroupedHighShell largeModelGroupedHighShell
+    largeGroupedHighShellDoubleSum groupedNonzeroSummand largeActualModeKernel
+  have hactual :
+      (∑ z ∈ highOffsetShell n Z j, actualPairCoeff n z *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+          ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z) =
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+          ∑ z ∈ highOffsetShell n Z j,
+            actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+    calc
+      _ = ∑ z ∈ highOffsetShell n Z j,
+          ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+            actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+        apply Finset.sum_congr rfl
+        intro z _hz
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q _hq
+        ring
+      _ = _ := by rw [Finset.sum_comm]
+  rw [hactual, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro z _hz
+  ring
+
+/-! ### Milestone 95: unified low-offset double sum -/
+
+/-- Unified signed summand summed over low nonzero offsets. -/
+def largeGroupedLowDoubleSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)).filter
+      (fun z => z.natAbs ≤ Z), groupedNonzeroSummand n R q z
+
+/-- The joint low-offset discrepancy is exactly its unified double sum. -/
+theorem largeGroupedLowDifference_eq_doubleSum (n R Z : ℕ) :
+    largeActualGroupedLowNonzeroFourierSum n R Z - largeModelGroupedLowNonzeroFourierSum n R Z =
+      largeGroupedLowDoubleSum n R Z := by
+  classical
+  let S := ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)).filter
+    (fun z => z.natAbs ≤ Z)
+  unfold largeActualGroupedLowNonzeroFourierSum largeModelGroupedLowNonzeroFourierSum
+    largeGroupedLowDoubleSum groupedNonzeroSummand largeActualModeKernel
+  change (∑ z ∈ S, actualPairCoeff n z *
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z) -
+    (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q), ∑ z ∈ S,
+      modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z) = _
+  have hactual :
+      (∑ z ∈ S, actualPairCoeff n z *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+          ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z) =
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q), ∑ z ∈ S,
+          actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+    calc
+      _ = ∑ z ∈ S, ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+          actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+        apply Finset.sum_congr rfl
+        intro z _hz
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q _hq
+        ring
+      _ = _ := by rw [Finset.sum_comm]
+  rw [hactual, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro z _hz
+  ring
+
 end B1B1Port
 

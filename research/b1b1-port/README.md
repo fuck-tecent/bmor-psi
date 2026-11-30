@@ -4830,3 +4830,69 @@ remaining high-frequency input is a signed coefficient estimate against these sh
 envelopes.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M92, with no `sorry`.
+
+## Milestone 93: scalar high-shell envelopes
+
+The complex exponentials have now been removed from the per-shell bounds.  The scalar
+envelopes are
+
+```lean
+actualHighShellEnvelope
+modelHighShellEnvelope
+```
+
+The actual envelope sums `‖actualPairCoeff n z‖*d(z.natAbs)` over the shell; the model
+envelope sums `gcd(q,n)*‖modelPairCoeff n q z‖`.  The verified estimates are
+
+```lean
+largeActualGroupedHighShell_norm_le
+largeModelGroupedHighShell_norm_le .
+```
+
+They bound the actual and model shell norms by their scalar envelopes times explicit
+constants with denominator `π*2^j`.  Thus the remaining high-frequency analysis can be
+stated entirely in terms of real coefficient envelopes and dyadic summation.  The signed
+input is retained until these proved upper bounds; the necessary envelope summation is
+still open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M93, with no `sorry`.
+
+## Milestone 94: unified signed `(q,z)` summand
+
+Actual and model terms are now combined before estimation.  The new
+`groupedNonzeroSummand` is
+
+```text
+(actualPairCoeff n z*c_q(z) - modelPairCoeff n q z*c_q(-n))*K_q(z).
+```
+
+The exact identities
+
+```lean
+largeGroupedNonzeroDifference_eq_doubleSum
+largeGroupedHighShellDifference_eq_doubleSum
+```
+
+identify both the full grouped nonzero discrepancy and each dyadic high shell with the
+corresponding double sum of this single signed summand.  This avoids prematurely
+bounding actual and model envelopes separately and is the appropriate object for a
+primitive-character or dispersion expansion.  The analytic estimate for the unified
+summand remains open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M94, with no `sorry`.
+
+## Milestone 95: unified low-offset double sum
+
+`largeGroupedLowDoubleSum` restricts the unified M94 summand to low nonzero offsets.
+The exact identity
+
+```lean
+largeGroupedLowDifference_eq_doubleSum
+```
+
+shows that the joint low discrepancy is precisely this double sum.  Together with M94,
+both remaining low and high inputs now have the same signed `(q,z)` form; only the
+offset range differs.  This completes the common algebraic framework for a shared
+primitive-character or dispersion analysis.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M95, with no `sorry`.
