@@ -10279,5 +10279,113 @@ theorem largeActualModeKernel_norm_le (n R : ℕ) (hn : 0 < n) (hB : 0 < cutoffB
       exact mul_le_mul_of_nonneg_left (sum_gcd_div_le (cutoffB n) z.natAbs hB hd) (by positivity)
     _ = _ := by ring
 
+/-! ### Milestone 89: high-offset cap and grouped low/high split -/
+
+/-- Nonreciprocal averaged gcd bound, with one extra logarithmic factor. -/
+theorem sum_gcd_le (B d : ℕ) (hB : 0 < B) (hd : 0 < d) :
+    (∑ q ∈ Finset.Icc 1 B, (q.gcd d : ℝ)) ≤
+      (B : ℝ) * (d.divisors.card : ℝ) * (1 + Real.log B) := by
+  have hpoint : ∀ q ∈ Finset.Icc 1 B,
+      (q.gcd d : ℝ) ≤ (B : ℝ) * ((q.gcd d : ℝ) / (q : ℝ)) := by
+    intro q hq
+    have hq0 : 0 < q := (Finset.mem_Icc.mp hq).1
+    have hqB : q ≤ B := (Finset.mem_Icc.mp hq).2
+    have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+    have hfrac : (1 : ℝ) ≤ (B : ℝ) / q := by
+      apply (le_div_iff₀ hqR).mpr
+      simp only [one_mul]
+      exact_mod_cast hqB
+    calc
+      _ = (q.gcd d : ℝ) / (q : ℝ) * (q : ℝ) := by field_simp
+      _ ≤ (q.gcd d : ℝ) / (q : ℝ) * (B : ℝ) := by gcongr
+      _ = _ := by ring
+  calc
+    _ ≤ ∑ q ∈ Finset.Icc 1 B, (B : ℝ) * ((q.gcd d : ℝ) / (q : ℝ)) := sum_le_sum hpoint
+    _ = (B : ℝ) * ∑ q ∈ Finset.Icc 1 B, (q.gcd d : ℝ) / (q : ℝ) := by rw [Finset.mul_sum]
+    _ ≤ (B : ℝ) * ((d.divisors.card : ℝ) * (1 + Real.log B)) := by
+      exact mul_le_mul_of_nonneg_left (sum_gcd_div_le B d hB hd) (Nat.cast_nonneg _)
+    _ = _ := by ring
+
+/-- Oscillatory cap for the signed actual kernel at a nonzero offset. -/
+theorem largeActualModeKernel_norm_le_high (n R : ℕ) (hB : 0 < cutoffB n)
+    {z : ℤ} (hz : z ≠ 0) :
+    ‖largeActualModeKernel n R z‖ ≤
+      ((cutoffB n : ℝ) * (1 + Real.log (cutoffB n)) / Real.pi) *
+        (z.natAbs.divisors.card : ℝ) / |(z : ℝ)| := by
+  classical
+  have hd : 0 < z.natAbs := Int.natAbs_pos.mpr hz
+  have hzR : (0 : ℝ) < |(z : ℝ)| := by
+    rw [abs_pos]
+    exact_mod_cast hz
+  have hpoint : ∀ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+      ‖ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z‖ ≤
+        (q.gcd z.natAbs : ℝ) / (Real.pi * |(z : ℝ)|) := by
+    intro q hq
+    have hq0 : 0 < q := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+      omega
+    rw [norm_mul]
+    have hr := ramanujanPhase_int_norm_le_gcd q z
+    have hk := wideArcModeKernel_norm_le_inv n q hz
+    calc
+      _ ≤ (q.gcd z.natAbs : ℝ) * (1 / (Real.pi * |(z : ℝ)|)) :=
+        mul_le_mul hr hk (norm_nonneg _) (Nat.cast_nonneg _)
+      _ = _ := by ring
+  unfold largeActualModeKernel
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z‖ := norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        (q.gcd z.natAbs : ℝ) / (Real.pi * |(z : ℝ)|) := sum_le_sum hpoint
+    _ ≤ ∑ q ∈ Finset.Icc 1 (cutoffB n),
+        (q.gcd z.natAbs : ℝ) / (Real.pi * |(z : ℝ)|) := by
+      apply sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      intro q _ _
+      positivity
+    _ = (∑ q ∈ Finset.Icc 1 (cutoffB n), (q.gcd z.natAbs : ℝ)) /
+        (Real.pi * |(z : ℝ)|) := by rw [Finset.sum_div]
+    _ ≤ ((cutoffB n : ℝ) * (z.natAbs.divisors.card : ℝ) *
+        (1 + Real.log (cutoffB n))) / (Real.pi * |(z : ℝ)|) := by
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      exact sum_gcd_le (cutoffB n) z.natAbs hB hd
+    _ = _ := by
+      field_simp [Real.pi_ne_zero, ne_of_gt hzR]
+
+/-- Grouped actual low nonzero offsets. -/
+def largeActualGroupedLowNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ z ∈ ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)).filter
+    (fun z => z.natAbs ≤ Z), actualPairCoeff n z * largeActualModeKernel n R z
+
+/-- Grouped actual high nonzero offsets. -/
+def largeActualGroupedHighNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs),
+    actualPairCoeff n z * largeActualModeKernel n R z
+
+/-- The grouped actual nonzero sum splits at `Z`. -/
+theorem largeActualGroupedNonzeroFourierSum_eq_low_add_high (n R Z : ℕ) :
+    largeActualGroupedNonzeroFourierSum n R =
+      largeActualGroupedLowNonzeroFourierSum n R Z +
+        largeActualGroupedHighNonzeroFourierSum n R Z := by
+  classical
+  let S := (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)
+  let f : ℤ → ℂ := fun z => actualPairCoeff n z * largeActualModeKernel n R z
+  have hhigh : (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs) =
+      S.filter (fun z => ¬z.natAbs ≤ Z) := by
+    ext z
+    simp only [S, Finset.mem_filter, Finset.mem_Icc, not_le]
+    constructor
+    · intro hz
+      have hz0 : z ≠ 0 := by
+        intro h
+        subst z
+        simp at hz
+      exact ⟨⟨hz.1, hz0⟩, hz.2⟩
+    · intro hz
+      exact ⟨hz.1.1, hz.2⟩
+  change (∑ z ∈ S, f z) = (∑ z ∈ S.filter (fun z => z.natAbs ≤ Z), f z) +
+    ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs), f z
+  rw [hhigh]
+  exact (Finset.sum_filter_add_sum_filter_not S (fun z => z.natAbs ≤ Z) f).symm
+
 end B1B1Port
 

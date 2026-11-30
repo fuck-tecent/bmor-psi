@@ -4735,3 +4735,30 @@ general strong enough, so M88 does not claim the nonzero discrepancy; signed off
 additional arithmetic energy cancellation remains necessary.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M88, with no `sorry`.
+
+## Milestone 89: high-offset cap and grouped low/high split
+
+The nonreciprocal gcd sum is bounded by `sum_gcd_le`, with one extra logarithmic factor.
+Together with the sharp Ramanujan estimate and the inverse sinc cap, this proves
+`largeActualModeKernel_norm_le_high` for `z ≠ 0`:
+
+```text
+‖largeActualModeKernel n R z‖ ≤
+  (B*(1+log B)/π) * d(z.natAbs) / |z| .
+```
+
+Thus low offsets have the M88 `2H/n` radius cap, while high offsets have an explicit
+`1/|z|` oscillatory cap.
+
+The grouped actual nonzero sum is now split at an arbitrary `natAbs` cutoff:
+
+```lean
+largeActualGroupedLowNonzeroFourierSum
+largeActualGroupedHighNonzeroFourierSum
+largeActualGroupedNonzeroFourierSum_eq_low_add_high .
+```
+
+These are the exact forms for subsequent dyadic signed offset estimates.  No such
+dispersion estimate is claimed by M89.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M89, with no `sorry`.
