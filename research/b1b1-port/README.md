@@ -4672,3 +4672,31 @@ The zero-offset formulas `actualPairCoeff_zero` and
 already handled in M85.  No new analytic dispersion estimate is claimed by M86.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M86, with no `sorry`.
+
+## Milestone 87: model grouping and the final grouped-nonzero input
+
+The model now has the same offset grouping as the actual arcs.  Using active frequency
+indices, `modelPairCoeff n q z` collects model coefficient pairs at offset `z`.  The new
+identities are
+
+```lean
+largeModelFourierSum_eq_grouped
+largeModelNonzeroFourierSum_eq_grouped
+modelPairCoeff_zero .
+```
+
+The last identifies the grouped zero term with `dilatedModelZeroCoefficient`, so the
+M85 zero-mode results remain exactly consistent with the grouped decomposition.
+
+Finally, `LargeGroupedNonzeroModeDiscrepancy` is the signed difference of the actual and
+model nonzero sums over `q` and `z`, and
+
+```lean
+largeNonzeroModeDiscrepancy_of_grouped
+```
+
+shows that it implies the original nonzero-mode input.  Large moduli therefore have one
+remaining analytic target: the joint signed `(q,z)` grouped-nonzero discrepancy.  Zero
+modes are completely finished.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M87, with no `sorry`.

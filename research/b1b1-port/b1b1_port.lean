@@ -9875,5 +9875,204 @@ theorem largeActualNonzeroFourierSum_eq_grouped (n R : ℕ) :
     ring
   exact add_left_cancel (hsplit.symm.trans (hfull.trans hz))
 
+/-! ### Milestone 87: model nonzero modes grouped by offset -/
+
+/-- Model coefficient of an integer offset at a fixed modulus. -/
+def modelPairCoeff (n q : ℕ) (z : ℤ) : ℂ :=
+  ∑ i ∈ dilatedModelActiveIndexSet n q, ∑ j ∈ dilatedModelActiveIndexSet n q,
+    if ((dilatedModelNatFrequency i : ℤ) + (dilatedModelNatFrequency j : ℤ) - (n : ℤ)) = z then
+      dilatedModelScalar n q i * dilatedModelScalar n q j
+    else 0
+
+/-- Model large arcs grouped by integer offset. -/
+def largeModelGroupedFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+      modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z
+
+/-- The model Fourier sum is exactly its offset-grouped form. -/
+theorem largeModelFourierSum_eq_grouped (n R : ℕ) (hn : 0 < n) :
+    largeModelFourierSum n R = largeModelGroupedFourierSum n R := by
+  classical
+  let Z := Finset.Icc (-(n : ℤ)) (n : ℤ)
+  have hlocal (q : ℕ) :
+      (∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+        dilatedModelScalar n q i * dilatedModelScalar n q j *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))) =
+        ∑ z ∈ Z, modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z := by
+    let s := dilatedModelActiveIndexSet n q
+    let f : ((ℕ × ℕ) × ℕ) × ((ℕ × ℕ) × ℕ) → ℤ := fun p =>
+      (dilatedModelNatFrequency p.1 : ℤ) + (dilatedModelNatFrequency p.2 : ℤ) - (n : ℤ)
+    let A : ((ℕ × ℕ) × ℕ) × ((ℕ × ℕ) × ℕ) → ℂ := fun p =>
+      dilatedModelScalar n q p.1 * dilatedModelScalar n q p.2
+    let G : ℤ → ℂ := fun z => ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z
+    have hmaps : ∀ p ∈ s ×ˢ s, f p ∈ Z := by
+      intro p hp
+      have hp1 := dilatedModelActive_frequency_le n q (by omega) (Finset.mem_product.mp hp).1
+      have hp2 := dilatedModelActive_frequency_le n q (by omega) (Finset.mem_product.mp hp).2
+      exact Finset.mem_Icc.mpr ⟨by dsimp [f]; omega, by dsimp [f]; omega⟩
+    have horig :
+        (∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+          dilatedModelScalar n q i * dilatedModelScalar n q j *
+            ramanujanPhase q (-(n : ℝ)) *
+            wideArcModeKernel n q (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))) =
+          ∑ p ∈ s ×ˢ s, A p * G (f p) := by
+      let T := dilatedModelIndexSet n
+      have hsub : s ⊆ T := Finset.filter_subset _ _
+      have hAj (j : (ℕ × ℕ) × ℕ) (hj : j ∈ T) (hjs : j ∉ s) :
+          dilatedModelScalar n q j = 0 := by
+        by_contra hj0
+        exact hjs (Finset.mem_filter.mpr ⟨hj, hj0⟩)
+      have hAi (i : (ℕ × ℕ) × ℕ) (hi : i ∈ T) (his : i ∉ s) :
+          dilatedModelScalar n q i = 0 := by
+        by_contra hi0
+        exact his (Finset.mem_filter.mpr ⟨hi, hi0⟩)
+      calc
+        _ = ∑ i ∈ T, ∑ j ∈ T, A (i, j) * G (f (i, j)) := by
+          simp only [T, A, G, f, dilatedModelFrequency, dilatedModelNatFrequency]
+          apply Finset.sum_congr rfl
+          intro i _hi
+          apply Finset.sum_congr rfl
+          intro j _hj
+          ring
+        _ = ∑ i ∈ T, ∑ j ∈ s, A (i, j) * G (f (i, j)) := by
+          apply Finset.sum_congr rfl
+          intro i _hi
+          symm
+          apply Finset.sum_subset hsub
+          intro j hj hjs
+          have hz := hAj j hj hjs
+          unfold A
+          rw [hz]
+          simp
+        _ = ∑ i ∈ s, ∑ j ∈ s, A (i, j) * G (f (i, j)) := by
+          symm
+          apply Finset.sum_subset hsub
+          intro i hi his
+          have hz := hAi i hi his
+          unfold A
+          change (∑ j ∈ s, dilatedModelScalar n q i * dilatedModelScalar n q j * G (f (i, j))) = 0
+          rw [hz]
+          simp
+        _ = _ := by rw [Finset.sum_product]
+    calc
+      _ = ∑ p ∈ s ×ˢ s, A p * G (f p) := horig
+      _ = ∑ z ∈ Z, ∑ p ∈ (s ×ˢ s).filter (fun p => f p = z), A p * G (f p) := by
+        exact (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+      _ = _ := by
+        apply Finset.sum_congr rfl
+        intro z _hz
+        calc
+          _ = (∑ p ∈ (s ×ˢ s).filter (fun p => f p = z), A p) * G z := by
+            rw [Finset.sum_mul]
+            apply Finset.sum_congr rfl
+            intro p hp
+            have hpz : f p = z := (Finset.mem_filter.mp hp).2
+            simp [hpz]
+          _ = modelPairCoeff n q z * G z := by
+            congr 1
+            unfold modelPairCoeff
+            change (∑ p ∈ (s ×ˢ s).filter (fun p => f p = z), A p) = _
+            rw [Finset.sum_filter, Finset.sum_product]
+          _ = _ := by unfold G; ring
+  unfold largeModelFourierSum largeModelGroupedFourierSum
+  apply Finset.sum_congr rfl
+  intro q _hq
+  exact hlocal q
+
+/-- Model nonzero modes grouped by nonzero integer offset. -/
+def largeModelGroupedNonzeroFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0),
+      modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z
+
+/-- The model zero-offset coefficient is its previously evaluated zero coefficient. -/
+theorem modelPairCoeff_zero (n q : ℕ) : modelPairCoeff n q 0 = dilatedModelZeroCoefficient n q := by
+  classical
+  unfold modelPairCoeff dilatedModelZeroCoefficient
+  let s := dilatedModelIndexSet n
+  let t := dilatedModelActiveIndexSet n q
+  have hsub : t ⊆ s := Finset.filter_subset _ _
+  have hz (j : (ℕ × ℕ) × ℕ) (hj : j ∈ s) (hjt : j ∉ t) : dilatedModelScalar n q j = 0 := by
+    by_contra hj0
+    exact hjt (Finset.mem_filter.mpr ⟨hj, hj0⟩)
+  have hnat (i j : (ℕ × ℕ) × ℕ) :
+      ((dilatedModelNatFrequency i : ℤ) + (dilatedModelNatFrequency j : ℤ) - (n : ℤ) = 0) ↔
+        dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) := by
+    unfold dilatedModelFrequency dilatedModelNatFrequency
+    omega
+  calc
+    _ = ∑ i ∈ t, ∑ j ∈ t,
+        if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then
+          dilatedModelScalar n q i * dilatedModelScalar n q j else 0 := by
+      apply Finset.sum_congr rfl
+      intro i _hi
+      apply Finset.sum_congr rfl
+      intro j _hj
+      simp only [hnat]
+    _ = ∑ i ∈ s, ∑ j ∈ t,
+        if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then
+          dilatedModelScalar n q i * dilatedModelScalar n q j else 0 := by
+      apply Finset.sum_subset hsub
+      intro i hi hit
+      simp [hz i hi hit]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro i _hi
+      apply Finset.sum_subset hsub
+      intro j hj hjt
+      simp [hz j hj hjt]
+
+/-- The model nonzero Fourier sum is its nonzero-offset grouped form. -/
+theorem largeModelNonzeroFourierSum_eq_grouped (n R : ℕ) (hn : 0 < n) :
+    largeModelNonzeroFourierSum n R = largeModelGroupedNonzeroFourierSum n R := by
+  have hfull := largeModelFourierSum_eq_grouped n R hn
+  have hsplit := largeModelFourierSum_eq_zero_add_nonzero n R
+  have hz : largeModelGroupedFourierSum n R =
+      largeModelZeroFourierSum n R + largeModelGroupedNonzeroFourierSum n R := by
+    rw [largeModelZeroFourierSum_eq_modulusSum]
+    unfold largeModelGroupedFourierSum largeModelGroupedNonzeroFourierSum
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro q _hq
+    have hmem : (0 : ℤ) ∈ Finset.Icc (-(n : ℤ)) (n : ℤ) := by simp
+    rw [← Finset.sum_erase_add _ _ hmem]
+    have herase : (Finset.Icc (-(n : ℤ)) (n : ℤ)).erase 0 =
+        (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0) := by
+      ext z
+      simp only [Finset.mem_erase, Finset.mem_filter, ne_eq]
+      tauto
+    rw [herase]
+    have hzero : modelPairCoeff n q 0 * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q 0 =
+        dilatedModelZeroCoefficient n q * ramanujanPhase q (-(n : ℝ)) *
+          (((2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ)) := by
+      rw [modelPairCoeff_zero]
+      simp [wideArcModeKernel]
+    rw [hzero]
+    ring
+  have hsum := hsplit.symm.trans (hfull.trans hz)
+  exact add_left_cancel hsum
+
+/-- Signed nonzero discrepancy in joint offset/modulus grouped form. -/
+def LargeGroupedNonzeroModeDiscrepancy (R : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualGroupedNonzeroFourierSum n (R n) -
+    largeModelGroupedNonzeroFourierSum n (R n))
+
+/-- The grouped nonzero estimate implies the original nonzero-mode input. -/
+theorem largeNonzeroModeDiscrepancy_of_grouped (R : ℕ → ℕ)
+    (hgrouped : LargeGroupedNonzeroModeDiscrepancy R) : LargeNonzeroModeDiscrepancy R := by
+  intro e he
+  obtain ⟨N, hN⟩ := hgrouped e he
+  refine ⟨max N 1, fun n hn heven => ?_⟩
+  have hnN : N ≤ n := (le_max_left _ _).trans hn
+  have hn1 : 0 < n := by
+    have : 1 ≤ n := le_trans (le_max_right _ _) hn
+    omega
+  change ‖largeActualNonzeroFourierSum n (R n) - largeModelNonzeroFourierSum n (R n)‖ ≤
+    e * (n : ℝ)
+  rw [largeActualNonzeroFourierSum_eq_grouped, largeModelNonzeroFourierSum_eq_grouped n (R n) hn1]
+  exact hN n hnN heven
+
 end B1B1Port
 
