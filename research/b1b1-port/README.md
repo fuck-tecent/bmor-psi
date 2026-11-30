@@ -4539,3 +4539,46 @@ cap near zero and the oscillatory cap in dyadic nonzero ranges.  No joint coeffi
 dispersion estimate is asserted by M81.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M81, with no `sorry`.
+
+## Milestones 82–83: low/high modes and the actual zero tail
+
+M82 splits every nonzero mode by `Int.natAbs` at a moving cutoff `Z n`.  The actual and
+model sums each have exact low/high decompositions, and
+
+```lean
+largeNonzeroModeDiscrepancy_of_low_high
+```
+
+reduces `LargeNonzeroModeDiscrepancy` to `LargeLowNonzeroModeDiscrepancy` and
+`LargeHighNonzeroModeDiscrepancy`.  The M81 radius cap is available on low modes and
+the oscillatory `q/(π|z|)` cap on high modes.
+
+M83 proves the actual zero tail.  First,
+
+```lean
+tauCoeff_norm_le_divisors_log :
+  ‖tauCoeff n m‖ ≤ d(m) * log m .
+```
+
+Divisor mean square then gives `tauCoeff_l2_le_polylog`, and a diagonal Young inequality
+gives `diagonalSum_norm_le_two_l2`.  The resulting explicit bound is
+
+```lean
+diagonalSum_norm_le_sixteen (hn : 3 ≤ n) :
+  ‖diagonalSum n‖ ≤ 16*n*log⁵n .
+```
+
+The explicit actual zero weight is at most `2HB/n`, so
+`largeActualZeroFourierSum_norm_le` gives `32HB log⁵n`.  Cutoff arithmetic upgrades this
+to `O(n^(2/3) log⁷n)`, proving unconditionally
+
+```lean
+largeActualZeroFourierSum_small (R : ℕ → ℕ) :
+  EvenSmall (fun n => largeActualZeroFourierSum n (R n)) .
+```
+
+Thus the actual half of the signed zero-mode input is finished, for every lower modulus
+cutoff.  The model zero tail remains to be estimated; the low/high nonzero dispersion
+inputs also remain separate.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M82–M83, with no `sorry`.

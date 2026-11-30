@@ -8599,4 +8599,474 @@ theorem ramanujanPhase_mul_wideArcModeKernel_norm_le {q : ℕ} (hq : 0 < q)
         mul_le_mul hr hki (norm_nonneg _) (Nat.cast_nonneg _)
       _ = _ := by ring
 
+/-! ### Milestone 82: low/high nonzero-mode decomposition -/
+
+/-- Low nonzero actual modes, excluding zero and using an integer `natAbs` cutoff. -/
+def largeActualLowNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+      if (((m : ℤ) + (m' : ℤ) - (n : ℤ)) ≠ 0 ∧
+          (((m : ℤ) + (m' : ℤ) - (n : ℤ)).natAbs ≤ Z)) then
+        tauCoeff n m * tauCoeff n m' *
+          ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))
+      else 0
+
+/-- High actual modes above the `natAbs` cutoff. -/
+def largeActualHighNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+      if Z < (((m : ℤ) + (m' : ℤ) - (n : ℤ)).natAbs) then
+        tauCoeff n m * tauCoeff n m' *
+          ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))
+      else 0
+
+/-- Low nonzero model modes. -/
+def largeModelLowNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+      if ((dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)) ≠ 0 ∧
+          (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)).natAbs ≤ Z) then
+        dilatedModelScalar n q i * dilatedModelScalar n q j *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q
+            (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))
+      else 0
+
+/-- High model modes above the `natAbs` cutoff. -/
+def largeModelHighNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+      if Z < (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)).natAbs then
+        dilatedModelScalar n q i * dilatedModelScalar n q j *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q
+            (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ))
+      else 0
+
+/-- Actual nonzero modes split exactly at `Z`. -/
+theorem largeActualNonzeroFourierSum_eq_low_add_high (n R Z : ℕ) :
+    largeActualNonzeroFourierSum n R =
+      largeActualLowNonzeroFourierSum n R Z + largeActualHighNonzeroFourierSum n R Z := by
+  classical
+  unfold largeActualNonzeroFourierSum largeActualLowNonzeroFourierSum
+    largeActualHighNonzeroFourierSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro m _hm
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro m' _hm'
+  by_cases hz : ((m : ℤ) + (m' : ℤ) - (n : ℤ)) = 0
+  · simp [hz]
+  · by_cases hZ : (((m : ℤ) + (m' : ℤ) - (n : ℤ)).natAbs ≤ Z)
+    · have hnZ : ¬Z < (((m : ℤ) + (m' : ℤ) - (n : ℤ)).natAbs) := by omega
+      simp [hz, hZ, hnZ]
+    · have hZ' : Z < (((m : ℤ) + (m' : ℤ) - (n : ℤ)).natAbs) := by omega
+      simp [hz, hZ, hZ']
+
+/-- Model nonzero modes split exactly at `Z`. -/
+theorem largeModelNonzeroFourierSum_eq_low_add_high (n R Z : ℕ) :
+    largeModelNonzeroFourierSum n R =
+      largeModelLowNonzeroFourierSum n R Z + largeModelHighNonzeroFourierSum n R Z := by
+  classical
+  unfold largeModelNonzeroFourierSum largeModelLowNonzeroFourierSum
+    largeModelHighNonzeroFourierSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _hi
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j _hj
+  by_cases hz : dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ) = 0
+  · simp [hz]
+  · by_cases hZ : (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)).natAbs ≤ Z
+    · have hnZ : ¬Z < (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)).natAbs := by
+        omega
+      simp [hz, hZ, hnZ]
+    · have hZ' : Z < (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)).natAbs := by
+        omega
+      simp [hz, hZ, hZ']
+
+/-- Low-frequency signed nonzero-mode input. -/
+def LargeLowNonzeroModeDiscrepancy (R Z : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualLowNonzeroFourierSum n (R n) (Z n) -
+    largeModelLowNonzeroFourierSum n (R n) (Z n))
+
+/-- High-frequency signed nonzero-mode input. -/
+def LargeHighNonzeroModeDiscrepancy (R Z : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualHighNonzeroFourierSum n (R n) (Z n) -
+    largeModelHighNonzeroFourierSum n (R n) (Z n))
+
+/-- Low and high estimates imply the complete nonzero-mode estimate. -/
+theorem largeNonzeroModeDiscrepancy_of_low_high (R Z : ℕ → ℕ)
+    (hlow : LargeLowNonzeroModeDiscrepancy R Z) (hhigh : LargeHighNonzeroModeDiscrepancy R Z) :
+    LargeNonzeroModeDiscrepancy R := by
+  intro e he
+  obtain ⟨N₀, h₀⟩ := hlow (e / 2) (half_pos he)
+  obtain ⟨N₁, h₁⟩ := hhigh (e / 2) (half_pos he)
+  refine ⟨max N₀ N₁, fun n hn heven => ?_⟩
+  have hn₀ : N₀ ≤ n := (le_max_left _ _).trans hn
+  have hn₁ : N₁ ≤ n := (le_max_right _ _).trans hn
+  change ‖largeActualNonzeroFourierSum n (R n) - largeModelNonzeroFourierSum n (R n)‖ ≤
+    e * (n : ℝ)
+  rw [largeActualNonzeroFourierSum_eq_low_add_high, largeModelNonzeroFourierSum_eq_low_add_high]
+  have heq :
+      (largeActualLowNonzeroFourierSum n (R n) (Z n) +
+        largeActualHighNonzeroFourierSum n (R n) (Z n)) -
+      (largeModelLowNonzeroFourierSum n (R n) (Z n) +
+        largeModelHighNonzeroFourierSum n (R n) (Z n)) =
+      (largeActualLowNonzeroFourierSum n (R n) (Z n) -
+        largeModelLowNonzeroFourierSum n (R n) (Z n)) +
+      (largeActualHighNonzeroFourierSum n (R n) (Z n) -
+        largeModelHighNonzeroFourierSum n (R n) (Z n)) := by ring
+  rw [heq]
+  calc
+    _ ≤ ‖largeActualLowNonzeroFourierSum n (R n) (Z n) -
+        largeModelLowNonzeroFourierSum n (R n) (Z n)‖ +
+      ‖largeActualHighNonzeroFourierSum n (R n) (Z n) -
+        largeModelHighNonzeroFourierSum n (R n) (Z n)‖ := norm_add_le ..
+    _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+      add_le_add (h₀ n hn₀ heven) (h₁ n hn₁ heven)
+    _ = e * (n : ℝ) := by ring
+
+/-! ### Milestone 83: polylogarithmic diagonal mass and actual zero tail -/
+
+/-- The task coefficient is bounded by the divisor function times the logarithm. -/
+theorem tauCoeff_norm_le_divisors_log (n m : ℕ) :
+    ‖tauCoeff n m‖ ≤ (m.divisors.card : ℝ) * Real.log m := by
+  classical
+  by_cases hm0 : m = 0
+  · subst m
+    simp [tauCoeff, lowBandCoefficient]
+  have hmpos : 0 < m := Nat.pos_of_ne_zero hm0
+  unfold tauCoeff lowBandCoefficient
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  have hstep : ∀ a ∈ (Nat.divisors m).filter
+      (fun a => cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a),
+      |lowMoebiusWeight (cutoffU n) a * ArithmeticFunction.vonMangoldt (m / a)| ≤
+        (m.divisors.card : ℝ) * ArithmeticFunction.vonMangoldt (m / a) := by
+    intro a ha
+    obtain ⟨haDiv, hUa, haB, _⟩ := Finset.mem_filter.mp ha
+    have hcard : a.divisors.card ≤ m.divisors.card :=
+      Finset.card_le_card (Nat.divisors_subset_of_dvd hm0 (Nat.dvd_of_mem_divisors haDiv))
+    have hc : |lowMoebiusWeight (cutoffU n) a| ≤ (m.divisors.card : ℝ) :=
+      (abs_lowMoebiusWeight_le _ _).trans (by exact_mod_cast hcard)
+    rw [abs_mul, abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
+    exact mul_le_mul_of_nonneg_right hc ArithmeticFunction.vonMangoldt_nonneg
+  calc
+    |∑ a ∈ (Nat.divisors m).filter
+        (fun a => cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a),
+        lowMoebiusWeight (cutoffU n) a * ArithmeticFunction.vonMangoldt (m / a)|
+      ≤ ∑ a ∈ (Nat.divisors m).filter
+          (fun a => cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a),
+          |lowMoebiusWeight (cutoffU n) a * ArithmeticFunction.vonMangoldt (m / a)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ a ∈ (Nat.divisors m).filter
+        (fun a => cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a),
+        (m.divisors.card : ℝ) * ArithmeticFunction.vonMangoldt (m / a) := sum_le_sum hstep
+    _ ≤ ∑ a ∈ Nat.divisors m, (m.divisors.card : ℝ) * ArithmeticFunction.vonMangoldt (m / a) := by
+      apply sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      intro a _ _
+      positivity
+    _ = (m.divisors.card : ℝ) * ∑ a ∈ Nat.divisors m, ArithmeticFunction.vonMangoldt (m / a) := by
+      rw [Finset.mul_sum]
+    _ = _ := by rw [sum_vonMangoldt_div_divisors]
+
+/-- Divisor mean-square gives a polylogarithmic `L²` bound for the task coefficients. -/
+theorem tauCoeff_l2_le_polylog (n : ℕ) (hn : 3 ≤ n) :
+    (∑ m ∈ Finset.range (n + 1), ‖tauCoeff n m‖ ^ 2) ≤
+      (n : ℝ) * (harmonic n : ℝ) ^ 3 * (Real.log n) ^ 2 := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hlog : 0 ≤ Real.log n := Real.log_nonneg hnR
+  have hpoint : ∀ m ∈ Finset.range (n + 1),
+      ‖tauCoeff n m‖ ^ 2 ≤ (m.divisors.card : ℝ) ^ 2 * (Real.log n) ^ 2 := by
+    intro m hm
+    have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+    by_cases hm0 : m = 0
+    · subst m
+      simp [tauCoeff, lowBandCoefficient]
+    have hmpos : 0 < m := Nat.pos_of_ne_zero hm0
+    have hlogm : Real.log (m : ℝ) ≤ Real.log n :=
+      Real.log_le_log (by exact_mod_cast hmpos) (by exact_mod_cast hmn)
+    have hlogm0 : 0 ≤ Real.log (m : ℝ) := Real.log_nonneg (by exact_mod_cast hmpos)
+    have hcoef := tauCoeff_norm_le_divisors_log n m
+    have hs := pow_le_pow_left₀ (norm_nonneg _) hcoef 2
+    have hlog2 := pow_le_pow_left₀ hlogm0 hlogm 2
+    calc
+      _ ≤ ((m.divisors.card : ℝ) * Real.log m) ^ 2 := hs
+      _ = (m.divisors.card : ℝ) ^ 2 * (Real.log m) ^ 2 := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hlog2 (by positivity)
+  calc
+    _ ≤ ∑ m ∈ Finset.range (n + 1), (m.divisors.card : ℝ) ^ 2 * (Real.log n) ^ 2 :=
+      sum_le_sum hpoint
+    _ = (∑ m ∈ Finset.range (n + 1), (m.divisors.card : ℝ) ^ 2) * (Real.log n) ^ 2 := by
+      rw [Finset.sum_mul]
+    _ = (∑ m ∈ Finset.Ioc 0 n, (m.divisors.card : ℝ) ^ 2) * (Real.log n) ^ 2 := by
+      have hs : (∑ m ∈ Finset.range (n + 1), (m.divisors.card : ℝ) ^ 2) =
+          ∑ m ∈ Finset.Ioc 0 n, (m.divisors.card : ℝ) ^ 2 := by
+        symm
+        apply Finset.sum_subset
+        · intro m hm
+          exact Finset.mem_range.mpr (by
+            have := (Finset.mem_Ioc.mp hm).2
+            omega)
+        · intro m hmRange hmNot
+          have hm0 : m = 0 := by
+            by_contra hmne
+            have hmpos : 0 < m := Nat.pos_of_ne_zero hmne
+            have hmN : m ≤ n := by
+              have := Finset.mem_range.mp hmRange
+              omega
+            exact hmNot (Finset.mem_Ioc.mpr ⟨hmpos, hmN⟩)
+          subst m
+          simp
+      rw [hs]
+    _ ≤ _ := mul_le_mul_of_nonneg_right
+      (OAI.Problem337.DivisorSquareMean.sum_card_divisors_sq_le_harmonic n) (by positivity)
+
+/-- The diagonal Fourier coefficient is bounded by twice the coefficient `L²` mass. -/
+theorem diagonalSum_norm_le_two_l2 (n : ℕ) :
+    ‖diagonalSum n‖ ≤ 2 * ∑ m ∈ Finset.range (n + 1), ‖tauCoeff n m‖ ^ 2 := by
+  classical
+  have hmass (x : ℕ → ℝ) (hx : ∀ m, 0 ≤ x m) :
+      (∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        if m + m' = n then x m else 0) ≤ ∑ m ∈ Finset.range (n + 1), x m := by
+    apply sum_le_sum
+    intro m hm
+    have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+    have hinner : (∑ m' ∈ Finset.range (n + 1), if m + m' = n then x m else 0) = x m := by
+      rw [Finset.sum_eq_single (n - m)]
+      · simp [Nat.add_sub_of_le hmn]
+      · intro b hb hne
+        by_cases hdiag : m + b = n
+        · have : b = n - m := by omega
+          exact (hne this).elim
+        · simp [hdiag]
+      · intro hnot
+        exfalso
+        apply hnot
+        simp only [Finset.mem_range]
+        omega
+    rw [hinner]
+  have hA := hmass (fun m => ‖tauCoeff n m‖ ^ 2) (fun m => by positivity)
+  have hB : (∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+      if m + m' = n then ‖tauCoeff n m'‖ ^ 2 else 0) ≤
+        ∑ m ∈ Finset.range (n + 1), ‖tauCoeff n m‖ ^ 2 := by
+    rw [Finset.sum_comm]
+    calc
+      _ = ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+          if m + m' = n then ‖tauCoeff n m‖ ^ 2 else 0 := by
+        apply Finset.sum_congr rfl
+        intro m _hm
+        apply Finset.sum_congr rfl
+        intro m' _hm'
+        rw [Nat.add_comm m m']
+      _ ≤ _ := hmass (fun m => ‖tauCoeff n m‖ ^ 2) (fun m => by positivity)
+  unfold diagonalSum
+  calc
+    _ ≤ ∑ m ∈ Finset.range (n + 1), ‖∑ m' ∈ Finset.range (n + 1),
+        if m + m' = n then tauCoeff n m * tauCoeff n m' else 0‖ := norm_sum_le ..
+    _ ≤ ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        ‖if m + m' = n then tauCoeff n m * tauCoeff n m' else 0‖ := by
+      apply sum_le_sum
+      intro m _hm
+      exact norm_sum_le ..
+    _ = ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        if m + m' = n then ‖tauCoeff n m‖ * ‖tauCoeff n m'‖ else 0 := by
+      apply Finset.sum_congr rfl
+      intro m _hm
+      apply Finset.sum_congr rfl
+      intro m' _hm'
+      by_cases h : m + m' = n <;> simp [h, norm_mul]
+    _ ≤ ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        if m + m' = n then (‖tauCoeff n m‖ ^ 2 + ‖tauCoeff n m'‖ ^ 2) else 0 := by
+      apply sum_le_sum
+      intro m _hm
+      apply sum_le_sum
+      intro m' _hm'
+      by_cases h : m + m' = n
+      · simp only [h, if_pos]
+        nlinarith [sq_nonneg (‖tauCoeff n m‖ - ‖tauCoeff n m'‖)]
+      · simp [h]
+    _ = (∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        if m + m' = n then ‖tauCoeff n m‖ ^ 2 else 0) +
+      ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        if m + m' = n then ‖tauCoeff n m'‖ ^ 2 else 0 := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro m _hm
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro m' _hm'
+      by_cases h : m + m' = n <;> simp [h]
+    _ ≤ _ := by linarith
+
+/-- The diagonal sum has polylogarithmic size `O(n log⁵n)`. -/
+theorem diagonalSum_norm_le_sixteen (n : ℕ) (hn : 3 ≤ n) :
+    ‖diagonalSum n‖ ≤ 16 * (n : ℝ) * (Real.log n) ^ 5 := by
+  have hD := (diagonalSum_norm_le_two_l2 n).trans
+    (mul_le_mul_of_nonneg_left (tauCoeff_l2_le_polylog n hn) (by norm_num : (0 : ℝ) ≤ 2))
+  have hH : (harmonic n : ℝ) ≤ 2 * Real.log n := by
+    have hlog1 : 1 < Real.log n := by
+      have hlog3 : 1 < Real.log 3 := by
+        simpa only [Real.log_exp] using
+          (Real.log_lt_log_iff (Real.exp_pos 1) (by norm_num : (0 : ℝ) < 3)).mpr Real.exp_one_lt_three
+      exact hlog3.trans_le (Real.log_le_log (by norm_num) (by exact_mod_cast hn))
+    calc
+      _ ≤ 1 + Real.log n := harmonic_le_one_add_log _
+      _ ≤ 2 * Real.log n := by linarith
+  have hH0 : 0 ≤ (harmonic n : ℝ) := by
+    exact_mod_cast (harmonic_pos (show n ≠ 0 by omega)).le
+  have hH3 := pow_le_pow_left₀ hH0 hH 3
+  have hprod := mul_le_mul_of_nonneg_right hH3
+    (show 0 ≤ 2 * (n : ℝ) * (Real.log n) ^ 2 by positivity)
+  have hbound : 2 * ((n : ℝ) * (harmonic n : ℝ) ^ 3 * (Real.log n) ^ 2) ≤
+      16 * (n : ℝ) * (Real.log n) ^ 5 := by
+    calc
+      _ ≤ 2 * (n : ℝ) * (2 * Real.log n) ^ 3 * (Real.log n) ^ 2 := by
+        convert hprod using 1 <;> ring
+      _ = _ := by ring
+  exact hD.trans hbound
+
+/-- The actual zero-mode modulus weight is at most `2HB/n`. -/
+theorem largeActualZeroWeight_norm_le (n R : ℕ) (hn : 0 < n) :
+    ‖largeActualZeroWeight n R‖ ≤
+      2 * (cutoffH n : ℝ) * (cutoffB n : ℝ) / (n : ℝ) := by
+  classical
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hpoint : ∀ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+      ‖(((2 * (cutoffH n : ℝ) * (q.totient : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ)‖ ≤
+        2 * (cutoffH n : ℝ) / (n : ℝ) := by
+    intro q hq
+    have hq0 : 0 < q := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+      omega
+    have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have hφ : (q.totient : ℝ) ≤ q := by exact_mod_cast Nat.totient_le q
+    have hmul := mul_le_mul_of_nonneg_left hφ
+      (show 0 ≤ 2 * (cutoffH n : ℝ) by positivity)
+    have hdiv := div_le_div_of_nonneg_right hmul (mul_nonneg hqR.le hnR.le)
+    calc
+      _ ≤ 2 * (cutoffH n : ℝ) * (q : ℝ) / ((q : ℝ) * (n : ℝ)) := hdiv
+      _ = _ := by field_simp
+  have hcard : (((Finset.Icc 1 (cutoffB n)).filter (fun q => R < q)).card : ℝ) ≤ cutoffB n := by
+    exact_mod_cast ((Finset.card_filter_le (Finset.Icc 1 (cutoffB n)) _).trans
+      (by simp))
+  unfold largeActualZeroWeight
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖(((2 * (cutoffH n : ℝ) * (q.totient : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ)‖ :=
+      norm_sum_le ..
+    _ ≤ ∑ _q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        2 * (cutoffH n : ℝ) / (n : ℝ) := sum_le_sum hpoint
+    _ = (((Finset.Icc 1 (cutoffB n)).filter (fun q => R < q)).card : ℝ) *
+        (2 * (cutoffH n : ℝ) / (n : ℝ)) := by simp
+    _ ≤ (cutoffB n : ℝ) * (2 * (cutoffH n : ℝ) / (n : ℝ)) :=
+      mul_le_mul_of_nonneg_right hcard (by positivity)
+    _ = _ := by ring
+
+/-- Finite explicit bound for the actual large zero mode. -/
+theorem largeActualZeroFourierSum_norm_le (n R : ℕ) (hn : 3 ≤ n) :
+    ‖largeActualZeroFourierSum n R‖ ≤
+      32 * (cutoffH n : ℝ) * (cutoffB n : ℝ) * (Real.log n) ^ 5 := by
+  have hn0 : 0 < n := by omega
+  rw [largeActualZeroFourierSum_eq_diagonal_mul_weight, norm_mul]
+  have hD := diagonalSum_norm_le_sixteen n hn
+  have hW := largeActualZeroWeight_norm_le n R hn0
+  calc
+    _ ≤ (16 * (n : ℝ) * (Real.log n) ^ 5) *
+        (2 * (cutoffH n : ℝ) * (cutoffB n : ℝ) / (n : ℝ)) :=
+      mul_le_mul hD hW (norm_nonneg _) (by positivity)
+    _ = _ := by
+      have hnR : (0 : ℝ) < n := by positivity
+      field_simp
+      ring
+
+/-- The actual large zero mode is `o(n)`, independently of the lower modulus cutoff. -/
+theorem largeActualZeroFourierSum_small (R : ℕ → ℕ) :
+    EvenSmall (fun n => largeActualZeroFourierSum n (R n)) := by
+  have ht := tendsto_natCast_atTop_atTop (R := ℝ)
+  have hp := ((isLittleO_log_rpow_rpow_atTop (7 : ℝ)
+    (by norm_num : (0 : ℝ) < 1 / 3)).comp_tendsto ht).bound one_pos
+  have hev : ∀ᶠ n : ℕ in Filter.atTop,
+      ‖largeActualZeroFourierSum n (R n)‖ ≤ (131072 : ℝ) *
+        (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 7 := by
+    filter_upwards [Filter.eventually_ge_atTop 3] with n hn
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+    have hcut := GoldbachMajorArc.Polylog.cutoff_le_log 1 (show 2 ≤ n by omega)
+    simp only [GoldbachMajorArc.Polylog.cutoff, pow_one] at hcut
+    have hlogSq : (logSq n : ℝ) ≤ 16 * (Real.log n) ^ 2 := by
+      have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (Nat.log 2 (n + 2))) hcut 2
+      unfold logSq
+      rw [Nat.cast_pow]
+      calc
+        _ ≤ (4 * Real.log n) ^ 2 := hsq
+        _ = _ := by ring
+    have hB : (cutoffB n : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) := Nat.floor_le (by positivity)
+    have hB2 : (cutoffB n : ℝ) ^ 2 ≤ (n : ℝ) ^ (2 / 3 : ℝ) := by
+      have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (cutoffB n)) hB 2
+      have heq : ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 2 = (n : ℝ) ^ (2 / 3 : ℝ) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+        norm_num
+      exact hsq.trans_eq heq
+    have hH : (cutoffH n : ℝ) ≤ 4096 * (cutoffB n : ℝ) * (Real.log n) ^ 2 := by
+      unfold cutoffH
+      push_cast
+      calc
+        _ ≤ 256 * (cutoffB n : ℝ) * (16 * (Real.log n) ^ 2) := by
+          have hlogSq' : (Nat.log 2 (n + 2) : ℝ) ^ 2 ≤ 16 * (Real.log n) ^ 2 := by
+            simpa only [logSq, Nat.cast_pow] using hlogSq
+          exact mul_le_mul_of_nonneg_left hlogSq'
+            (show 0 ≤ 256 * (cutoffB n : ℝ) by positivity)
+        _ = _ := by ring
+    have hbase := largeActualZeroFourierSum_norm_le n (R n) hn
+    have hprod : (cutoffH n : ℝ) * (cutoffB n : ℝ) ≤
+        4096 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 2 := by
+      calc
+        _ ≤ (4096 * (cutoffB n : ℝ) * (Real.log n) ^ 2) * (cutoffB n : ℝ) :=
+          mul_le_mul_of_nonneg_right hH (Nat.cast_nonneg _)
+        _ = 4096 * (Real.log n) ^ 2 * (cutoffB n : ℝ) ^ 2 := by ring
+        _ ≤ 4096 * (Real.log n) ^ 2 * (n : ℝ) ^ (2 / 3 : ℝ) := by gcongr
+        _ = _ := by ring
+    calc
+      _ ≤ 32 * (cutoffH n : ℝ) * (cutoffB n : ℝ) * (Real.log n) ^ 5 := hbase
+      _ ≤ 32 * (4096 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 2) * (Real.log n) ^ 5 := by
+        have h := mul_le_mul_of_nonneg_right hprod (by positivity : 0 ≤ (Real.log n) ^ 5)
+        have h32 := mul_le_mul_of_nonneg_left h (by norm_num : (0 : ℝ) ≤ 32)
+        convert h32 using 1 <;> ring
+      _ = _ := by ring
+  intro e he
+  have hp' := ((isLittleO_log_rpow_rpow_atTop (7 : ℝ)
+    (by norm_num : (0 : ℝ) < 1 / 3)).comp_tendsto ht).bound
+      (show 0 < e / 131072 by positivity)
+  have hev' : ∀ᶠ n : ℕ in Filter.atTop, ‖largeActualZeroFourierSum n (R n)‖ ≤ e * (n : ℝ) := by
+    filter_upwards [hev, hp', Filter.eventually_ge_atTop 1] with n hb hp hn
+    have hn0 : (0 : ℝ) < n := by positivity
+    have hlog0 : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast hn)
+    have hp7 : (Real.log n) ^ 7 ≤ (e / 131072) * (n : ℝ) ^ (1 / 3 : ℝ) := by
+      have h7 : (7 : ℝ) = ((7 : ℕ) : ℝ) := by norm_num
+      rw [h7] at hp
+      simpa only [Function.comp_apply, Real.norm_eq_abs, Real.rpow_natCast,
+        abs_of_nonneg (pow_nonneg hlog0 7), abs_of_nonneg (Real.rpow_nonneg hn0.le _)] using hp
+    calc
+      _ ≤ 131072 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 7 := hb
+      _ ≤ 131072 * (n : ℝ) ^ (2 / 3 : ℝ) * ((e / 131072) * (n : ℝ) ^ (1 / 3 : ℝ)) := by
+        gcongr
+      _ = e * (n : ℝ) := by
+        calc
+          _ = e * ((n : ℝ) ^ (2 / 3 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ)) := by
+            field_simp
+          _ = _ := by rw [← Real.rpow_add hn0]; norm_num
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev'
+  exact ⟨N, fun n hn _heven => hN n hn⟩
+
 end B1B1Port
