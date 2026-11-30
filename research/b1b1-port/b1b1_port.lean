@@ -9733,4 +9733,147 @@ theorem largeMajorArcDiscrepancy_of_nonzero (R : ℕ → ℕ)
     LargeMajorArcDiscrepancy dilatedPrimeModel R :=
   largeMajorArcDiscrepancy_of_zero_nonzero R (largeZeroModeDiscrepancy R) hnonzero
 
+/-! ### Milestone 86: actual nonzero modes grouped by offset -/
+
+/-- Coefficient of the actual pair polynomial at an integer offset. -/
+def actualPairCoeff (n : ℕ) (z : ℤ) : ℂ :=
+  ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+    if ((m : ℤ) + (m' : ℤ) - (n : ℤ)) = z then tauCoeff n m * tauCoeff n m' else 0
+
+/-- Signed Ramanujan/sinc kernel sum attached to one integer offset. -/
+def largeActualModeKernel (n R : ℕ) (z : ℤ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z
+
+/-- Actual large arcs grouped by integer offset. -/
+def largeActualGroupedFourierSum (n R : ℕ) : ℂ :=
+  ∑ z ∈ Finset.Icc (-(n : ℤ)) (n : ℤ), actualPairCoeff n z * largeActualModeKernel n R z
+
+/-- The actual Fourier sum is exactly its offset-grouped form. -/
+theorem largeActualFourierSum_eq_grouped (n R : ℕ) :
+    largeActualFourierSum n R = largeActualGroupedFourierSum n R := by
+  classical
+  let s := Finset.range (n + 1) ×ˢ Finset.range (n + 1)
+  let f : ℕ × ℕ → ℤ := fun p => (p.1 : ℤ) + (p.2 : ℤ) - (n : ℤ)
+  let Z := Finset.Icc (-(n : ℤ)) (n : ℤ)
+  have hmaps : ∀ p ∈ s, f p ∈ Z := by
+    intro p hp
+    have hp1 : p.1 ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_product.mp hp).1)
+    have hp2 : p.2 ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_product.mp hp).2)
+    exact Finset.mem_Icc.mpr ⟨by dsimp [f]; omega, by dsimp [f]; omega⟩
+  have hlocal (q : ℕ) :
+      (∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        tauCoeff n m * tauCoeff n m' *
+          ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))) =
+        ∑ z ∈ Z, actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+    let A : ℕ × ℕ → ℂ := fun p => tauCoeff n p.1 * tauCoeff n p.2
+    let G : ℤ → ℂ := fun z => ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z
+    calc
+      _ = ∑ p ∈ s, A p * G (f p) := by
+        unfold s A G f
+        rw [Finset.sum_product]
+        apply Finset.sum_congr rfl
+        intro m _hm
+        apply Finset.sum_congr rfl
+        intro m' _hm'
+        ring
+      _ = ∑ z ∈ Z, ∑ p ∈ s.filter (fun p => f p = z), A p * G (f p) := by
+        exact (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+      _ = _ := by
+        apply Finset.sum_congr rfl
+        intro z _hz
+        calc
+          _ = (∑ p ∈ s.filter (fun p => f p = z), A p) * G z := by
+            rw [Finset.sum_mul]
+            apply Finset.sum_congr rfl
+            intro p hp
+            have hpz : f p = z := (Finset.mem_filter.mp hp).2
+            simp [hpz]
+          _ = _ := by
+            unfold actualPairCoeff
+            change (∑ p ∈ s.filter (fun p => f p = z), A p) * G z = _
+            rw [show (∑ p ∈ s.filter (fun p => f p = z), A p) = actualPairCoeff n z from ?_]
+            · unfold G actualPairCoeff
+              ring
+            · unfold actualPairCoeff s A f
+              rw [Finset.sum_filter, Finset.sum_product]
+  unfold largeActualFourierSum largeActualGroupedFourierSum
+  calc
+    _ = ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ z ∈ Z, actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+      apply Finset.sum_congr rfl
+      intro q _hq
+      exact hlocal q
+    _ = ∑ z ∈ Z, ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        actualPairCoeff n z * ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z := by
+      rw [Finset.sum_comm]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro z _hz
+      unfold largeActualModeKernel
+      simp only [Finset.mul_sum, Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro q _hq
+      ring
+
+/-- The zero-offset coefficient is exactly the diagonal sum. -/
+theorem actualPairCoeff_zero (n : ℕ) : actualPairCoeff n 0 = diagonalSum n := by
+  unfold actualPairCoeff diagonalSum
+  apply Finset.sum_congr rfl
+  intro m _hm
+  apply Finset.sum_congr rfl
+  intro m' _hm'
+  have hiff : (((m : ℤ) + (m' : ℤ) - (n : ℤ)) = 0) ↔ m + m' = n := by
+    constructor
+    · intro h
+      have : (m : ℤ) + (m' : ℤ) = (n : ℤ) := by omega
+      exact_mod_cast this
+    · intro h
+      have : (m : ℤ) + (m' : ℤ) = (n : ℤ) := by exact_mod_cast h
+      omega
+  simp only [hiff]
+
+/-- The grouped zero-offset term is the actual zero mode. -/
+theorem largeActualGrouped_zero_term (n R : ℕ) :
+    actualPairCoeff n 0 * largeActualModeKernel n R 0 = largeActualZeroFourierSum n R := by
+  rw [actualPairCoeff_zero, largeActualZeroFourierSum_eq_diagonal_mul_weight]
+  unfold largeActualModeKernel largeActualZeroWeight
+  simp only [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q hq
+  have hq0 : 0 < q := by
+    have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    omega
+  norm_num only [Int.cast_zero]
+  rw [ramanujanPhase_zero hq0]
+  simp only [wideArcModeKernel, if_pos, Int.cast_zero]
+  push_cast
+  ring
+
+/-- Actual nonzero modes as a signed sum over nonzero integer offsets. -/
+def largeActualGroupedNonzeroFourierSum (n R : ℕ) : ℂ :=
+  ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0),
+    actualPairCoeff n z * largeActualModeKernel n R z
+
+/-- The actual nonzero Fourier sum is its nonzero-offset grouped form. -/
+theorem largeActualNonzeroFourierSum_eq_grouped (n R : ℕ) :
+    largeActualNonzeroFourierSum n R = largeActualGroupedNonzeroFourierSum n R := by
+  have hfull := largeActualFourierSum_eq_grouped n R
+  have hsplit := largeActualFourierSum_eq_zero_add_nonzero n R
+  have hz : largeActualGroupedFourierSum n R =
+      largeActualZeroFourierSum n R + largeActualGroupedNonzeroFourierSum n R := by
+    unfold largeActualGroupedFourierSum largeActualGroupedNonzeroFourierSum
+    have hmem : (0 : ℤ) ∈ Finset.Icc (-(n : ℤ)) (n : ℤ) := by simp
+    rw [← Finset.sum_erase_add _ _ hmem]
+    have herase : (Finset.Icc (-(n : ℤ)) (n : ℤ)).erase 0 =
+        (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0) := by
+      ext z
+      simp only [Finset.mem_erase, Finset.mem_filter, ne_eq]
+      tauto
+    rw [herase, largeActualGrouped_zero_term]
+    ring
+  exact add_left_cancel (hsplit.symm.trans (hfull.trans hz))
+
 end B1B1Port
+

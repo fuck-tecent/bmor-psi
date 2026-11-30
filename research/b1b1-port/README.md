@@ -4643,3 +4643,32 @@ nonzero-mode input.  Using M82, that input is further split into the low and hig
 `Int.natAbs` ranges; those are the only remaining large-modulus estimates.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M85, with no `sorry`.
+
+## Milestone 86: actual nonzero modes grouped by offset
+
+The actual pair polynomial is reindexed by `z = m+m'-n`.  The new definitions are
+
+```lean
+actualPairCoeff n z
+largeActualModeKernel n R z
+largeActualGroupedFourierSum
+largeActualGroupedNonzeroFourierSum
+```
+
+and the exact identities are
+
+```lean
+largeActualFourierSum_eq_grouped
+largeActualNonzeroFourierSum_eq_grouped .
+```
+
+Thus the actual nonzero contribution is a sum over nonzero `z ∈ [-n,n]` of
+`actualPairCoeff n z` times a single signed sum over large `q` of
+`ramanujanPhase q z * wideArcModeKernel n q z`.  This is the joint `(q,z)` form needed
+for dyadic dispersion, rather than an absolute bound over individual coefficient pairs.
+
+The zero-offset formulas `actualPairCoeff_zero` and
+`largeActualGrouped_zero_term` identify the removed term exactly with the zero mode
+already handled in M85.  No new analytic dispersion estimate is claimed by M86.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M86, with no `sorry`.
