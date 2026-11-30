@@ -4512,3 +4512,30 @@ separate in `LargeNonzeroModeDiscrepancy`.  Neither the local model-zero compari
 the nonzero dispersion estimate is proved yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M80, with no `sorry`.
+
+## Milestone 81: quantitative Ramanujan and sinc bounds
+
+The nonzero-mode analysis now has its two basic archimedean estimates:
+
+```lean
+wideArcModeKernel_norm_le_two_radius :
+  ‖wideArcModeKernel n q m‖ ≤ 2*H/(q*n)
+
+wideArcModeKernel_norm_le_inv (hm : m ≠ 0) :
+  ‖wideArcModeKernel n q m‖ ≤ 1/(π*|m|) .
+```
+
+The first uses `|sin x| ≤ |x|`; the second uses `|sin x| ≤ 1`.  Together with
+`ramanujanPhase_norm_le`, they give the combined bound
+`ramanujanPhase_mul_wideArcModeKernel_norm_le`:
+
+```text
+‖c_q(x)*K_q(m)‖ ≤ 2H/n,
+‖c_q(x)*K_q(m)‖ ≤ q/(π*|m|)  for m ≠ 0.
+```
+
+These are the exact caps needed for a subsequent low/high-frequency split: the radius
+cap near zero and the oscillatory cap in dyadic nonzero ranges.  No joint coefficient
+dispersion estimate is asserted by M81.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M81, with no `sorry`.

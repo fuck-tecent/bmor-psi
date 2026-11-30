@@ -8516,4 +8516,87 @@ theorem largeZeroModeDifference_eq_modulusSum (n R : ℕ) :
   push_cast
   ring
 
+/-! ### Milestone 81: quantitative Ramanujan and sinc mode bounds -/
+
+/-- Every wide-arc mode kernel is bounded by the zero-mode height. -/
+theorem wideArcModeKernel_norm_le_two_radius (n q : ℕ) (m : ℤ) :
+    ‖wideArcModeKernel n q m‖ ≤ 2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hρ : 0 ≤ ρ := by dsimp [ρ]; positivity
+  by_cases hm : m = 0
+  · subst m
+    simp [wideArcModeKernel, ρ, abs_of_nonneg hρ]
+  · have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm
+    have hden : 0 < |(Real.pi * (m : ℝ) : ℝ)| := by
+      rw [abs_mul, abs_of_pos Real.pi_pos]
+      positivity
+    unfold wideArcModeKernel
+    rw [if_neg hm]
+    change ‖(((Real.sin (2 * Real.pi * (m : ℝ) * ρ) : ℝ) : ℂ) /
+      ((Real.pi * (m : ℝ) : ℝ) : ℂ))‖ ≤ 2 * ρ
+    rw [norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs]
+    calc
+      _ ≤ |2 * Real.pi * (m : ℝ) * ρ| / |Real.pi * (m : ℝ)| :=
+        div_le_div_of_nonneg_right (Real.abs_sin_le_abs) hden.le
+      _ = 2 * ρ := by
+        simp only [abs_mul, abs_of_pos Real.pi_pos, abs_of_nonneg hρ]
+        field_simp [Real.pi_ne_zero, hmR]
+        ring
+
+/-- Nonzero wide-arc modes also have the oscillatory `1/(π|m|)` cap. -/
+theorem wideArcModeKernel_norm_le_inv (n q : ℕ) {m : ℤ} (hm : m ≠ 0) :
+    ‖wideArcModeKernel n q m‖ ≤ 1 / (Real.pi * |(m : ℝ)|) := by
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm
+  have hden : 0 < |(Real.pi * (m : ℝ) : ℝ)| := by
+    rw [abs_mul, abs_of_pos Real.pi_pos]
+    positivity
+  unfold wideArcModeKernel
+  rw [if_neg hm]
+  change ‖(((Real.sin (2 * Real.pi * (m : ℝ) * ρ) : ℝ) : ℂ) /
+    ((Real.pi * (m : ℝ) : ℝ) : ℂ))‖ ≤ _
+  rw [norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs]
+  calc
+    _ ≤ 1 / |Real.pi * (m : ℝ)| :=
+      div_le_div_of_nonneg_right (Real.abs_sin_le_one _) hden.le
+    _ = _ := by rw [abs_mul, abs_of_pos Real.pi_pos]
+
+/-- The real-frequency Ramanujan sum has the trivial modulus cap. -/
+theorem ramanujanPhase_norm_le (q : ℕ) (x : ℝ) : ‖ramanujanPhase q x‖ ≤ q := by
+  classical
+  unfold ramanujanPhase
+  calc
+    _ ≤ ∑ _a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), (1 : ℝ) := by
+      apply (norm_sum_le ..).trans
+      apply sum_le_sum
+      intro a _ha
+      simpa only [phase, Complex.norm_exp_ofReal_mul_I] using (le_refl (1 : ℝ))
+    _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ) := by simp
+    _ ≤ q := by
+      exact_mod_cast ((Finset.card_filter_le (Finset.range q) _).trans_eq (Finset.card_range q))
+
+/-- Combined Ramanujan/sinc caps used in nonzero-mode dyadic estimates. -/
+theorem ramanujanPhase_mul_wideArcModeKernel_norm_le {q : ℕ} (hq : 0 < q)
+    (n : ℕ) (x : ℝ) (m : ℤ) :
+    ‖ramanujanPhase q x * wideArcModeKernel n q m‖ ≤
+      2 * (cutoffH n : ℝ) / (n : ℝ) ∧
+    (m ≠ 0 → ‖ramanujanPhase q x * wideArcModeKernel n q m‖ ≤
+      (q : ℝ) / (Real.pi * |(m : ℝ)|)) := by
+  have hqR : (0 : ℝ) < q := by exact_mod_cast hq
+  have hr := ramanujanPhase_norm_le q x
+  have hk := wideArcModeKernel_norm_le_two_radius n q m
+  constructor
+  · rw [norm_mul]
+    calc
+      _ ≤ (q : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) :=
+        mul_le_mul hr hk (norm_nonneg _) (Nat.cast_nonneg _)
+      _ = _ := by field_simp
+  · intro hm
+    rw [norm_mul]
+    have hki := wideArcModeKernel_norm_le_inv n q hm
+    calc
+      _ ≤ (q : ℝ) * (1 / (Real.pi * |(m : ℝ)|)) :=
+        mul_le_mul hr hki (norm_nonneg _) (Nat.cast_nonneg _)
+      _ = _ := by ring
+
 end B1B1Port
