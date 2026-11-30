@@ -4407,3 +4407,36 @@ are still the maximal-prefix error energy and dilated model energy, or alternati
 joint nonzero-mode dispersion estimate plus exact zero-mode matching.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M76, with no `sorry`.
+
+## Milestone 77: exponential-polynomial form of the dilated model
+
+The model now has a finite exponential-polynomial representation.  The index set
+`dilatedModelIndexSet` contains the atom, a long/short tag, and the kernel index;
+`dilatedModelCoeff` supplies the opposite signs of the two truncations, and
+`dilatedModelFrequency` is the integer product of atom and kernel index.  The verified
+identity is
+
+```lean
+dilatedPrimeModel_eq_exponentialPolynomial (hn : 0 < n) :
+  dilatedPrimeModel n q h β =
+    exponentialPolynomial (dilatedModelIndexSet n)
+      (dilatedModelCoeff n q h) dilatedModelFrequency β .
+```
+
+A generic theorem `exponentialPolynomial_sq_shiftedArc` expands the square of any such
+polynomial on a shifted wide arc into coefficient pairs and `wideArcModeKernel`.
+Specializing it gives
+
+```lean
+shiftedWideArc_model_eq_fourier_modes (hn : 0 < n) :
+  phase * ∫ dilatedPrimeModel² * phase =
+    ∑ i,j, coeff i * coeff j * phase *
+      wideArcModeKernel (frequency i + frequency j - n) .
+```
+
+Thus actual and model large arcs now have matching exact coefficient-pair/sinc forms.
+This avoids a fourfold long-long/long-short/short-short expansion and exposes the model
+zero mode and gcd fibres uniformly.  The analytic large-sieve/maximal-prefix estimates
+remain open; M77 is an exact algebraic milestone only.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M77, with no `sorry`.

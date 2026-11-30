@@ -8052,4 +8052,144 @@ theorem largeActualShiftedArcSum_eq_fourier (n R : ℕ) :
       unfold ramanujanPhase
       simp only [Finset.mul_sum, Finset.sum_mul]
 
+/-! ### Milestone 77: exponential-polynomial form of the dilated model -/
+
+/-- A finite exponential polynomial with integer frequencies. -/
+def exponentialPolynomial {ι : Type*} (s : Finset ι) (A : ι → ℂ) (f : ι → ℤ) (β : ℝ) : ℂ :=
+  ∑ i ∈ s, A i * phase ((f i : ℝ) * β)
+
+/-- Finite indices for both dilated model kernels.  The middle coordinate selects the
+long (`0`) or subtracted short (`1`) kernel. -/
+def dilatedModelIndexSet (n : ℕ) : Finset ((ℕ × ℕ) × ℕ) :=
+  ((Finset.Icc (cutoffU n + 1) (lowCut n)) ×ˢ Finset.range 2) ×ˢ Finset.range (n + 1)
+
+/-- Coefficient attached to a finite model index. -/
+def dilatedModelCoeff (n q h : ℕ) (i : (ℕ × ℕ) × ℕ) : ℂ :=
+  if i.1.2 = 0 then
+    if i.2 ≤ n / i.1.1 then
+      (lowMoebiusWeight (cutoffU n) i.1.1 : ℂ) * dilatedLocalMean q i.1.1 h
+    else 0
+  else
+    if i.2 ≤ cutoffU n then
+      -((lowMoebiusWeight (cutoffU n) i.1.1 : ℂ) * dilatedLocalMean q i.1.1 h)
+    else 0
+
+/-- Integer frequency attached to a finite model index. -/
+def dilatedModelFrequency (i : (ℕ × ℕ) × ℕ) : ℤ := ((i.1.1 * i.2 : ℕ) : ℤ)
+
+/-- The model is one finite exponential polynomial with both truncations retained. -/
+theorem dilatedPrimeModel_eq_exponentialPolynomial (n q h : ℕ) (hn : 0 < n) (β : ℝ) :
+    dilatedPrimeModel n q h β = exponentialPolynomial (dilatedModelIndexSet n)
+      (dilatedModelCoeff n q h) dilatedModelFrequency β := by
+  classical
+  have hUa : cutoffU n ≤ n := by
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le
+      (by exact_mod_cast (show 1 ≤ n by omega)) (by norm_num))
+  have hfilter (N : ℕ) (hN : N ≤ n) :
+      (Finset.range (n + 1)).filter (fun j => j ≤ N) = Finset.range (N + 1) := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_range]
+    omega
+  have hsum (a N : ℕ) (hN : N ≤ n) (A : ℂ) :
+      (∑ j ∈ Finset.range (n + 1), if j ≤ N then
+        A * phase ((a : ℝ) * (j : ℝ) * β) else 0) =
+        A * GoldbachMajorArc.kernel N ((a : ℝ) * β) := by
+    rw [← Finset.sum_filter, hfilter N hN, GoldbachMajorArc.kernel, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _hj
+    unfold phase GoldbachMajorArc.phase
+    congr 2
+    push_cast
+    ring
+  unfold dilatedPrimeModel exponentialPolynomial dilatedModelIndexSet dilatedModelCoeff
+    dilatedModelFrequency
+  rw [Finset.sum_product]
+  simp_rw [Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro a ha
+  rw [show Finset.range 2 = {0, 1} by decide]
+  simp only [Finset.sum_insert, Finset.mem_singleton, zero_ne_one, not_false_eq_true,
+    Finset.sum_singleton, if_pos, if_neg, Nat.cast_mul]
+  simp only [one_ne_zero, if_false, ite_mul, zero_mul]
+  push_cast
+  rw [hsum a (n / a) (Nat.div_le_self n a), hsum a (cutoffU n) hUa]
+  ring
+
+/-- Exact sinc expansion of the square of any finite exponential polynomial. -/
+theorem exponentialPolynomial_sq_shiftedArc (n q a : ℕ) {ι : Type*}
+    (s : Finset ι) (A : ι → ℂ) (f : ι → ℤ) :
+    phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+      (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        exponentialPolynomial s A f β ^ 2 * phase (-(n : ℝ) * β)) =
+      ∑ i ∈ s, ∑ j ∈ s, A i * A j * phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+        wideArcModeKernel n q (f i + f j - (n : ℤ)) := by
+  classical
+  let c : ℝ := (a : ℝ) / (q : ℝ)
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hpoint (β : ℝ) :
+      phase (-(n : ℝ) * c) * (exponentialPolynomial s A f β ^ 2 * phase (-(n : ℝ) * β)) =
+        ∑ i ∈ s, ∑ j ∈ s, (A i * A j * phase (-(n : ℝ) * c)) *
+          phase (((f i + f j - (n : ℤ) : ℤ) : ℝ) * β) := by
+    rw [show phase (-(n : ℝ) * c) *
+        (exponentialPolynomial s A f β ^ 2 * phase (-(n : ℝ) * β)) =
+        exponentialPolynomial s A f β ^ 2 *
+          (phase (-(n : ℝ) * c) * phase (-(n : ℝ) * β)) by ring]
+    unfold exponentialPolynomial
+    rw [pow_two, Finset.sum_mul_sum, Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro i _hi
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j _hj
+    have hph : phase ((f i : ℝ) * β) * phase ((f j : ℝ) * β) * phase (-(n : ℝ) * β) =
+        phase (((f i + f j - (n : ℤ) : ℤ) : ℝ) * β) := by
+      rw [← phase_add, ← phase_add]
+      congr 1
+      push_cast
+      ring
+    calc
+      _ = A i * A j * phase (-(n : ℝ) * c) *
+          (phase ((f i : ℝ) * β) * phase ((f j : ℝ) * β) * phase (-(n : ℝ) * β)) := by ring
+      _ = _ := by rw [hph]
+  change phase (-(n : ℝ) * c) *
+    (∫ β in (-ρ)..ρ, exponentialPolynomial s A f β ^ 2 * phase (-(n : ℝ) * β)) = _
+  rw [← intervalIntegral.integral_const_mul]
+  simp_rw [hpoint]
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro i _hi
+    exact (by unfold phase; fun_prop : Continuous fun β : ℝ => ∑ j ∈ s,
+      (A i * A j * phase (-(n : ℝ) * c)) *
+        phase (((f i + f j - (n : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+  apply Finset.sum_congr rfl
+  intro i _hi
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro j _hj
+    exact (by unfold phase; fun_prop : Continuous fun β : ℝ =>
+      (A i * A j * phase (-(n : ℝ) * c)) *
+        phase (((f i + f j - (n : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+  apply Finset.sum_congr rfl
+  intro j _hj
+  rw [intervalIntegral.integral_const_mul]
+  change _ * (∫ β in (-ρ)..ρ, phase (((f i + f j - (n : ℤ) : ℤ) : ℝ) * β)) = _
+  rw [show (∫ β in (-ρ)..ρ, phase (((f i + f j - (n : ℤ) : ℤ) : ℝ) * β)) =
+    wideArcModeKernel n q (f i + f j - (n : ℤ)) from
+      integral_phase_symmetric_eq_wideArcModeKernel n q _]
+
+/-- Exact Fourier/sinc expansion of one modeled wide arc. -/
+theorem shiftedWideArc_model_eq_fourier_modes (n q h : ℕ) (hn : 0 < n) :
+    phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+      (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        dilatedPrimeModel n q h β ^ 2 * phase (-(n : ℝ) * β)) =
+      ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+        dilatedModelCoeff n q h i * dilatedModelCoeff n q h j *
+          phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+          wideArcModeKernel n q
+            (dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ)) := by
+  simp_rw [dilatedPrimeModel_eq_exponentialPolynomial n q h hn]
+  exact exponentialPolynomial_sq_shiftedArc n q h _ _ _
+
 end B1B1Port
