@@ -7614,4 +7614,134 @@ theorem skirtMajorArcDiscrepancy_of_energy (model : ℕ → ℕ → ℕ → ℝ 
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
   exact ⟨N, fun n hn _heven => hN n hn⟩
 
+/-! ### Milestone 74: eventual exact shifted-arc decomposition -/
+
+/-- The wide-arc cutoff arithmetic holds eventually. -/
+theorem eventually_arc_cutoff_bound :
+    ∀ᶠ n : ℕ in Filter.atTop, 512 * (cutoffB n) ^ 2 * logSq n < n := by
+  have ht := tendsto_natCast_atTop_atTop (R := ℝ)
+  have hp := ((isLittleO_log_rpow_rpow_atTop (2 : ℝ)
+    (by norm_num : (0 : ℝ) < 1 / 3)).comp_tendsto ht).bound
+      (by norm_num : (0 : ℝ) < 1 / 16384)
+  filter_upwards [hp, Filter.eventually_ge_atTop 2] with n hp hn
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hlog0 : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast (show 1 ≤ n by omega))
+  have hp2 : (Real.log n) ^ 2 ≤ (1 / 16384 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ) := by
+    have h2 : (2 : ℝ) = ((2 : ℕ) : ℝ) := by norm_num
+    rw [h2] at hp
+    simpa only [Function.comp_apply, Real.norm_eq_abs, Real.rpow_natCast,
+      abs_of_nonneg (pow_nonneg hlog0 2), abs_of_nonneg (Real.rpow_nonneg hn0.le _)] using hp
+  have hcut := GoldbachMajorArc.Polylog.cutoff_le_log 1 hn
+  simp only [GoldbachMajorArc.Polylog.cutoff, pow_one] at hcut
+  have hlogSq : (logSq n : ℝ) ≤ 16 * (Real.log n) ^ 2 := by
+    have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (Nat.log 2 (n + 2))) hcut 2
+    unfold logSq
+    rw [Nat.cast_pow]
+    calc
+      _ ≤ (4 * Real.log n) ^ 2 := hsq
+      _ = _ := by ring
+  have hB : (cutoffB n : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) := Nat.floor_le (by positivity)
+  have hB2 : (cutoffB n : ℝ) ^ 2 ≤ (n : ℝ) ^ (2 / 3 : ℝ) := by
+    have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (cutoffB n)) hB 2
+    have heq : ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 2 = (n : ℝ) ^ (2 / 3 : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+      norm_num
+    exact hsq.trans_eq heq
+  have hterm : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) ≤
+      8192 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 2 := by
+    have hprod := mul_le_mul hB2 hlogSq (by positivity) (by positivity)
+    have h512 := mul_le_mul_of_nonneg_left hprod (by norm_num : (0 : ℝ) ≤ 512)
+    convert h512 using 1 <;> push_cast <;> ring
+  have hhalf : 8192 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 2 ≤ (1 / 2 : ℝ) * n := by
+    have hmul := mul_le_mul_of_nonneg_left hp2
+      (show 0 ≤ 8192 * (n : ℝ) ^ (2 / 3 : ℝ) by positivity)
+    calc
+      _ ≤ 8192 * (n : ℝ) ^ (2 / 3 : ℝ) * ((1 / 16384 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ)) := hmul
+      _ = (1 / 2 : ℝ) * ((n : ℝ) ^ (2 / 3 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ)) := by ring
+      _ = _ := by rw [← Real.rpow_add hn0]; norm_num
+  have hmain : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n :=
+    hterm.trans_lt (hhalf.trans_lt (by nlinarith))
+  exact_mod_cast hmain
+
+/-- The exact shifted-arc decomposition is available eventually, without extra inputs. -/
+theorem hasShiftedArcDecomposition : HasShiftedArcDecomposition := by
+  unfold HasShiftedArcDecomposition
+  filter_upwards [eventually_arc_cutoff_bound, Filter.eventually_ge_atTop 2] with n hn hn2
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hmainR : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n := by exact_mod_cast hn
+  have hQ : 1 ≤ cutoffB n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow (by exact_mod_cast (show 1 ≤ n by omega)) (by norm_num)
+  have hQ0 : (0 : ℝ) < cutoffB n := by exact_mod_cast hQ
+  have hHr : (cutoffH n : ℝ) / (n : ℝ) < 1 / (2 * (cutoffB n : ℝ)) := by
+    have hmul : (cutoffH n : ℝ) * (2 * (cutoffB n : ℝ)) < n := by
+      unfold cutoffH
+      unfold logSq at hmainR
+      convert hmainR using 1 <;> push_cast <;> ring
+    have hlt : (cutoffH n : ℝ) < (n : ℝ) / (2 * (cutoffB n : ℝ)) :=
+      (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr hmul
+    calc
+      _ < ((n : ℝ) / (2 * (cutoffB n : ℝ))) / (n : ℝ) :=
+        div_lt_div_of_pos_right hlt hn0
+      _ = _ := by field_simp
+  have hhalf : 1 / (2 * (cutoffB n : ℝ)) < 1 := by
+    apply (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr
+    have hQ' : (1 : ℝ) ≤ cutoffB n := by exact_mod_cast hQ
+    nlinarith
+  have hρ0 : 0 ≤ (cutoffH n : ℝ) / (n : ℝ) := by positivity
+  have hρ1 : (cutoffH n : ℝ) / (n : ℝ) < 1 := hHr.trans hhalf
+  have hint : ∀ q ∈ Finset.Icc 2 (cutoffB n),
+      ∀ a ∈ (Finset.range (q + 1)).filter (fun a => Nat.Coprime a q),
+        0 < (a : ℝ) / (q : ℝ) - (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) ∧
+          (a : ℝ) / (q : ℝ) + (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) < 1 := by
+    intro q hq a ha
+    obtain ⟨hq2, hqB⟩ := Finset.mem_Icc.mp hq
+    obtain ⟨haRange, haCop⟩ := Finset.mem_filter.mp ha
+    have hq0 : 0 < q := by omega
+    have hq0R : (0 : ℝ) < q := by exact_mod_cast hq0
+    have ha0 : 0 < a := by
+      by_contra h
+      have haZ : a = 0 := by omega
+      subst a
+      have hq1 : q = 1 := (Nat.coprime_zero_left q).mp haCop
+      omega
+    have halt : a < q := by
+      have haLe : a ≤ q := Nat.lt_succ_iff.mp (Finset.mem_range.mp haRange)
+      by_contra h
+      have haq : a = q := by omega
+      subst a
+      have hq1 : q = 1 := (Nat.coprime_self q).mp haCop
+      omega
+    have hqB2 : q ≤ 2 * cutoffB n := by omega
+    have hBq : 1 / (2 * (cutoffB n : ℝ)) ≤ 1 / (q : ℝ) :=
+      one_div_le_one_div_of_le hq0R (by exact_mod_cast hqB2)
+    have hHnq : (cutoffH n : ℝ) / (n : ℝ) < 1 / (q : ℝ) := hHr.trans_le hBq
+    have hHq : (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) < 1 / (q : ℝ) := by
+      calc
+        _ = ((cutoffH n : ℝ) / (n : ℝ)) / (q : ℝ) := by field_simp
+        _ ≤ (cutoffH n : ℝ) / (n : ℝ) :=
+          div_le_self (by positivity) (by exact_mod_cast (show 1 ≤ q by omega))
+        _ < _ := hHnq
+    constructor
+    · have haq : (1 : ℝ) / q ≤ (a : ℝ) / q := by
+        apply div_le_div_of_nonneg_right _ hq0R.le
+        exact_mod_cast ha0
+      linarith
+    · have hle : (a : ℝ) / q + 1 / q ≤ 1 := by
+        rw [← add_div]
+        apply (div_le_one hq0R).mpr
+        exact_mod_cast (show a + 1 ≤ q by omega)
+      linarith
+  exact deepIntegral_eq_diagonal_sub_actualShiftedArcSum n hn hQ hρ0 hρ1 hint
+
+/-- After M72 and M74, only skirt, large-modulus, and model-main-term inputs remain. -/
+theorem evenSmall_deepIntegral_of_skirt_large_model_dilatedPrimeModel
+    (hskirt : SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff)
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_inner_skirt_large_dilatedPrimeModel
+    longModulusCutoff longModulusCutoff hasShiftedArcDecomposition
+    innerMajorArcDiscrepancy_dilatedPrimeModel hskirt hlarge hmain
+
 end B1B1Port

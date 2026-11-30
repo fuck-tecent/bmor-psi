@@ -4300,3 +4300,39 @@ rescale over the whole `a ≤ n^(1/4)` band; its window-scale hypothesis fails n
 largest atoms.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M73, with no `sorry`.
+
+## Milestone 74: exact shifted-arc decomposition without hypotheses
+
+The cutoff arithmetic for the existing exact decomposition is now discharged.
+`eventually_arc_cutoff_bound` proves
+
+```text
+512 * cutoffB n ^ 2 * logSq n < n
+```
+
+eventually, using `cutoffB n ≤ n^(1/3)`, `logSq n ≤ 16 log²n`, and
+`log²n = o(n^(1/3))`.  This single bound implies the radius estimate
+`cutoffH n/n < 1` and the strict containment of every arc in `(0,1)`.
+Consequently,
+
+```lean
+hasShiftedArcDecomposition : HasShiftedArcDecomposition
+```
+
+is proved with no additional hypotheses.
+
+The specialized bridge is now
+
+```lean
+evenSmall_deepIntegral_of_skirt_large_model_dilatedPrimeModel
+  (hskirt : SkirtMajorArcDiscrepancy ...)
+  (hlarge : LargeMajorArcDiscrepancy ...)
+  (hmain : ModelMainTerm ...) :
+  EvenSmall deepIntegral
+```
+
+so exactly three inputs remain: the signed skirt discrepancy, the large-modulus
+discrepancy, and the model main term.  The exact decomposition and inner discrepancy
+are no longer assumptions.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M74, with no `sorry`.
