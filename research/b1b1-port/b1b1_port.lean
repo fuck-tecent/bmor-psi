@@ -6137,13 +6137,23 @@ theorem dilatedLongPrimePart_sub_model_norm_le_divisorCap (K : ℕ) :
       intro a _ha
       ring
 
+/-- Main term of the divisor-weighted long envelope. -/
+def divisorLongEnvelopeMain (n K : ℕ) (M : ℝ) : ℝ :=
+  M * 2 ^ (K+1) * (n : ℝ) * (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ^ 2 *
+    (Real.log ((n / lowCut n : ℕ) : ℝ)) ^ (-(K+1 : ℝ))
+
+/-- Non-root secondary term of the divisor-weighted long envelope. -/
+def divisorLongEnvelopeNonroot (n : ℕ) : ℝ :=
+  (lowCut n : ℝ) ^ 2 * (8 * (Real.log n)^2 + 1 + (Real.log 4 + 1))
+
+/-- Root secondary term of the divisor-weighted long envelope. -/
+def divisorLongEnvelopeRoot (n : ℕ) : ℝ :=
+  ((lowCut n : ℝ) * Real.sqrt (lowCut n)) *
+    (2 * Real.sqrt n * Real.log n + (Real.log 4 + 1) * Real.sqrt n)
+
 /-- Explicit cap for the divisor-weighted long-envelope sum. -/
 def divisorLongEnvelopeCap (n K : ℕ) (M : ℝ) : ℝ :=
-  M * 2 ^ (K+1) * (n : ℝ) * (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ^ 2 *
-      (Real.log ((n / lowCut n : ℕ) : ℝ)) ^ (-(K+1 : ℝ)) +
-    (lowCut n : ℝ) ^ 2 * (8 * (Real.log n)^2 + 1 + (Real.log 4 + 1)) +
-    ((lowCut n : ℝ) * Real.sqrt (lowCut n)) *
-      (2 * Real.sqrt n * Real.log n + (Real.log 4 + 1) * Real.sqrt n)
+  divisorLongEnvelopeMain n K M + divisorLongEnvelopeNonroot n + divisorLongEnvelopeRoot n
 
 /-- The divisor-weighted envelope has harmonic-square main term and `O(n^(7/8+o(1)))` secondary term. -/
 theorem divisorLongEnvelopeSum_le (K : ℕ) {M : ℝ} (hM : 0 < M) :
@@ -6286,7 +6296,8 @@ theorem divisorLongEnvelopeSum_le (K : ℕ) {M : ℝ} (hM : 0 < M) :
         intro a _ha
         ring
       _ ≤ _ := add_le_add hnon hroot
-  unfold divisorLongEnvelopeCap
+  unfold divisorLongEnvelopeCap divisorLongEnvelopeMain divisorLongEnvelopeNonroot
+    divisorLongEnvelopeRoot
   calc
     _ = (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
           (a.divisors.card : ℝ) * (M * 2 ^ (K+1) * ((n / a : ℕ) : ℝ) /
@@ -6784,11 +6795,18 @@ theorem actual_sub_dilatedPrimeModel_norm_le_divisorCap (K : ℕ) :
         (dilatedShortPrimePart_sub_model_norm_le_divisorCap n q h hq β)))
       (dilatedPrimePowerPart_norm_le_divisorCap n _))
 
+/-- Short-error component of the explicit scalar budget. -/
+def divisorShortErrorBudget (n : ℕ) : ℝ :=
+  (lowCut n : ℝ) ^ 2 * ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ))
+
+/-- Proper-power component of the explicit scalar budget. -/
+def divisorPowerErrorBudget (n : ℕ) : ℝ :=
+  ((lowCut n : ℝ) * Real.sqrt (lowCut n)) * (2 * Real.sqrt n * Real.log n)
+
 /-- Explicit scalar budget obtained from the weighted envelope, short, and power bounds. -/
 def dilatedDivisorLinearErrorBudget (n R H₀ K : ℕ) (M : ℝ) : ℝ :=
   (R : ℝ) * (1 + 2 * Real.pi * (H₀ : ℝ)) * divisorLongEnvelopeCap n K M +
-    (lowCut n : ℝ) ^ 2 * ((Real.log 4 + 1) * ((cutoffU n + 1 : ℕ) : ℝ)) +
-    ((lowCut n : ℝ) * Real.sqrt (lowCut n)) * (2 * Real.sqrt n * Real.log n)
+    divisorShortErrorBudget n + divisorPowerErrorBudget n
 
 /-- Eventually the full linear error is bounded by the explicit scalar budget. -/
 theorem actual_sub_dilatedPrimeModel_norm_le_divisorBudget (K : ℕ) :
@@ -6809,7 +6827,7 @@ theorem actual_sub_dilatedPrimeModel_norm_le_divisorBudget (K : ℕ) :
     unfold dilatedDivisorLongModelErrorCap
     exact mul_le_mul_of_nonneg_left henv hA0
   unfold dilatedDivisorLinearErrorCap at hfull
-  unfold dilatedDivisorLinearErrorBudget
+  unfold dilatedDivisorLinearErrorBudget divisorShortErrorBudget divisorPowerErrorBudget
   exact hfull.trans (add_le_add (add_le_add hlong
     (dilatedDivisorShortModelErrorCap_le n)) (dilatedDivisorPrimePowerCap_le_sharp n (by omega)))
 
@@ -6823,7 +6841,8 @@ theorem dilatedDivisorLinearErrorBudget_eventually_nonneg (K : ℕ) {M : ℝ} (h
   have hlogB : 0 < Real.log ((n / lowCut n : ℕ) : ℝ) := by
     apply Real.log_pos
     exact_mod_cast (show 1 < n / lowCut n by omega)
-  unfold dilatedDivisorLinearErrorBudget divisorLongEnvelopeCap
+  unfold dilatedDivisorLinearErrorBudget divisorLongEnvelopeCap divisorLongEnvelopeMain
+    divisorLongEnvelopeNonroot divisorLongEnvelopeRoot divisorShortErrorBudget divisorPowerErrorBudget
   positivity
 
 /-- Finite inner-arc estimate with the polylogarithmic modulus and height cutoffs. -/
@@ -6864,5 +6883,735 @@ theorem dilatedPrimeModel_inner_error_le_divisorBudget (K : ℕ) :
     have hqsmall : q ≤ longModulusCutoff n := (Finset.mem_filter.mp hq).2
     exact hn q a (longModulusCutoff n) hq0 hqsmall hqsmall hUa
       (longModulusCutoff n) β hβ
+
+/-! ### Milestone 72: scalar inner-arc asymptotic -/
+
+/-- The real harmonic sum at `B₁` is at most `2 log n`. -/
+theorem harmonic_lowCut_le_two_log (n : ℕ) (hn : 16 ≤ n) :
+    (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ^ 2 ≤ 4 * (Real.log n) ^ 2 := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hBn : lowCut n ≤ n :=
+    Nat.floor_le_of_le (Real.rpow_le_self_of_one_le hnR (by norm_num))
+  have hB0 : 0 < lowCut n :=
+    (Nat.one_le_floor_iff _).mpr (Real.one_le_rpow hnR (by norm_num))
+  have hlogB : Real.log (lowCut n) ≤ Real.log n :=
+    Real.log_le_log (by exact_mod_cast hB0) (by exact_mod_cast hBn)
+  have hlog1 : 1 < Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast (show 3 ≤ n by omega)
+    have hlog3 : 1 < Real.log 3 := by
+      simpa only [Real.log_exp] using
+        (Real.log_lt_log_iff (Real.exp_pos 1) (by norm_num : (0 : ℝ) < 3)).mpr Real.exp_one_lt_three
+    exact hlog3.trans_le (Real.log_le_log (by norm_num) h3)
+  have hH : (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ≤ 2 * Real.log n := by
+    have hharm : (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ≤ 1 + Real.log (lowCut n) := by
+      simpa only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] using
+        harmonic_le_one_add_log (lowCut n)
+    linarith
+  have hH0 : 0 ≤ ∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹ := by positivity
+  have h := pow_le_pow_left₀ hH0 hH 2
+  convert h using 1 <;> ring
+
+/-- Uniform bounds for the long cutoff and its Abel amplification. -/
+theorem longModulus_scalar_bounds (n : ℕ) (hn : 16 ≤ n) (hN : 2 ≤ n / lowCut n) :
+    (longModulusCutoff n : ℝ) ≤ 2 * Real.log n ∧
+    1 + 2 * Real.pi * (longModulusCutoff n : ℝ) ≤
+      3 * (1 + 2 * Real.pi) * Real.log n ∧
+    (longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ)) ≤
+      6 * (1 + 2 * Real.pi) * (Real.log n) ^ 2 ∧
+    2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ) ≤
+      8 * (Real.log n) ^ 2 / (n : ℝ) := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hlog1 : 1 ≤ Real.log n := by
+    have h16 : Real.log (16 : ℝ) ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+    have h16eq : Real.log (16 : ℝ) = 4 * Real.log 2 := by
+      rw [show (16 : ℝ) = 2 ^ (4 : ℕ) by norm_num, Real.log_pow]
+      norm_num
+    rw [h16eq] at h16
+    nlinarith [Real.log_two_gt_d9]
+  have hL := longModulusCutoff_le_two_log n (by omega)
+  have hL0 : 0 ≤ (longModulusCutoff n : ℝ) := Nat.cast_nonneg _
+  have hA : 1 + 2 * Real.pi * (longModulusCutoff n : ℝ) ≤
+      3 * (1 + 2 * Real.pi) * Real.log n := by
+    nlinarith [Real.pi_pos]
+  have hLA : (longModulusCutoff n : ℝ) *
+      (1 + 2 * Real.pi * (longModulusCutoff n : ℝ)) ≤
+        6 * (1 + 2 * Real.pi) * (Real.log n) ^ 2 := by
+    have h := mul_le_mul hL hA (by positivity) (by positivity)
+    convert h using 1 <;> ring
+  have hArc : 2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ) ≤
+      8 * (Real.log n) ^ 2 / (n : ℝ) := by
+    have h2 : 2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) ≤
+        8 * (Real.log n) ^ 2 := by nlinarith [sq_nonneg (2 * Real.log n - longModulusCutoff n)]
+    exact div_le_div_of_nonneg_right h2 hn0.le
+  exact ⟨hL, hA, hLA, hArc⟩
+
+/-- The root-weighted cutoff product is at most `n^(7/8)`. -/
+theorem lowCut_root_product_le (n : ℕ) (hn : 1 ≤ n) :
+    (lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n ≤ (n : ℝ) ^ (7 / 8 : ℝ) := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hB : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hBs : Real.sqrt (lowCut n) ≤ (n : ℝ) ^ (1 / 8 : ℝ) := by
+    have h := Real.sqrt_le_sqrt hB
+    simp only [Real.sqrt_eq_rpow] at h
+    rw [← Real.rpow_mul (Nat.cast_nonneg n)] at h
+    norm_num at h
+    simpa only [Real.sqrt_eq_rpow] using h
+  calc
+    _ ≤ (n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 8 : ℝ) * (n : ℝ) ^ (1 / 2 : ℝ) := by
+      rw [← Real.sqrt_eq_rpow]
+      gcongr
+    _ = _ := by rw [← Real.rpow_add (by positivity), ← Real.rpow_add (by positivity)]; norm_num
+
+/-- Non-root secondary envelope bound. -/
+theorem divisorLongEnvelopeNonroot_le (n : ℕ) (hn : 16 ≤ n) :
+    divisorLongEnvelopeNonroot n ≤ 13 * (lowCut n : ℝ) ^ 2 * (Real.log n) ^ 2 := by
+  have hlog1 : 1 ≤ Real.log n := by
+    have h16 : Real.log (16 : ℝ) ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    have h16eq : Real.log (16 : ℝ) = 4 * Real.log 2 := by
+      rw [show (16 : ℝ) = 2 ^ (4 : ℕ) by norm_num, Real.log_pow]
+      norm_num
+    rw [h16eq] at h16
+    nlinarith [Real.log_two_gt_d9]
+  have hlog4 : Real.log 4 ≤ 3 := by
+    have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)
+    linarith
+  unfold divisorLongEnvelopeNonroot
+  have hB : 0 ≤ (lowCut n : ℝ) ^ 2 := by positivity
+  have hs : 1 ≤ (Real.log n) ^ 2 := by nlinarith
+  nlinarith
+
+/-- Root secondary envelope bound. -/
+theorem divisorLongEnvelopeRoot_le (n : ℕ) (hn : 16 ≤ n) :
+    divisorLongEnvelopeRoot n ≤
+      6 * ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) * Real.log n := by
+  have hlog1 : 1 ≤ Real.log n := by
+    have h16 : Real.log (16 : ℝ) ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    have h16eq : Real.log (16 : ℝ) = 4 * Real.log 2 := by
+      rw [show (16 : ℝ) = 2 ^ (4 : ℕ) by norm_num, Real.log_pow]
+      norm_num
+    rw [h16eq] at h16
+    nlinarith [Real.log_two_gt_d9]
+  have hlog4 : Real.log 4 ≤ 3 := by
+    have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)
+    linarith
+  unfold divisorLongEnvelopeRoot
+  have hB : 0 ≤ (lowCut n : ℝ) * Real.sqrt (lowCut n) := by positivity
+  have hbracket : 2 * Real.sqrt n * Real.log n + (Real.log 4 + 1) * Real.sqrt n ≤
+      6 * Real.sqrt n * Real.log n := by nlinarith [Real.sqrt_nonneg (n : ℝ)]
+  have h := mul_le_mul_of_nonneg_left hbracket hB
+  convert h using 1 <;> ring
+
+/-- Short component is at most `8n^(3/4)`. -/
+theorem divisorShortErrorBudget_le (n : ℕ) (hn : 1 ≤ n) :
+    divisorShortErrorBudget n ≤ 8 * (n : ℝ) ^ (3 / 4 : ℝ) := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hB : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hB0 : (1 : ℝ) ≤ lowCut n := by
+    exact_mod_cast (show 1 ≤ lowCut n from
+      (Nat.one_le_floor_iff _).mpr (Real.one_le_rpow hnR (by norm_num)))
+  have hUB : cutoffU n ≤ lowCut n := by
+    apply Nat.floor_mono
+    exact Real.rpow_le_rpow_of_exponent_le hnR (by norm_num)
+  have hU1 : ((cutoffU n + 1 : ℕ) : ℝ) ≤ 2 * (lowCut n : ℝ) := by
+    have hB0nat : 1 ≤ lowCut n := by exact_mod_cast hB0
+    exact_mod_cast (show cutoffU n + 1 ≤ 2 * lowCut n by omega)
+  have hB2 := lowCut_sq_le_sqrt n hn
+  have hbase : (lowCut n : ℝ) ^ 2 * ((cutoffU n + 1 : ℕ) : ℝ) ≤
+      2 * (n : ℝ) ^ (3 / 4 : ℝ) := by
+    calc
+      _ ≤ Real.sqrt n * (2 * (lowCut n : ℝ)) :=
+        mul_le_mul hB2 hU1 (by positivity) (Real.sqrt_nonneg _)
+      _ ≤ Real.sqrt n * (2 * (n : ℝ) ^ (1 / 4 : ℝ)) := by gcongr
+      _ = _ := by
+        calc
+          _ = 2 * ((n : ℝ) ^ (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ)) := by
+            rw [Real.sqrt_eq_rpow]
+            ring
+          _ = _ := by rw [← Real.rpow_add (by positivity)]; norm_num
+  have hlog4 : Real.log 4 + 1 ≤ 4 := by
+    have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)
+    linarith
+  unfold divisorShortErrorBudget
+  have h := mul_le_mul_of_nonneg_right hbase (show 0 ≤ Real.log 4 + 1 by positivity)
+  have hfac := mul_le_mul_of_nonneg_right hlog4
+    (show 0 ≤ (lowCut n : ℝ) ^ 2 * ((cutoffU n + 1 : ℕ) : ℝ) by positivity)
+  calc
+    _ ≤ 4 * ((lowCut n : ℝ) ^ 2 * ((cutoffU n + 1 : ℕ) : ℝ)) := by
+      convert hfac using 1 <;> ring
+    _ ≤ 4 * (2 * (n : ℝ) ^ (3 / 4 : ℝ)) := by gcongr
+    _ = _ := by ring
+
+/-- With `K = 12`, the long main contribution is `O(n/log²n)`. -/
+theorem innerMain_contribution_le (n : ℕ) {M : ℝ} (hM : 0 < M)
+    (hn : 16 ≤ n) (hN : 2 ≤ n / lowCut n) :
+    (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        (((longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ))) *
+          divisorLongEnvelopeMain n 12 M) *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) ≤
+      6144 * (1 + 2 * Real.pi) * M * 2 ^ 13 * 4 ^ 13 * (n : ℝ) *
+        (Real.log n) ^ (-(2 : ℝ)) := by
+  obtain ⟨hL, hA, hLA, hArc⟩ := longModulus_scalar_bounds n hn hN
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hlog1 : 1 ≤ Real.log n := by
+    have h16 : Real.log (16 : ℝ) ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    have h16eq : Real.log (16 : ℝ) = 4 * Real.log 2 := by
+      rw [show (16 : ℝ) = 2 ^ (4 : ℕ) by norm_num, Real.log_pow]
+      norm_num
+    rw [h16eq] at h16
+    nlinarith [Real.log_two_gt_d9]
+  have hH := harmonic_lowCut_le_two_log n hn
+  have hy := log_n_div_lowCut_ge_quarter n hn
+  have hypos : 0 < Real.log ((n / lowCut n : ℕ) : ℝ) := by
+    apply Real.log_pos
+    exact_mod_cast (show 1 < n / lowCut n by omega)
+  have hx4 : 0 < (1 / 4 : ℝ) * Real.log n := by positivity
+  have hyPow : (Real.log ((n / lowCut n : ℕ) : ℝ)) ^ (-(13 : ℝ)) ≤
+      ((1 / 4 : ℝ) * Real.log n) ^ (-(13 : ℝ)) :=
+    Real.rpow_le_rpow_of_nonpos hx4 hy (by norm_num)
+  calc
+    _ ≤ (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        ((6 * (1 + 2 * Real.pi) * (Real.log n) ^ 2) *
+          (M * 2 ^ 13 * (n : ℝ) * (4 * (Real.log n) ^ 2) *
+            (Real.log ((n / lowCut n : ℕ) : ℝ)) ^ (-(13 : ℝ)))) *
+        (8 * (Real.log n) ^ 2 / (n : ℝ)) := by
+      unfold divisorLongEnvelopeMain
+      norm_num
+      gcongr
+    _ = 6144 * (1 + 2 * Real.pi) * M * 2 ^ 13 * (n : ℝ) * (Real.log n) ^ 8 *
+        (Real.log ((n / lowCut n : ℕ) : ℝ)) ^ (-(13 : ℝ)) := by
+      field_simp [ne_of_gt hn0]
+      ring
+    _ ≤ 6144 * (1 + 2 * Real.pi) * M * 2 ^ 13 * (n : ℝ) * (Real.log n) ^ 8 *
+        ((1 / 4 : ℝ) * Real.log n) ^ (-(13 : ℝ)) := by gcongr
+    _ = 6144 * (1 + 2 * Real.pi) * M * 2 ^ 13 * 4 ^ 13 * (n : ℝ) *
+        (Real.log n) ^ (-(5 : ℝ)) := by
+      rw [show (1 / 4 : ℝ) * Real.log n = Real.log n / 4 by ring]
+      rw [Real.rpow_neg (by positivity) (13 : ℝ), Real.rpow_neg (by positivity) (5 : ℝ)]
+      have h13 : (13 : ℝ) = ((13 : ℕ) : ℝ) := by norm_num
+      have h5 : (5 : ℝ) = ((5 : ℕ) : ℝ) := by norm_num
+      rw [h13, h5, Real.rpow_natCast, Real.rpow_natCast, div_pow]
+      field_simp
+    _ ≤ _ := by
+      have hxpow : (Real.log n) ^ (-(5 : ℝ)) ≤ (Real.log n) ^ (-(2 : ℝ)) :=
+        Real.rpow_le_rpow_of_exponent_le hlog1 (by norm_num)
+      gcongr
+
+/-- Common absorption of logarithmic powers into `n^(1/16)`. -/
+theorem inner_polynomial_absorption (n : ℕ) (hn : 16 ≤ n)
+    (hxpow : (Real.log n) ^ (12 : ℕ) ≤ (n : ℝ) ^ (1 / 16 : ℝ)) :
+    Real.sqrt n * (Real.log n) ^ 8 ≤ (n : ℝ) ^ (15 / 16 : ℝ) ∧
+    (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 7 ≤ (n : ℝ) ^ (15 / 16 : ℝ) ∧
+    (n : ℝ) ^ (3 / 4 : ℝ) * (Real.log n) ^ 4 ≤ (n : ℝ) ^ (15 / 16 : ℝ) ∧
+    (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 5 ≤ (n : ℝ) ^ (15 / 16 : ℝ) := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hlog1 : 1 ≤ Real.log n := by
+    have h16 : Real.log (16 : ℝ) ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    have h16eq : Real.log (16 : ℝ) = 4 * Real.log 2 := by
+      rw [show (16 : ℝ) = 2 ^ (4 : ℕ) by norm_num, Real.log_pow]
+      norm_num
+    rw [h16eq] at h16
+    nlinarith [Real.log_two_gt_d9]
+  have hpow (k : ℕ) (hk : k ≤ 12) : (Real.log n) ^ k ≤ (n : ℝ) ^ (1 / 16 : ℝ) :=
+    (pow_le_pow_right₀ hlog1 hk).trans hxpow
+  have h1 : Real.sqrt n * (Real.log n) ^ 8 ≤ (n : ℝ) ^ (15 / 16 : ℝ) := by
+    rw [Real.sqrt_eq_rpow]
+    calc
+      _ ≤ (n : ℝ) ^ (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) :=
+        mul_le_mul_of_nonneg_left (hpow 8 (by omega)) (by positivity)
+      _ = (n : ℝ) ^ (9 / 16 : ℝ) := by rw [← Real.rpow_add (by positivity)]; norm_num
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hnR (by norm_num)
+  have h2 : (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 7 ≤ (n : ℝ) ^ (15 / 16 : ℝ) := by
+    calc
+      _ ≤ (n : ℝ) ^ (7 / 8 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) :=
+        mul_le_mul_of_nonneg_left (hpow 7 (by omega)) (by positivity)
+      _ = (n : ℝ) ^ (15 / 16 : ℝ) := by rw [← Real.rpow_add (by positivity)]; norm_num
+  have h3 : (n : ℝ) ^ (3 / 4 : ℝ) * (Real.log n) ^ 4 ≤ (n : ℝ) ^ (15 / 16 : ℝ) := by
+    calc
+      _ ≤ (n : ℝ) ^ (3 / 4 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) :=
+        mul_le_mul_of_nonneg_left (hpow 4 (by omega)) (by positivity)
+      _ = (n : ℝ) ^ (13 / 16 : ℝ) := by rw [← Real.rpow_add (by positivity)]; norm_num
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hnR (by norm_num)
+  have h4 : (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 5 ≤ (n : ℝ) ^ (15 / 16 : ℝ) := by
+    calc
+      _ ≤ (n : ℝ) ^ (7 / 8 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) :=
+        mul_le_mul_of_nonneg_left (hpow 5 (by omega)) (by positivity)
+      _ = (n : ℝ) ^ (15 / 16 : ℝ) := by rw [← Real.rpow_add (by positivity)]; norm_num
+  exact ⟨h1, h2, h3, h4⟩
+
+/-- Non-root secondary contribution has polynomial saving. -/
+theorem innerNonroot_contribution_le (n : ℕ) (hn : 16 ≤ n) (hN : 2 ≤ n / lowCut n)
+    (hxpow : (Real.log n) ^ (12 : ℕ) ≤ (n : ℝ) ^ (1 / 16 : ℝ)) :
+    (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        (((longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ))) *
+          divisorLongEnvelopeNonroot n) *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) ≤
+      19968 * (1 + 2 * Real.pi) * (n : ℝ) ^ (15 / 16 : ℝ) := by
+  obtain ⟨hL, hA, hLA, hArc⟩ := longModulus_scalar_bounds n hn hN
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hnon := divisorLongEnvelopeNonroot_le n hn
+  have hnon0 : 0 ≤ divisorLongEnvelopeNonroot n := by
+    unfold divisorLongEnvelopeNonroot
+    positivity
+  have hB := lowCut_sq_le_sqrt n (by omega)
+  obtain ⟨hpoly, _⟩ := inner_polynomial_absorption n hn hxpow
+  calc
+    _ ≤ (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        ((6 * (1 + 2 * Real.pi) * (Real.log n) ^ 2) *
+          (13 * (lowCut n : ℝ) ^ 2 * (Real.log n) ^ 2)) *
+        (8 * (Real.log n) ^ 2 / (n : ℝ)) := by gcongr
+    _ = 19968 * (1 + 2 * Real.pi) * (lowCut n : ℝ) ^ 2 * (Real.log n) ^ 8 := by
+      field_simp [ne_of_gt hn0]
+      ring
+    _ ≤ 19968 * (1 + 2 * Real.pi) * Real.sqrt n * (Real.log n) ^ 8 := by
+      have h := mul_le_mul_of_nonneg_right hB (by positivity : 0 ≤ (Real.log n) ^ 8)
+      have h' := mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ 19968 * (1 + 2 * Real.pi))
+      simpa only [mul_assoc] using h'
+    _ ≤ _ := by
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hpoly
+        (by positivity : 0 ≤ 19968 * (1 + 2 * Real.pi))
+
+/-- Root secondary contribution has polynomial saving. -/
+theorem innerRoot_contribution_le (n : ℕ) (hn : 16 ≤ n) (hN : 2 ≤ n / lowCut n)
+    (hxpow : (Real.log n) ^ (12 : ℕ) ≤ (n : ℝ) ^ (1 / 16 : ℝ)) :
+    (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        (((longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ))) *
+          divisorLongEnvelopeRoot n) *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) ≤
+      9216 * (1 + 2 * Real.pi) * (n : ℝ) ^ (15 / 16 : ℝ) := by
+  obtain ⟨hL, hA, hLA, hArc⟩ := longModulus_scalar_bounds n hn hN
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hroot := divisorLongEnvelopeRoot_le n hn
+  have hroot0 : 0 ≤ divisorLongEnvelopeRoot n := by
+    unfold divisorLongEnvelopeRoot
+    positivity
+  have hB := lowCut_root_product_le n (by omega)
+  obtain ⟨hpoly, hrootpoly, _⟩ := inner_polynomial_absorption n hn hxpow
+  calc
+    _ ≤ (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        ((6 * (1 + 2 * Real.pi) * (Real.log n) ^ 2) *
+          (6 * ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) * Real.log n)) *
+        (8 * (Real.log n) ^ 2 / (n : ℝ)) := by gcongr
+    _ = 9216 * (1 + 2 * Real.pi) *
+        ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) * (Real.log n) ^ 7 := by
+      field_simp [ne_of_gt hn0]
+      ring
+    _ ≤ 9216 * (1 + 2 * Real.pi) * (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 7 := by
+      have h := mul_le_mul_of_nonneg_right hB (by positivity : 0 ≤ (Real.log n) ^ 7)
+      have h' := mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ 9216 * (1 + 2 * Real.pi))
+      simpa only [mul_assoc] using h'
+    _ ≤ _ := by
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hrootpoly
+        (by positivity : 0 ≤ 9216 * (1 + 2 * Real.pi))
+
+/-- Short contribution has polynomial saving. -/
+theorem innerShort_contribution_le (n : ℕ) (hn : 16 ≤ n) (hN : 2 ≤ n / lowCut n)
+    (hxpow : (Real.log n) ^ (12 : ℕ) ≤ (n : ℝ) ^ (1 / 16 : ℝ)) :
+    (32 * (n : ℝ) * (Real.log n) ^ 2) * divisorShortErrorBudget n *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) ≤
+      2048 * (n : ℝ) ^ (15 / 16 : ℝ) := by
+  obtain ⟨hL, hA, hLA, hArc⟩ := longModulus_scalar_bounds n hn hN
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hshort := divisorShortErrorBudget_le n (by omega)
+  obtain ⟨hpoly, hrootpoly, hshortpoly, _⟩ := inner_polynomial_absorption n hn hxpow
+  calc
+    _ ≤ (32 * (n : ℝ) * (Real.log n) ^ 2) * (8 * (n : ℝ) ^ (3 / 4 : ℝ)) *
+        (8 * (Real.log n) ^ 2 / (n : ℝ)) := by gcongr
+    _ = 2048 * (n : ℝ) ^ (3 / 4 : ℝ) * (Real.log n) ^ 4 := by
+      field_simp [ne_of_gt hn0]
+      ring
+    _ ≤ _ := by
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hshortpoly
+        (by positivity : 0 ≤ (2048 : ℝ))
+
+/-- Proper-power contribution has polynomial saving. -/
+theorem innerPower_contribution_le (n : ℕ) (hn : 16 ≤ n) (hN : 2 ≤ n / lowCut n)
+    (hxpow : (Real.log n) ^ (12 : ℕ) ≤ (n : ℝ) ^ (1 / 16 : ℝ)) :
+    (32 * (n : ℝ) * (Real.log n) ^ 2) * divisorPowerErrorBudget n *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) ≤
+      512 * (n : ℝ) ^ (15 / 16 : ℝ) := by
+  obtain ⟨hL, hA, hLA, hArc⟩ := longModulus_scalar_bounds n hn hN
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hB := lowCut_root_product_le n (by omega)
+  obtain ⟨hpoly, hrootpoly, hshortpoly, hpowerpoly⟩ := inner_polynomial_absorption n hn hxpow
+  have hpowEq : divisorPowerErrorBudget n =
+      2 * ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) * Real.log n := by
+    unfold divisorPowerErrorBudget
+    ring
+  calc
+    _ = (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        (2 * ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) * Real.log n) *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) := by
+      rw [hpowEq]
+    _ ≤ (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        (2 * ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) * Real.log n) *
+        (8 * (Real.log n) ^ 2 / (n : ℝ)) := by gcongr
+    _ = 512 * ((lowCut n : ℝ) * Real.sqrt (lowCut n) * Real.sqrt n) *
+        (Real.log n) ^ 5 := by
+      field_simp [ne_of_gt hn0]
+      ring
+    _ ≤ 512 * (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 5 := by
+      have h := mul_le_mul_of_nonneg_right hB (by positivity : 0 ≤ (Real.log n) ^ 5)
+      have h' := mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ (512 : ℝ))
+      simpa only [mul_assoc] using h'
+    _ ≤ _ := by
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hpowerpoly
+        (by positivity : 0 ≤ (512 : ℝ))
+
+/-- The explicit finite inner estimate is `O(n/log²n + n^(15/16))`. -/
+theorem dilatedPrimeModel_inner_error_le_asymptotic :
+    ∃ D₀ D₁ : ℝ, 0 < D₀ ∧ 0 < D₁ ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ‖innerSmallShiftedArcSum n (longModulusCutoff n) (longModulusCutoff n)
+          (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2) -
+        innerSmallShiftedArcSum n (longModulusCutoff n) (longModulusCutoff n)
+          (fun q a β => dilatedPrimeModel n q a β ^ 2)‖ ≤
+        D₀ * (n : ℝ) * (Real.log n) ^ (-(2 : ℝ)) +
+          D₁ * (n : ℝ) ^ (15 / 16 : ℝ) := by
+  obtain ⟨M, hM, hbound⟩ := dilatedPrimeModel_inner_error_le_divisorBudget 12
+  have ht := tendsto_natCast_atTop_atTop (R := ℝ)
+  have hpow := ((isLittleO_log_rpow_rpow_atTop (12 : ℝ)
+    (by norm_num : (0 : ℝ) < 1 / 16)).comp_tendsto ht).bound one_pos
+  refine ⟨6144 * (1 + 2 * Real.pi) * M * 2 ^ 13 * 4 ^ 13,
+    19968 * (1 + 2 * Real.pi) + 9216 * (1 + 2 * Real.pi) + 2048 + 512,
+    by positivity, by positivity, ?_⟩
+  filter_upwards [hbound, eventually_n_div_lowCut_ge 2, Filter.eventually_ge_atTop 16,
+    dilatedDivisorLinearErrorBudget_eventually_nonneg 12 hM, hpow] with n hb hN hn hE0 hp
+  have hn0 : 0 < n := by omega
+  have hn0R : (0 : ℝ) < n := by positivity
+  have hlog0 : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast (show 1 ≤ n by omega))
+  have hxpow : (Real.log n) ^ (12 : ℕ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have h12 : (12 : ℝ) = ((12 : ℕ) : ℝ) := by norm_num
+    rw [h12] at hp
+    simpa only [Function.comp_apply, Real.norm_eq_abs, Real.rpow_natCast,
+      abs_of_nonneg (pow_nonneg hlog0 12), abs_of_nonneg (Real.rpow_nonneg hn0R.le _),
+      one_mul] using hp
+  have hC := dilatedDivisorInnerAmplitudeCap_le_thirtyTwo n hn
+  have hArc0 : 0 ≤ 2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ) := by
+    positivity
+  have hmain := innerMain_contribution_le n hM hn hN
+  have hnon := innerNonroot_contribution_le n hn hN hxpow
+  have hroot := innerRoot_contribution_le n hn hN hxpow
+  have hshort := innerShort_contribution_le n hn hN hxpow
+  have hpower := innerPower_contribution_le n hn hN hxpow
+  calc
+    _ ≤ dilatedDivisorInnerAmplitudeCap n *
+        dilatedDivisorLinearErrorBudget n (longModulusCutoff n) (longModulusCutoff n) 12 M *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) := hb
+    _ ≤ (32 * (n : ℝ) * (Real.log n) ^ 2) *
+        dilatedDivisorLinearErrorBudget n (longModulusCutoff n) (longModulusCutoff n) 12 M *
+        (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) := by
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hC hE0) hArc0
+    _ = (32 * (n : ℝ) * (Real.log n) ^ 2) *
+          (((longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ))) *
+            divisorLongEnvelopeMain n 12 M) *
+          (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) +
+        (32 * (n : ℝ) * (Real.log n) ^ 2) *
+          (((longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ))) *
+            divisorLongEnvelopeNonroot n) *
+          (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) +
+        (32 * (n : ℝ) * (Real.log n) ^ 2) *
+          (((longModulusCutoff n : ℝ) * (1 + 2 * Real.pi * (longModulusCutoff n : ℝ))) *
+            divisorLongEnvelopeRoot n) *
+          (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) +
+        (32 * (n : ℝ) * (Real.log n) ^ 2) * divisorShortErrorBudget n *
+          (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) +
+        (32 * (n : ℝ) * (Real.log n) ^ 2) * divisorPowerErrorBudget n *
+          (2 * (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) / (n : ℝ)) := by
+      unfold dilatedDivisorLinearErrorBudget divisorLongEnvelopeCap
+      ring
+    _ ≤ 6144 * (1 + 2 * Real.pi) * M * 2 ^ 13 * 4 ^ 13 * (n : ℝ) *
+          (Real.log n) ^ (-(2 : ℝ)) +
+        19968 * (1 + 2 * Real.pi) * (n : ℝ) ^ (15 / 16 : ℝ) +
+        9216 * (1 + 2 * Real.pi) * (n : ℝ) ^ (15 / 16 : ℝ) +
+        2048 * (n : ℝ) ^ (15 / 16 : ℝ) +
+        512 * (n : ℝ) ^ (15 / 16 : ℝ) := by
+      exact add_le_add (add_le_add (add_le_add (add_le_add hmain hnon) hroot) hshort) hpower
+    _ = _ := by ring
+
+/-- The signed inner-arc discrepancy for the concrete model is `o(n)`. -/
+theorem innerMajorArcDiscrepancy_dilatedPrimeModel :
+    InnerMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff := by
+  obtain ⟨D₀, D₁, hD₀, hD₁, hbound⟩ := dilatedPrimeModel_inner_error_le_asymptotic
+  unfold InnerMajorArcDiscrepancy EvenSmall
+  intro e he
+  have ht := tendsto_natCast_atTop_atTop (R := ℝ)
+  have hC0 : 0 ≤ 2 * D₀ / e := by positivity
+  have hC1 : 0 ≤ 2 * D₁ / e := by positivity
+  have hlog := (Real.tendsto_log_atTop.comp ht).eventually_ge_atTop
+    (Real.sqrt (2 * D₀ / e) + 1)
+  have hroot := ((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp ht).eventually_ge_atTop
+    (2 * D₁ / e)
+  have hev : ∀ᶠ n : ℕ in Filter.atTop,
+      ‖innerSmallShiftedArcSum n (longModulusCutoff n) (longModulusCutoff n)
+          (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2) -
+        innerSmallShiftedArcSum n (longModulusCutoff n) (longModulusCutoff n)
+          (fun q a β => dilatedPrimeModel n q a β ^ 2)‖ ≤ e * (n : ℝ) := by
+    filter_upwards [hbound, hlog, hroot, Filter.eventually_ge_atTop 1] with n hb hx hz hn
+    change Real.sqrt (2 * D₀ / e) + 1 ≤ Real.log n at hx
+    change 2 * D₁ / e ≤ (n : ℝ) ^ (1 / 16 : ℝ) at hz
+    have hn0 : (0 : ℝ) < n := by positivity
+    have hx0 : 0 < Real.log n := by
+      have hsqrt : 0 ≤ Real.sqrt (2 * D₀ / e) := Real.sqrt_nonneg _
+      linarith
+    have hx2 : 2 * D₀ / e ≤ (Real.log n) ^ 2 := by
+      calc
+        _ = (Real.sqrt (2 * D₀ / e)) ^ 2 := (Real.sq_sqrt hC0).symm
+        _ ≤ _ := pow_le_pow_left₀ (Real.sqrt_nonneg _) (by linarith) 2
+    have hmain : D₀ * (Real.log n) ^ (-(2 : ℝ)) ≤ e / 2 := by
+      rw [Real.rpow_neg hx0.le (2 : ℝ)]
+      have h2 : (2 : ℝ) = ((2 : ℕ) : ℝ) := by norm_num
+      rw [h2, Real.rpow_natCast, ← div_eq_mul_inv]
+      apply (div_le_iff₀ (sq_pos_of_pos hx0)).mpr
+      have h := (div_le_iff₀ he).mp hx2
+      nlinarith
+    have hz0 : 0 < (n : ℝ) ^ (1 / 16 : ℝ) := Real.rpow_pos_of_pos hn0 _
+    have hsmall : D₁ * (n : ℝ) ^ (-(1 / 16 : ℝ)) ≤ e / 2 := by
+      rw [Real.rpow_neg hn0.le (1 / 16 : ℝ), ← div_eq_mul_inv]
+      apply (div_le_iff₀ hz0).mpr
+      have h := (div_le_iff₀ he).mp hz
+      nlinarith
+    calc
+      _ ≤ D₀ * (n : ℝ) * (Real.log n) ^ (-(2 : ℝ)) +
+          D₁ * (n : ℝ) ^ (15 / 16 : ℝ) := hb
+      _ = (D₀ * (Real.log n) ^ (-(2 : ℝ))) * (n : ℝ) +
+          (D₁ * (n : ℝ) ^ (-(1 / 16 : ℝ))) * (n : ℝ) := by
+        rw [show (15 / 16 : ℝ) = 1 + (-(1 / 16 : ℝ)) by norm_num,
+          Real.rpow_add hn0, Real.rpow_one]
+        ring
+      _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+        add_le_add (mul_le_mul_of_nonneg_right hmain hn0.le)
+          (mul_le_mul_of_nonneg_right hsmall hn0.le)
+      _ = e * (n : ℝ) := by ring
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
+  exact ⟨N, fun n hn _heven => hN n hn⟩
+
+/-! ### Milestone 73: signed skirt difference and energy interface -/
+
+/-- Square-difference form with a free Young parameter. -/
+theorem norm_sq_sub_sq_le_energy (z w : ℂ) {η : ℝ} (hη : 0 < η) :
+    ‖z ^ 2 - w ^ 2‖ ≤ (1 + 1 / η) * ‖z - w‖ ^ 2 + η * ‖w‖ ^ 2 := by
+  have hfactor : z ^ 2 - w ^ 2 = (2 : ℂ) * w * (z - w) + (z - w) ^ 2 := by ring
+  have hmain : 2 * ‖w‖ * ‖z - w‖ ≤ (1 / η) * ‖z - w‖ ^ 2 + η * ‖w‖ ^ 2 := by
+    apply le_of_mul_le_mul_right ?_ hη
+    have hsq := sq_nonneg (η * ‖w‖ - ‖z - w‖)
+    field_simp
+    nlinarith only [hsq]
+  calc
+    _ ≤ ‖(2 : ℂ) * w * (z - w)‖ + ‖(z - w) ^ 2‖ := hfactor ▸ norm_add_le _ _
+    _ = 2 * ‖w‖ * ‖z - w‖ + ‖z - w‖ ^ 2 := by simp [norm_pow]
+    _ ≤ _ := by linarith
+
+/-- Interval-integral form of the square-difference energy inequality. -/
+theorem intervalIntegral_sq_sub_norm_le_energy (F G : ℝ → ℂ)
+    (hF : Continuous F) (hG : Continuous G) {η : ℝ} (hη : 0 < η)
+    (m u v : ℝ) (huv : u ≤ v) :
+    ‖∫ β in u..v, (F β ^ 2 - G β ^ 2) * phase (-m * β)‖ ≤
+      (1 + 1 / η) * (∫ β in u..v, ‖F β - G β‖ ^ 2) +
+        η * (∫ β in u..v, ‖G β‖ ^ 2) := by
+  have hD : Continuous (fun β => ‖F β - G β‖ ^ 2) := ((hF.sub hG).norm.pow 2)
+  have hG2 : Continuous (fun β => ‖G β‖ ^ 2) := hG.norm.pow 2
+  have hDi : IntervalIntegrable (fun β => ‖F β - G β‖ ^ 2) volume u v :=
+    hD.intervalIntegrable _ _
+  have hGi : IntervalIntegrable (fun β => ‖G β‖ ^ 2) volume u v :=
+    hG2.intervalIntegrable _ _
+  have hcomp : Continuous (fun β => (F β ^ 2 - G β ^ 2) * phase (-m * β)) := by
+    unfold phase
+    fun_prop
+  have hNi : IntervalIntegrable
+      (fun β => ‖(F β ^ 2 - G β ^ 2) * phase (-m * β)‖) volume u v :=
+    hcomp.norm.intervalIntegrable _ _
+  calc
+    _ ≤ ∫ β in u..v, ‖(F β ^ 2 - G β ^ 2) * phase (-m * β)‖ :=
+      intervalIntegral.norm_integral_le_integral_norm huv
+    _ ≤ ∫ β in u..v, ((1 + 1 / η) * ‖F β - G β‖ ^ 2 + η * ‖G β‖ ^ 2) := by
+      apply intervalIntegral.integral_mono_on huv hNi ((hDi.const_mul _).add (hGi.const_mul _))
+      intro β _hβ
+      rw [norm_mul, show ‖phase (-m * β)‖ = 1 by simp, mul_one]
+      exact norm_sq_sub_sq_le_energy _ _ hη
+    _ = _ := by
+      rw [intervalIntegral.integral_add (hDi.const_mul _) (hGi.const_mul _),
+        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+
+/-- Direct signed skirt difference as a sum of squared-difference integrals. -/
+def skirtSmallShiftedArcDifference (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+        ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+            (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)) +
+          (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+            (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)))
+
+/-- The direct squared skirt difference is exactly actual minus model. -/
+theorem skirtSmallShiftedArcDifference_eq_sub (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) (hG : ∀ q a : ℕ, Continuous (G q a)) :
+    skirtSmallShiftedArcDifference n R H₀ F G =
+      skirtSmallShiftedArcSum n R H₀ (fun q a β => F q a β ^ 2) -
+        skirtSmallShiftedArcSum n R H₀ (fun q a β => G q a β ^ 2) := by
+  classical
+  unfold skirtSmallShiftedArcDifference skirtSmallShiftedArcSum
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← mul_sub]
+  congr 1
+  have hphase : Continuous (fun β : ℝ => phase (-(n : ℝ) * β)) := by unfold phase; fun_prop
+  have hsub (u v : ℝ) :
+      (∫ β in u..v, (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)) =
+        (∫ β in u..v, F q a β ^ 2 * phase (-(n : ℝ) * β)) -
+          ∫ β in u..v, G q a β ^ 2 * phase (-(n : ℝ) * β) := by
+    have hiF : IntervalIntegrable (fun β => F q a β ^ 2 * phase (-(n : ℝ) * β))
+        volume u v := (((hF q a).pow 2).mul hphase).intervalIntegrable _ _
+    have hiG : IntervalIntegrable (fun β => G q a β ^ 2 * phase (-(n : ℝ) * β))
+        volume u v := (((hG q a).pow 2).mul hphase).intervalIntegrable _ _
+    rw [← intervalIntegral.integral_sub hiF hiG]
+    apply intervalIntegral.integral_congr
+    intro β _hβ
+    ring
+  rw [hsub, hsub]
+  ring
+
+/-- Squared actual-minus-model energy on the same two-sided skirt arcs. -/
+def skirtErrorEnergy (n R H₀ : ℕ) (F G : ℕ → ℕ → ℝ → ℂ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+          ‖F q a β - G q a β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖F q a β - G q a β‖ ^ 2))
+
+/-- Squared model energy on the same two-sided skirt arcs. -/
+def skirtModelEnergy (n R H₀ : ℕ) (G : ℕ → ℕ → ℝ → ℂ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+          ‖G q a β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖G q a β‖ ^ 2))
+
+/-- The signed skirt discrepancy is bounded by its own error and model energies. -/
+theorem skirtSmallShiftedArcSum_sub_norm_le_energy (n R H₀ : ℕ)
+    (F G : ℕ → ℕ → ℝ → ℂ) (hF : ∀ q a : ℕ, Continuous (F q a))
+    (hG : ∀ q a : ℕ, Continuous (G q a)) {η : ℝ} (hη : 0 < η) :
+    ‖skirtSmallShiftedArcSum n R H₀ (fun q a β => F q a β ^ 2) -
+      skirtSmallShiftedArcSum n R H₀ (fun q a β => G q a β ^ 2)‖ ≤
+        (1 + 1 / η) * skirtErrorEnergy n R H₀ F G + η * skirtModelEnergy n R H₀ G := by
+  classical
+  rw [← skirtSmallShiftedArcDifference_eq_sub n R H₀ F G hF hG]
+  have hlocal (q a : ℕ) :
+      ‖phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+        ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+            (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)) +
+          (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+            (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)))‖ ≤
+        (1 + 1 / η) *
+          ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+              ‖F q a β - G q a β‖ ^ 2) +
+            (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖F q a β - G q a β‖ ^ 2)) +
+        η * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+              ‖G q a β‖ ^ 2) +
+            (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖G q a β‖ ^ 2)) := by
+    rw [norm_mul, show ‖phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ)))‖ = 1 by simp, one_mul]
+    have hρ : 0 ≤ innerArcRadius n q H₀ := (innerArcRadius_nonneg_le n q H₀).1
+    have hρH : innerArcRadius n q H₀ ≤ (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+      (innerArcRadius_nonneg_le n q H₀).2
+    have hleft := intervalIntegral_sq_sub_norm_le_energy (F q a) (G q a)
+      (hF q a) (hG q a) hη (n : ℝ) (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))
+      (-innerArcRadius n q H₀) (by linarith)
+    have hright := intervalIntegral_sq_sub_norm_le_energy (F q a) (G q a)
+      (hF q a) (hG q a) hη (n : ℝ) (innerArcRadius n q H₀)
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) hρH
+    convert (norm_add_le _ _).trans (add_le_add hleft hright) using 1 <;> ring
+  unfold skirtSmallShiftedArcDifference
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+            ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+                (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)) +
+              (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)))‖ := norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+            ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+                (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)) +
+              (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)))‖ := by
+      apply sum_le_sum
+      intro q _hq
+      exact norm_sum_le ..
+    _ ≤ _ := by
+      calc
+        _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ((1 + 1 / η) *
+                  ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+                      ‖F q a β - G q a β‖ ^ 2) +
+                    (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                      ‖F q a β - G q a β‖ ^ 2)) +
+                η * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+                      ‖G q a β‖ ^ 2) +
+                    (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                      ‖G q a β‖ ^ 2))) := sum_le_sum fun q _ => sum_le_sum fun a _ => hlocal q a
+        _ = _ := by
+          unfold skirtErrorEnergy skirtModelEnergy
+          simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+
+/-- Separate error-energy and model-energy inputs imply the signed skirt estimate. -/
+theorem skirtMajorArcDiscrepancy_of_energy (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ)
+    (hmodel : ∀ n q h : ℕ, Continuous (model n q h))
+    (herr : ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      skirtErrorEnergy n (R n) (H₀ n)
+        (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β)) (model n) ≤
+          δ * (n : ℝ))
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (R n) (H₀ n) (model n) ≤ C * (n : ℝ)) :
+    SkirtMajorArcDiscrepancy model R H₀ := by
+  obtain ⟨C, hC, hmod⟩ := hmod
+  intro e he
+  let η : ℝ := e / (2 * (C + 1))
+  let δ : ℝ := (e / 2) / (1 + 1 / η)
+  have hCp : 0 < C + 1 := by linarith
+  have hη : 0 < η := by dsimp [η]; positivity
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hδconst : (1 + 1 / η) * δ = e / 2 := by
+    dsimp [δ]
+    field_simp
+  have hηC : η * C ≤ e / 2 := by
+    calc
+      η * C ≤ η * (C + 1) := mul_le_mul_of_nonneg_left (by linarith) hη.le
+      _ = e / 2 := by dsimp [η]; field_simp
+  have hev : ∀ᶠ n : ℕ in Filter.atTop,
+      ‖skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2) -
+        skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)‖ ≤
+          e * (n : ℝ) := by
+    filter_upwards [herr δ hδ, hmod] with n he hn
+    have hn0 : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    calc
+      _ ≤ (1 + 1 / η) * skirtErrorEnergy n (R n) (H₀ n)
+          (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β)) (model n) +
+          η * skirtModelEnergy n (R n) (H₀ n) (model n) :=
+        skirtSmallShiftedArcSum_sub_norm_le_energy n (R n) (H₀ n) _ _
+          (fun q a => continuous_actualArcAmplitude n q a) (hmodel n) hη
+      _ ≤ (1 + 1 / η) * (δ * (n : ℝ)) + η * (C * (n : ℝ)) := by gcongr
+      _ = ((1 + 1 / η) * δ) * (n : ℝ) + (η * C) * (n : ℝ) := by ring
+      _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) := by rw [hδconst]; gcongr
+      _ = e * (n : ℝ) := by ring
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
+  exact ⟨N, fun n hn _heven => hN n hn⟩
 
 end B1B1Port

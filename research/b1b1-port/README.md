@@ -4213,3 +4213,90 @@ power saving.  The final scalar asymptotic packaging into `EvenSmall`, and hence
 actual `InnerMajorArcDiscrepancy` declaration, is not yet claimed.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M71, with no `sorry`.
+
+## Milestone 72: the inner discrepancy is proved
+
+The scalar assembly is now complete.  With `K = 12`, the five contributions to the
+finite inner bound are estimated separately:
+
+* the Siegel–Walfisz main term is `O(n/log²n)`;
+* the non-root secondary term is `O(n^(15/16))`;
+* the root secondary term is `O(n^(15/16))`;
+* the short term is `O(n^(15/16))`;
+* the proper-prime-power term is `O(n^(15/16))`.
+
+The main calculation uses `log(n/B₁) ≥ (log n)/4`, while all four secondary
+calculations use the eventual absorption `log^12 n ≤ n^(1/16)`.  The resulting theorem
+is
+
+```lean
+dilatedPrimeModel_inner_error_le_asymptotic :
+  ∃ D₀ D₁ > 0, ∀ᶠ n,
+    ‖innerActual-innerModel‖ ≤
+      D₀*n*(log n)^(-2) + D₁*n^(15/16) .
+```
+
+Choosing the logarithmic and `n^(1/16)` thresholds according to `e` closes the
+`EvenSmall` predicate.  Thus the following is now verified without additional
+hypotheses:
+
+```lean
+innerMajorArcDiscrepancy_dilatedPrimeModel :
+  InnerMajorArcDiscrepancy dilatedPrimeModel
+    longModulusCutoff longModulusCutoff .
+```
+
+This proves the inner input only.  The two-sided skirt, large-modulus discrepancy,
+and model main term remain separate inputs to the four-part bridge; full b1-b1 is not
+claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M72, with no `sorry`.
+
+## Milestone 73: the signed skirt energy interface
+
+A survey of the existing minor-arc and skirt machinery found no directly applicable
+dilated estimate.  Full-width Siegel–Walfisz/Abel summation is quantitatively
+insufficient: replacing the inner height by `cutoffH n ≈ n^(1/3+o(1))` leaves a positive
+power in the integrated square-error bound.  The Vaughan minor-arc estimates also have
+a different arc-complement geometry.
+
+M73 therefore ports the signed square-difference route without changing the target.
+The new declarations are
+
+```lean
+skirtSmallShiftedArcDifference
+skirtSmallShiftedArcDifference_eq_sub
+skirtErrorEnergy
+skirtModelEnergy
+skirtSmallShiftedArcSum_sub_norm_le_energy
+skirtMajorArcDiscrepancy_of_energy
+```
+
+The exact difference theorem preserves the two intervals, all arc phases, and the
+signed denominator/numerator sums.  For `η > 0`, the pointwise inequality
+
+```text
+‖z²-w²‖ ≤ (1+1/η)*‖z-w‖² + η*‖w‖²
+```
+
+is integrated over those same two skirt intervals.  The resulting upper bound for the
+original signed expression is
+
+```text
+‖skirtActual-skirtModel‖ ≤ (1+1/η)*errorEnergy + η*modelEnergy .
+```
+
+This is not a replacement by an unrelated `L²` problem: it is an upper bound for the
+same signed discrepancy.  `skirtMajorArcDiscrepancy_of_energy` proves
+`SkirtMajorArcDiscrepancy model R H₀` from the two still-separate analytic inputs
+
+1. error energy is `o(n)` at every fixed linear scale;
+2. model energy is `O(n)`.
+
+The proof chooses `η = e/(2(C+1))` and the error-energy scale accordingly.  Neither
+energy input is proved for the dilated model yet, so no unconditional skirt result is
+claimed.  In particular, the existing short-progression estimate does not directly
+rescale over the whole `a ≤ n^(1/4)` band; its window-scale hypothesis fails near the
+largest atoms.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M73, with no `sorry`.
