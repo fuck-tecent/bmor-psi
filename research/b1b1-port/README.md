@@ -4484,3 +4484,31 @@ The remaining signed inputs are therefore model-zero comparison and nonzero-mode
 dispersion; neither is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M78–M79, with no `sorry`.
+
+## Milestone 80: one-dimensional zero-mode tail
+
+The negative-target Ramanujan phase is identified with the conjugate library Ramanujan
+sum:
+
+```lean
+ramanujanPhase_neg_nat_eq_conj_ram :
+  ramanujanPhase q (-(n : ℝ)) = conj (GoldbachMajorArc.ram q n) .
+```
+
+The model's zero-frequency coefficient pairs are packaged as
+`dilatedModelZeroCoefficient n q`.  The model zero mode is then exactly one sum over
+moduli, and combining it with the actual diagonal formula gives
+
+```lean
+largeZeroModeDifference_eq_modulusSum :
+  actualZero-modelZero =
+    ∑ q in largeModuli, (2*H/(q*n) : ℂ) *
+      (diagonalSum n * φ(q) - dilatedModelZeroCoefficient n q * ramanujanPhase q (-n)) .
+```
+
+Thus zero-mode matching is now a one-dimensional signed modulus tail, with no remaining
+archimedean integrals or reduced-numerator sums.  The nonzero-mode error remains
+separate in `LargeNonzeroModeDiscrepancy`.  Neither the local model-zero comparison nor
+the nonzero dispersion estimate is proved yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M80, with no `sorry`.

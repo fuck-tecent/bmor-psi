@@ -8454,4 +8454,66 @@ theorem largeActualZeroFourierSum_eq_diagonal_mul_weight (n R : ℕ) :
   intro m' _hm'
   exact hterm m m'
 
+/-! ### Milestone 80: one-dimensional zero-mode tail -/
+
+/-- Negative-target Ramanujan phase is the conjugate library Ramanujan sum. -/
+theorem ramanujanPhase_neg_nat_eq_conj_ram (q n : ℕ) :
+    ramanujanPhase q (-(n : ℝ)) = (starRingEnd ℂ) (GoldbachMajorArc.ram q n) := by
+  unfold ramanujanPhase GoldbachMajorArc.ram
+  rw [map_sum]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  unfold phase GoldbachMajorArc.phase
+  rw [← Complex.exp_conj]
+  congr 2
+  simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_natCast, Complex.ofReal_neg,
+    map_mul, map_div₀, map_natCast, map_neg, Complex.conj_I, Complex.conj_ofReal,
+    Complex.conj_natCast]
+  ring
+
+/-- Diagonal coefficient of the model at one modulus. -/
+def dilatedModelZeroCoefficient (n q : ℕ) : ℂ :=
+  ∑ i ∈ dilatedModelIndexSet n, ∑ j ∈ dilatedModelIndexSet n,
+    if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then
+      dilatedModelScalar n q i * dilatedModelScalar n q j
+    else 0
+
+/-- Model large zero mode as a single sum over moduli. -/
+theorem largeModelZeroFourierSum_eq_modulusSum (n R : ℕ) :
+    largeModelZeroFourierSum n R =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        dilatedModelZeroCoefficient n q * ramanujanPhase q (-(n : ℝ)) *
+          (((2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ)) := by
+  classical
+  unfold largeModelZeroFourierSum dilatedModelZeroCoefficient
+  apply Finset.sum_congr rfl
+  intro q _hq
+  simp only [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _hi
+  apply Finset.sum_congr rfl
+  intro j _hj
+  by_cases hz : dilatedModelFrequency i + dilatedModelFrequency j - (n : ℤ) = 0
+  · have hz' : dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) := by omega
+    simp only [hz, hz', if_pos]
+    simp [wideArcModeKernel, hz]
+  · have hz' : dilatedModelFrequency i + dilatedModelFrequency j ≠ (n : ℤ) := by omega
+    simp [hz, hz']
+
+/-- The signed zero-mode error is one explicit tail over moduli. -/
+theorem largeZeroModeDifference_eq_modulusSum (n R : ℕ) :
+    largeActualZeroFourierSum n R - largeModelZeroFourierSum n R =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        (((2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ)) *
+          (diagonalSum n * (q.totient : ℂ) -
+            dilatedModelZeroCoefficient n q * ramanujanPhase q (-(n : ℝ))) := by
+  rw [largeActualZeroFourierSum_eq_diagonal_mul_weight,
+    largeModelZeroFourierSum_eq_modulusSum]
+  unfold largeActualZeroWeight
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  push_cast
+  ring
+
 end B1B1Port
