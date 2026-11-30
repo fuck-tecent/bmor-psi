@@ -10074,5 +10074,210 @@ theorem largeNonzeroModeDiscrepancy_of_grouped (R : ℕ → ℕ)
   rw [largeActualNonzeroFourierSum_eq_grouped, largeModelNonzeroFourierSum_eq_grouped n (R n) hn1]
   exact hN n hnN heven
 
+/-! ### Milestone 88: sharp Ramanujan and gcd-harmonic bounds -/
+
+/-- The library Ramanujan sum is bounded by the gcd. -/
+theorem goldbachRam_norm_le_gcd (q m : ℕ) :
+    ‖GoldbachMajorArc.ram q m‖ ≤ (q.gcd m : ℝ) := by
+  induction q using Nat.recOnPrimeCoprime with
+  | zero => simp [GoldbachMajorArc.ram]
+  | prime_pow p j hp =>
+    cases j with
+    | zero => simp [GoldbachMajorArc.ram_one]
+    | succ j =>
+      have hpow : p ^ j ∣ p ^ (j + 1) := pow_dvd_pow p (Nat.le_succ j)
+      have hpos := Nat.gcd_pos_of_pos_left m (pow_pos hp.pos (j + 1))
+      rw [GoldbachMajorArc.ram_primePower p j m hp]
+      by_cases h : p ^ (j + 1) ∣ m
+      · rw [if_pos h, if_pos (hpow.trans h)]
+        have hcast : (((p ^ (j + 1) : ℕ) : ℂ) - ((p ^ j : ℕ) : ℂ)) =
+            Complex.ofReal (((p ^ (j + 1) : ℕ) : ℝ) - ((p ^ j : ℕ) : ℝ)) := by
+          simp [Complex.ofReal_sub]
+        have hle : ((p ^ j : ℕ) : ℝ) ≤ ((p ^ (j + 1) : ℕ) : ℝ) := by
+          exact_mod_cast Nat.pow_le_pow_right hp.pos (Nat.le_succ j)
+        have hnrm : ‖Complex.ofReal (((p ^ (j + 1) : ℕ) : ℝ) - ((p ^ j : ℕ) : ℝ))‖ =
+            (((p ^ (j + 1) : ℕ) : ℝ) - ((p ^ j : ℕ) : ℝ)) := by
+          rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hle)]
+        have hg : ((p ^ (j + 1) : ℕ) : ℝ) ≤ ((p ^ (j + 1)).gcd m : ℝ) := by
+          exact_mod_cast Nat.le_of_dvd hpos (Nat.dvd_gcd dvd_rfl h)
+        exact (congrArg norm hcast).trans_le (hnrm.trans_le
+          (by linarith [Nat.cast_nonneg (α := ℝ) (p ^ j)]))
+      · rw [if_neg h]
+        by_cases h' : p ^ j ∣ m
+        · rw [if_pos h', zero_sub, norm_neg, Complex.norm_natCast]
+          exact_mod_cast Nat.le_of_dvd hpos (Nat.dvd_gcd hpow h')
+        · simp [h']
+  | coprime q r hq hr hc ihq ihr =>
+    have hg : (q * r).gcd m = q.gcd m * r.gcd m := by
+      calc
+        _ = m.gcd (q * r) := Nat.gcd_comm _ _
+        _ = m.gcd q * m.gcd r := hc.gcd_mul m
+        _ = _ := by rw [Nat.gcd_comm m q, Nat.gcd_comm m r]
+    rw [GoldbachMajorArc.ram_mul (by omega) (by omega) hc, norm_mul, hg, Nat.cast_mul]
+    exact mul_le_mul ihq ihr (norm_nonneg _) (Nat.cast_nonneg _)
+
+/-- Sharp gcd bound for any integer-frequency Ramanujan phase. -/
+theorem ramanujanPhase_int_norm_le_gcd (q : ℕ) (z : ℤ) :
+    ‖ramanujanPhase q (z : ℝ)‖ ≤ (q.gcd z.natAbs : ℝ) := by
+  cases z with
+  | ofNat m =>
+    have heq : ramanujanPhase q (m : ℝ) = GoldbachMajorArc.ram q m := by
+      unfold ramanujanPhase GoldbachMajorArc.ram
+      apply Finset.sum_congr rfl
+      intro a _ha
+      unfold phase GoldbachMajorArc.phase
+      congr 2
+      push_cast
+      ring
+    change ‖ramanujanPhase q (m : ℝ)‖ ≤ (q.gcd m : ℝ)
+    rw [heq]
+    exact goldbachRam_norm_le_gcd q m
+  | negSucc m =>
+    change ‖ramanujanPhase q (-((m + 1 : ℕ) : ℝ))‖ ≤ (q.gcd (m + 1) : ℝ)
+    rw [ramanujanPhase_neg_nat_eq_conj_ram, RCLike.norm_conj]
+    exact goldbachRam_norm_le_gcd q (m + 1)
+
+/-- Totient expansion of a gcd over a bounded modulus interval. -/
+theorem gcd_eq_sum_totient {B q d : ℕ} (hq : q ∈ Finset.Icc 1 B) :
+    (q.gcd d : ℝ) = ∑ g ∈ Finset.Icc 1 B, if g ∣ q ∧ g ∣ d then (g.totient : ℝ) else 0 := by
+  have hpos := Nat.gcd_pos_of_pos_left d (Finset.mem_Icc.mp hq).1
+  have hsub : (Finset.Icc 1 B).filter (fun g => g ∣ q ∧ g ∣ d) = (q.gcd d).divisors := by
+    ext g
+    simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
+    constructor
+    · rintro ⟨_, h1, h2⟩
+      exact ⟨Nat.dvd_gcd h1 h2, hpos.ne'⟩
+    · rintro ⟨hg, _⟩
+      have hg0 := Nat.pos_of_dvd_of_pos hg hpos
+      have hgq := hg.trans (Nat.gcd_dvd_left q d)
+      exact ⟨⟨hg0, (Nat.le_of_dvd (Finset.mem_Icc.mp hq).1 hgq).trans (Finset.mem_Icc.mp hq).2⟩,
+        hgq, hg.trans (Nat.gcd_dvd_right q d)⟩
+  rw [← Finset.sum_filter, hsub]
+  exact_mod_cast (Nat.sum_totient (q.gcd d)).symm
+
+/-- Averaged reciprocal gcd bound with a divisor-count factor. -/
+theorem sum_gcd_div_le (B d : ℕ) (hB : 0 < B) (hd : 0 < d) :
+    (∑ q ∈ Finset.Icc 1 B, (q.gcd d : ℝ) / (q : ℝ)) ≤
+      (d.divisors.card : ℝ) * (1 + Real.log B) := by
+  classical
+  have hpoint (q : ℕ) (hq : q ∈ Finset.Icc 1 B) :
+      (q.gcd d : ℝ) / (q : ℝ) =
+        ∑ g ∈ Finset.Icc 1 B, if g ∣ q ∧ g ∣ d then (g.totient : ℝ) / (q : ℝ) else 0 := by
+    rw [gcd_eq_sum_totient hq, Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro g _hg
+    by_cases h : g ∣ q ∧ g ∣ d <;> simp [h]
+  calc
+    _ = ∑ q ∈ Finset.Icc 1 B, ∑ g ∈ Finset.Icc 1 B,
+        if g ∣ q ∧ g ∣ d then (g.totient : ℝ) / (q : ℝ) else 0 := sum_congr rfl hpoint
+    _ = ∑ g ∈ Finset.Icc 1 B, ∑ q ∈ Finset.Icc 1 B,
+        if g ∣ q ∧ g ∣ d then (g.totient : ℝ) / (q : ℝ) else 0 := by rw [Finset.sum_comm]
+    _ ≤ ∑ g ∈ Finset.Icc 1 B,
+        if g ∣ d then (g.totient : ℝ) / (g : ℝ) * (1 + Real.log B) else 0 := by
+      apply sum_le_sum
+      intro g hg
+      have hg0 : 0 < g := (Finset.mem_Icc.mp hg).1
+      by_cases hgd : g ∣ d
+      · simp only [hgd, and_true, if_pos]
+        rw [← Finset.sum_filter]
+        have hrow : (∑ q ∈ (Finset.Icc 1 B).filter (fun q => g ∣ q), (g.totient : ℝ) / (q : ℝ)) =
+            (g.totient : ℝ) * ∑ q ∈ (Finset.Icc 1 B).filter (fun q => g ∣ q), (q : ℝ)⁻¹ := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro q hq
+          field_simp
+        rw [hrow, DyadicMixedB4GcdHarmonic.sum_inverse_multiples g B hg0]
+        have hH := DyadicMixedB4GcdHarmonic.sum_inverse_Icc_le (B / g)
+        have hlog : (1 + Real.log (B / g : ℕ)) ≤ 1 + Real.log B := by
+          have hmono : Real.log (B / g : ℕ) ≤ Real.log B := by
+            by_cases hz : B / g = 0
+            · rw [hz]
+              simp only [Nat.cast_zero, Real.log_zero]
+              have hB1 : (1 : ℝ) ≤ B := by exact_mod_cast (show 1 ≤ B by omega)
+              exact Real.log_nonneg hB1
+            · apply Real.log_le_log
+              · exact_mod_cast (Nat.pos_of_ne_zero hz)
+              · exact_mod_cast (Nat.div_le_self B g)
+          linarith
+        have hprod := mul_le_mul_of_nonneg_left (hH.trans hlog) (Nat.cast_nonneg g.totient)
+        calc
+          _ ≤ (g.totient : ℝ) * ((g : ℝ)⁻¹ * (1 + Real.log B)) := by
+            convert mul_le_mul_of_nonneg_left hprod (by positivity : 0 ≤ (g : ℝ)⁻¹) using 1 <;> ring
+          _ = _ := by ring
+      · simp [hgd]
+    _ ≤ ∑ g ∈ Finset.Icc 1 B, if g ∣ d then (1 + Real.log B) else 0 := by
+      apply sum_le_sum
+      intro g _hg
+      by_cases hgd : g ∣ d
+      · simp only [hgd, if_pos]
+        have hφ : (g.totient : ℝ) ≤ g := by exact_mod_cast Nat.totient_le g
+        have hlog : 0 ≤ 1 + Real.log B := by
+          have : (1 : ℝ) ≤ B := by exact_mod_cast hB
+          positivity
+        have hg0 : (0 : ℝ) < g := by exact_mod_cast (Finset.mem_Icc.mp _hg).1
+        have := mul_le_mul_of_nonneg_right (div_le_one hg0 |>.mpr hφ) hlog
+        convert this using 1 <;> ring
+      · simp [hgd]
+    _ = ((Finset.Icc 1 B).filter (fun g => g ∣ d)).card * (1 + Real.log B) := by
+      rw [← Finset.sum_filter]
+      simp
+      ring
+    _ ≤ _ := by
+      have hcard : ((Finset.Icc 1 B).filter (fun g => g ∣ d)).card ≤ d.divisors.card := by
+        · apply Finset.card_le_card
+          intro g hg
+          obtain ⟨hgB, hgd⟩ := Finset.mem_filter.mp hg
+          exact Nat.mem_divisors.mpr ⟨hgd, by omega⟩
+      have hcardR : (((Finset.Icc 1 B).filter (fun g => g ∣ d)).card : ℝ) ≤ d.divisors.card := by
+        exact_mod_cast hcard
+      have hlog : 0 ≤ 1 + Real.log B := by
+        have : (1 : ℝ) ≤ B := by exact_mod_cast hB
+        positivity
+      exact mul_le_mul_of_nonneg_right hcardR hlog
+
+/-- Per-offset Ramanujan/sinc kernel cap with divisor and logarithmic factors. -/
+theorem largeActualModeKernel_norm_le (n R : ℕ) (hn : 0 < n) (hB : 0 < cutoffB n)
+    {z : ℤ} (hz : z ≠ 0) :
+    ‖largeActualModeKernel n R z‖ ≤
+      (2 * (cutoffH n : ℝ) / (n : ℝ)) * (z.natAbs.divisors.card : ℝ) *
+        (1 + Real.log (cutoffB n)) := by
+  classical
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hd : 0 < z.natAbs := Int.natAbs_pos.mpr hz
+  have hpoint : ∀ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+      ‖ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z‖ ≤
+        (2 * (cutoffH n : ℝ) / (n : ℝ)) * ((q.gcd z.natAbs : ℝ) / (q : ℝ)) := by
+    intro q hq
+    have hq0 : 0 < q := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+      omega
+    have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+    rw [norm_mul]
+    have hr := ramanujanPhase_int_norm_le_gcd q z
+    have hk := wideArcModeKernel_norm_le_two_radius n q z
+    calc
+      _ ≤ (q.gcd z.natAbs : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) :=
+        mul_le_mul hr hk (norm_nonneg _) (Nat.cast_nonneg _)
+      _ = _ := by field_simp
+  unfold largeActualModeKernel
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖ramanujanPhase q (z : ℝ) * wideArcModeKernel n q z‖ := norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        (2 * (cutoffH n : ℝ) / (n : ℝ)) * ((q.gcd z.natAbs : ℝ) / (q : ℝ)) :=
+      sum_le_sum hpoint
+    _ ≤ ∑ q ∈ Finset.Icc 1 (cutoffB n),
+        (2 * (cutoffH n : ℝ) / (n : ℝ)) * ((q.gcd z.natAbs : ℝ) / (q : ℝ)) := by
+      apply sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      intro q _ _
+      positivity
+    _ = (2 * (cutoffH n : ℝ) / (n : ℝ)) *
+        ∑ q ∈ Finset.Icc 1 (cutoffB n), (q.gcd z.natAbs : ℝ) / (q : ℝ) := by
+      rw [Finset.mul_sum]
+    _ ≤ (2 * (cutoffH n : ℝ) / (n : ℝ)) *
+        ((z.natAbs.divisors.card : ℝ) * (1 + Real.log (cutoffB n))) := by
+      exact mul_le_mul_of_nonneg_left (sum_gcd_div_le (cutoffB n) z.natAbs hB hd) (by positivity)
+    _ = _ := by ring
+
 end B1B1Port
 

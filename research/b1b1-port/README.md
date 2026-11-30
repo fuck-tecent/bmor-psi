@@ -4700,3 +4700,38 @@ remaining analytic target: the joint signed `(q,z)` grouped-nonzero discrepancy.
 modes are completely finished.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M87, with no `sorry`.
+
+## Milestone 88: sharp Ramanujan and gcd-harmonic bounds
+
+The trivial Ramanujan estimate has now been sharpened.  The new results are
+
+```lean
+goldbachRam_norm_le_gcd :
+  ‖GoldbachMajorArc.ram q m‖ ≤ gcd q m
+
+ramanujanPhase_int_norm_le_gcd :
+  ‖ramanujanPhase q z‖ ≤ gcd q z.natAbs .
+```
+
+The proof is multiplicative over prime powers and coprime moduli.  For the averaged
+modulus cost, `sum_gcd_div_le` proves for `d > 0`
+
+```text
+∑ q≤B, gcd(q,d)/q ≤ d(d)*(1+log B).
+```
+
+Its proof expands the gcd as a sum of totients over common divisors, swaps the sums,
+and uses the harmonic sum over multiples.  Combining these estimates with the radius
+cap gives `largeActualModeKernel_norm_le`:
+
+```text
+‖largeActualModeKernel n R z‖ ≤
+  (2H/n)*d(z.natAbs)*(1+log B)   for z ≠ 0.
+```
+
+This is the correct per-offset quantitative input for signed grouped dispersion.  A
+purely absolute Cauchy estimate over arbitrary convolution coefficients is not in
+general strong enough, so M88 does not claim the nonzero discrepancy; signed offset or
+additional arithmetic energy cancellation remains necessary.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M88, with no `sorry`.
