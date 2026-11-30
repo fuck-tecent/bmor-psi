@@ -10487,5 +10487,84 @@ theorem largeMajorArcDiscrepancy_of_grouped_low_high (R Z : ℕ → ℕ)
     (largeNonzeroModeDiscrepancy_of_grouped R
       (largeGroupedNonzeroModeDiscrepancy_of_low_high R Z hlow hhigh))
 
+/-! ### Milestone 91: dyadic high-offset shells -/
+
+/-- High-offset dyadic shell `log₂|z| = j`. -/
+def highOffsetShell (n Z j : ℕ) : Finset ℤ :=
+  ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs)).filter
+    (fun z => Nat.log 2 z.natAbs = j)
+
+/-- Actual grouped high contribution in one dyadic shell. -/
+def largeActualGroupedHighShell (n R Z j : ℕ) : ℂ :=
+  ∑ z ∈ highOffsetShell n Z j, actualPairCoeff n z * largeActualModeKernel n R z
+
+/-- Model grouped high contribution in one dyadic shell. -/
+def largeModelGroupedHighShell (n R Z j : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ highOffsetShell n Z j,
+      modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z
+
+/-- Actual high offsets are the finite sum of their dyadic shells. -/
+theorem largeActualGroupedHigh_eq_sum_shells (n R Z : ℕ) :
+    largeActualGroupedHighNonzeroFourierSum n R Z =
+      ∑ j ∈ Finset.range (Nat.log 2 n + 1), largeActualGroupedHighShell n R Z j := by
+  classical
+  let S := (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs)
+  let f : ℤ → ℕ := fun z => Nat.log 2 z.natAbs
+  have hmaps : ∀ z ∈ S, f z ∈ Finset.range (Nat.log 2 n + 1) := by
+    intro z hz
+    obtain ⟨hzRange, hzZ⟩ := Finset.mem_filter.mp hz
+    have hzle : z.natAbs ≤ n := by
+      obtain ⟨hzl, hzu⟩ := Finset.mem_Icc.mp hzRange
+      omega
+    have hlog : Nat.log 2 z.natAbs ≤ Nat.log 2 n := Nat.log_mono_right hzle
+    apply Finset.mem_range.mpr
+    dsimp [f]
+    omega
+  unfold largeActualGroupedHighNonzeroFourierSum largeActualGroupedHighShell highOffsetShell
+  change (∑ z ∈ S, actualPairCoeff n z * largeActualModeKernel n R z) =
+    ∑ j ∈ Finset.range (Nat.log 2 n + 1),
+      ∑ z ∈ S.filter (fun z => f z = j), actualPairCoeff n z * largeActualModeKernel n R z
+  exact (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+
+/-- Model high offsets are the finite sum of their dyadic shells. -/
+theorem largeModelGroupedHigh_eq_sum_shells (n R Z : ℕ) :
+    largeModelGroupedHighNonzeroFourierSum n R Z =
+      ∑ j ∈ Finset.range (Nat.log 2 n + 1), largeModelGroupedHighShell n R Z j := by
+  classical
+  let S := (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs)
+  let f : ℤ → ℕ := fun z => Nat.log 2 z.natAbs
+  have hmaps : ∀ z ∈ S, f z ∈ Finset.range (Nat.log 2 n + 1) := by
+    intro z hz
+    obtain ⟨hzRange, hzZ⟩ := Finset.mem_filter.mp hz
+    have hzle : z.natAbs ≤ n := by
+      obtain ⟨hzl, hzu⟩ := Finset.mem_Icc.mp hzRange
+      omega
+    have hlog : Nat.log 2 z.natAbs ≤ Nat.log 2 n := Nat.log_mono_right hzle
+    apply Finset.mem_range.mpr
+    dsimp [f]
+    omega
+  unfold largeModelGroupedHighNonzeroFourierSum largeModelGroupedHighShell highOffsetShell
+  calc
+    _ = ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ j ∈ Finset.range (Nat.log 2 n + 1), ∑ z ∈ S.filter (fun z => f z = j),
+          modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z := by
+      apply Finset.sum_congr rfl
+      intro q _hq
+      exact (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+    _ = _ := by rw [Finset.sum_comm]
+
+/-- Joint grouped high discrepancy in one dyadic shell. -/
+def largeGroupedHighShellDifference (n R Z j : ℕ) : ℂ :=
+  largeActualGroupedHighShell n R Z j - largeModelGroupedHighShell n R Z j
+
+/-- The joint high discrepancy is the finite sum of shell differences. -/
+theorem largeGroupedHighDifference_eq_sum_shells (n R Z : ℕ) :
+    largeActualGroupedHighNonzeroFourierSum n R Z - largeModelGroupedHighNonzeroFourierSum n R Z =
+      ∑ j ∈ Finset.range (Nat.log 2 n + 1), largeGroupedHighShellDifference n R Z j := by
+  rw [largeActualGroupedHigh_eq_sum_shells, largeModelGroupedHigh_eq_sum_shells]
+  unfold largeGroupedHighShellDifference
+  rw [Finset.sum_sub_distrib]
+
 end B1B1Port
 

@@ -4788,3 +4788,22 @@ large-modulus problem now consists precisely of joint signed low/high `(q,z)` es
 M88–M89 supply the radius and oscillatory kernel caps for those estimates.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M90, with no `sorry`.
+
+## Milestone 91: dyadic high-offset shells
+
+High offsets are now partitioned by `Nat.log 2 z.natAbs`.  The new definitions
+`highOffsetShell`, `largeActualGroupedHighShell`, and `largeModelGroupedHighShell`
+retain the signed coefficients and kernels within each shell.  The exact identities
+
+```lean
+largeActualGroupedHigh_eq_sum_shells
+largeModelGroupedHigh_eq_sum_shells
+largeGroupedHighDifference_eq_sum_shells
+```
+
+show that only finitely many shells occur (`j ≤ log₂n`) and that the joint high
+discrepancy is their sum.  Within a shell, the M89 oscillatory kernel cap has a uniform
+`2^j` denominator.  This is the appropriate scale for a uniform dyadic large-sieve or
+dispersion estimate; that analytic estimate remains open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M91, with no `sorry`.
