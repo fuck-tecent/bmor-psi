@@ -10832,5 +10832,122 @@ theorem largeGroupedLowDifference_eq_doubleSum (n R Z : ℕ) :
   intro z _hz
   ring
 
+/-! ### Milestone 96: coprime and noncoprime offset split -/
+
+/-- Coprimality of an integer offset to a natural modulus. -/
+def offsetCoprime (q : ℕ) (z : ℤ) : Prop := z.natAbs.Coprime q
+
+instance (q : ℕ) (z : ℤ) : Decidable (offsetCoprime q z) := by
+  unfold offsetCoprime
+  infer_instance
+
+/-- On coprime offsets the Ramanujan phase is the Möbius value. -/
+theorem ramanujanPhase_int_of_coprime {q : ℕ} {z : ℤ} (hz : offsetCoprime q z) :
+    ramanujanPhase q (z : ℝ) = (ArithmeticFunction.moebius q : ℂ) := by
+  cases z with
+  | ofNat m =>
+    have hc : m.Coprime q := hz
+    have heq : ramanujanPhase q (m : ℝ) = GoldbachMajorArc.ram q m := by
+      unfold ramanujanPhase GoldbachMajorArc.ram
+      apply Finset.sum_congr rfl
+      intro a _ha
+      unfold phase GoldbachMajorArc.phase
+      congr 2
+      push_cast
+      ring
+    change ramanujanPhase q (m : ℝ) = (ArithmeticFunction.moebius q : ℂ)
+    rw [heq, GoldbachMajorArc.ram_unit q m hc, goldbachRam_one_eq_moebius]
+  | negSucc m =>
+    change ramanujanPhase q (-((m + 1 : ℕ) : ℝ)) = _
+    have hc : (m + 1).Coprime q := hz
+    rw [ramanujanPhase_neg_nat_eq_conj_ram, GoldbachMajorArc.ram_unit q (m + 1) hc,
+      goldbachRam_one_eq_moebius]
+    simp
+
+/-- Unified nonzero sum restricted to offsets coprime to the modulus. -/
+def largeGroupedCoprimeDoubleSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)).filter
+      (fun z => offsetCoprime q z), groupedNonzeroSummand n R q z
+
+/-- Unified nonzero sum restricted to offsets not coprime to the modulus. -/
+def largeGroupedNoncoprimeDoubleSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)).filter
+      (fun z => ¬offsetCoprime q z), groupedNonzeroSummand n R q z
+
+/-- The unified nonzero sum splits exactly by offset/modulus coprimality. -/
+theorem largeGroupedNonzeroDoubleSum_eq_coprime_add_noncoprime (n R : ℕ) :
+    largeGroupedNonzeroDoubleSum n R =
+      largeGroupedCoprimeDoubleSum n R + largeGroupedNoncoprimeDoubleSum n R := by
+  classical
+  unfold largeGroupedNonzeroDoubleSum largeGroupedCoprimeDoubleSum
+    largeGroupedNoncoprimeDoubleSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  exact (Finset.sum_filter_add_sum_filter_not _ (fun z => offsetCoprime q z)
+    (fun z => groupedNonzeroSummand n R q z)).symm
+
+/-- Simplified summand on coprime offsets. -/
+theorem groupedNonzeroSummand_of_coprime (n R q : ℕ) {z : ℤ} (hz : offsetCoprime q z) :
+    groupedNonzeroSummand n R q z =
+      (actualPairCoeff n z * (ArithmeticFunction.moebius q : ℂ) -
+        modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ))) * wideArcModeKernel n q z := by
+  unfold groupedNonzeroSummand
+  rw [ramanujanPhase_int_of_coprime hz]
+
+/-! ### Milestone 97: progression endpoint and proper-power decomposition -/
+
+/-- The prime-indicator class mass is the residue-prefix prime sum. -/
+theorem classMass_eq_residuePrefix (m q b : ℕ) :
+    GoldbachMajorArc.classMass m q b =
+      OAI.LargePrimeGaps.residuePrefix GoldbachMajorArc.primeWeight (m - 1) q b := by
+  unfold GoldbachMajorArc.classMass OAI.LargePrimeGaps.residuePrefix
+    OAI.LargePrimeGaps.residueSlice
+  symm
+  apply Finset.sum_subset
+  · intro k hk
+    obtain ⟨hk0, hkm⟩ := Finset.mem_Ioc.mp (Finset.mem_filter.mp hk).1
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
+      (Finset.mem_filter.mp hk).2⟩
+  · intro k hk hnot
+    have hk0 : k = 0 := by
+      by_contra hkne
+      have hkpos : 0 < k := Nat.pos_of_ne_zero hkne
+      have hkm : k ≤ m - 1 := by
+        have := Finset.mem_range.mp (Finset.mem_filter.mp hk).1
+        omega
+      exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hkpos, hkm⟩,
+        (Finset.mem_filter.mp hk).2⟩)
+    subst k
+    simp [GoldbachMajorArc.primeWeight]
+
+/-- Pointwise prime weight plus proper-prime-power weight is von Mangoldt. -/
+theorem primeWeight_add_properPrimePowerWeight (k : ℕ) :
+    GoldbachMajorArc.primeWeight k + properPrimePowerWeight k =
+      ArithmeticFunction.vonMangoldt k := by
+  unfold GoldbachMajorArc.primeWeight properPrimePowerWeight
+  by_cases hk : k.Prime
+  · simp [hk, ArithmeticFunction.vonMangoldt_apply_prime hk]
+  · simp [hk]
+
+/-- Exact progression error as a von Mangoldt endpoint discrepancy minus proper powers. -/
+theorem classError_eq_mangoldt_sub_proper (m q b : ℕ) :
+    GoldbachMajorArc.classError m q b =
+      ((OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt (m - 1) q b) -
+        if b.Coprime q then (m : ℝ) / q.totient else 0) -
+      OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight (m - 1) q b := by
+  rw [GoldbachMajorArc.classError, classMass_eq_residuePrefix]
+  unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+  have hpoint : ∀ k ∈ (Finset.Ioc 0 (m - 1)).filter (fun k => k % q = b),
+      GoldbachMajorArc.primeWeight k =
+        ArithmeticFunction.vonMangoldt k - properPrimePowerWeight k := by
+    intro k _hk
+    rw [← primeWeight_add_properPrimePowerWeight k]
+    ring
+  rw [Finset.sum_congr rfl hpoint, Finset.sum_sub_distrib]
+  ring
+
 end B1B1Port
 

@@ -4896,3 +4896,45 @@ offset range differs.  This completes the common algebraic framework for a share
 primitive-character or dispersion analysis.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M95, with no `sorry`.
+
+## Milestone 96: coprime and noncoprime offset split
+
+The unified double sum is now partitioned by `gcd(z,q)`.  The predicate
+`offsetCoprime q z` is `Nat.Coprime z.natAbs q`, with a decidable instance.  The exact
+decomposition is
+
+```lean
+largeGroupedNonzeroDoubleSum_eq_coprime_add_noncoprime .
+```
+
+On the coprime part, `ramanujanPhase_int_of_coprime` proves that the actual Ramanujan
+factor is simply `μ(q)`, and `groupedNonzeroSummand_of_coprime` simplifies the unified
+summand accordingly.  The noncoprime part remains available for gcd-based primitive
+character dispersion.  No analytic estimate for either part is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M96, with no `sorry`.
+
+## Milestone 97: progression endpoint and proper-power decomposition
+
+For a possible BV argument, the progression error now has an exact endpoint form.
+`classMass_eq_residuePrefix` identifies the prime class mass with the prime-indicator
+`residuePrefix (m-1)`, including the upper-endpoint correction.  The pointwise identity
+
+```lean
+primeWeight_add_properPrimePowerWeight
+```
+
+and the finite-sum calculation in `classError_eq_mangoldt_sub_proper` give
+
+```text
+classError m q b =
+  (residuePrefix Λ (m-1) q b - mainMean) -
+  residuePrefix properPrimePowerWeight (m-1) q b .
+```
+
+Thus a later reduced-center BV estimate can be combined with the existing sparse
+proper-prime-power estimates, rather than re-proving prime-indicator bookkeeping.
+The BV theorem itself is not yet imported into this file, and no maximal-prefix estimate
+is claimed by M97.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M97, with no `sorry`.
