@@ -4094,3 +4094,122 @@ substitute everything into M65's `C*E*(2H₀R/n)`.  No unconditional
 identity is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M68–M69, with no `sorry`.
+
+## Milestone 70: explicit amplitude and long-envelope bounds
+
+The reciprocal sum over `(U,B₁]` is bounded by `harmonic B₁`.  Consequently the
+model amplitude obeys
+
+```lean
+dilatedModelAmplitudeCap_le_six (hn : 3 ≤ n) :
+  dilatedModelAmplitudeCap n T ≤ 6*T*n*log n
+```
+
+and `dilatedInnerAmplitudeCap_le_eight` gives the corresponding `8*T*n*log n`
+bound for actual plus model.  These proofs use `B₁² ≤ n`; they do not introduce
+another `B₁` factor.
+
+The long-envelope sum is now bounded by the explicit `longEnvelopeCap`:
+
+```text
+M*2^(K+1)*n*harmonic(B₁)*log(n/B₁)^(-(K+1))
+  + B₁*(8*log²n + 2*√n*log n + 1 + (log 4+1)*(√n+1)).
+```
+
+`longEnvelopeSum_le` proves this eventually.  Its main term preserves the `n/a`
+scale, uses `log(n/a) ≥ log(n/B₁)`, and sums `1/a` harmonically.  The secondary
+terms use only `n/a ≤ n` and the band cardinality.
+
+### Why the fixed-power `T` assembly is not sufficient
+
+M70 is a finite-estimate milestone, not an inner-discrepancy proof.  In particular,
+substituting a fixed power `T = n^δ` into M65 does **not** prove `o(n)`: after the
+arc-length cancellation, the long main term still has the shape
+
+```text
+n * T² * R² * H₀² * log²n / log(n/B₁)^(K+1).
+```
+
+Dividing by the target `n` leaves a positive power `n^(2δ)`, which fixed
+logarithmic savings cannot overcome.  The next correction is therefore to keep
+`|c_U(a)| ≤ d(a)` weighted inside the amplitude and envelope sums, using
+`∑ d(a)/a ≤ harmonic(B₁)²`, rather than to assign a uniform power-sized `T`.
+No unconditional `InnerMajorArcDiscrepancy`, skirt estimate, large-modulus
+estimate, or model-main-term identity is claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M70, with no `sorry`.
+
+## Milestone 71: divisor-weighted caps and the finite inner estimate
+
+M71 removes the uniform power-sized coefficient cap from the analytic budget.  The
+elementary bounds now include
+
+```text
+∑_{a≤B} d(a)/a   ≤ H(B)²,
+∑_{a≤B} d(a)     ≤ B²,
+∑_{a≤B} d(a)/√a  ≤ B√B.
+```
+
+The third estimate follows from `d(a)/√a ≤ √a`.  There is also a pointwise identity
+moving `√(n/a)` onto this weight, which is essential for the proper-power and long
+secondary errors.
+
+### Weighted amplitudes and errors
+
+`dilatedDivisorModelAmplitudeCap`, `dilatedDivisorActualAmplitudeCap`, and
+`dilatedDivisorInnerAmplitudeCap` retain `d(a)` inside the band sums.  Their pointwise
+norm bounds use only `|c_U(a)| ≤ d(a)`.  The explicit total-amplitude estimate is
+
+```text
+(log 4+2)*n*H(B₁)² + B₁²*(log 4*U)
+  + B₁²*(U+1) + B₁²*(2√n log n).
+```
+
+`dilatedDivisorInnerAmplitudeCap_le_thirtyTwo` coarsens this to `32*n*log²n` for
+`n ≥ 16`.
+
+The long progression error has the divisor-weighted cap
+`dilatedDivisorLongModelErrorCap`.  Its envelope sum is bounded by
+`divisorLongEnvelopeCap`, with main term
+
+```text
+M*2^(K+1)*n*H(B₁)²*log(n/B₁)^(-(K+1)).
+```
+
+The non-root secondary term carries `B₁²`; the root secondary term carries
+`B₁√B₁*√n`, not the lossy `B₁²√n`.  Similarly, the sharp proper-power estimate is
+
+```text
+dilatedDivisorPrimePowerCap ≤ B₁√B₁*(2√n log n).
+```
+
+Thus these error components have scales `n^(1/2+o(1))` and `n^(7/8+o(1))`, while the
+short term is `n^(3/4+o(1))`.  `dilatedDivisorLinearErrorBudget` assembles them with
+the long main term.
+
+### M65 interface and finite conclusion
+
+The generic M65 pointwise hypotheses are now restricted to the denominator and
+numerator filters that actually occur in the signed arc sums.  This is necessary
+because Siegel–Walfisz is available only for `q ≤ R`; the inequality itself and the
+signed sums are unchanged.
+
+With `R = H₀ = longModulusCutoff n`, the verified finite conclusion is
+
+```lean
+dilatedPrimeModel_inner_error_le_divisorBudget (K : ℕ) :
+  ∃ M > 0, ∀ᶠ n,
+    ‖innerActual-innerModel‖ ≤
+      dilatedDivisorInnerAmplitudeCap n *
+      dilatedDivisorLinearErrorBudget n R R K M *
+      (2*R*R/n) .
+```
+
+The helper estimates include `U*B₁ ≤ n`, `Nat.log 2 N ≤ 2 log N`, and
+`log(n/B₁) ≥ (1/4) log n` for `n ≥ 16`.  Consequently the displayed finite bound has
+the expected `o(n)` scale after choosing `K` large enough: its long main term has
+arbitrary fixed logarithmic savings, while every other term has a positive polynomial
+power saving.  The final scalar asymptotic packaging into `EvenSmall`, and hence the
+actual `InnerMajorArcDiscrepancy` declaration, is not yet claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M71, with no `sorry`.
