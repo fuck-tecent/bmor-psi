@@ -4938,3 +4938,21 @@ The BV theorem itself is not yet imported into this file, and no maximal-prefix 
 is claimed by M97.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M97, with no `sorry`.
+
+## Import deduplication: BV is now usable
+
+`RoughFifthMass.lean` now imports `Conjectures.Goldbach.BulkDensityOne` instead of
+redefining the shared OAI prime-progression and character-error material.  The removed
+contiguous duplicate block contained 3,897 lines; the BV proof and
+`roughFifthBVSubHalf` are unchanged.
+
+Verified after deduplication:
+
+* `lake build Conjectures.Goldbach.RoughFifthMass` succeeds;
+* importing both `BulkDensityOne` and `RoughFifthMass` succeeds;
+* `roughFifthBVSubHalf` has only the standard axioms
+  `propext`, `Classical.choice`, and `Quot.sound`;
+* `b1b1_port.lean` imports `RoughFifthMass` and the complete research file still compiles.
+
+Thus the reduced-center BV estimate is now available for the remaining large-modulus
+analysis, with no duplicate declarations or added axioms.
