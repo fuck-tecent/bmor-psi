@@ -4807,3 +4807,26 @@ discrepancy is their sum.  Within a shell, the M89 oscillatory kernel cap has a 
 dispersion estimate; that analytic estimate remains open.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M91, with no `sorry`.
+
+## Milestone 92: explicit dyadic shell scales
+
+The shell arithmetic is now explicit.  `natAbs_bounds_of_mem_highOffsetShell` proves
+
+```text
+2^j ≤ |z| < 2^(j+1)
+```
+
+on shell `j`, and `two_pow_le_abs_of_mem_highOffsetShell` provides the corresponding
+real inequality.  `largeActualModeKernel_norm_le_shell` specializes the oscillatory cap
+to
+
+```text
+‖largeActualModeKernel n R z‖ ≤
+  (B*(1+log B)/π) * d(z.natAbs) / 2^j .
+```
+
+Thus every dyadic shell now has its precise geometric scale and kernel envelope.  The
+remaining high-frequency input is a signed coefficient estimate against these shell
+envelopes.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M92, with no `sorry`.

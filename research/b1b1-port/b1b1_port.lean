@@ -10566,5 +10566,53 @@ theorem largeGroupedHighDifference_eq_sum_shells (n R Z : ℕ) :
   unfold largeGroupedHighShellDifference
   rw [Finset.sum_sub_distrib]
 
+/-! ### Milestone 92: explicit dyadic shell scales -/
+
+/-- Shell `j` has the expected lower and upper `2^j` bounds. -/
+theorem natAbs_bounds_of_mem_highOffsetShell {n Z j : ℕ} {z : ℤ}
+    (hz : z ∈ highOffsetShell n Z j) :
+    2 ^ j ≤ z.natAbs ∧ z.natAbs < 2 ^ (j + 1) := by
+  obtain ⟨hzHigh, hzLog⟩ := Finset.mem_filter.mp hz
+  have hzZ := (Finset.mem_filter.mp hzHigh).2
+  have hz0 : z.natAbs ≠ 0 := by omega
+  have hlog : Nat.log 2 z.natAbs = j := hzLog
+  constructor
+  · rw [← hlog]
+    exact Nat.pow_log_le_self 2 hz0
+  · have h := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) z.natAbs
+    rw [hlog] at h
+    exact h
+
+/-- Real absolute offset is at least `2^j` on shell `j`. -/
+theorem two_pow_le_abs_of_mem_highOffsetShell {n Z j : ℕ} {z : ℤ}
+    (hz : z ∈ highOffsetShell n Z j) : (2 ^ j : ℝ) ≤ |(z : ℝ)| := by
+  have h := (natAbs_bounds_of_mem_highOffsetShell hz).1
+  have hR : ((2 ^ j : ℕ) : ℝ) ≤ (z.natAbs : ℝ) := by exact_mod_cast h
+  calc
+    (2 ^ j : ℝ) = ((2 ^ j : ℕ) : ℝ) := by norm_num
+    _ ≤ (z.natAbs : ℝ) := hR
+    _ = |(z : ℝ)| := by
+      rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+
+/-- Uniform oscillatory actual-kernel cap on a dyadic shell. -/
+theorem largeActualModeKernel_norm_le_shell (n R Z j : ℕ) (hB : 0 < cutoffB n)
+    {z : ℤ} (hz : z ∈ highOffsetShell n Z j) :
+    ‖largeActualModeKernel n R z‖ ≤
+      ((cutoffB n : ℝ) * (1 + Real.log (cutoffB n)) / Real.pi) *
+        (z.natAbs.divisors.card : ℝ) / (2 ^ j : ℝ) := by
+  have hzHigh := (Finset.mem_filter.mp hz).1
+  have hz0 : z ≠ 0 := by
+    have hzZ := (Finset.mem_filter.mp hzHigh).2
+    intro h
+    subst z
+    simp at hzZ
+  have hbase := largeActualModeKernel_norm_le_high n R hB hz0
+  have hpow := two_pow_le_abs_of_mem_highOffsetShell hz
+  have hpow0 : (0 : ℝ) < 2 ^ j := by positivity
+  have hnum : 0 ≤ ((cutoffB n : ℝ) * (1 + Real.log (cutoffB n)) / Real.pi) *
+      (z.natAbs.divisors.card : ℝ) := by positivity
+  apply hbase.trans
+  exact div_le_div_of_nonneg_left hnum hpow0 hpow
+
 end B1B1Port
 
