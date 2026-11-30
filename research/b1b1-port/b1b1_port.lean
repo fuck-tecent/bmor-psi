@@ -2,7 +2,7 @@ import Mathlib
 import Conjectures.Goldbach.FrontierType2B1B4
 import Conjectures.Goldbach.FrontierType2B1B1BilinearExpansion
 import Conjectures.Goldbach.BulkDensityOne
-import Conjectures.Goldbach.RoughFifthMass
+import Conjectures.Goldbach.RoughFifthMassDedup
 
 set_option maxHeartbeats 4000000
 

@@ -4939,20 +4939,23 @@ is claimed by M97.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M97, with no `sorry`.
 
-## Import deduplication: BV is now usable
+## BV import via a local deduplicated module (trusted file untouched)
 
-`RoughFifthMass.lean` now imports `Conjectures.Goldbach.BulkDensityOne` instead of
-redefining the shared OAI prime-progression and character-error material.  The removed
-contiguous duplicate block contained 3,897 lines; the BV proof and
-`roughFifthBVSubHalf` are unchanged.
+The trusted `RoughFifthMass.lean` is kept **unchanged**.  Both `BulkDensityOne` and
+`RoughFifthMass` define the same `OAI.LargePrimeGaps` prime-progression / character-error
+material (`SiegelWalfisz`, `primeCharacterPrefix`, `primeCharacterError`, …), so importing
+both into one file gives duplicate declarations.  BV's whole development (large sieve,
+Vaughan identity, character errors) lives in `RoughFifthMass`; none of it is in
+`BulkDensityOne`.
 
-Verified after deduplication:
+The deduplication is therefore done in **our own new module**
+`Conjectures.Goldbach.RoughFifthMassDedup`: it is the `RoughFifthMass` development with the
+shared OAI block removed and replaced by `import Conjectures.Goldbach.BulkDensityOne`.  The
+BV proof and `roughFifthBVSubHalf` are unchanged.  `b1b1_port.lean` imports
+`BulkDensityOne` and `RoughFifthMassDedup` (never `RoughFifthMass`), so there are no
+duplicate declarations.
 
-* `lake build Conjectures.Goldbach.RoughFifthMass` succeeds;
-* importing both `BulkDensityOne` and `RoughFifthMass` succeeds;
-* `roughFifthBVSubHalf` has only the standard axioms
-  `propext`, `Classical.choice`, and `Quot.sound`;
-* `b1b1_port.lean` imports `RoughFifthMass` and the complete research file still compiles.
-
-Thus the reduced-center BV estimate is now available for the remaining large-modulus
-analysis, with no duplicate declarations or added axioms.
+This keeps the research branch PR-compatible in principle (the trusted library is not
+edited).  For an actual single-file submission, a combine script will merge the dossier
+with its module dependencies into one self-contained Lean file (deduplicating the shared
+OAI material); that script is deferred to submission time.
