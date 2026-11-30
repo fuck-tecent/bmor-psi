@@ -7744,4 +7744,312 @@ theorem evenSmall_deepIntegral_of_skirt_large_model_dilatedPrimeModel
     longModulusCutoff longModulusCutoff hasShiftedArcDecomposition
     innerMajorArcDiscrepancy_dilatedPrimeModel hskirt hlarge hmain
 
+/-! ### Milestone 75: signed large-modulus energy interface -/
+
+/-- Direct signed large-modulus difference as squared-difference integrals. -/
+def largeShiftedArcDifference (n R : ℕ) (F G : ℕ → ℕ → ℝ → ℂ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+        ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)
+
+/-- The direct large-modulus squared difference is exactly actual minus model. -/
+theorem largeShiftedArcDifference_eq_sub (n R : ℕ) (F G : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) (hG : ∀ q a : ℕ, Continuous (G q a)) :
+    largeShiftedArcDifference n R F G =
+      largeShiftedArcSum n R (fun q a β => F q a β ^ 2) -
+        largeShiftedArcSum n R (fun q a β => G q a β ^ 2) := by
+  classical
+  unfold largeShiftedArcDifference largeShiftedArcSum shiftedArcSumFilter
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← mul_sub]
+  congr 1
+  have hphase : Continuous (fun β : ℝ => phase (-(n : ℝ) * β)) := by unfold phase; fun_prop
+  have hiF : IntervalIntegrable (fun β => F q a β ^ 2 * phase (-(n : ℝ) * β)) volume
+      (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) :=
+    (((hF q a).pow 2).mul hphase).intervalIntegrable _ _
+  have hiG : IntervalIntegrable (fun β => G q a β ^ 2 * phase (-(n : ℝ) * β)) volume
+      (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) :=
+    (((hG q a).pow 2).mul hphase).intervalIntegrable _ _
+  rw [← intervalIntegral.integral_sub hiF hiG]
+  apply intervalIntegral.integral_congr
+  intro β _hβ
+  ring
+
+/-- Actual-minus-model energy on the full large-modulus arcs. -/
+def largeErrorEnergy (n R : ℕ) (F G : ℕ → ℕ → ℝ → ℂ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖F q a β - G q a β‖ ^ 2
+
+/-- Model energy on the full large-modulus arcs. -/
+def largeModelEnergy (n R : ℕ) (G : ℕ → ℕ → ℝ → ℂ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖G q a β‖ ^ 2
+
+/-- The signed large-modulus discrepancy is bounded by its own energies. -/
+theorem largeShiftedArcSum_sub_norm_le_energy (n R : ℕ) (F G : ℕ → ℕ → ℝ → ℂ)
+    (hF : ∀ q a : ℕ, Continuous (F q a)) (hG : ∀ q a : ℕ, Continuous (G q a))
+    {η : ℝ} (hη : 0 < η) :
+    ‖largeShiftedArcSum n R (fun q a β => F q a β ^ 2) -
+      largeShiftedArcSum n R (fun q a β => G q a β ^ 2)‖ ≤
+        (1 + 1 / η) * largeErrorEnergy n R F G + η * largeModelEnergy n R G := by
+  classical
+  rw [← largeShiftedArcDifference_eq_sub n R F G hF hG]
+  have hlocal (q a : ℕ) :
+      ‖phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+        (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β))‖ ≤
+        (1 + 1 / η) *
+          (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+            ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))), ‖F q a β - G q a β‖ ^ 2) +
+        η * (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+            ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))), ‖G q a β‖ ^ 2) := by
+    rw [norm_mul, show ‖phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ)))‖ = 1 by simp, one_mul]
+    exact intervalIntegral_sq_sub_norm_le_energy (F q a) (G q a) (hF q a) (hG q a)
+      hη (n : ℝ) _ _ (by
+        have hρ : 0 ≤ (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+        linarith)
+  unfold largeShiftedArcDifference
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+            ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+              ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)‖ := norm_sum_le ..
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+            ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+              ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              (F q a β ^ 2 - G q a β ^ 2) * phase (-(n : ℝ) * β)‖ := by
+      apply sum_le_sum
+      intro q _hq
+      exact norm_sum_le ..
+    _ ≤ _ := by
+      calc
+        _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ((1 + 1 / η) *
+                  (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+                    ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))), ‖F q a β - G q a β‖ ^ 2) +
+                η * (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+                    ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))), ‖G q a β‖ ^ 2)) :=
+          sum_le_sum fun q _ => sum_le_sum fun a _ => hlocal q a
+        _ = _ := by
+          unfold largeErrorEnergy largeModelEnergy
+          simp only [Finset.sum_add_distrib, Finset.mul_sum]
+
+/-- Separate large-sieve error-energy and model-energy inputs imply large-modulus accuracy. -/
+theorem largeMajorArcDiscrepancy_of_energy (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R : ℕ → ℕ)
+    (hmodel : ∀ n q h : ℕ, Continuous (model n q h))
+    (herr : ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      largeErrorEnergy n (R n)
+        (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β)) (model n) ≤
+          δ * (n : ℝ))
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      largeModelEnergy n (R n) (model n) ≤ C * (n : ℝ)) :
+    LargeMajorArcDiscrepancy model R := by
+  obtain ⟨C, hC, hmod⟩ := hmod
+  intro e he
+  let η : ℝ := e / (2 * (C + 1))
+  let δ : ℝ := (e / 2) / (1 + 1 / η)
+  have hCp : 0 < C + 1 := by linarith
+  have hη : 0 < η := by dsimp [η]; positivity
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hδconst : (1 + 1 / η) * δ = e / 2 := by dsimp [δ]; field_simp
+  have hηC : η * C ≤ e / 2 := by
+    calc
+      η * C ≤ η * (C + 1) := mul_le_mul_of_nonneg_left (by linarith) hη.le
+      _ = e / 2 := by dsimp [η]; field_simp
+  have hev : ∀ᶠ n : ℕ in Filter.atTop,
+      ‖largeShiftedArcSum n (R n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2) -
+        largeShiftedArcSum n (R n) (fun q a β => model n q a β ^ 2)‖ ≤ e * (n : ℝ) := by
+    filter_upwards [herr δ hδ, hmod] with n he hn
+    have hn0 : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    calc
+      _ ≤ (1 + 1 / η) * largeErrorEnergy n (R n)
+          (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β)) (model n) +
+          η * largeModelEnergy n (R n) (model n) :=
+        largeShiftedArcSum_sub_norm_le_energy n (R n) _ _
+          (fun q a => continuous_actualArcAmplitude n q a) (hmodel n) hη
+      _ ≤ (1 + 1 / η) * (δ * (n : ℝ)) + η * (C * (n : ℝ)) := by gcongr
+      _ = ((1 + 1 / η) * δ) * (n : ℝ) + (η * C) * (n : ℝ) := by ring
+      _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) := by rw [hδconst]; gcongr
+      _ = e * (n : ℝ) := by ring
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
+  exact ⟨N, fun n hn _heven => hN n hn⟩
+
+/-! ### Milestone 76: reduced model means and exact large-arc modes -/
+
+/-- The Ramanujan sum at numerator one is the Möbius value. -/
+theorem goldbachRam_one_eq_moebius (q : ℕ) :
+    GoldbachMajorArc.ram q 1 = (ArithmeticFunction.moebius q : ℂ) := by
+  induction q using Nat.recOnPrimeCoprime with
+  | zero => simp [GoldbachMajorArc.ram]
+  | prime_pow p j hp =>
+    cases j with
+    | zero => simp [GoldbachMajorArc.ram_one]
+    | succ k =>
+      have hd (a : ℕ) : ¬p ^ (a + 1) ∣ 1 := by
+        intro ha
+        exact (Nat.one_lt_pow (Nat.succ_ne_zero a) hp.one_lt).ne' (Nat.dvd_one.mp ha)
+      rw [GoldbachMajorArc.ram_primePower p k 1 hp,
+        ArithmeticFunction.moebius_apply_prime_pow hp (Nat.succ_ne_zero k), ite_eq_right (hd k)]
+      cases k with
+      | zero => norm_num
+      | succ k => simp [hd k]
+  | coprime q r hq hr hqr iq ir =>
+    rw [GoldbachMajorArc.ram_mul (by omega) (by omega) hqr, iq, ir,
+      ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hqr, Int.cast_mul]
+
+/-- On a reduced arc, the dilated local mean depends only on the reduced modulus. -/
+theorem dilatedLocalMean_eq_moebius {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q) (a : ℕ) :
+    dilatedLocalMean q a h =
+      (ArithmeticFunction.moebius (dilatedModulus q a) : ℂ) /
+        (dilatedModulus q a).totient := by
+  unfold dilatedLocalMean
+  rw [GoldbachMajorArc.unitMean_eq_ram (coprime_dilatedNumerator hq hh a),
+    goldbachRam_one_eq_moebius]
+
+/-- Archimedean transform of one integer Fourier mode on a wide arc. -/
+def wideArcModeKernel (n q : ℕ) (m : ℤ) : ℂ :=
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  if m = 0 then ((2 * ρ : ℝ) : ℂ)
+  else ((Real.sin (2 * Real.pi * (m : ℝ) * ρ) : ℝ) : ℂ) /
+    ((Real.pi * (m : ℝ) : ℝ) : ℂ)
+
+/-- Exact symmetric transform of a Fourier mode, including the zero mode. -/
+theorem integral_phase_symmetric_eq_wideArcModeKernel (n q : ℕ) (m : ℤ) :
+    (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))), phase ((m : ℝ) * β)) =
+        wideArcModeKernel n q m := by
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hρ : 0 ≤ ρ := by dsimp [ρ]; positivity
+  by_cases hm : m = 0
+  · subst m
+    simp [wideArcModeKernel, phase, ρ, show ρ - (-ρ) = 2 * ρ by ring]
+  · simp only [wideArcModeKernel, hm, if_false]
+    exact integral_phase_symmetric m hm ρ
+
+/-- Exact coefficient and sinc expansion of one shifted wide arc. -/
+theorem shiftedWideArc_eq_fourier_modes (n q a : ℕ) :
+    phase (-(n : ℝ) * ((a : ℝ) / (q : ℝ))) *
+      (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2 *
+          phase (-(n : ℝ) * β)) =
+      ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        tauCoeff n m * tauCoeff n m' *
+          phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * ((a : ℝ) / (q : ℝ))) *
+          wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) := by
+  classical
+  let c : ℝ := (a : ℝ) / (q : ℝ)
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hpoint (β : ℝ) :
+      phase (-(n : ℝ) * c) *
+          (plainPolynomial n (tauCoeff n) (c + β) ^ 2 * phase (-(n : ℝ) * β)) =
+        ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+          (tauCoeff n m * tauCoeff n m' *
+            phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * c)) *
+            phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * β) := by
+    rw [show phase (-(n : ℝ) * c) *
+        (plainPolynomial n (tauCoeff n) (c + β) ^ 2 * phase (-(n : ℝ) * β)) =
+        plainPolynomial n (tauCoeff n) (c + β) ^ 2 * phase (-(n : ℝ) * (c + β)) by
+      rw [show -(n : ℝ) * (c + β) = -(n : ℝ) * c + -(n : ℝ) * β by ring, phase_add]
+      ring]
+    rw [plainPolynomial_sq_expand]
+    apply Finset.sum_congr rfl
+    intro m _hm
+    apply Finset.sum_congr rfl
+    intro m' _hm'
+    rw [show (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * (c + β)) =
+      ((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * c +
+        ((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * β by ring, phase_add]
+    ring
+  change phase (-(n : ℝ) * c) *
+    (∫ β in (-ρ)..ρ, plainPolynomial n (tauCoeff n) (c + β) ^ 2 * phase (-(n : ℝ) * β)) = _
+  rw [← intervalIntegral.integral_const_mul]
+  simp_rw [hpoint]
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro m _hm
+    exact (by unfold phase; fun_prop : Continuous fun β : ℝ =>
+      ∑ m' ∈ Finset.range (n + 1),
+        (tauCoeff n m * tauCoeff n m' *
+          phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * c)) *
+          phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * β)).intervalIntegrable _ _
+  apply Finset.sum_congr rfl
+  intro m _hm
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro m' _hm'
+    exact (by unfold phase; fun_prop : Continuous fun β : ℝ =>
+      (tauCoeff n m * tauCoeff n m' *
+        phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * c)) *
+        phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * β)).intervalIntegrable _ _
+  apply Finset.sum_congr rfl
+  intro m' _hm'
+  rw [intervalIntegral.integral_const_mul]
+  change _ * (∫ β in (-ρ)..ρ, phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * β)) = _
+  rw [show (∫ β in (-ρ)..ρ, phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * β)) =
+    wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) from
+      integral_phase_symmetric_eq_wideArcModeKernel n q _]
+
+/-- Exact Ramanujan/Fourier form of the large-modulus actual arcs. -/
+def largeActualFourierSum (n R : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+      tauCoeff n m * tauCoeff n m' *
+        ramanujanPhase q (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ)) *
+        wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ))
+
+/-- The large actual arcs equal their signed Ramanujan/sinc expansion. -/
+theorem largeActualShiftedArcSum_eq_fourier (n R : ℕ) :
+    largeActualShiftedArcSum n R = largeActualFourierSum n R := by
+  classical
+  unfold largeActualShiftedArcSum largeShiftedArcSum shiftedArcSumFilter largeActualFourierSum
+  apply Finset.sum_congr rfl
+  intro q _hq
+  calc
+    _ = ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+          tauCoeff n m * tauCoeff n m' *
+            phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * ((a : ℝ) / (q : ℝ))) *
+            wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) := by
+      apply Finset.sum_congr rfl
+      intro a _ha
+      exact shiftedWideArc_eq_fourier_modes n q a
+    _ = ∑ m ∈ Finset.range (n + 1), ∑ m' ∈ Finset.range (n + 1),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          tauCoeff n m * tauCoeff n m' *
+            phase (((((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) : ℝ) * ((a : ℝ) / (q : ℝ))) *
+            wideArcModeKernel n q (((m : ℤ) + (m' : ℤ) - (n : ℤ) : ℤ)) := by
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro m _hm
+      rw [Finset.sum_comm]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro m _hm
+      apply Finset.sum_congr rfl
+      intro m' _hm'
+      unfold ramanujanPhase
+      simp only [Finset.mul_sum, Finset.sum_mul]
+
 end B1B1Port

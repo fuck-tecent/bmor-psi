@@ -4336,3 +4336,74 @@ discrepancy, and the model main term.  The exact decomposition and inner discrep
 are no longer assumptions.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M74, with no `sorry`.
+
+## Milestone 75: signed large-modulus energy interface
+
+The large-modulus work begins with the same exact signed square difference, now on the
+full wide-arc interval and only for `R < q ≤ cutoffB n`.  The declarations
+
+```lean
+largeShiftedArcDifference_eq_sub
+largeErrorEnergy
+largeModelEnergy
+largeShiftedArcSum_sub_norm_le_energy
+largeMajorArcDiscrepancy_of_energy
+```
+
+preserve all denominator, numerator, and phase sums.  The exact signed discrepancy is
+bounded by
+
+```text
+(1+1/η)*largeErrorEnergy + η*largeModelEnergy .
+```
+
+Consequently `LargeMajorArcDiscrepancy model R` follows from
+
+1. `largeErrorEnergy = o(n)` at every fixed linear scale;
+2. `largeModelEnergy = O(n)`.
+
+The first is the required large-sieve/dispersion input for the dilated actual-minus-model
+linear error; the second is a deterministic Dirichlet-kernel energy estimate.  Neither
+is claimed yet.  In particular, no uniform amplitude times arc-length bound is used:
+that route loses a positive power and cannot establish the target.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M75, with no `sorry`.
+
+## Milestone 76: reduced local means and exact large-arc modes
+
+The reduced local model now has the familiar modulus-only normalization.  The new
+Ramanujan computation
+
+```lean
+goldbachRam_one_eq_moebius
+```
+
+and the previously proved coprimality of the dilated numerator give
+
+```lean
+dilatedLocalMean_eq_moebius (hq : 0 < q) (hh : h.Coprime q) :
+  dilatedLocalMean q a h = μ(dilatedModulus q a) / φ(dilatedModulus q a) .
+```
+
+Thus subsequent gcd-fibre estimates need no longer carry the arc numerator in the local
+mean.
+
+For the archimedean side, `wideArcModeKernel n q m` is `2ρ_q` at `m=0` and the usual
+symmetric sinc quotient otherwise.  `shiftedWideArc_eq_fourier_modes` expands one
+shifted arc exactly into coefficient pairs and these kernels.  Summing over reduced
+numerators proves
+
+```lean
+largeActualShiftedArcSum_eq_fourier :
+  largeActualShiftedArcSum n R = largeActualFourierSum n R .
+```
+
+Here `largeActualFourierSum` contains the signed sum of `τ(m)τ(m')`, the Ramanujan sum at
+`m+m'-n`, and `wideArcModeKernel`.  This is the exact zero/nonzero-mode form needed for a
+signed dispersion treatment and for comparison with the M75 energy route.
+
+No large-sieve analytic estimate is claimed by M76.  The remaining large-modulus inputs
+are still the maximal-prefix error energy and dilated model energy, or alternatively a
+joint nonzero-mode dispersion estimate plus exact zero-mode matching.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M76, with no `sorry`.
