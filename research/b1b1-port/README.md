@@ -4601,3 +4601,45 @@ the zero-mode part of large moduli now has exactly one remaining analytic target
 problem reduces to the M82 low/high nonzero-mode inputs.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M84, with no `sorry`.
+
+## Milestone 85: the complete zero-mode input is proved
+
+The model zero coefficient is reindexed by natural-frequency fibres.  The generic
+`sum_zero_pairs_eq_natFrequencyCoeff` turns zero pairs into a diagonal quadratic form,
+and `diagonalConvolution_norm_le_two_energy` bounds it by twice the frequency energy.
+
+For active model indices, the fibre estimates are
+
+```text
+‖F₀‖ ≤ 2*B₁²,
+‖F_k‖ ≤ 2*d(k)²  for k > 0.
+```
+
+The positive-fibre proof uses at most one kernel index per atom and at most `d(k)` atom
+divisors.  The eventual divisor estimate with exponent `1/32` then yields
+`dilatedModelZeroCoefficient_norm_le`, with scale
+
+```text
+‖dilatedModelZeroCoefficient n q‖ ≤ C_N*n^(9/8)
+```
+
+uniformly in `q`.  Summing the explicit modulus tail gives
+`largeModelZeroFourierSum_norm_le`, and cutoff arithmetic proves
+
+```lean
+largeModelZeroFourierSum_small (R : ℕ → ℕ) :
+  EvenSmall (fun n => largeModelZeroFourierSum n (R n))
+```
+
+with intermediate scale `O(n^(19/24) log²n)`.  Together with M84 this proves
+unconditionally
+
+```lean
+largeZeroModeDiscrepancy (R : ℕ → ℕ) : LargeZeroModeDiscrepancy R .
+```
+
+The new bridge `largeMajorArcDiscrepancy_of_nonzero` therefore leaves exactly the
+nonzero-mode input.  Using M82, that input is further split into the low and high
+`Int.natAbs` ranges; those are the only remaining large-modulus estimates.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M85, with no `sorry`.

@@ -9069,6 +9069,617 @@ theorem largeActualZeroFourierSum_small (R : ℕ → ℕ) :
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev'
   exact ⟨N, fun n hn _heven => hN n hn⟩
 
+/-! ### Milestone 85: model zero mode by frequency fibres -/
+
+/-- Coefficient obtained by summing one natural-frequency fibre. -/
+def natFrequencyCoeff {ι : Type*} (s : Finset ι) (A : ι → ℂ) (f : ι → ℕ) (k : ℕ) : ℂ :=
+  ∑ i ∈ s.filter (fun i => f i = k), A i
+
+/-- Zero pairs reindexed as a diagonal quadratic form in frequency coefficients. -/
+theorem sum_zero_pairs_eq_natFrequencyCoeff (n : ℕ) {ι : Type*}
+    (s : Finset ι) (A : ι → ℂ) (f : ι → ℕ) (hf : ∀ i ∈ s, f i ≤ n) :
+    (∑ i ∈ s, ∑ j ∈ s, if f i + f j = n then A i * A j else 0) =
+      ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then natFrequencyCoeff s A f k * natFrequencyCoeff s A f l else 0 := by
+  classical
+  have hmaps : ∀ i ∈ s, f i ∈ Finset.range (n + 1) := by
+    intro i hi
+    exact Finset.mem_range.mpr (by have := hf i hi; omega)
+  calc
+    _ = ∑ k ∈ Finset.range (n + 1), ∑ i ∈ s.filter (fun i => f i = k),
+        ∑ j ∈ s, if f i + f j = n then A i * A j else 0 := by
+      exact (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+    _ = ∑ k ∈ Finset.range (n + 1), ∑ i ∈ s.filter (fun i => f i = k),
+        ∑ l ∈ Finset.range (n + 1), ∑ j ∈ s.filter (fun j => f j = l),
+          if k + l = n then A i * A j else 0 := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      apply Finset.sum_congr rfl
+      intro i hi
+      have hik : f i = k := (Finset.mem_filter.mp hi).2
+      simp only [hik]
+      calc
+        _ = ∑ l ∈ Finset.range (n + 1), ∑ j ∈ s.filter (fun j => f j = l),
+            if k + f j = n then A i * A j else 0 := by
+          exact (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+        _ = _ := by
+          apply Finset.sum_congr rfl
+          intro l _hl
+          apply Finset.sum_congr rfl
+          intro j hj
+          have hjl : f j = l := (Finset.mem_filter.mp hj).2
+          simp [hjl]
+    _ = ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        ∑ i ∈ s.filter (fun i => f i = k), ∑ j ∈ s.filter (fun j => f j = l),
+          if k + l = n then A i * A j else 0 := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      rw [Finset.sum_comm]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      apply Finset.sum_congr rfl
+      intro l _hl
+      by_cases hkl : k + l = n
+      · simp only [hkl, if_pos, natFrequencyCoeff, Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro i _hi
+        rw [Finset.mul_sum]
+      · simp [hkl]
+
+/-- Any diagonal convolution is bounded by twice its coefficient energy. -/
+theorem diagonalConvolution_norm_le_two_energy (n : ℕ) (b : ℕ → ℂ) :
+    ‖∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+      if k + l = n then b k * b l else 0‖ ≤
+        2 * ∑ k ∈ Finset.range (n + 1), ‖b k‖ ^ 2 := by
+  classical
+  have hmass (x : ℕ → ℝ) (hx : ∀ m, 0 ≤ x m) :
+      (∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then x k else 0) ≤ ∑ k ∈ Finset.range (n + 1), x k := by
+    apply sum_le_sum
+    intro k hk
+    have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+    have hinner : (∑ l ∈ Finset.range (n + 1), if k + l = n then x k else 0) = x k := by
+      rw [Finset.sum_eq_single (n - k)]
+      · simp [Nat.add_sub_of_le hkn]
+      · intro c hc hne
+        by_cases hdiag : k + c = n
+        · have : c = n - k := by omega
+          exact (hne this).elim
+        · simp [hdiag]
+      · intro hnot
+        exfalso
+        apply hnot
+        simp only [Finset.mem_range]
+        omega
+    rw [hinner]
+  have hA := hmass (fun k => ‖b k‖ ^ 2) (fun k => by positivity)
+  have hB : (∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+      if k + l = n then ‖b l‖ ^ 2 else 0) ≤ ∑ k ∈ Finset.range (n + 1), ‖b k‖ ^ 2 := by
+    rw [Finset.sum_comm]
+    calc
+      _ = ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+          if k + l = n then ‖b k‖ ^ 2 else 0 := by
+        apply Finset.sum_congr rfl
+        intro k _hk
+        apply Finset.sum_congr rfl
+        intro l _hl
+        rw [Nat.add_comm k l]
+      _ ≤ _ := hmass (fun k => ‖b k‖ ^ 2) (fun k => by positivity)
+  calc
+    _ ≤ ∑ k ∈ Finset.range (n + 1), ‖∑ l ∈ Finset.range (n + 1),
+        if k + l = n then b k * b l else 0‖ := norm_sum_le ..
+    _ ≤ ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        ‖if k + l = n then b k * b l else 0‖ := by
+      apply sum_le_sum
+      intro k _hk
+      exact norm_sum_le ..
+    _ = ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then ‖b k‖ * ‖b l‖ else 0 := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      apply Finset.sum_congr rfl
+      intro l _hl
+      by_cases h : k + l = n <;> simp [h, norm_mul]
+    _ ≤ ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then (‖b k‖ ^ 2 + ‖b l‖ ^ 2) else 0 := by
+      apply sum_le_sum
+      intro k _hk
+      apply sum_le_sum
+      intro l _hl
+      by_cases h : k + l = n
+      · simp only [h, if_pos]
+        nlinarith [sq_nonneg (‖b k‖ - ‖b l‖)]
+      · simp [h]
+    _ = (∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then ‖b k‖ ^ 2 else 0) +
+      ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then ‖b l‖ ^ 2 else 0 := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro k _hk
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro l _hl
+      by_cases h : k + l = n <;> simp [h]
+    _ ≤ _ := by linarith
+
+/-- Natural frequency behind a model index. -/
+def dilatedModelNatFrequency (i : (ℕ × ℕ) × ℕ) : ℕ := i.1.1 * i.2
+
+/-- Active model indices, where the scalar coefficient is nonzero. -/
+def dilatedModelActiveIndexSet (n q : ℕ) : Finset ((ℕ × ℕ) × ℕ) :=
+  (dilatedModelIndexSet n).filter (fun i => dilatedModelScalar n q i ≠ 0)
+
+/-- A nonzero active coefficient has frequency at most `n`. -/
+theorem dilatedModelActive_frequency_le (n q : ℕ) (hn : 1 ≤ n)
+    {i : (ℕ × ℕ) × ℕ} (hi : i ∈ dilatedModelActiveIndexSet n q) :
+    dilatedModelNatFrequency i ≤ n := by
+  obtain ⟨hiSet, hiNe⟩ := Finset.mem_filter.mp hi
+  have haBand : i.1.1 ∈ Finset.Icc (cutoffU n + 1) (lowCut n) := by
+    exact (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).1
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp haBand
+  have ha0 : 0 < i.1.1 := by omega
+  have hb2 : i.1.2 < 2 := Finset.mem_range.mp
+    (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).2
+  have hjN : i.2 < n + 1 := Finset.mem_range.mp (Finset.mem_product.mp hiSet).2
+  unfold dilatedModelScalar at hiNe
+  unfold dilatedModelNatFrequency
+  by_cases hb : i.1.2 = 0
+  · simp only [hb, if_pos] at hiNe
+    by_cases hj : i.2 ≤ n / i.1.1
+    · have hprod : i.1.1 * i.2 ≤ i.1.1 * (n / i.1.1) := Nat.mul_le_mul_left _ hj
+      exact hprod.trans (by rw [Nat.mul_comm]; exact Nat.div_mul_le_self n i.1.1)
+    · simp [hj] at hiNe
+  · have hb1 : i.1.2 = 1 := by omega
+    simp only [hb, if_neg, hb1] at hiNe
+    by_cases hj : i.2 ≤ cutoffU n
+    · have hprod : i.1.1 * i.2 ≤ lowCut n * cutoffU n :=
+        Nat.mul_le_mul haB hj
+      exact hprod.trans (by rw [Nat.mul_comm]; exact cutoffU_mul_lowCut_le n hn)
+    · simp [hj] at hiNe
+
+/-- Model zero coefficient as diagonal frequency energy. -/
+theorem dilatedModelZeroCoefficient_eq_frequencyDiagonal (n q : ℕ) (hn : 1 ≤ n) :
+    dilatedModelZeroCoefficient n q =
+      ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        if k + l = n then
+          natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+            dilatedModelNatFrequency k *
+          natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+            dilatedModelNatFrequency l
+        else 0 := by
+  classical
+  let s := dilatedModelIndexSet n
+  let A := dilatedModelScalar n q
+  let f := dilatedModelNatFrequency
+  let t := dilatedModelActiveIndexSet n q
+  have hsub : t ⊆ s := by exact Finset.filter_subset _ _
+  have hinner (i : (ℕ × ℕ) × ℕ) :
+      (∑ j ∈ s, if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then A i * A j else 0) =
+        ∑ j ∈ t, if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then A i * A j else 0 := by
+    symm
+    apply Finset.sum_subset hsub
+    intro j hj hjt
+    have hAj : A j = 0 := by
+      by_contra hj0
+      exact hjt (Finset.mem_filter.mpr ⟨hj, hj0⟩)
+    simp [hAj]
+  have horig :
+      (∑ i ∈ s, ∑ j ∈ s, if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then A i * A j else 0) =
+        ∑ i ∈ t, ∑ j ∈ t, if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then A i * A j else 0 := by
+    calc
+      _ = ∑ i ∈ s, ∑ j ∈ t, if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then A i * A j else 0 := by
+        apply Finset.sum_congr rfl
+        intro i _hi
+        exact hinner i
+      _ = _ := by
+        symm
+        apply Finset.sum_subset hsub
+        intro i hi hit
+        have hAi : A i = 0 := by
+          by_contra hi0
+          exact hit (Finset.mem_filter.mpr ⟨hi, hi0⟩)
+        simp [hAi]
+  have hnat (i j : (ℕ × ℕ) × ℕ) :
+      (dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ)) ↔ f i + f j = n := by
+    unfold dilatedModelFrequency f dilatedModelNatFrequency
+    norm_cast
+  unfold dilatedModelZeroCoefficient
+  change (∑ i ∈ s, ∑ j ∈ s, if dilatedModelFrequency i + dilatedModelFrequency j = (n : ℤ) then A i * A j else 0) = _
+  rw [horig]
+  calc
+    _ = ∑ i ∈ t, ∑ j ∈ t, if f i + f j = n then A i * A j else 0 := by
+      apply Finset.sum_congr rfl
+      intro i _hi
+      apply Finset.sum_congr rfl
+      intro j _hj
+      simp only [hnat]
+    _ = _ := sum_zero_pairs_eq_natFrequencyCoeff n t A f
+      (fun i hi => dilatedModelActive_frequency_le n q hn hi)
+
+/-- Active model scalars are bounded by the atom's divisor count. -/
+theorem dilatedModelScalar_norm_le (n q : ℕ) (hq : 0 < q) (i : (ℕ × ℕ) × ℕ) :
+    ‖dilatedModelScalar n q i‖ ≤ (i.1.1.divisors.card : ℝ) := by
+  let r := dilatedModulus q i.1.1
+  have hr : 0 < r := dilatedModulus_pos_dvd hq i.1.1 |>.1
+  have hφ : 1 ≤ r.totient := Nat.totient_pos.mpr hr
+  have hμZ : |(ArithmeticFunction.moebius r : ℤ)| ≤ 1 := ArithmeticFunction.abs_moebius_le_one
+  have hμ : ‖(ArithmeticFunction.moebius r : ℂ)‖ ≤ 1 := by
+    change ‖((ArithmeticFunction.moebius r : ℤ) : ℂ)‖ ≤ 1
+    rw [Complex.norm_intCast]
+    exact_mod_cast hμZ
+  have hmean : ‖(ArithmeticFunction.moebius r : ℂ) / (r.totient : ℂ)‖ ≤ 1 := by
+    rw [norm_div, Complex.norm_natCast]
+    calc
+      _ ≤ 1 / (r.totient : ℝ) := div_le_div_of_nonneg_right hμ (by positivity)
+      _ ≤ 1 := by
+        apply (div_le_one (by positivity)).mpr
+        exact_mod_cast hφ
+  unfold dilatedModelScalar
+  split_ifs <;>
+    simp only [norm_zero, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs, Nat.cast_nonneg,
+      mul_one]
+  all_goals
+    calc
+      |lowMoebiusWeight (cutoffU n) i.1.1| *
+          ‖(ArithmeticFunction.moebius r : ℂ) / (r.totient : ℂ)‖ ≤
+        (i.1.1.divisors.card : ℝ) * 1 :=
+      mul_le_mul (abs_lowMoebiusWeight_le _ _) hmean (norm_nonneg _) (Nat.cast_nonneg _)
+    _ = _ := by ring
+
+/-- Positive-frequency active fibres have at most `2d(k)` indices. -/
+theorem dilatedModelActiveFrequencyFibre_card_le (n q k : ℕ) (hk : 0 < k) :
+    (((dilatedModelActiveIndexSet n q).filter
+      (fun i => dilatedModelNatFrequency i = k)).card) ≤ 2 * k.divisors.card := by
+  classical
+  let T := (dilatedModelActiveIndexSet n q).filter (fun i => dilatedModelNatFrequency i = k)
+  let S := k.divisors ×ˢ Finset.range 2
+  let F : ℕ × ℕ → (ℕ × ℕ) × ℕ := fun p => ((p.1, p.2), k / p.1)
+  have hsub : T ⊆ S.image F := by
+    intro i hi
+    obtain ⟨hiActive, hifreq⟩ := Finset.mem_filter.mp hi
+    obtain ⟨hiSet, hiNe⟩ := Finset.mem_filter.mp hiActive
+    have haBand : i.1.1 ∈ Finset.Icc (cutoffU n + 1) (lowCut n) :=
+      (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).1
+    have ha0 : 0 < i.1.1 := by have := (Finset.mem_Icc.mp haBand).1; omega
+    have hb : i.1.2 ∈ Finset.range 2 :=
+      (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).2
+    have hprod : i.1.1 * i.2 = k := hifreq
+    have hadvd : i.1.1 ∣ k := ⟨i.2, hprod.symm⟩
+    have haDiv : i.1.1 ∈ k.divisors := Nat.mem_divisors.mpr ⟨hadvd, by omega⟩
+    have hja : k / i.1.1 = i.2 := by rw [← hprod, Nat.mul_div_right _ ha0]
+    apply Finset.mem_image.mpr
+    refine ⟨(i.1.1, i.1.2), Finset.mem_product.mpr ⟨haDiv, hb⟩, ?_⟩
+    unfold F
+    rw [hja]
+  calc
+    T.card ≤ (S.image F).card := Finset.card_le_card hsub
+    _ ≤ S.card := Finset.card_image_le
+    _ = _ := by simp [S, Nat.mul_comm]
+
+/-- Positive-frequency coefficients are bounded by `2d(k)²`. -/
+theorem dilatedModelNatFrequencyCoeff_norm_le (n q k : ℕ) (hq : 0 < q) (hk : 0 < k) :
+    ‖natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+      dilatedModelNatFrequency k‖ ≤ 2 * (k.divisors.card : ℝ) ^ 2 := by
+  classical
+  let T := (dilatedModelActiveIndexSet n q).filter (fun i => dilatedModelNatFrequency i = k)
+  have hpoint : ∀ i ∈ T, ‖dilatedModelScalar n q i‖ ≤ (k.divisors.card : ℝ) := by
+    intro i hi
+    obtain ⟨hiActive, hifreq⟩ := Finset.mem_filter.mp hi
+    have hiSet := (Finset.mem_filter.mp hiActive).1
+    have haBand : i.1.1 ∈ Finset.Icc (cutoffU n + 1) (lowCut n) :=
+      (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).1
+    have ha0 : 0 < i.1.1 := by have := (Finset.mem_Icc.mp haBand).1; omega
+    have hadvd : i.1.1 ∣ k := ⟨i.2, hifreq.symm⟩
+    have hcard : i.1.1.divisors.card ≤ k.divisors.card :=
+      Finset.card_le_card (Nat.divisors_subset_of_dvd (by omega) hadvd)
+    exact (dilatedModelScalar_norm_le n q hq i).trans (by exact_mod_cast hcard)
+  unfold natFrequencyCoeff
+  change ‖∑ i ∈ T, dilatedModelScalar n q i‖ ≤ _
+  calc
+    _ ≤ ∑ i ∈ T, ‖dilatedModelScalar n q i‖ := norm_sum_le ..
+    _ ≤ ∑ _i ∈ T, (k.divisors.card : ℝ) := sum_le_sum hpoint
+    _ = (T.card : ℝ) * (k.divisors.card : ℝ) := by simp
+    _ ≤ (2 * k.divisors.card : ℕ) * (k.divisors.card : ℝ) := by
+      have hc := dilatedModelActiveFrequencyFibre_card_le n q k hk
+      have hcR : (T.card : ℝ) ≤ (2 * k.divisors.card : ℕ) := by exact_mod_cast hc
+      exact mul_le_mul_of_nonneg_right hcR (Nat.cast_nonneg _)
+    _ = _ := by push_cast; ring
+
+/-- The zero-frequency fibre has at most `2B₁` active indices. -/
+theorem dilatedModelActiveZeroFibre_card_le (n q : ℕ) :
+    (((dilatedModelActiveIndexSet n q).filter
+      (fun i => dilatedModelNatFrequency i = 0)).card) ≤ 2 * lowCut n := by
+  classical
+  let T := (dilatedModelActiveIndexSet n q).filter (fun i => dilatedModelNatFrequency i = 0)
+  let S := (Finset.Icc (cutoffU n + 1) (lowCut n)) ×ˢ Finset.range 2
+  let F : ℕ × ℕ → (ℕ × ℕ) × ℕ := fun p => ((p.1, p.2), 0)
+  have hsub : T ⊆ S.image F := by
+    intro i hi
+    obtain ⟨hiActive, hifreq⟩ := Finset.mem_filter.mp hi
+    have hiSet := (Finset.mem_filter.mp hiActive).1
+    have haBand : i.1.1 ∈ Finset.Icc (cutoffU n + 1) (lowCut n) :=
+      (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).1
+    have hb : i.1.2 ∈ Finset.range 2 :=
+      (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).2
+    have ha0 : 0 < i.1.1 := by have := (Finset.mem_Icc.mp haBand).1; omega
+    have hj : i.2 = 0 := by
+      unfold dilatedModelNatFrequency at hifreq
+      have hprod : i.1.1 * i.2 = 0 := hifreq
+      by_contra hj0
+      have : 0 < i.2 := Nat.pos_of_ne_zero hj0
+      have : 0 < i.1.1 * i.2 := Nat.mul_pos ha0 this
+      omega
+    apply Finset.mem_image.mpr
+    refine ⟨(i.1.1, i.1.2), Finset.mem_product.mpr ⟨haBand, hb⟩, ?_⟩
+    unfold F
+    rcases i with ⟨⟨a, b⟩, j⟩
+    simp_all [F]
+  calc
+    T.card ≤ (S.image F).card := Finset.card_le_card hsub
+    _ ≤ S.card := Finset.card_image_le
+    _ ≤ _ := by simp [S, Nat.mul_comm]
+
+/-- The zero-frequency coefficient is at most `2B₁²`. -/
+theorem dilatedModelNatFrequencyCoeff_zero_norm_le (n q : ℕ) (hq : 0 < q) :
+    ‖natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+      dilatedModelNatFrequency 0‖ ≤ 2 * (lowCut n : ℝ) ^ 2 := by
+  classical
+  let T := (dilatedModelActiveIndexSet n q).filter (fun i => dilatedModelNatFrequency i = 0)
+  have hpoint : ∀ i ∈ T, ‖dilatedModelScalar n q i‖ ≤ (lowCut n : ℝ) := by
+    intro i hi
+    have hiSet := (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).1
+    have haBand : i.1.1 ∈ Finset.Icc (cutoffU n + 1) (lowCut n) :=
+      (Finset.mem_product.mp (Finset.mem_product.mp hiSet).1).1
+    exact (dilatedModelScalar_norm_le n q hq i).trans (by
+      calc
+        (i.1.1.divisors.card : ℝ) ≤ (i.1.1 : ℝ) := by
+          exact_mod_cast Nat.card_divisors_le_self i.1.1
+        _ ≤ (lowCut n : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp haBand).2)
+  unfold natFrequencyCoeff
+  change ‖∑ i ∈ T, dilatedModelScalar n q i‖ ≤ _
+  calc
+    _ ≤ ∑ i ∈ T, ‖dilatedModelScalar n q i‖ := norm_sum_le ..
+    _ ≤ ∑ _i ∈ T, (lowCut n : ℝ) := sum_le_sum hpoint
+    _ = (T.card : ℝ) * (lowCut n : ℝ) := by simp
+    _ ≤ (2 * lowCut n : ℕ) * (lowCut n : ℝ) := by
+      have hc := dilatedModelActiveZeroFibre_card_le n q
+      have hcR : (T.card : ℝ) ≤ (2 * lowCut n : ℕ) := by exact_mod_cast hc
+      exact mul_le_mul_of_nonneg_right hcR (Nat.cast_nonneg _)
+    _ = _ := by push_cast; ring
+
+/-- Uniform model zero-coefficient bound from the divisor estimate with exponent `1/32`. -/
+theorem dilatedModelZeroCoefficient_norm_le (N n q : ℕ) (hn : 1 ≤ n) (hq : 0 < q)
+    (hdiv : ∀ m ≥ N, (m.divisors.card : ℝ) ≤ (m : ℝ) ^ (1 / 32 : ℝ)) :
+    ‖dilatedModelZeroCoefficient n q‖ ≤
+      (8 + 8 * ((N : ℝ) + 1) ^ 4) * (n : ℝ) ^ (9 / 8 : ℝ) := by
+  classical
+  let F := natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+    dilatedModelNatFrequency
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by positivity
+  let C : ℝ := ((N : ℝ) + 1) ^ 4
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hnr : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 32 : ℝ) := Real.one_le_rpow hnR (by norm_num)
+  have hpositive (k : ℕ) (hk : 0 < k) (hkN : k ≤ n) :
+      ‖F k‖ ^ 2 ≤ 4 * C * (n : ℝ) ^ (1 / 8 : ℝ) := by
+    have hd : (k.divisors.card : ℝ) ≤ ((N : ℝ) + 1) * (n : ℝ) ^ (1 / 32 : ℝ) := by
+      by_cases hNk : N ≤ k
+      · calc
+          _ ≤ (k : ℝ) ^ (1 / 32 : ℝ) := hdiv k hNk
+          _ ≤ (n : ℝ) ^ (1 / 32 : ℝ) :=
+            Real.rpow_le_rpow (Nat.cast_nonneg _) (by exact_mod_cast hkN) (by norm_num)
+          _ ≤ _ := by
+            have hN1 : (1 : ℝ) ≤ (N : ℝ) + 1 := by
+              have : (0 : ℝ) ≤ N := Nat.cast_nonneg _
+              linarith
+            nlinarith
+      · have hkN' : k < N := by omega
+        have hdself : (k.divisors.card : ℝ) ≤ (k : ℝ) := by
+          exact_mod_cast Nat.card_divisors_le_self k
+        have hkR : (k : ℝ) ≤ N := by exact_mod_cast (show k ≤ N by omega)
+        calc
+          _ ≤ (k : ℝ) := hdself
+          _ ≤ (N : ℝ) := hkR
+          _ ≤ ((N : ℝ) + 1) * (n : ℝ) ^ (1 / 32 : ℝ) := by nlinarith
+    have hd4 : (k.divisors.card : ℝ) ^ 4 ≤ C * (n : ℝ) ^ (1 / 8 : ℝ) := by
+      have h := pow_le_pow_left₀ (Nat.cast_nonneg _) hd 4
+      have heq : (((N : ℝ) + 1) * (n : ℝ) ^ (1 / 32 : ℝ)) ^ 4 =
+          C * (n : ℝ) ^ (1 / 8 : ℝ) := by
+        dsimp [C]
+        rw [mul_pow]
+        have hnrpow : ((n : ℝ) ^ (1 / 32 : ℝ)) ^ 4 = (n : ℝ) ^ (1 / 8 : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+          norm_num
+        rw [hnrpow]
+      exact h.trans_eq heq
+    have hF := dilatedModelNatFrequencyCoeff_norm_le n q k hq hk
+    have hFs := pow_le_pow_left₀ (norm_nonneg _) hF 2
+    calc
+      _ ≤ (2 * (k.divisors.card : ℝ) ^ 2) ^ 2 := hFs
+      _ = 4 * (k.divisors.card : ℝ) ^ 4 := by ring
+      _ ≤ 4 * (C * (n : ℝ) ^ (1 / 8 : ℝ)) := by gcongr
+      _ = _ := by ring
+  have hzeroSq : ‖F 0‖ ^ 2 ≤ 4 * (lowCut n : ℝ) ^ 4 := by
+    have hzero := dilatedModelNatFrequencyCoeff_zero_norm_le n q hq
+    have hs := pow_le_pow_left₀ (norm_nonneg _) hzero 2
+    calc
+      _ ≤ (2 * (lowCut n : ℝ) ^ 2) ^ 2 := hs
+      _ = _ := by ring
+  have hB4 : (lowCut n : ℝ) ^ 4 ≤ (n : ℝ) := by
+    have hBroot : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+    have hpow := pow_le_pow_left₀ (Nat.cast_nonneg (lowCut n)) hBroot 4
+    have heq : ((n : ℝ) ^ (1 / 4 : ℝ)) ^ 4 = (n : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+      norm_num
+    exact hpow.trans_eq heq
+  have hsum : (∑ k ∈ Finset.range (n + 1), ‖F k‖ ^ 2) ≤
+      4 * (lowCut n : ℝ) ^ 4 + 4 * C * (n : ℝ) ^ (9 / 8 : ℝ) := by
+    rw [Finset.sum_range_succ']
+    have hposSum : (∑ k ∈ Finset.range n, ‖F (k + 1)‖ ^ 2) ≤
+        ∑ _k ∈ Finset.range n, 4 * C * (n : ℝ) ^ (1 / 8 : ℝ) := by
+      apply sum_le_sum
+      intro k hk
+      apply hpositive (k + 1) (by omega)
+      have : k < n := Finset.mem_range.mp hk
+      omega
+    calc
+      _ ≤ (∑ _k ∈ Finset.range n, 4 * C * (n : ℝ) ^ (1 / 8 : ℝ)) + ‖F 0‖ ^ 2 :=
+        add_le_add hposSum le_rfl
+      _ ≤ (∑ _k ∈ Finset.range n, 4 * C * (n : ℝ) ^ (1 / 8 : ℝ)) +
+          4 * (lowCut n : ℝ) ^ 4 := add_le_add_right hzeroSq _
+      _ = _ := by
+        simp only [sum_const, card_range, nsmul_eq_mul]
+        rw [show (9 / 8 : ℝ) = 1 + 1 / 8 by norm_num, Real.rpow_add hn0, Real.rpow_one]
+        ring
+  rw [dilatedModelZeroCoefficient_eq_frequencyDiagonal n q hn]
+  have hdiag := diagonalConvolution_norm_le_two_energy n F
+  calc
+    _ ≤ 2 * ∑ k ∈ Finset.range (n + 1), ‖F k‖ ^ 2 := hdiag
+    _ ≤ 2 * (4 * (lowCut n : ℝ) ^ 4 + 4 * C * (n : ℝ) ^ (9 / 8 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hsum (by norm_num)
+    _ ≤ 8 * (n : ℝ) + 8 * C * (n : ℝ) ^ (9 / 8 : ℝ) := by nlinarith
+    _ ≤ (8 + 8 * C) * (n : ℝ) ^ (9 / 8 : ℝ) := by
+      have hpow : (n : ℝ) ≤ (n : ℝ) ^ (9 / 8 : ℝ) := by
+        rw [show (9 / 8 : ℝ) = 1 + 1 / 8 by norm_num, Real.rpow_add hn0, Real.rpow_one]
+        have h18 : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 8 : ℝ) := Real.one_le_rpow hnR (by norm_num)
+        nlinarith
+      nlinarith
+    _ = _ := by rfl
+
+/-- Finite bound for the complete model large zero tail. -/
+theorem largeModelZeroFourierSum_norm_le (N n R : ℕ) (hn : 1 ≤ n)
+    (hdiv : ∀ m ≥ N, (m.divisors.card : ℝ) ≤ (m : ℝ) ^ (1 / 32 : ℝ)) :
+    ‖largeModelZeroFourierSum n R‖ ≤
+      (2 * (8 + 8 * ((N : ℝ) + 1) ^ 4)) * (cutoffH n : ℝ) * (cutoffB n : ℝ) *
+        (n : ℝ) ^ (1 / 8 : ℝ) := by
+  classical
+  let C : ℝ := 8 + 8 * ((N : ℝ) + 1) ^ 4
+  have hC : 0 < C := by dsimp [C]; positivity
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by positivity
+  rw [largeModelZeroFourierSum_eq_modulusSum]
+  have hpoint : ∀ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+      ‖dilatedModelZeroCoefficient n q * ramanujanPhase q (-(n : ℝ)) *
+        (((2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ))‖ ≤
+        2 * C * (cutoffH n : ℝ) / (n : ℝ) * (n : ℝ) ^ (9 / 8 : ℝ) := by
+    intro q hq
+    have hq0 : 0 < q := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+      omega
+    have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+    have hZ := dilatedModelZeroCoefficient_norm_le N n q hn hq0 hdiv
+    have hr := ramanujanPhase_norm_le q (-(n : ℝ))
+    have hρ : ‖(((2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ))‖ =
+        2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    rw [norm_mul, norm_mul, hρ]
+    have hleft := mul_le_mul hZ hr (norm_nonneg _) (by positivity)
+    have hright := mul_le_mul_of_nonneg_right hleft
+      (show 0 ≤ 2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) by positivity)
+    calc
+      _ ≤ ((C * (n : ℝ) ^ (9 / 8 : ℝ)) * (q : ℝ)) *
+          (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := hright
+      _ = _ := by field_simp
+  have hcard : (((Finset.Icc 1 (cutoffB n)).filter (fun q => R < q)).card : ℝ) ≤ cutoffB n := by
+    exact_mod_cast ((Finset.card_filter_le (Finset.Icc 1 (cutoffB n)) _).trans (by simp))
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖dilatedModelZeroCoefficient n q * ramanujanPhase q (-(n : ℝ)) *
+          (((2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) : ℝ) : ℂ))‖ := norm_sum_le ..
+    _ ≤ ∑ _q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        2 * C * (cutoffH n : ℝ) / (n : ℝ) * (n : ℝ) ^ (9 / 8 : ℝ) := sum_le_sum hpoint
+    _ = (((Finset.Icc 1 (cutoffB n)).filter (fun q => R < q)).card : ℝ) *
+        (2 * C * (cutoffH n : ℝ) / (n : ℝ) * (n : ℝ) ^ (9 / 8 : ℝ)) := by simp
+    _ ≤ (cutoffB n : ℝ) * (2 * C * (cutoffH n : ℝ) / (n : ℝ) * (n : ℝ) ^ (9 / 8 : ℝ)) :=
+      mul_le_mul_of_nonneg_right hcard (by positivity)
+    _ = _ := by
+      rw [show (9 / 8 : ℝ) = 1 + 1 / 8 by norm_num, Real.rpow_add hn0, Real.rpow_one]
+      field_simp
+      ring
+
+/-- The model large zero mode is unconditionally `o(n)`. -/
+theorem largeModelZeroFourierSum_small (R : ℕ → ℕ) :
+    EvenSmall (fun n => largeModelZeroFourierSum n (R n)) := by
+  obtain ⟨N, hN⟩ := card_divisors_le_rpow_eventually (1 / 32 : ℝ) (by norm_num)
+  let C : ℝ := 2 * (8 + 8 * ((N : ℝ) + 1) ^ 4)
+  have hC : 0 < C := by dsimp [C]; positivity
+  have ht := tendsto_natCast_atTop_atTop (R := ℝ)
+  have hev : ∀ᶠ n : ℕ in Filter.atTop, ‖largeModelZeroFourierSum n (R n)‖ ≤
+      (4096 * C) * (n : ℝ) ^ (19 / 24 : ℝ) * (Real.log n) ^ 2 := by
+    filter_upwards [Filter.eventually_ge_atTop 3] with n hn
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+    have hcut := GoldbachMajorArc.Polylog.cutoff_le_log 1 (show 2 ≤ n by omega)
+    simp only [GoldbachMajorArc.Polylog.cutoff, pow_one] at hcut
+    have hlogSq : (logSq n : ℝ) ≤ 16 * (Real.log n) ^ 2 := by
+      have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (Nat.log 2 (n + 2))) hcut 2
+      unfold logSq
+      rw [Nat.cast_pow]
+      calc
+        _ ≤ (4 * Real.log n) ^ 2 := hsq
+        _ = _ := by ring
+    have hB : (cutoffB n : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) := Nat.floor_le (by positivity)
+    have hB2 : (cutoffB n : ℝ) ^ 2 ≤ (n : ℝ) ^ (2 / 3 : ℝ) := by
+      have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (cutoffB n)) hB 2
+      have heq : ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 2 = (n : ℝ) ^ (2 / 3 : ℝ) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg n)]
+        norm_num
+      exact hsq.trans_eq heq
+    have hH : (cutoffH n : ℝ) ≤ 4096 * (cutoffB n : ℝ) * (Real.log n) ^ 2 := by
+      unfold cutoffH
+      push_cast
+      calc
+        _ ≤ 256 * (cutoffB n : ℝ) * (16 * (Real.log n) ^ 2) := by
+          have hlogSq' : (Nat.log 2 (n + 2) : ℝ) ^ 2 ≤ 16 * (Real.log n) ^ 2 := by
+            simpa only [logSq, Nat.cast_pow] using hlogSq
+          exact mul_le_mul_of_nonneg_left hlogSq' (by positivity)
+        _ = _ := by ring
+    have hprod : (cutoffH n : ℝ) * (cutoffB n : ℝ) ≤
+        4096 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 2 := by
+      calc
+        _ ≤ (4096 * (cutoffB n : ℝ) * (Real.log n) ^ 2) * (cutoffB n : ℝ) :=
+          mul_le_mul_of_nonneg_right hH (Nat.cast_nonneg _)
+        _ = 4096 * (Real.log n) ^ 2 * (cutoffB n : ℝ) ^ 2 := by ring
+        _ ≤ 4096 * (Real.log n) ^ 2 * (n : ℝ) ^ (2 / 3 : ℝ) := by gcongr
+        _ = _ := by ring
+    have hbase := largeModelZeroFourierSum_norm_le N n (R n) (by omega) hN
+    have hpow : (n : ℝ) ^ (2 / 3 : ℝ) * (n : ℝ) ^ (1 / 8 : ℝ) =
+        (n : ℝ) ^ (19 / 24 : ℝ) := by rw [← Real.rpow_add (by positivity)]; norm_num
+    calc
+      _ ≤ C * (cutoffH n : ℝ) * (cutoffB n : ℝ) * (n : ℝ) ^ (1 / 8 : ℝ) := hbase
+      _ ≤ C * (4096 * (n : ℝ) ^ (2 / 3 : ℝ) * (Real.log n) ^ 2) * (n : ℝ) ^ (1 / 8 : ℝ) := by
+        have h := mul_le_mul_of_nonneg_right hprod (by positivity : 0 ≤ (n : ℝ) ^ (1 / 8 : ℝ))
+        have hC' := mul_le_mul_of_nonneg_left h hC.le
+        convert hC' using 1 <;> ring
+      _ = _ := by rw [← hpow]; ring
+  intro e he
+  have hp := ((isLittleO_log_rpow_rpow_atTop (2 : ℝ)
+    (by norm_num : (0 : ℝ) < 5 / 24)).comp_tendsto ht).bound
+      (show 0 < e / (4096 * C) by positivity)
+  have hev' : ∀ᶠ n : ℕ in Filter.atTop, ‖largeModelZeroFourierSum n (R n)‖ ≤ e * (n : ℝ) := by
+    filter_upwards [hev, hp, Filter.eventually_ge_atTop 1] with n hb hp hn
+    have hn0 : (0 : ℝ) < n := by positivity
+    have hlog0 : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast hn)
+    have hp2 : (Real.log n) ^ 2 ≤ (e / (4096 * C)) * (n : ℝ) ^ (5 / 24 : ℝ) := by
+      have h2 : (2 : ℝ) = ((2 : ℕ) : ℝ) := by norm_num
+      rw [h2] at hp
+      simpa only [Function.comp_apply, Real.norm_eq_abs, Real.rpow_natCast,
+        abs_of_nonneg (pow_nonneg hlog0 2), abs_of_nonneg (Real.rpow_nonneg hn0.le _)] using hp
+    calc
+      _ ≤ (4096 * C) * (n : ℝ) ^ (19 / 24 : ℝ) * (Real.log n) ^ 2 := hb
+      _ ≤ (4096 * C) * (n : ℝ) ^ (19 / 24 : ℝ) *
+          ((e / (4096 * C)) * (n : ℝ) ^ (5 / 24 : ℝ)) := by gcongr
+      _ = e * (n : ℝ) := by
+        have hpow : (n : ℝ) ^ (19 / 24 : ℝ) * (n : ℝ) ^ (5 / 24 : ℝ) = (n : ℝ) := by
+          rw [← Real.rpow_add hn0]; norm_num
+        calc
+          _ = e * ((n : ℝ) ^ (19 / 24 : ℝ) * (n : ℝ) ^ (5 / 24 : ℝ)) := by
+            field_simp
+          _ = _ := by rw [hpow]
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hev'
+  exact ⟨N₀, fun n hn _heven => hN₀ n hn⟩
+
 /-! ### Milestone 84: zero-mode input reduces to the model zero tail -/
 
 /-- With the actual zero tail already small, signed zero-mode accuracy is equivalent to
@@ -9111,5 +9722,15 @@ theorem largeZeroModeDiscrepancy_iff_model_small (R : ℕ → ℕ) :
       _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
         add_le_add (h₀ n hn₀ heven) (h₁ n hn₁ heven)
       _ = e * (n : ℝ) := by ring
+
+/-- The signed zero-mode large-modulus input is unconditionally proved. -/
+theorem largeZeroModeDiscrepancy (R : ℕ → ℕ) : LargeZeroModeDiscrepancy R :=
+  (largeZeroModeDiscrepancy_iff_model_small R).2 (largeModelZeroFourierSum_small R)
+
+/-- Large moduli now require only the nonzero-mode estimate. -/
+theorem largeMajorArcDiscrepancy_of_nonzero (R : ℕ → ℕ)
+    (hnonzero : LargeNonzeroModeDiscrepancy R) :
+    LargeMajorArcDiscrepancy dilatedPrimeModel R :=
+  largeMajorArcDiscrepancy_of_zero_nonzero R (largeZeroModeDiscrepancy R) hnonzero
 
 end B1B1Port
