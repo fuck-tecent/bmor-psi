@@ -4582,3 +4582,22 @@ cutoff.  The model zero tail remains to be estimated; the low/high nonzero dispe
 inputs also remain separate.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M82–M83, with no `sorry`.
+
+## Milestone 84: zero-mode input is just the model zero tail
+
+Because M83 proves the actual zero mode small for every lower cutoff, no local
+actual/model zero comparison is needed.  The new equivalence is
+
+```lean
+largeZeroModeDiscrepancy_iff_model_small (R : ℕ → ℕ) :
+  LargeZeroModeDiscrepancy R ↔
+    EvenSmall (fun n => largeModelZeroFourierSum n (R n)) .
+```
+
+The forward direction writes the model as actual minus the signed zero discrepancy;
+the reverse direction uses the triangle inequality on actual minus model.  Therefore
+the zero-mode part of large moduli now has exactly one remaining analytic target:
+`largeModelZeroFourierSum = o(n)`.  Once that is proved, the complete large-modulus
+problem reduces to the M82 low/high nonzero-mode inputs.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M84, with no `sorry`.

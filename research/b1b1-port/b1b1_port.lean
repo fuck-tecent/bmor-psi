@@ -9069,4 +9069,47 @@ theorem largeActualZeroFourierSum_small (R : ℕ → ℕ) :
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev'
   exact ⟨N, fun n hn _heven => hN n hn⟩
 
+/-! ### Milestone 84: zero-mode input reduces to the model zero tail -/
+
+/-- With the actual zero tail already small, signed zero-mode accuracy is equivalent to
+smallness of the model zero tail alone. -/
+theorem largeZeroModeDiscrepancy_iff_model_small (R : ℕ → ℕ) :
+    LargeZeroModeDiscrepancy R ↔
+      EvenSmall (fun n => largeModelZeroFourierSum n (R n)) := by
+  have hactual := largeActualZeroFourierSum_small R
+  constructor
+  · intro hdiff e he
+    obtain ⟨N₀, h₀⟩ := hactual (e / 2) (half_pos he)
+    obtain ⟨N₁, h₁⟩ := hdiff (e / 2) (half_pos he)
+    refine ⟨max N₀ N₁, fun n hn _heven => ?_⟩
+    have hn₀ : N₀ ≤ n := (le_max_left _ _).trans hn
+    have hn₁ : N₁ ≤ n := (le_max_right _ _).trans hn
+    have heq : largeModelZeroFourierSum n (R n) =
+        largeActualZeroFourierSum n (R n) -
+          (largeActualZeroFourierSum n (R n) - largeModelZeroFourierSum n (R n)) := by ring
+    change ‖largeModelZeroFourierSum n (R n)‖ ≤ e * (n : ℝ)
+    rw [heq]
+    calc
+      _ ≤ ‖largeActualZeroFourierSum n (R n)‖ +
+          ‖largeActualZeroFourierSum n (R n) - largeModelZeroFourierSum n (R n)‖ :=
+        norm_sub_le ..
+      _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+        add_le_add (h₀ n hn₀ (by assumption)) (h₁ n hn₁ (by assumption))
+      _ = e * (n : ℝ) := by ring
+  · intro hmodel
+    intro e he
+    obtain ⟨N₀, h₀⟩ := hactual (e / 2) (half_pos he)
+    obtain ⟨N₁, h₁⟩ := hmodel (e / 2) (half_pos he)
+    refine ⟨max N₀ N₁, fun n hn heven => ?_⟩
+    have hn₀ : N₀ ≤ n := (le_max_left _ _).trans hn
+    have hn₁ : N₁ ≤ n := (le_max_right _ _).trans hn
+    change ‖largeActualZeroFourierSum n (R n) - largeModelZeroFourierSum n (R n)‖ ≤
+      e * (n : ℝ)
+    calc
+      _ ≤ ‖largeActualZeroFourierSum n (R n)‖ + ‖largeModelZeroFourierSum n (R n)‖ :=
+        norm_sub_le ..
+      _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+        add_le_add (h₀ n hn₀ heven) (h₁ n hn₁ heven)
+      _ = e * (n : ℝ) := by ring
+
 end B1B1Port
