@@ -10387,5 +10387,105 @@ theorem largeActualGroupedNonzeroFourierSum_eq_low_add_high (n R Z : ℕ) :
   rw [hhigh]
   exact (Finset.sum_filter_add_sum_filter_not S (fun z => z.natAbs ≤ Z) f).symm
 
+/-! ### Milestone 90: joint grouped low/high nonzero interface -/
+
+/-- Grouped model low nonzero offsets. -/
+def largeModelGroupedLowNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ ((Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)).filter
+      (fun z => z.natAbs ≤ Z),
+      modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z
+
+/-- Grouped model high nonzero offsets. -/
+def largeModelGroupedHighNonzeroFourierSum (n R Z : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs),
+      modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q z
+
+/-- The grouped model nonzero sum splits at `Z`. -/
+theorem largeModelGroupedNonzeroFourierSum_eq_low_add_high (n R Z : ℕ) :
+    largeModelGroupedNonzeroFourierSum n R =
+      largeModelGroupedLowNonzeroFourierSum n R Z +
+        largeModelGroupedHighNonzeroFourierSum n R Z := by
+  classical
+  unfold largeModelGroupedNonzeroFourierSum largeModelGroupedLowNonzeroFourierSum
+    largeModelGroupedHighNonzeroFourierSum
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  let S := (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => z ≠ 0)
+  let f : ℤ → ℂ := fun z => modelPairCoeff n q z * ramanujanPhase q (-(n : ℝ)) *
+    wideArcModeKernel n q z
+  have hhigh : (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs) =
+      S.filter (fun z => ¬z.natAbs ≤ Z) := by
+    ext z
+    simp only [S, Finset.mem_filter, Finset.mem_Icc, not_le]
+    constructor
+    · intro hz
+      have hz0 : z ≠ 0 := by
+        intro h
+        subst z
+        simp at hz
+      exact ⟨⟨hz.1, hz0⟩, hz.2⟩
+    · intro hz
+      exact ⟨hz.1.1, hz.2⟩
+  change (∑ z ∈ S, f z) = (∑ z ∈ S.filter (fun z => z.natAbs ≤ Z), f z) +
+    ∑ z ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun z => Z < z.natAbs), f z
+  rw [hhigh]
+  exact (Finset.sum_filter_add_sum_filter_not S (fun z => z.natAbs ≤ Z) f).symm
+
+/-- Low-offset joint grouped nonzero input. -/
+def LargeGroupedLowNonzeroModeDiscrepancy (R Z : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualGroupedLowNonzeroFourierSum n (R n) (Z n) -
+    largeModelGroupedLowNonzeroFourierSum n (R n) (Z n))
+
+/-- High-offset joint grouped nonzero input. -/
+def LargeGroupedHighNonzeroModeDiscrepancy (R Z : ℕ → ℕ) : Prop :=
+  EvenSmall (fun n => largeActualGroupedHighNonzeroFourierSum n (R n) (Z n) -
+    largeModelGroupedHighNonzeroFourierSum n (R n) (Z n))
+
+/-- Joint low and high estimates imply the grouped nonzero discrepancy. -/
+theorem largeGroupedNonzeroModeDiscrepancy_of_low_high (R Z : ℕ → ℕ)
+    (hlow : LargeGroupedLowNonzeroModeDiscrepancy R Z)
+    (hhigh : LargeGroupedHighNonzeroModeDiscrepancy R Z) :
+    LargeGroupedNonzeroModeDiscrepancy R := by
+  intro e he
+  obtain ⟨N₀, h₀⟩ := hlow (e / 2) (half_pos he)
+  obtain ⟨N₁, h₁⟩ := hhigh (e / 2) (half_pos he)
+  refine ⟨max N₀ N₁, fun n hn heven => ?_⟩
+  have hn₀ : N₀ ≤ n := (le_max_left _ _).trans hn
+  have hn₁ : N₁ ≤ n := (le_max_right _ _).trans hn
+  change ‖largeActualGroupedNonzeroFourierSum n (R n) -
+    largeModelGroupedNonzeroFourierSum n (R n)‖ ≤ e * (n : ℝ)
+  rw [largeActualGroupedNonzeroFourierSum_eq_low_add_high,
+    largeModelGroupedNonzeroFourierSum_eq_low_add_high]
+  have heq :
+      (largeActualGroupedLowNonzeroFourierSum n (R n) (Z n) +
+        largeActualGroupedHighNonzeroFourierSum n (R n) (Z n)) -
+      (largeModelGroupedLowNonzeroFourierSum n (R n) (Z n) +
+        largeModelGroupedHighNonzeroFourierSum n (R n) (Z n)) =
+      (largeActualGroupedLowNonzeroFourierSum n (R n) (Z n) -
+        largeModelGroupedLowNonzeroFourierSum n (R n) (Z n)) +
+      (largeActualGroupedHighNonzeroFourierSum n (R n) (Z n) -
+        largeModelGroupedHighNonzeroFourierSum n (R n) (Z n)) := by ring
+  rw [heq]
+  calc
+    _ ≤ ‖largeActualGroupedLowNonzeroFourierSum n (R n) (Z n) -
+        largeModelGroupedLowNonzeroFourierSum n (R n) (Z n)‖ +
+      ‖largeActualGroupedHighNonzeroFourierSum n (R n) (Z n) -
+        largeModelGroupedHighNonzeroFourierSum n (R n) (Z n)‖ := norm_add_le ..
+    _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+      add_le_add (h₀ n hn₀ heven) (h₁ n hn₁ heven)
+    _ = e * (n : ℝ) := by ring
+
+/-- Large moduli require only joint grouped low/high nonzero estimates. -/
+theorem largeMajorArcDiscrepancy_of_grouped_low_high (R Z : ℕ → ℕ)
+    (hlow : LargeGroupedLowNonzeroModeDiscrepancy R Z)
+    (hhigh : LargeGroupedHighNonzeroModeDiscrepancy R Z) :
+    LargeMajorArcDiscrepancy dilatedPrimeModel R :=
+  largeMajorArcDiscrepancy_of_nonzero R
+    (largeNonzeroModeDiscrepancy_of_grouped R
+      (largeGroupedNonzeroModeDiscrepancy_of_low_high R Z hlow hhigh))
+
 end B1B1Port
 

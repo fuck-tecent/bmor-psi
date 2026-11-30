@@ -4762,3 +4762,29 @@ These are the exact forms for subsequent dyadic signed offset estimates.  No suc
 dispersion estimate is claimed by M89.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M89, with no `sorry`.
+
+## Milestone 90: joint grouped low/high nonzero interface
+
+The model nonzero sum now has the same exact low/high `natAbs` decomposition as the
+actual sum.  The joint inputs are
+
+```lean
+LargeGroupedLowNonzeroModeDiscrepancy
+LargeGroupedHighNonzeroModeDiscrepancy
+```
+
+and `largeGroupedNonzeroModeDiscrepancy_of_low_high` assembles them into the grouped
+nonzero discrepancy.  Combining M85, M87, and M90 gives the simplified final bridge
+
+```lean
+largeMajorArcDiscrepancy_of_grouped_low_high (R Z : ℕ → ℕ)
+  (hlow : LargeGroupedLowNonzeroModeDiscrepancy R Z)
+  (hhigh : LargeGroupedHighNonzeroModeDiscrepancy R Z) :
+  LargeMajorArcDiscrepancy dilatedPrimeModel R .
+```
+
+Thus zero modes, exact decomposition, and all algebraic reindexing are finished.  The
+large-modulus problem now consists precisely of joint signed low/high `(q,z)` estimates;
+M88–M89 supply the radius and oscillatory kernel caps for those estimates.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M90, with no `sorry`.
