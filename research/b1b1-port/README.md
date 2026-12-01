@@ -5309,3 +5309,21 @@ two potentially different reduced moduli, so no direct application or main-term 
 claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M129, with no `sorry`.
+
+## Milestone 130: local arithmetic bounds for the singular kernel
+
+Three quantitative controls are now proved for the M129 factorization:
+
+* `dilatedModelSupport_norm_le`: every signed long-minus-short support factor has norm at most
+  one;
+* `dilatedModelLocalFactor_norm_le`: the local Möbius/totient factor at a positive original
+  modulus is bounded by the reciprocal totient of its reduced modulus;
+* `dilatedModelArithmeticPair_norm_le`: the full atom-pair arithmetic factor is bounded by the
+  product of the two absolute truncated-Möbius weights divided by the two reduced totients,
+  times the sharp factor `gcd(q,n)` from the Ramanujan phase.
+
+These bounds preserve the reduced-modulus dependence needed for subsequent prefix and tail
+estimates.  They are local caps only: no summation over denominators or frequencies and no
+nonzero model-to-diagonal estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M130, with no `sorry`.

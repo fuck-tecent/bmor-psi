@@ -13660,5 +13660,52 @@ theorem largeModelNonzeroFourierSum_eq_singularKernel (n R : ℕ) :
     ring
   · simp
 
+/-! ### Milestone 130: local arithmetic bounds for the singular kernel -/
+
+/-- The long-minus-short support factor has norm at most one. -/
+theorem dilatedModelSupport_norm_le (n a j : ℕ) :
+    ‖dilatedModelSupport n a j‖ ≤ 1 := by
+  unfold dilatedModelSupport
+  by_cases hlong : j ≤ n / a <;> by_cases hshort : j ≤ cutoffU n <;>
+    simp [hlong, hshort]
+
+/-- A reduced local Möbius/totient factor is bounded by the reciprocal totient. -/
+theorem dilatedModelLocalFactor_norm_le (q a : ℕ) (hq : 0 < q) :
+    ‖dilatedModelLocalFactor q a‖ ≤ 1 / ((dilatedModulus q a).totient : ℝ) := by
+  let r := dilatedModulus q a
+  have hr : 0 < r := (dilatedModulus_pos_dvd hq a).1
+  have hφ : (0 : ℝ) < r.totient := by exact_mod_cast Nat.totient_pos.mpr hr
+  have hμ : ‖(ArithmeticFunction.moebius r : ℂ)‖ ≤ 1 := by
+    rw [← Complex.ofReal_intCast, Complex.norm_real, Real.norm_eq_abs]
+    exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := r)
+  rw [dilatedModelLocalFactor, norm_div, Complex.norm_natCast]
+  exact div_le_div_of_nonneg_right hμ hφ.le
+
+/-- Sharp arithmetic cap at one denominator, retaining the target gcd and both reduced
+reciprocal totients. -/
+theorem dilatedModelArithmeticPair_norm_le (n q a a' : ℕ) (hq : 0 < q) :
+    ‖dilatedModelArithmeticPair n q a a'‖ ≤
+      (|lowMoebiusWeight (cutoffU n) a| /
+          ((dilatedModulus q a).totient : ℝ)) *
+        (|lowMoebiusWeight (cutoffU n) a'| /
+          ((dilatedModulus q a').totient : ℝ)) *
+        (q.gcd n : ℝ) := by
+  have hram : ‖ramanujanPhase q (-(n : ℝ))‖ ≤ (q.gcd n : ℝ) := by
+    simpa using ramanujanPhase_int_norm_le_gcd q (-(n : ℤ))
+  have hloc := dilatedModelLocalFactor_norm_le q a hq
+  have hloc' := dilatedModelLocalFactor_norm_le q a' hq
+  have hprod : |lowMoebiusWeight (cutoffU n) a| * ‖dilatedModelLocalFactor q a‖ ≤
+      |lowMoebiusWeight (cutoffU n) a| / ((dilatedModulus q a).totient : ℝ) := by
+    simpa only [div_eq_mul_inv, one_mul] using
+      mul_le_mul_of_nonneg_left hloc (abs_nonneg (lowMoebiusWeight (cutoffU n) a))
+  have hprod' : |lowMoebiusWeight (cutoffU n) a'| * ‖dilatedModelLocalFactor q a'‖ ≤
+      |lowMoebiusWeight (cutoffU n) a'| / ((dilatedModulus q a').totient : ℝ) := by
+    simpa only [div_eq_mul_inv, one_mul] using
+      mul_le_mul_of_nonneg_left hloc' (abs_nonneg (lowMoebiusWeight (cutoffU n) a'))
+  unfold dilatedModelArithmeticPair
+  simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  exact mul_le_mul (mul_le_mul hprod hprod' (by positivity) (by positivity)) hram
+    (norm_nonneg _) (by positivity)
+
 end B1B1Port
 
