@@ -12749,5 +12749,594 @@ theorem dilatedLongAtomArcEnergy_small_pow (B : ℕ) :
   exact (dilatedLongAtomArcEnergy_le_totalError n (longModulusCutoff n) a hn0 ha0).trans
     (mul_le_mul_of_nonneg_left htotal (sq_nonneg (longModulusCutoff n : ℝ)))
 
+/-! ### Milestone 121: full-circle Parseval after dilation -/
+
+/-- Dilation by a positive natural number does not change full-circle polynomial energy. -/
+theorem integral_poly_norm_sq_mul_nat_eq (N a : ℕ) (b : ℕ → ℂ) (ha : 0 < a) :
+    (∫ t in (0 : ℝ)..1, ‖GoldbachWindow.poly N b ((a : ℝ) * t)‖ ^ 2) =
+      ∫ t in (0 : ℝ)..1, ‖GoldbachWindow.poly N b t‖ ^ 2 := by
+  let g : ℝ → ℝ := fun t => ‖GoldbachWindow.poly N b t‖ ^ 2
+  have hper : Function.Periodic g 1 := by
+    intro t
+    dsimp [g]
+    congr 2
+    unfold GoldbachWindow.poly
+    apply Finset.sum_congr rfl
+    intro m _hm
+    rw [mul_add, GoldbachFourthMoment.phase_add, mul_one,
+      GoldbachGRHKernel.phase_nat, mul_one]
+  have hcont : Continuous g := by
+    unfold g GoldbachWindow.poly GoldbachFourthMoment.phase
+    fun_prop
+  exact goldbach_periodic_integral_mul_nat g hper
+    (hcont.intervalIntegrable _ _) a ha
+
+/-- Parseval after an arbitrary positive natural dilation. -/
+theorem integral_poly_norm_sq_mul_nat_parseval (N a : ℕ) (b : ℕ → ℂ) (ha : 0 < a) :
+    (∫ t in (0 : ℝ)..1, ‖GoldbachWindow.poly N b ((a : ℝ) * t)‖ ^ 2) =
+      ∑ k ∈ Finset.range N, ‖b k‖ ^ 2 := by
+  rw [integral_poly_norm_sq_mul_nat_eq N a b ha]
+  exact GoldbachWindow.parseval N b
+
+/-! ### Milestone 122: elementary full-circle endpoint-error energy -/
+
+/-- Prime-sum energy is invariant under translation by a full period. -/
+theorem integral_primeSum_norm_sq_add (N : ℕ) (c : ℝ) :
+    (∫ y in (0 : ℝ)..1, ‖GoldbachFourthMoment.primeSum N (c + y)‖ ^ 2) =
+      ∫ y in (0 : ℝ)..1, ‖GoldbachFourthMoment.primeSum N y‖ ^ 2 := by
+  let b : ℕ → ℂ := fun k =>
+    (GoldbachFourthMoment.primeWeight k : ℂ) * GoldbachFourthMoment.phase ((k : ℝ) * c)
+  have hshift (y : ℝ) : GoldbachFourthMoment.primeSum N (c + y) =
+      GoldbachWindow.poly (N + 1) b y := by
+    unfold GoldbachFourthMoment.primeSum GoldbachWindow.poly
+    apply Finset.sum_congr rfl
+    intro k _hk
+    dsimp [b]
+    rw [mul_add, GoldbachFourthMoment.phase_add]
+    ring
+  calc
+    _ = ∑ k ∈ Finset.range (N + 1), ‖b k‖ ^ 2 := by
+      simp_rw [hshift]
+      exact GoldbachWindow.parseval (N + 1) b
+    _ = ∑ k ∈ Finset.range (N + 1), ‖(GoldbachFourthMoment.primeWeight k : ℂ)‖ ^ 2 := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      dsimp [b]
+      rw [norm_mul, mul_pow, show ‖GoldbachFourthMoment.phase ((k : ℝ) * c)‖ = 1 from
+        Complex.norm_exp_ofReal_mul_I _]
+      ring
+    _ = _ := by
+      have h := GoldbachWindow.parseval (N + 1)
+        (fun k => (GoldbachFourthMoment.primeWeight k : ℂ))
+      simpa only [GoldbachWindow.poly, GoldbachFourthMoment.primeSum] using h.symm
+
+/-- Full-circle energy of a dilated endpoint error has an elementary `N log²N` cap. -/
+theorem dilated_endpoint_fullCircle_energy_le (N q a h : ℕ)
+    (hN : 2 ≤ N) (ha : 0 < a) (hq : 0 < q) :
+    (∫ β in (0 : ℝ)..1,
+      ‖primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+        dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β)‖ ^ 2) ≤
+      2 * ((N : ℝ) + 1) * ((Real.log N) ^ 2 + 1) := by
+  let r := dilatedModulus q a
+  let b := dilatedNumerator q a h
+  letI : NeZero r := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+  let f : ℝ → ℝ := fun y =>
+    ‖GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) y‖ ^ 2
+  have hdilate :
+      (∫ β in (0 : ℝ)..1,
+        ‖primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β)‖ ^ 2) =
+        ∫ y in (0 : ℝ)..1, f y := by
+    calc
+      _ = ∫ β in (0 : ℝ)..1, f ((a : ℝ) * β) := by
+        apply intervalIntegral.integral_congr
+        intro β _hβ
+        dsimp [f, b, r]
+        rw [dilated_endpoint_error_eq_errorPoly N q a h ha hq β]
+      _ = _ := integral_poly_norm_sq_mul_nat_eq (N + 1) a _ ha
+  rw [hdilate]
+  have hprimecont : Continuous (GoldbachFourthMoment.primeSum N) := by
+    unfold GoldbachFourthMoment.primeSum GoldbachFourthMoment.phase
+    fun_prop
+  have hmodelcont : Continuous (fun y : ℝ =>
+      GoldbachGRHWindow.additiveModel r (b : ZMod r) * GoldbachGRHKernel.kernel N y) :=
+    continuous_const.mul (GoldbachGRHKernel.kernel_continuous N)
+  have hpoint (y : ℝ) : f y ≤
+      2 * ‖GoldbachFourthMoment.primeSum N ((b : ℝ) / (r : ℝ) + y)‖ ^ 2 +
+        2 * ‖GoldbachGRHWindow.additiveModel r (b : ZMod r) *
+          GoldbachGRHKernel.kernel N y‖ ^ 2 := by
+    dsimp [f]
+    rw [GoldbachGRHAnalytic.shifted_error_eq]
+    have hs := norm_sub_le
+      (GoldbachFourthMoment.primeSum N ((b : ℝ) / (r : ℝ) + y))
+      (GoldbachGRHWindow.additiveModel r (b : ZMod r) * GoldbachGRHKernel.kernel N y)
+    have hsq := pow_le_pow_left₀ (norm_nonneg _) hs 2
+    nlinarith [sq_nonneg (‖GoldbachFourthMoment.primeSum N ((b : ℝ) / (r : ℝ) + y)‖ -
+      ‖GoldbachGRHWindow.additiveModel r (b : ZMod r) * GoldbachGRHKernel.kernel N y‖)]
+  have hmodelint : (∫ y in (0 : ℝ)..1,
+      ‖GoldbachGRHWindow.additiveModel r (b : ZMod r) * GoldbachGRHKernel.kernel N y‖ ^ 2) ≤
+        (N : ℝ) + 1 := by
+    calc
+      _ = ‖GoldbachGRHWindow.additiveModel r (b : ZMod r)‖ ^ 2 *
+          ∫ y in (0 : ℝ)..1, ‖GoldbachGRHKernel.kernel N y‖ ^ 2 := by
+        simp_rw [norm_mul, mul_pow]
+        rw [intervalIntegral.integral_const_mul]
+      _ = ‖GoldbachGRHWindow.additiveModel r (b : ZMod r)‖ ^ 2 * ((N : ℝ) + 1) := by
+        rw [GoldbachGRHKernel.full_parseval]
+      _ ≤ _ := by
+        have hmean : ‖GoldbachGRHWindow.additiveModel r (b : ZMod r)‖ ≤ 1 := by
+          rw [goldbachGRHWindow_additiveModel_eq_majorArc]
+          exact BulkCircle.unitMean_norm r b (NeZero.pos r)
+        have hsq := pow_le_pow_left₀ (norm_nonneg _) hmean 2
+        have hn1 : (0 : ℝ) ≤ N + 1 := by positivity
+        nlinarith
+  calc
+    _ ≤ ∫ y in (0 : ℝ)..1,
+        (2 * ‖GoldbachFourthMoment.primeSum N ((b : ℝ) / (r : ℝ) + y)‖ ^ 2 +
+          2 * ‖GoldbachGRHWindow.additiveModel r (b : ZMod r) *
+            GoldbachGRHKernel.kernel N y‖ ^ 2) := by
+      apply intervalIntegral.integral_mono_on (by norm_num)
+      · have hfcont : Continuous f := by
+          unfold f GoldbachWindow.poly GoldbachFourthMoment.phase
+          fun_prop
+        exact hfcont.intervalIntegrable _ _
+      · exact ((hprimecont.comp (by fun_prop)).norm.pow 2).const_mul 2 |>.add
+          ((hmodelcont.norm.pow 2).const_mul 2) |>.intervalIntegrable _ _
+      · intro y _hy
+        exact hpoint y
+    _ = 2 * (∫ y in (0 : ℝ)..1,
+          ‖GoldbachFourthMoment.primeSum N ((b : ℝ) / (r : ℝ) + y)‖ ^ 2) +
+        2 * (∫ y in (0 : ℝ)..1,
+          ‖GoldbachGRHWindow.additiveModel r (b : ZMod r) *
+            GoldbachGRHKernel.kernel N y‖ ^ 2) := by
+      rw [intervalIntegral.integral_add]
+      · rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+      · exact ((hprimecont.comp (by fun_prop)).norm.pow 2).const_mul 2 |>.intervalIntegrable _ _
+      · exact (hmodelcont.norm.pow 2).const_mul 2 |>.intervalIntegrable _ _
+    _ ≤ 2 * ((N : ℝ) + 1) * (Real.log N) ^ 2 + 2 * ((N : ℝ) + 1) := by
+      have hp := GoldbachGRHAnalytic.prime_sum_energy_le N hN
+      have hp' : (∫ y in (0 : ℝ)..1,
+          ‖GoldbachFourthMoment.primeSum N ((b : ℝ) / (r : ℝ) + y)‖ ^ 2) ≤
+          ((N : ℝ) + 1) * (Real.log N) ^ 2 := by
+        rw [integral_primeSum_norm_sq_add]
+        exact GoldbachGRHAnalytic.prime_sum_energy_le N hN
+      linarith
+    _ = _ := by ring
+
+/-! ### Milestone 123: short-truncation energy at full circle -/
+
+/-- Error of the subtracted short atom alone. -/
+def dilatedShortAtomError (n q h a : ℕ) (β : ℝ) : ℂ :=
+  primeSum (cutoffU n) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+    dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)
+
+/-- The short prime part minus its model is exactly the weighted sum of short atom errors. -/
+theorem dilatedShortPrimePart_sub_model_eq_sum (n q h : ℕ) (β : ℝ) :
+    dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedShortPrimeModel n q h β =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedShortAtomError n q h a β := by
+  unfold dilatedShortPrimePart dilatedShortPrimeModel dilatedShortAtomError
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  ring
+
+/-- Full-circle energy of the total short-truncation error over all centers up to `R`. -/
+def dilatedShortErrorFullCircleEnergy (n R : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+    ∫ β in (0 : ℝ)..1,
+      ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ ^ 2
+
+/-- Full-circle short-error energy is bounded by the divisor-weighted atom square sum. -/
+theorem dilatedShortErrorFullCircleEnergy_le (n R : ℕ) (hn : 2 ≤ n)
+    (hU : 2 ≤ cutoffU n) (hR : 1 ≤ n / lowCut n) :
+    dilatedShortErrorFullCircleEnergy n R ≤
+      (R : ℝ) ^ 2 * ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2) *
+        (2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1)) := by
+  let A := (Finset.Icc (cutoffU n + 1) (lowCut n)).card
+  let W := ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2
+  let S := 2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1)
+  have hS : 0 ≤ S := by dsimp [S]; positivity
+  have hcenter (q : ℕ) (hq : 0 < q) (h : ℕ) :
+      (∫ β in (0 : ℝ)..1,
+        ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedShortPrimeModel n q h β‖ ^ 2) ≤ (A : ℝ) * W * S := by
+    have hpoint (β : ℝ) :
+        ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedShortPrimeModel n q h β‖ ^ 2 ≤
+            (A : ℝ) * ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+              ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 *
+                ‖dilatedShortAtomError n q h a β‖ ^ 2 := by
+      rw [dilatedShortPrimePart_sub_model_eq_sum]
+      simpa only [norm_mul, norm_pow, mul_pow] using
+        norm_sum_sq_le_card_mul_sum (Finset.Icc (cutoffU n + 1) (lowCut n))
+          (fun a => (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedShortAtomError n q h a β)
+    calc
+      _ ≤ ∫ β in (0 : ℝ)..1, (A : ℝ) *
+          ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+            ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 *
+              ‖dilatedShortAtomError n q h a β‖ ^ 2 := by
+        apply intervalIntegral.integral_mono_on (by norm_num)
+        · have hcont : Continuous (fun β : ℝ =>
+              ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+                dilatedShortPrimeModel n q h β‖ ^ 2) := by
+            unfold dilatedShortPrimePart dilatedShortPrimeModel primeSum dilatedLocalMean
+              GoldbachMajorArc.unitMean GoldbachMajorArc.kernel GoldbachMajorArc.phase phase
+            fun_prop
+          exact hcont.intervalIntegrable _ _
+        · have hcont : Continuous (fun β : ℝ => (A : ℝ) *
+            ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+              ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 *
+                ‖dilatedShortAtomError n q h a β‖ ^ 2) := by
+            unfold dilatedShortAtomError primeSum dilatedLocalMean GoldbachMajorArc.unitMean
+              GoldbachMajorArc.kernel GoldbachMajorArc.phase phase
+            fun_prop
+          exact hcont.intervalIntegrable _ _
+        · intro β _hβ
+          exact hpoint β
+      _ = (A : ℝ) * ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 *
+            (∫ β in (0 : ℝ)..1, ‖dilatedShortAtomError n q h a β‖ ^ 2) := by
+        rw [intervalIntegral.integral_const_mul]
+        rw [intervalIntegral.integral_finsetSum]
+        · apply congrArg (fun x : ℝ => (A : ℝ) * x)
+          apply Finset.sum_congr rfl
+          intro a _ha
+          rw [intervalIntegral.integral_const_mul]
+        · intro a _ha
+          have hcont : Continuous (fun β : ℝ =>
+              ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 *
+                ‖dilatedShortAtomError n q h a β‖ ^ 2) := by
+            unfold dilatedShortAtomError primeSum dilatedLocalMean GoldbachMajorArc.unitMean
+              GoldbachMajorArc.kernel GoldbachMajorArc.phase phase
+            fun_prop
+          exact hcont.intervalIntegrable _ _
+      _ ≤ (A : ℝ) * W * S := by
+        rw [mul_assoc]
+        apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg A)
+        calc
+          _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+              ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 * S := by
+            apply Finset.sum_le_sum
+            intro a ha
+            have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+            exact mul_le_mul_of_nonneg_left
+              (dilated_endpoint_fullCircle_energy_le (cutoffU n) q a h hU ha0 hq) (sq_nonneg _)
+          _ = _ := by rw [← Finset.sum_mul]
+  calc
+    _ ≤ ∑ _q ∈ Finset.Icc 1 R, ∑ _h ∈ (Finset.range _q).filter (fun h => h.Coprime _q),
+        (A : ℝ) * W * S := by
+      apply Finset.sum_le_sum
+      intro q hq
+      apply Finset.sum_le_sum
+      intro h _hh
+      exact hcenter q (Finset.mem_Icc.mp hq).1 h
+    _ = (∑ q ∈ Finset.Icc 1 R,
+        (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ)) * ((A : ℝ) * W * S) := by
+      simp only [Finset.sum_const, nsmul_eq_mul, Finset.sum_mul]
+    _ ≤ (R : ℝ) ^ 2 * ((A : ℝ) * W * S) := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      calc
+        _ ≤ ∑ q ∈ Finset.Icc 1 R, (q : ℝ) := by
+          apply Finset.sum_le_sum
+          intro q hq
+          have hc : ((Finset.range q).filter (fun h => h.Coprime q)).card ≤ q := by
+            simpa using Finset.card_filter_le (Finset.range q) (fun h => h.Coprime q)
+          exact_mod_cast hc
+        _ ≤ ∑ _q ∈ Finset.Icc 1 R, (R : ℝ) := by
+          apply Finset.sum_le_sum
+          intro q hq
+          exact_mod_cast (Finset.mem_Icc.mp hq).2
+        _ = _ := by simp [Nat.card_Icc]; ring
+    _ = _ := by ring
+
+/-- The total short-truncation error has `o(n)` full-circle energy. -/
+theorem dilatedShortErrorFullCircleEnergy_small (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedShortErrorFullCircleEnergy n (longModulusCutoff n) ≤ ε * (n : ℝ) := by
+  have htlog := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  have htU := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [eventually_n_div_lowCut_ge 1, Filter.eventually_ge_atTop 16,
+    htlog.eventually_ge_atTop 1, htU.eventually_ge_atTop 2,
+    GoldbachGRHBudget.eventually_log_pow_le 7 (7 / 16 : ℝ) (ε / 256 : ℝ)
+      (by norm_num) (by positivity)] with n hNmin hn hL1 hpU hp
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  change 1 ≤ Real.log (n : ℝ) at hL1
+  have hU2 : 2 ≤ cutoffU n := Nat.le_floor hpU
+  have hU1 : 1 ≤ cutoffU n := by omega
+  have hA0 : 0 < lowCut n := by
+    have hA1 : 1 ≤ lowCut n := (Nat.one_le_floor_iff _).mpr
+      (Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+    omega
+  have hUleN : cutoffU n ≤ n := by
+    unfold cutoffU
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le
+      (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hAleN : lowCut n ≤ n := by
+    unfold lowCut
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le
+      (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hlogU0 : 0 ≤ Real.log (cutoffU n) := Real.log_nonneg (by exact_mod_cast hU1)
+  have hlogU : Real.log (cutoffU n) ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < cutoffU n)) (by exact_mod_cast hUleN)
+  have hlogA0 : 0 ≤ Real.log (lowCut n) := Real.log_nonneg (by exact_mod_cast hA0)
+  have hlogA : Real.log (lowCut n) ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by exact_mod_cast hA0) (by exact_mod_cast hAleN)
+  have hW := OAI.Problem337.DivisorSquareMean.sum_norm_sq_le_log_of_subset
+    (fun a => (lowMoebiusWeight (cutoffU n) a : ℂ))
+    (Finset.Icc (cutoffU n + 1) (lowCut n)) (lowCut n) 1 (by
+      intro a ha
+      exact Finset.mem_Ioc.mpr ⟨by have := (Finset.mem_Icc.mp ha).1; omega,
+        (Finset.mem_Icc.mp ha).2⟩) (by
+      intro a _ha
+      rw [Complex.norm_real, Real.norm_eq_abs, one_mul]
+      exact abs_lowMoebiusWeight_le (cutoffU n) a)
+  simp only [one_pow, one_mul] at hW
+  have hAcard : ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) ≤ (lowCut n : ℝ) := by
+    have hc : (Finset.Icc (cutoffU n + 1) (lowCut n)).card ≤ lowCut n := by
+      simp only [Nat.card_Icc]
+      omega
+    exact_mod_cast hc
+  have hS : 2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1) ≤
+      8 * (cutoffU n : ℝ) * (Real.log n) ^ 2 := by
+    have hUplus : (cutoffU n : ℝ) + 1 ≤ 2 * (cutoffU n : ℝ) := by
+      have : (1 : ℝ) ≤ cutoffU n := by exact_mod_cast hU1
+      linarith
+    have hlogs : (Real.log (cutoffU n)) ^ 2 + 1 ≤ 2 * (Real.log n) ^ 2 := by
+      have hsq := pow_le_pow_left₀ hlogU0 hlogU 2
+      have hLsq : 1 ≤ (Real.log n) ^ 2 := by nlinarith
+      nlinarith
+    calc
+      _ ≤ 2 * (2 * (cutoffU n : ℝ)) * (2 * (Real.log n) ^ 2) := by gcongr
+      _ = _ := by ring
+  have hmain := dilatedShortErrorFullCircleEnergy_le n (longModulusCutoff n)
+    (by omega) hU2 hNmin
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n hNmin
+  have hR2 : (longModulusCutoff n : ℝ) ^ 2 ≤ (2 * Real.log n) ^ 2 :=
+    pow_le_pow_left₀ (Nat.cast_nonneg _) hRle 2
+  have hlogfactor : (1 + Real.log (lowCut n)) ^ 3 ≤ (2 * Real.log n) ^ 3 := by
+    apply pow_le_pow_left₀ (by positivity)
+    linarith
+  have hAPow : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hUPow : (cutoffU n : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := Nat.floor_le (by positivity)
+  calc
+    _ ≤ (longModulusCutoff n : ℝ) ^ 2 *
+        ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2) *
+        (2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1)) := hmain
+    _ ≤ (longModulusCutoff n : ℝ) ^ 2 *
+        ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        ((lowCut n : ℝ) * (1 + Real.log (lowCut n)) ^ 3) *
+        (8 * (cutoffU n : ℝ) * (Real.log n) ^ 2) := by
+      calc
+        _ = ((longModulusCutoff n : ℝ) ^ 2 *
+            ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ)) *
+            ((∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+              ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2) *
+              (2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1))) := by ring
+        _ ≤ ((longModulusCutoff n : ℝ) ^ 2 *
+            ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ)) *
+            (((lowCut n : ℝ) * (1 + Real.log (lowCut n)) ^ 3) *
+              (8 * (cutoffU n : ℝ) * (Real.log n) ^ 2)) := by
+          gcongr
+          all_goals push_cast
+          all_goals ring
+        _ = _ := by
+          push_cast
+          ring_nf
+    _ ≤ (2 * Real.log n) ^ 2 * ((n : ℝ) ^ (1 / 4 : ℝ)) ^ 2 *
+        (2 * Real.log n) ^ 3 * (8 * (n : ℝ) ^ (1 / 16 : ℝ) * (Real.log n) ^ 2) := by
+      have hAmul : ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) * (lowCut n : ℝ) ≤
+          (n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) :=
+        mul_le_mul (hAcard.trans hAPow) hAPow (Nat.cast_nonneg _) (by positivity)
+      calc
+        _ = (longModulusCutoff n : ℝ) ^ 2 *
+            (((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) * (lowCut n : ℝ)) *
+            (1 + Real.log (lowCut n)) ^ 3 *
+            (8 * (cutoffU n : ℝ) * (Real.log n) ^ 2) := by ring
+        _ ≤ (2 * Real.log n) ^ 2 *
+            ((n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ)) * (2 * Real.log n) ^ 3 *
+            (8 * (n : ℝ) ^ (1 / 16 : ℝ) * (Real.log n) ^ 2) := by gcongr
+        _ = _ := by ring
+    _ = 256 * (n : ℝ) ^ (9 / 16 : ℝ) * (Real.log n) ^ 7 := by
+      rw [show (9 / 16 : ℝ) = 1 / 4 + 1 / 4 + 1 / 16 by norm_num]
+      rw [Real.rpow_add hnR, Real.rpow_add hnR]
+      ring
+    _ ≤ 256 * (n : ℝ) ^ (9 / 16 : ℝ) *
+        ((ε / 256 : ℝ) * (n : ℝ) ^ (7 / 16 : ℝ)) := by gcongr
+    _ = ε * ((n : ℝ) ^ (9 / 16 : ℝ) * (n : ℝ) ^ (7 / 16 : ℝ)) := by field_simp
+    _ = ε * n := by rw [← Real.rpow_add hnR]; norm_num
+
+/-! ### Milestone 125: restriction of short energy to the two skirt intervals -/
+
+/-- For a nonnegative continuous function, the two outer intervals have no more energy than
+the full symmetric interval. -/
+theorem interval_skirt_energy_le_full (f : ℝ → ℝ) (hf : Continuous f)
+    (hf0 : ∀ x, 0 ≤ f x) (ρ ρ₀ : ℝ) (hρ₀ : 0 ≤ ρ₀) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤ ∫ β in (-ρ)..ρ, f β := by
+  have h₁ : (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in (-ρ₀)..0, f β) =
+      ∫ β in (-ρ)..0, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₂ : (∫ β in 0..ρ₀, f β) + (∫ β in ρ₀..ρ, f β) = ∫ β in 0..ρ, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₃ : (∫ β in (-ρ)..0, f β) + (∫ β in 0..ρ, f β) = ∫ β in (-ρ)..ρ, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₄ : (∫ β in (-ρ₀)..0, f β) + (∫ β in 0..ρ₀, f β) = ∫ β in (-ρ₀)..ρ₀, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have hinner : 0 ≤ ∫ β in (-ρ₀)..ρ₀, f β :=
+    intervalIntegral.integral_nonneg (by linarith) (fun β _ => hf0 β)
+  linarith
+
+/-- Short-truncation error energy on the exact small-modulus skirt. -/
+def dilatedShortErrorSkirtEnergy (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+        ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedShortPrimeModel n q h β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+            dilatedShortPrimeModel n q h β‖ ^ 2))
+
+/-- For a nonnegative periodic function, the two outer intervals are bounded by one full
+period when the symmetric outer window has radius at most `1/2`. -/
+theorem interval_skirt_energy_le_period (f : ℝ → ℝ) (hf : Continuous f)
+    (hf0 : ∀ x, 0 ≤ f x) (hper : Function.Periodic f 1) {ρ ρ₀ : ℝ}
+    (hρ : 0 ≤ ρ) (hρhalf : ρ ≤ 1 / 2) (hρ₀ : 0 ≤ ρ₀) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤ ∫ β in (0 : ℝ)..1, f β := by
+  apply (interval_skirt_energy_le_full f hf hf0 ρ ρ₀ hρ₀).trans
+  calc
+    _ ≤ ∫ β in (-(1 / 2 : ℝ))..(1 / 2 : ℝ), f β := by
+      exact intervalIntegral.integral_mono_interval (by linarith) (by linarith) (by linarith)
+        (Filter.Eventually.of_forall fun _ => hf0 _) (hf.intervalIntegrable _ _)
+    _ = _ := by
+      convert (hper.intervalIntegral_add_eq 0 (-(1 / 2 : ℝ))).symm using 1 <;> norm_num
+
+/-- The short-truncation error is periodic in the archimedean offset. -/
+theorem dilated_short_error_periodic (n q h : ℕ) :
+    Function.Periodic (fun β : ℝ =>
+      ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ ^ 2) 1 := by
+  have hprime (N a : ℕ) (c β : ℝ) :
+      primeSum N ((a : ℝ) * (c + (β + 1))) = primeSum N ((a : ℝ) * (c + β)) := by
+    unfold primeSum
+    apply Finset.sum_congr rfl
+    intro k _hk
+    rw [show ((k : ℝ) * ((a : ℝ) * (c + (β + 1)))) =
+        (k : ℝ) * ((a : ℝ) * (c + β)) + ((k * a : ℕ) : ℝ) by push_cast; ring]
+    unfold phase
+    rw [show (((2 * Real.pi * (((k : ℝ) * ((a : ℝ) * (c + β)) + ((k * a : ℕ) : ℝ))) : ℝ) : ℂ) * Complex.I) =
+        (((2 * Real.pi * ((k : ℝ) * ((a : ℝ) * (c + β))) : ℝ) : ℂ) * Complex.I) +
+        (((2 * Real.pi * (((k * a : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) by push_cast; ring]
+    rw [Complex.exp_add]
+    have hnat : Complex.exp (((2 * Real.pi * (((k * a : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) = 1 := by
+      rw [show (((2 * Real.pi * (((k * a : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) =
+        ((k * a : ℕ) : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by push_cast; ring]
+      exact Complex.exp_nat_mul_two_pi_mul_I _
+    rw [hnat]
+    ring
+  have hkernel (N a : ℕ) (c β : ℝ) :
+      GoldbachMajorArc.kernel N ((a : ℝ) * (c + (β + 1))) =
+        GoldbachMajorArc.kernel N ((a : ℝ) * (c + β)) := by
+    unfold GoldbachMajorArc.kernel
+    apply Finset.sum_congr rfl
+    intro k _hk
+    rw [show ((k : ℝ) * ((a : ℝ) * (c + (β + 1)))) =
+        (k : ℝ) * ((a : ℝ) * (c + β)) + ((k * a : ℕ) : ℝ) by push_cast; ring]
+    unfold GoldbachMajorArc.phase
+    rw [show (((2 * Real.pi * (((k : ℝ) * ((a : ℝ) * (c + β)) + ((k * a : ℕ) : ℝ))) : ℝ) : ℂ) * Complex.I) =
+        (((2 * Real.pi * ((k : ℝ) * ((a : ℝ) * (c + β))) : ℝ) : ℂ) * Complex.I) +
+        (((2 * Real.pi * (((k * a : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) by push_cast; ring]
+    rw [Complex.exp_add]
+    have hnat : Complex.exp (((2 * Real.pi * (((k * a : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) = 1 := by
+      rw [show (((2 * Real.pi * (((k * a : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) =
+        ((k * a : ℕ) : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by push_cast; ring]
+      exact Complex.exp_nat_mul_two_pi_mul_I _
+    rw [hnat]
+    ring
+  have hkernel' (a : ℕ) (β : ℝ) :
+      GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * (β + 1)) =
+        GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β) := by
+    simpa using hkernel (cutoffU n) a 0 β
+  intro β
+  apply congrArg (fun z : ℂ => ‖z‖ ^ 2)
+  unfold dilatedShortPrimePart dilatedShortPrimeModel
+  simp only [hprime, hkernel']
+
+/-- The two-sided skirt energy is bounded by the full-circle energy at every cutoff. -/
+theorem dilatedShortErrorSkirtEnergy_le_fullCircle (n R H₀ : ℕ) (hn : 0 < n)
+    (hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2) :
+    dilatedShortErrorSkirtEnergy n R H₀ ≤ dilatedShortErrorFullCircleEnergy n R := by
+  unfold dilatedShortErrorSkirtEnergy dilatedShortErrorFullCircleEnergy
+  have hcell (q : ℕ) (h : ℕ) (hq : 0 < q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+        ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedShortPrimeModel n q h β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+            dilatedShortPrimeModel n q h β‖ ^ 2)) ≤
+      ∫ β in (0 : ℝ)..1, ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ ^ 2 := by
+    have hcont : Continuous (fun β : ℝ =>
+        ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedShortPrimeModel n q h β‖ ^ 2) := by
+      unfold dilatedShortPrimePart dilatedShortPrimeModel primeSum dilatedLocalMean
+        GoldbachMajorArc.unitMean GoldbachMajorArc.kernel GoldbachMajorArc.phase phase
+      fun_prop
+    have hρhalf : (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤ 1 / 2 := by
+      calc
+        _ ≤ (cutoffH n : ℝ) / (n : ℝ) := by
+          apply div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity)
+          have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+          have hnR : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+          nlinarith
+        _ ≤ _ := hHn
+    exact interval_skirt_energy_le_period _ hcont (fun _ => by positivity)
+      (dilated_short_error_periodic n q h)
+      (by positivity) hρhalf (innerArcRadius_nonneg_le n q H₀).1
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          ∫ β in (0 : ℝ)..1, ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+            dilatedShortPrimeModel n q h β‖ ^ 2 := by
+      apply Finset.sum_le_sum
+      intro q hq
+      apply Finset.sum_le_sum
+      intro h _hh
+      exact hcell q h (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    _ ≤ _ := by
+      apply Finset.sum_le_sum_of_subset_of_nonneg
+      · intro q hq
+        exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+          (Finset.mem_filter.mp hq).2⟩
+      · intro q _ _
+        apply Finset.sum_nonneg
+        intro h _hh
+        exact intervalIntegral.integral_nonneg (by norm_num) (fun _ _ => by positivity)
+
+/-- The short-truncation error has `o(n)` energy on the actual two-sided skirt. -/
+theorem dilatedShortErrorSkirtEnergy_small (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedShortErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        ε * (n : ℝ) := by
+  filter_upwards [dilatedShortErrorFullCircleEnergy_small ε hε,
+    eventually_arc_cutoff_bound, Filter.eventually_ge_atTop 2] with n hn hcut hn2
+  have hn0 : 0 < n := by omega
+  have hB1 : 1 ≤ cutoffB n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num)
+  have hmainR : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n := by exact_mod_cast hcut
+  have hHr : (cutoffH n : ℝ) / (n : ℝ) < 1 / (2 * (cutoffB n : ℝ)) := by
+    have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+    have hmul : (cutoffH n : ℝ) * (2 * (cutoffB n : ℝ)) < n := by
+      unfold cutoffH
+      unfold logSq at hmainR
+      convert hmainR using 1 <;> push_cast <;> ring
+    have hlt : (cutoffH n : ℝ) < (n : ℝ) / (2 * (cutoffB n : ℝ)) :=
+      (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr hmul
+    calc
+      _ < ((n : ℝ) / (2 * (cutoffB n : ℝ))) / (n : ℝ) :=
+        div_lt_div_of_pos_right hlt hnR
+      _ = _ := by field_simp
+  have hhalf : 1 / (2 * (cutoffB n : ℝ)) ≤ 1 / 2 := by
+    have hB : (1 : ℝ) ≤ cutoffB n := by exact_mod_cast hB1
+    gcongr
+    nlinarith
+  have hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2 := hHr.le.trans hhalf
+  exact (dilatedShortErrorSkirtEnergy_le_fullCircle n (longModulusCutoff n)
+    (longModulusCutoff n) hn0 hHn).trans hn
+
 end B1B1Port
 

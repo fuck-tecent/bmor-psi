@@ -5165,3 +5165,48 @@ proper-prime-power energy, and dilated model energy must also remain separate.  
 unconditional `SkirtMajorArcDiscrepancy` is claimed after M120.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M109–M120, with no `sorry`.
+
+## Milestones 121–125: Parseval and the short-truncation skirt energy
+
+The short component can be treated independently of the long-atom joint variance problem.
+M121 proves full-circle dilation invariance and Parseval for arbitrary finite exponential
+polynomials (`integral_poly_norm_sq_mul_nat_eq` and
+`integral_poly_norm_sq_mul_nat_parseval`).  Translation invariance of prime-sum energy is
+proved directly by Parseval: translation multiplies each coefficient by a unit-modulus phase.
+
+M122 gives the elementary full-circle endpoint-error bound
+
+```text
+∫ ‖dilated endpoint error‖² ≤ 2*(N+1)*(log²N+1),
+```
+
+using the proved prime-sum energy estimate, kernel Parseval, and the unit-mean norm bound.
+M123 defines the exact short atom error and proves the signed weighted-sum identity.  Summing
+the sharp pointwise Cauchy estimate over centers gives a full-circle short-error bound in
+terms of the atom divisor-square sum.
+
+The existing divisor mean-square theorem controls that sum by `A*(1+log A)³`.  Since the short
+length is `U = cutoffU n ≈ n^(1/16)`, the resulting full-circle estimate is
+
+```text
+dilatedShortErrorFullCircleEnergy_small
+```
+
+with an explicit intermediate scale `256*n^(9/16)*log⁷n`, hence `o(n)`.
+
+Finally M125 proves `interval_skirt_energy_le_period` by adjacent-interval integration and
+periodicity, and establishes
+
+```lean
+dilatedShortErrorSkirtEnergy_small
+```
+
+on the exact two-sided skirt used by `SkirtMajorArcDiscrepancy`.  The required geometric
+condition `cutoffH n/n ≤ 1/2` is proved eventually from the existing arc-cutoff estimate.
+
+Thus the short-truncation contribution is now proved.  Still open are the joint long-atom
+error, the proper-prime-power contribution, and the dilated model energy.  The per-atom
+Beaumont theorem does not by itself close the long sum: a naive atomwise Cauchy summation
+leaves a positive atom-count power, which logarithmic saving cannot absorb.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M121–M125, with no `sorry`.
