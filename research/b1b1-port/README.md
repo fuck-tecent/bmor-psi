@@ -5210,3 +5210,30 @@ Beaumont theorem does not by itself close the long sum: a naive atomwise Cauchy 
 leaves a positive atom-count power, which logarithmic saving cannot absorb.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M121–M125, with no `sorry`.
+
+## Milestone 126: model main term after removing the zero mode
+
+The modeled wide arcs are exactly the zero-cutoff case of the existing large-model Fourier
+expansion.  `modeledShiftedArcSum_eq_large_zero` proves this identification for an arbitrary
+model, and `modeledShiftedArcSum_eq_largeModelFourierSum` specializes the existing exact
+Fourier/sinc expansion to `dilatedPrimeModel`.
+
+Consequently the full model main-term error has the exact identity
+
+```text
+diagonalSum - modeledWide
+  = (diagonalSum - largeModelNonzeroFourierSum n 0)
+    - largeModelZeroFourierSum n 0 .
+```
+
+The new predicate `NonzeroModelMainTerm` isolates the first residual.  Since
+`largeModelZeroFourierSum_small` applies at the constant zero cutoff,
+`modelMainTerm_dilatedPrimeModel_of_nonzero` proves that this residual implies
+`ModelMainTerm dilatedPrimeModel`.
+
+This eliminates the complete model zero mode without using any skirt or large-modulus
+assumption.  The remaining signed nonzero model-to-diagonal evaluation, including its
+singular-series and archimedean content, is still unproved; no unconditional main-term
+result is claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M126, with no `sorry`.

@@ -13338,5 +13338,60 @@ theorem dilatedShortErrorSkirtEnergy_small (ε : ℝ) (hε : 0 < ε) :
   exact (dilatedShortErrorSkirtEnergy_le_fullCircle n (longModulusCutoff n)
     (longModulusCutoff n) hn0 hHn).trans hn
 
+/-! ### Milestone 126: the model main term after removing its zero mode -/
+
+/-- At the zero denominator cutoff, the large-arc model is the full modeled wide-arc sum. -/
+theorem modeledShiftedArcSum_eq_large_zero (model : ℕ → ℕ → ℕ → ℝ → ℂ) (n : ℕ) :
+    modeledShiftedArcSum n model = largeModeledShiftedArcSum n 0 model := by
+  let S := Finset.Icc 1 (cutoffB n)
+  have hS : S.filter (fun q => 0 < q) = S := by
+    apply Finset.filter_eq_self.mpr
+    intro q hq
+    have : 1 ≤ q := (Finset.mem_Icc.mp hq).1
+    omega
+  unfold modeledShiftedArcSum largeModeledShiftedArcSum shiftedArcSum largeShiftedArcSum
+    shiftedArcSumFilter
+  rw [hS]
+
+/-- The full modeled wide arcs have the previously proved Fourier/sinc expansion. -/
+theorem modeledShiftedArcSum_eq_largeModelFourierSum (n : ℕ) (hn : 0 < n) :
+    modeledShiftedArcSum n dilatedPrimeModel = largeModelFourierSum n 0 := by
+  rw [modeledShiftedArcSum_eq_large_zero]
+  exact largeModeledShiftedArcSum_eq_fourier n 0 hn
+
+/-- The full model main-term error is its nonzero-mode residual minus its zero mode. -/
+theorem diagonal_sub_modeled_eq_nonzero_sub_zero (n : ℕ) (hn : 0 < n) :
+    diagonalSum n - modeledShiftedArcSum n dilatedPrimeModel =
+      (diagonalSum n - largeModelNonzeroFourierSum n 0) -
+        largeModelZeroFourierSum n 0 := by
+  rw [modeledShiftedArcSum_eq_largeModelFourierSum n hn,
+    largeModelFourierSum_eq_zero_add_nonzero]
+  ring
+
+/-- The remaining main-term input after the model zero mode has been removed. -/
+def NonzeroModelMainTerm : Prop :=
+  EvenSmall (fun n => diagonalSum n - largeModelNonzeroFourierSum n 0)
+
+/-- The full model zero mode is already small, so only the nonzero model-to-diagonal
+estimate remains for the dilated model main term. -/
+theorem modelMainTerm_dilatedPrimeModel_of_nonzero
+    (hnonzero : NonzeroModelMainTerm) : ModelMainTerm dilatedPrimeModel := by
+  have hzero := largeModelZeroFourierSum_small (fun _ => 0)
+  intro e he
+  obtain ⟨N, hN⟩ := hnonzero (e / 2) (half_pos he)
+  obtain ⟨N₀, h₀⟩ := hzero (e / 2) (half_pos he)
+  refine ⟨max 1 (max N N₀), fun n hn heven => ?_⟩
+  have hn1 : 1 ≤ n := (le_max_left _ _).trans hn
+  have hnN : N ≤ n := (le_max_left _ _).trans ((le_max_right _ _).trans hn)
+  have hnN₀ : N₀ ≤ n := (le_max_right _ _).trans ((le_max_right _ _).trans hn)
+  change ‖diagonalSum n - modeledShiftedArcSum n dilatedPrimeModel‖ ≤ e * (n : ℝ)
+  rw [diagonal_sub_modeled_eq_nonzero_sub_zero n (by omega)]
+  calc
+    _ ≤ ‖diagonalSum n - largeModelNonzeroFourierSum n 0‖ +
+        ‖largeModelZeroFourierSum n 0‖ := norm_sub_le ..
+    _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) :=
+      add_le_add (hN n hnN heven) (h₀ n hnN₀ heven)
+    _ = e * (n : ℝ) := by ring
+
 end B1B1Port
 
