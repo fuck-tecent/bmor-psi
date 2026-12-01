@@ -5025,3 +5025,29 @@ properResidueMass_le :
 Thus the proper-power term in M99 has an explicit bound with no `φ(q)` overcount.
 The next step is to use weighted BV on the endpoint term and transport the combined
 class estimate into the large-modulus energy.
+
+## Milestones 101–104: BV class estimates and maximal-prefix energy
+
+M101 combines weighted BV, the endpoint correction, and M100 into
+`coprimeClassErrorEnergy_bv`, with all terms explicit.
+
+M102 splits full class energy exactly into coprime and noncoprime parts.  The
+noncoprime side uses unique residue classes and the library's
+`vonMangoldt_noncoprime_sum_le`, giving `noncoprimeClassErrorEnergy_le` at only a
+logarithmic sparse-support cost.  The full split is
+`fullClassErrorEnergy_eq_coprime_add_noncoprime`.
+
+M103 defines `prefixClassEnergy N Q` as the sum of full class energies over all prefixes
+and proves
+
+```lean
+prefixError_le_prefixClassEnergy
+```
+
+for every reduced center with `q ≤ Q`.  Thus the maximal-prefix error is now controlled
+by an explicit sum over prefix class energies.  M104's `fullClassErrorEnergy_bv` combines
+BV, proper powers, and sparse noncoprime support into the single-prefix estimate needed
+for that sum.  Summing these estimates with uniform cutoff arithmetic remains the next
+analytic step.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M101–M104, with no `sorry`.

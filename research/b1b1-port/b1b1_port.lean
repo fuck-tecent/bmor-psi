@@ -11268,5 +11268,199 @@ theorem properResidueMass_le (m Q : ℕ) :
           exact sum_properPrimePowerWeight_le _ hN1
       exact mul_le_mul_of_nonneg_left hglobal (Nat.cast_nonneg Q)
 
+/-! ### Milestone 101: BV-controlled coprime class-error energy -/
+
+/-- The summed coprime class error is controlled by weighted BV and an explicit
+proper-power correction. -/
+theorem coprimeClassErrorEnergy_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ m Q : ℕ,
+      N ≤ m - 1 → (Q : ℝ) ≤ (m - 1 : ℕ) ^ σ →
+        coprimeClassErrorEnergy m Q ≤
+          M * (Q : ℝ) * ((m - 1 : ℕ) : ℝ) * (Real.log ((m - 1 : ℕ) : ℝ)) ^ (-A) +
+            Q + (Q : ℝ) * (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by
+  obtain ⟨M, hM, hbound⟩ := weightedEndpointError_bv σ A hσ hA
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with N hN
+  intro m Q hm hQ
+  calc
+    _ ≤ weightedEndpointError m Q + Q + properResidueMass m Q := coprimeClassErrorEnergy_le m Q
+    _ ≤ (M * (Q : ℝ) * ((m - 1 : ℕ) : ℝ) * (Real.log ((m - 1 : ℕ) : ℝ)) ^ (-A)) +
+        Q + (Q : ℝ) * (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by
+      exact add_le_add (add_le_add (hN m Q hm hQ) (le_refl _)) (properResidueMass_le m Q)
+
+/-! ### Milestone 102: coprime/noncoprime prefix-class split -/
+
+/-- Noncoprime class-error energy. -/
+def noncoprimeClassErrorEnergy (m Q : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 Q, ∑ b ∈ (Finset.range q).filter (fun b => ¬Nat.Coprime b q),
+    |GoldbachMajorArc.classError m q b|
+
+/-- All class errors, with no coprimality restriction. -/
+def fullClassErrorEnergy (m Q : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 Q, ∑ b ∈ Finset.range q, |GoldbachMajorArc.classError m q b|
+
+/-- Full class energy is exactly coprime plus noncoprime energy. -/
+theorem fullClassErrorEnergy_eq_coprime_add_noncoprime (m Q : ℕ) :
+    fullClassErrorEnergy m Q = coprimeClassErrorEnergy m Q + noncoprimeClassErrorEnergy m Q := by
+  unfold fullClassErrorEnergy coprimeClassErrorEnergy noncoprimeClassErrorEnergy
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  exact (Finset.sum_filter_add_sum_filter_not _ (fun b => Nat.Coprime b q) _).symm
+
+/-- Noncoprime prime-weight residue mass is at most the noncoprime von Mangoldt mass. -/
+theorem sum_noncoprime_residuePrefix_primeWeight_le (N q : ℕ) (hq : 0 < q) :
+    (∑ b ∈ (Finset.range q).filter (fun b => ¬Nat.Coprime b q),
+      OAI.LargePrimeGaps.residuePrefix GoldbachMajorArc.primeWeight N q b) ≤
+        ∑ k ∈ (Finset.Ioc 0 N).filter (fun k => ¬Nat.Coprime k q),
+          ArithmeticFunction.vonMangoldt k := by
+  unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+  simp only [Finset.sum_filter]
+  have hcomm :
+      (∑ b ∈ Finset.range q, if ¬b.Coprime q then
+        ∑ k ∈ Finset.Ioc 0 N, (if k % q = b then GoldbachMajorArc.primeWeight k else 0) else 0) =
+      ∑ b ∈ Finset.range q, ∑ k ∈ Finset.Ioc 0 N,
+        if ¬b.Coprime q then (if k % q = b then GoldbachMajorArc.primeWeight k else 0) else 0 := by
+    apply Finset.sum_congr rfl
+    intro b _hb
+    by_cases hb : b.Coprime q <;> simp [hb]
+  rw [hcomm, Finset.sum_comm]
+  apply sum_le_sum
+  intro k _hk
+  rw [← Finset.sum_filter]
+  by_cases hcop : (k % q).Coprime q
+  · simp [hcop]
+    split_ifs <;> positivity
+  · have hprime : GoldbachMajorArc.primeWeight k ≤ ArithmeticFunction.vonMangoldt k := by
+      unfold GoldbachMajorArc.primeWeight
+      by_cases hk : k.Prime
+      · simp [hk, ArithmeticFunction.vonMangoldt_apply_prime hk]
+      · simp [hk, ArithmeticFunction.vonMangoldt_nonneg]
+    calc
+      _ ≤ GoldbachMajorArc.primeWeight k := by
+        rw [Finset.sum_eq_single (k % q)]
+        · simp [hcop]
+        · intro b hb hne
+          by_cases hkb : k % q = b
+          · exact (hne hkb.symm).elim
+          · simp [hkb]
+        · intro hnot
+          exfalso
+          apply hnot
+          exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hq), hcop⟩
+      _ ≤ _ := by
+        by_cases hkq : k.Coprime q
+        · exfalso
+          apply hcop
+          have hqk := hkq.symm
+          change Nat.gcd q k = 1 at hqk
+          rw [Nat.gcd_rec] at hqk
+          exact hqk
+        · simpa [hkq] using hprime
+
+/-- The noncoprime class error has only a logarithmic sparse-support cost. -/
+theorem noncoprimeClassErrorEnergy_le (m Q : ℕ) (hQ : 0 < Q) :
+    noncoprimeClassErrorEnergy m Q ≤
+      (Q : ℝ) * ((Nat.log 2 (m - 1) : ℝ) * Real.log Q) := by
+  unfold noncoprimeClassErrorEnergy
+  have hpoint (q : ℕ) (hq : q ∈ Finset.Icc 1 Q) :
+      (∑ b ∈ (Finset.range q).filter (fun b => ¬Nat.Coprime b q),
+        |GoldbachMajorArc.classError m q b|) ≤
+          (Nat.log 2 (m - 1) : ℝ) * Real.log Q := by
+    have hq0 : 0 < q := (Finset.mem_Icc.mp hq).1
+    have hclass : ∀ b ∈ (Finset.range q).filter (fun b => ¬Nat.Coprime b q),
+        |GoldbachMajorArc.classError m q b| =
+          OAI.LargePrimeGaps.residuePrefix GoldbachMajorArc.primeWeight (m - 1) q b := by
+      intro b hb
+      have hbc : ¬b.Coprime q := (Finset.mem_filter.mp hb).2
+      unfold GoldbachMajorArc.classError
+      rw [if_neg hbc]
+      rw [classMass_eq_residuePrefix]
+      simp only [sub_zero]
+      apply abs_of_nonneg
+      unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+      apply Finset.sum_nonneg
+      intro k _hk
+      unfold GoldbachMajorArc.primeWeight
+      split_ifs <;> positivity
+    rw [Finset.sum_congr rfl hclass]
+    calc
+      _ ≤ ∑ k ∈ (Finset.Ioc 0 (m - 1)).filter (fun k => ¬Nat.Coprime k q),
+          ArithmeticFunction.vonMangoldt k := sum_noncoprime_residuePrefix_primeWeight_le (m - 1) q hq0
+      _ ≤ (Nat.log 2 (m - 1) : ℝ) * Real.log q :=
+        OAI.LargePrimeGaps.vonMangoldt_noncoprime_sum_le (m - 1) hq0
+      _ ≤ _ := by
+        have hlogq : Real.log (q : ℝ) ≤ Real.log Q := by
+          apply Real.log_le_log (by exact_mod_cast hq0)
+          exact_mod_cast (Finset.mem_Icc.mp hq).2
+        exact mul_le_mul_of_nonneg_left hlogq (Nat.cast_nonneg _)
+  calc
+    _ ≤ ∑ _q ∈ Finset.Icc 1 Q, (Nat.log 2 (m - 1) : ℝ) * Real.log Q := sum_le_sum hpoint
+    _ = _ := by simp
+
+/-! ### Milestone 103: maximal-prefix error from class energy -/
+
+/-- Full class energy summed over every prefix of `N`. -/
+def prefixClassEnergy (N Q : ℕ) : ℝ :=
+  ∑ m ∈ Finset.range (N + 2), fullClassErrorEnergy m Q
+
+/-- Center discrepancy at one prefix is bounded by full class energy. -/
+theorem center_prefix_norm_le_fullClassErrorEnergy (q a m : ℕ) (hq : 0 < q) :
+    ‖∑ k ∈ Finset.range m,
+        GoldbachMajorArc.centerErrorTerm ((a : ℝ) / q) (GoldbachMajorArc.unitMean q a) k‖ ≤
+      fullClassErrorEnergy m q := by
+  rw [GoldbachMajorArc.center_prefix_eq hq a m]
+  calc
+    _ ≤ ∑ b ∈ Finset.range q,
+        ‖(GoldbachMajorArc.classError m q b : ℂ) *
+          GoldbachMajorArc.phase ((b : ℝ) * ((a : ℝ) / q))‖ := norm_sum_le ..
+    _ = ∑ b ∈ Finset.range q, |GoldbachMajorArc.classError m q b| := by
+      apply Finset.sum_congr rfl
+      intro b _hb
+      rw [norm_mul, GoldbachMajorArc.phase, Complex.norm_exp_ofReal_mul_I, mul_one]
+      simp only [Complex.norm_real, Real.norm_eq_abs]
+    _ ≤ fullClassErrorEnergy m q := by
+      unfold fullClassErrorEnergy
+      exact Finset.single_le_sum (s := Finset.Icc 1 q)
+        (f := fun k => ∑ b ∈ Finset.range k, |GoldbachMajorArc.classError m k b|)
+        (fun k _hk => by positivity) (Finset.mem_Icc.mpr ⟨hq, le_rfl⟩)
+
+/-- Maximal-prefix error at a reduced center is bounded by summed full class energy. -/
+theorem prefixError_le_prefixClassEnergy (N Q q a : ℕ) (hq : 0 < q) (hqQ : q ≤ Q) :
+    GoldbachMajorArc.prefixError N ((a : ℝ) / q) (GoldbachMajorArc.unitMean q a) ≤
+      prefixClassEnergy N Q := by
+  unfold GoldbachMajorArc.prefixError prefixClassEnergy
+  apply Finset.sup'_le
+  intro m hm
+  calc
+    _ ≤ fullClassErrorEnergy m q := center_prefix_norm_le_fullClassErrorEnergy q a m hq
+    _ ≤ fullClassErrorEnergy m Q := by
+      unfold fullClassErrorEnergy
+      apply sum_le_sum_of_subset_of_nonneg
+      · exact Finset.Icc_subset_Icc_right hqQ
+      · intro b _ _
+        positivity
+    _ ≤ _ := by
+      exact Finset.single_le_sum (s := Finset.range (N + 2))
+        (f := fun k => fullClassErrorEnergy k Q)
+        (fun k _hk => by unfold fullClassErrorEnergy; positivity) hm
+
+/-! ### Milestone 104: full class energy from BV and sparse noncoprime support -/
+
+/-- Full class error is controlled by BV, proper powers, and sparse noncoprime support. -/
+theorem fullClassErrorEnergy_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ m Q : ℕ,
+      N ≤ m - 1 → (Q : ℝ) ≤ (m - 1 : ℕ) ^ σ → 0 < Q →
+        fullClassErrorEnergy m Q ≤
+          (M * (Q : ℝ) * ((m - 1 : ℕ) : ℝ) * (Real.log ((m - 1 : ℕ) : ℝ)) ^ (-A) +
+            Q + (Q : ℝ) * (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ))) +
+          (Q : ℝ) * ((Nat.log 2 (m - 1) : ℝ) * Real.log Q) := by
+  obtain ⟨M, hM, hbound⟩ := coprimeClassErrorEnergy_bv σ A hσ hA
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with N hN
+  intro m Q hm hQ hQ0
+  rw [fullClassErrorEnergy_eq_coprime_add_noncoprime]
+  exact add_le_add (hN m Q hm hQ) (noncoprimeClassErrorEnergy_le m Q hQ0)
+
 end B1B1Port
 
