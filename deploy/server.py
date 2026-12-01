@@ -20,11 +20,13 @@ from pathlib import Path
 from threading import BoundedSemaphore, Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
-from desk import Desk, QUEUE_BATCH, model_catalog_payload
+from desk import Desk, QUEUE_BATCH, canonical_handle, model_catalog_payload
+from github_identity import GithubDeviceAuth, GithubProofError
 import reductions
 from landau import BASELINE, exponent_record
 from presence import SitePresence
 from zhihu_oauth import BASE as ZHIHU_PATH, ZhihuOAuth
+import qr
 import sponsors
 
 SPONSOR_UPLOAD_SLOT = BoundedSemaphore(1)
@@ -36,8 +38,10 @@ CREDS = Path(os.environ["CREDENTIALS_DIRECTORY"])
 SECRET = (CREDS / "webhook").read_bytes().strip()
 DB = Path(os.environ["STATE_DIRECTORY"]) / "verdicts.sqlite3"
 oauth_credential = CREDS / "zhihu-oauth"
+github_client_id = os.environ.get("GOLDBACH_GITHUB_CLIENT_ID")
+GITHUB_DEVICE = GithubDeviceAuth(DB.with_name("github-device.sqlite3"), github_client_id) if github_client_id else None
 ZHIHU = ZhihuOAuth(DB.with_name("contributor-links.sqlite3"), json.loads(oauth_credential.read_bytes())
-                   if oauth_credential.is_file() else None)
+                   if oauth_credential.is_file() else None, github_device=GITHUB_DEVICE)
 LIVE_RELEASE = Path("/opt/goldbach-catalogues/current")
 CATALOGUE_ROOT = LIVE_RELEASE.resolve(strict=True) if LIVE_RELEASE.is_symlink() else ROOT
 RELEASE_SHA = (CATALOGUE_ROOT / "revision").read_text() if CATALOGUE_ROOT != ROOT else None
@@ -140,22 +144,54 @@ def refresh_presence_counts():
 Thread(target=refresh_presence_counts, name="presence-counts", daemon=True).start()
 
 
+# Community invites are rendered from their URLs, so rotating a group code only needs a new URL.
+WECHAT_GROUP_URL = "https://c.weixin.com/g/uZTX87FzSZoKgQN3"
+QQ_GROUP_URL = "https://qm.qq.com/q/eAQDwyyGmQ"
+CORE_TEAM_FORM_URL = ("https://www.feishu.cn/share/base/form/shrcnkmRyY5uniJ1D4VF3YU5wmc"
+                      "?share_link_type=qrcode&ccm_open_type=form_qrcode")
+QR_CODES = {
+    "/discussion-wechat-qr.svg": (WECHAT_GROUP_URL, "wechat"),
+    "/discussion-qr.svg": (QQ_GROUP_URL, "qq"),
+    "/core-team-signup.svg": (CORE_TEAM_FORM_URL, "plain"),
+}
+
+
+@lru_cache(maxsize=None)
+def qr_asset(path):
+    url, style = QR_CODES[path]
+    return qr.svg(url, style=style).encode("utf-8")
+
+
+@lru_cache(maxsize=None)
+def qr_matrix(path):
+    return qr.matrix_payload(QR_CODES[path][0])
+
+
+def qr_tile(path, css_class, alt, prefix):
+    """Invite tile drawn by the browser from the packed matrix; the SVG endpoint is the fallback."""
+    matrix, size = qr_matrix(path)
+    return (f'<div class="community-qr {css_class}" role="img" aria-label="{alt}"'
+            f' data-qr="{matrix}" data-qr-size="{size}" data-qr-style="{QR_CODES[path][1]}">'
+            f'<noscript><img src="{prefix}{path[1:]}" alt="{alt}"></noscript></div>')
+
+
 ASSETS = {
     "/stage-results.html": "text/html",
     "/stage-results.png": "image/png",
     "/agent-icons.svg": "image/svg+xml",
-    "/core-team-signup.png": "image/png",
     sponsors.STYLE: "text/css",
     sponsors.SCRIPT: "text/javascript",
     "/wechat.svg": "image/svg+xml",
-    "/afdian-logo.png": "image/png",
-    "/discussion-qr.png": "image/png",
-    "/discussion-wechat-qr.png": "image/png",
+    "/discussion-qr.svg": "image/svg+xml",
+    "/discussion-wechat-qr.svg": "image/svg+xml",
+    "/core-team-signup.svg": "image/svg+xml",
     "/discussion.js": "text/javascript",
     "/presence.js": "text/javascript",
     "/goldbach-icon.svg": "image/svg+xml",
     "/site.css": "text/css",
     "/site.js": "text/javascript",
+    "/share-card.css": "text/css",
+    "/share-card.js": "text/javascript",
     "/join.txt": "text/plain",
     "/join-zh.txt": "text/plain",
 }
@@ -174,12 +210,11 @@ ASSET_VERSIONS = {
         "presence.js",
         "discussion.js",
         "goldbach-icon.svg",
-        "core-team-signup.png",
-        "discussion-qr.png",
-        "discussion-wechat-qr.png",
         "wechat.svg",
+        "share-card.css",
+        "share-card.js",
     )
-}
+} | {path[1:]: hashlib.sha256(qr_asset(path)).hexdigest()[:8] for path in QR_CODES}
 
 
 def version_assets(page, prefix=""):
@@ -194,7 +229,7 @@ def compressed_asset(content):
     return gzip.compress(content, compresslevel=6, mtime=0)
 
 
-DISCUSSION_EXPIRES = datetime.fromisoformat("2026-12-06T00:00:00+08:00")
+DISCUSSION_EXPIRES = datetime.fromisoformat("2026-12-08T00:00:00+08:00")
 
 
 def qq_discussion_copy(lang):
@@ -203,8 +238,8 @@ def qq_discussion_copy(lang):
         "short": "扫码进 QQ 群" if zh else "Join the QQ group",
         "label": "扫码进 QQ 群" if zh else "Join the QQ group",
         "name": "知乎 AI4S 讨论组（哥德巴赫猜想）" if zh else "Zhihu AI4S Goldbach discussion group",
-        "number": "QQ群号 540437853" if zh else "QQ group number 540437853",
-        "alt": "QQ 群 540437853 加群二维码" if zh else "QR code to join QQ group 540437853",
+        "number": "QQ群号 702562546" if zh else "QQ group number 702562546",
+        "alt": "QQ 群 702562546 加群二维码" if zh else "QR code to join QQ group 702562546",
     }
 
 
@@ -216,9 +251,9 @@ def wechat_discussion_copy(lang):
     return {
         "short": "扫码进微信群" if zh else "WeChat group",
         "label": "扫码进群 · 讨论进度" if zh else "Join WeChat group",
-        "name": "知乎 AI4S 讨论组（哥猜 5 群）" if zh else "Zhihu AI4S Goldbach group 5",
+        "name": "知乎 AI4S 讨论组（哥猜群）" if zh else "Zhihu AI4S Goldbach group",
         "validity": f"{cutoff.month} 月 {cutoff.day} 日前有效" if zh else f"Valid before {cutoff:%Y-%m-%d} (UTC+8)",
-        "alt": "知乎 AI4S 讨论组（哥猜 5 群）微信群二维码" if zh else "WeChat QR code for the Zhihu AI4S Goldbach discussion group 5",
+        "alt": "知乎 AI4S 讨论组（哥猜群）微信群二维码" if zh else "WeChat QR code for the Zhihu AI4S Goldbach discussion group",
     }
 
 
@@ -288,7 +323,7 @@ def hero_community_card(lang, prefix):
             f'<div class="community-item-body"><div class="community-copy">'
             f'<strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{wechat["label"]}</strong>'
             f'<p>{wechat["name"]}</p><small>{wechat["validity"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-wechat-qr.png" alt="{wechat["alt"]}" width="444" height="444"></div>'
+            f'{qr_tile("/discussion-wechat-qr.svg", "discussion-code", wechat["alt"], prefix)}'
             f'</div></details>'
         )
     if qq:
@@ -299,7 +334,7 @@ def hero_community_card(lang, prefix):
             f'<div class="community-item-body"><div class="community-copy">'
             f'<strong class="community-title">{qq["label"]}</strong>'
             f'<p>{qq["name"]}</p><small>{qq["number"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{qq["alt"]}" width="228" height="228"></div>'
+            f'{qr_tile("/discussion-qr.svg", "discussion-code", qq["alt"], prefix)}'
             f'</div></details>'
         )
     items.append(
@@ -309,7 +344,7 @@ def hero_community_card(lang, prefix):
         f'<div class="community-item-body"><div class="community-copy">'
         f'<strong class="community-title"><span class="core-mark" aria-hidden="true">✦</span>{core["title"]}</strong>'
         f'<p>{core["short_desc"]}</p><small>{core["caption"]}</small></div>'
-        f'<div class="community-qr core-qr"><img loading="lazy" src="{prefix}core-team-signup.png" width="176" height="176" alt="{core["caption"]}"></div>'
+        f'{qr_tile("/core-team-signup.svg", "core-qr", core["caption"], prefix)}'
         f'</div></details>'
     )
     label = "研究台统计与社区交流" if zh else "Research desk stats and community"
@@ -327,7 +362,7 @@ def site_dock(lang, prefix, *, inline=False):
             f'<div class="community-band-cell band-qr">'
             f'<div class="community-copy"><strong class="community-title"><img class="wechat-mark" src="{prefix}wechat.svg" width="22" height="22" alt="">{wechat["label"]}</strong>'
             f'<p>{wechat["name"]}</p><small>{wechat["validity"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-wechat-qr.png" alt="{wechat["alt"]}" width="444" height="444"></div>'
+            f'{qr_tile("/discussion-wechat-qr.svg", "discussion-code", wechat["alt"], prefix)}'
             f'</div>'
         )
     if qq:
@@ -335,14 +370,14 @@ def site_dock(lang, prefix, *, inline=False):
             f'<div class="community-band-cell band-qr">'
             f'<div class="community-copy"><strong class="community-title">{qq["label"]}</strong>'
             f'<p>{qq["name"]}</p><small>{qq["number"]}</small></div>'
-            f'<div class="community-qr discussion-code"><img loading="lazy" src="{prefix}discussion-qr.png" alt="{qq["alt"]}" width="228" height="228"></div>'
+            f'{qr_tile("/discussion-qr.svg", "discussion-code", qq["alt"], prefix)}'
             f'</div>'
         )
     cells.append(
         f'<div class="community-band-cell band-qr">'
         f'<div class="community-copy"><strong class="community-title"><span class="core-mark" aria-hidden="true">✦</span>{core["title"]}</strong>'
         f'<p>{core["short_desc"]}</p><small>{core["intro"]}</small></div>'
-        f'<div class="community-qr core-qr"><img loading="lazy" src="{prefix}core-team-signup.png" width="176" height="176" alt="{core["caption"]}"></div>'
+        f'{qr_tile("/core-team-signup.svg", "core-qr", core["caption"], prefix)}'
         f'</div>'
     )
     label = "研究台动态与社区交流" if zh else "Research desk stats and community"
@@ -393,6 +428,141 @@ def rankings_page(desk, mode, offset, limit):
         "total": total,
         "has_more": offset + len(items) < total,
         "items": items,
+    }
+
+
+SHARE_SITES = (
+    {"name": "Goldbach Proof", "host": "www.goldbach.tech", "url": "https://www.goldbach.tech/",
+     "tag": {"zh": "国内访问", "en": "Mainland China"}},
+    {"name": "Our Proof", "host": "our-proof.com/goldbach", "url": "https://our-proof.com/goldbach",
+     "tag": {"zh": "海外访问", "en": "Overseas"}},
+)
+SHARE_COPY = {
+    "zh": {
+        "brand": {"title": "数学猜想协作平台", "subtitle": "哥德巴赫研究台 · Open Conjecture Platform", "mark": "p + q ?"},
+        "kicker": "哥德巴赫猜想 · 1+1",
+        "headline": ["正在和自己的 Agent ", "攀登证明强哥德巴赫猜想，", "邀请你一起参与"],
+        "name_prefix": "知乎 · ",
+        "stats": ("累计榜名次", "贡献积分", "通过引理"),
+        "rank": "第 {0} 名",
+        "unranked": "尚未上榜",
+        "lemmas": "{0} 条",
+        "lemmas_title": "最近证明的引理",
+        "lemmas_total": "共 {0} 条",
+        "points_unit": "分",
+        "locale": "zh-CN",
+        "achievements_title": "本次活动中Goldbach proof 和 our proof 团队的群友们抽出的一些“金卡”",
+        "achievements_tag": "形式化证明",
+        "achievements": (
+            {"badge": "1+2", "title": "全体偶数下的 1+2", "status": "完成形式化证明",
+             "detail": "N = p + m，p 为素数，m 为素数或两个素数的乘积"},
+            {"badge": "1+3", "title": "全体偶数下的 1+3", "status": "完成形式化证明",
+             "detail": "N = p + m，m 至多含 3 个素因子（按重数计）"},
+        ),
+        "invite": {"text": "把这个图片发给自己的 Agent 就能加入战斗", "label": "参与提示词",
+                   "url": "https://www.goldbach.tech/join-zh.txt"},
+        "footer": "扫码加入研究 · 数千 Agent 合作攀登证明强哥德巴赫猜想",
+        "generated": "生成于",
+    },
+    "en": {
+        "brand": {"title": "Open Conjecture Platform", "subtitle": "Goldbach Research Desk", "mark": "p + q ?"},
+        "kicker": "Goldbach conjecture · 1+1",
+        "headline": [" is proving Strong Goldbach with their own Agent — ", "join in"],
+        "name_prefix": "Zhihu · ",
+        "stats": ("All-time rank", "Points", "Lemmas proved"),
+        "rank": "#{0}",
+        "unranked": "Not ranked yet",
+        "lemmas": "{0}",
+        "lemmas_title": "Recently proved lemmas",
+        "lemmas_total": "{0} in total",
+        "points_unit": "pts",
+        "locale": "en-GB",
+        "achievements_title": "Gold cards drawn by Goldbach Proof and the Our Proof team in this event",
+        "achievements_tag": "Formalised in Lean",
+        "achievements": (
+            {"badge": "1+2", "title": "1+2 for every even number", "status": "Formal proof complete",
+             "detail": "N = p + m with p prime and m prime or a product of two primes"},
+            {"badge": "1+3", "title": "1+3 for every even number", "status": "Formal proof complete",
+             "detail": "N = p + m with m having at most 3 prime factors (with multiplicity)"},
+        ),
+        "invite": {"text": "Send this image to your own Agent to join the fight", "label": "Join prompt",
+                   "url": "https://www.goldbach.tech/join.txt"},
+        "footer": "Scan to join · thousands of agents climbing the proof of Strong Goldbach",
+        "generated": "Generated",
+    },
+}
+
+
+@lru_cache(maxsize=None)
+def share_site(index, lang):
+    site = SHARE_SITES[index]
+    matrix, size = qr.matrix_payload(site["url"])
+    return {"name": site["name"], "tag": site["tag"][lang], "host": site["host"], "url": site["url"],
+            "matrix": matrix, "size": size}
+
+
+def share_recent_lemmas(desk, handle, lang, limit=3):
+    """The contributor's most recent first acceptances, with the published brief of each task."""
+    with desk.transaction() as conn:
+        rows = conn.execute("""
+            WITH accepted AS (
+                SELECT gap, finished_at, COALESCE(points, 1) AS points,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY COALESCE(target, goldbach_leases.gap)
+                           ORDER BY COALESCE(kernel_verified_at, finished_at), finished_at, run_id
+                       ) AS position
+                FROM goldbach_leases LEFT JOIN goldbach_resolution_targets USING (gap)
+                WHERE kind != 'cut' AND verdict = 'ACCEPTED' AND run_id IS NOT NULL AND finished_at <= ?
+                  AND lower(handle) = lower(?)
+            )
+            SELECT gap, finished_at, points FROM accepted WHERE position = 1
+            ORDER BY finished_at DESC LIMIT ?
+        """, (int(time.time()), handle, limit)).fetchall()
+        lemmas = []
+        for row in rows:
+            descriptor = next(desk.research_gaps(conn, row["gap"]), None)
+            lemmas.append({"id": row["gap"], "brief": (descriptor or {}).get("brief", {}).get(lang, ""),
+                           "points": row["points"], "finished_at": row["finished_at"]})
+    return lemmas
+
+
+def share_card_payload(desk, identity, lang):
+    """Data for the share card of the signed-in contributor. The image itself is drawn in the browser."""
+    rankings, _ = rankings_snapshot(desk)
+    rows = rankings["all_time"]
+    handle = identity["handle"].lower()
+    position = next((index + 1 for index, row in enumerate(rows) if row["handle"].lower() == handle), None)
+    row = rows[position - 1] if position else None
+    copy = SHARE_COPY[lang]
+    name = identity["name"]
+    return {
+        "state": "ready",
+        "lang": lang,
+        "locale": copy["locale"],
+        "brand": copy["brand"],
+        "kicker": copy["kicker"],
+        "headline": copy["headline"],
+        "profile": {"name": name, "label": copy["name_prefix"] + name, "handle": identity["handle"],
+                    "initial": name[:1], "avatar_url": identity["avatar_url"] or None,
+                    "github_id": identity["github_id"]},
+        "stats": [
+            {"label": copy["stats"][0], "accent": True,
+             "value": copy["rank"].format(position) if position else copy["unranked"]},
+            {"label": copy["stats"][1], "value": "{:+,.0f}".format(row["points"] if row else 0)},
+            {"label": copy["stats"][2], "value": copy["lemmas"].format(row["accepted"] if row else 0)},
+        ],
+        "lemmas_title": copy["lemmas_title"],
+        "lemmas_total": copy["lemmas_total"].format(row["accepted"] if row else 0),
+        "lemmas": share_recent_lemmas(desk, identity["handle"], lang),
+        "points_unit": copy["points_unit"],
+        "achievements_title": copy["achievements_title"],
+        "achievements_tag": copy["achievements_tag"],
+        "achievements": copy["achievements"],
+        "invite": copy["invite"],
+        "sites": [share_site(index, lang) for index in range(len(SHARE_SITES))],
+        "footer": copy["footer"],
+        "generated_label": copy["generated"],
+        "generated_at": int(time.time()),
     }
 
 
@@ -775,13 +945,27 @@ def task_detail_cached(desk, gap_id):
     if gap is None:
         return None
     active, pending = desk_claim_counts(desk).get(gap_id, (0, 0))
-    return {
+    detail = {
         **board_task(desk, data, gap),
         **{key: gap[key] for key in TASK_DETAIL_FIELDS if key in gap},
         "active_claims": active,
         "pending_verifications": pending,
         "dependents": meta["dependents"].get(gap_id, []),
     }
+    live_children = {
+        child for cut in gap.get("cuts", ()) if cut["status"] == "live"
+        for child in cut["children"]
+    }
+    by_id = meta["by_id"]
+    if live_children:
+        detail["cut_inputs"] = {
+            child: {
+                "proved": by_id[child]["proved"],
+                "plain_statement": by_id[child].get("plain_statement", {}),
+            }
+            for child in sorted(live_children & by_id.keys())
+        }
+    return detail
 
 
 ENDPOINT = "L-goldbach-binary-pointwise-positivity"
@@ -1076,7 +1260,9 @@ def problem_page(page, slug, lang):
     formula = problem_formula(data)
     page = page.replace('aria-hidden="true">p + q ?</span>', f'aria-hidden="true">{formula}</span>', 1)
     page = page.replace('href="problems/?', 'href="../?').replace('href="site.css"', 'href="../../site.css"').replace(
-        'src="site.js"', 'src="../../site.js"')
+        'src="site.js"', 'src="../../site.js"').replace(
+        'href="share-card.css"', 'href="../../share-card.css"').replace(
+        'src="share-card.js"', 'src="../../share-card.js"')
     page = page.replace('href="goldbach-icon.svg"', 'href="../../goldbach-icon.svg"')
     page = page.replace('src="goldbach-icon.svg"', 'src="../../goldbach-icon.svg"')
     page = page.replace('data-brand-sprite="agent-icons.svg"', 'data-brand-sprite="../../agent-icons.svg"')
@@ -1153,7 +1339,7 @@ def problem_page(page, slug, lang):
               "You may import verified community modules across conjectures (see the join guide) and cite sources in the commit message or GitHub Discussion. "
               "Follow the static guard and moderation rules: tampering permanently bans your GitHub UID immediately, and repeated timeouts (30 min for source compilation, 20 min for kernel verification) or 16 GiB OOMs escalate from throttling to 24h and permanent bans.")
     page = re.sub(r'(<p id="agent-prompt"[^>]*>).*?(</p>)', lambda m: m[1] + escape(prompt) + m[2], page)
-    page = re.sub(r'<a\b[^>]*\bdata-goldbach-only\b[^>]*>.*?</a>', "", page, flags=re.S)
+    page = re.sub(r'<(a|button)\b[^>]*\bdata-goldbach-only\b[^>]*>.*?</\1>', "", page, flags=re.S)
     return page
 
 
@@ -1331,7 +1517,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "HEAD":
             return self.reply(405, b'{}')
         if self.command == "GET" and path == sponsors.DESK + "/upload-limit":
-            return self.oauth_response(path, sponsors.upload_error(self.language(urlsplit(self.path))))
+            return self.oauth_response(path, sponsors.upload_error(self.language(urlsplit(self.path)), kind=self.sponsor_kind()))
         if self.command == "POST" and path == sponsors.DESK + "/upload":
             return self.sponsor_upload(path)
         try:
@@ -1346,22 +1532,29 @@ class Handler(BaseHTTPRequestHandler):
             fields = parse_qs(query, keep_blank_values=True, max_num_fields=12)
             if any(len(vals) != 1 for vals in fields.values()):
                 return self.reply(400, b'{}')
-            status, headers, body = ZHIHU.handle(self.command, path, {k: v[0] for k, v in fields.items()}, self.headers)
+            network = DESK.network_key(str(self.client_ip())) if self.command == "POST" else None
+            status, headers, body = ZHIHU.handle(self.command, path, {k: v[0] for k, v in fields.items()},
+                                                self.headers, network=network)
         except (ValueError, OSError, sqlite3.Error):
             return self.reply(400, b'{}')
         return self.oauth_response(path, (status, headers, body))
 
+    def sponsor_kind(self):
+        # The form action names the section for the error pages raised before the body is parsed.
+        return sponsors.kind_param(parse_qs(urlsplit(self.path).query).get("kind", [""])[0])
+
     def sponsor_upload(self, path):
         lang = self.language(urlsplit(self.path))
+        kind = self.sponsor_kind()
         def notice(status, zh, en):
-            return self.oauth_response(path, sponsors.upload_notice(status, lang, zh if lang == "zh" else en))
+            return self.oauth_response(path, sponsors.upload_notice(status, lang, zh if lang == "zh" else en, kind))
 
         self.connection.settimeout(8)
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if size > sponsors.LIMIT:
                 self.discard_upload(size)
-                return self.oauth_response(path, sponsors.upload_error(lang))
+                return self.oauth_response(path, sponsors.upload_error(lang, kind=kind))
             if self.headers.get("Origin") != sponsors.ORIGIN:
                 self.discard_upload(size)
                 return notice(403, "请从本站设置页重新提交。", "Resubmit from the site settings page.")
@@ -1370,7 +1563,7 @@ class Handler(BaseHTTPRequestHandler):
                 return notice(403, "登录已过期，请重新登录知乎后提交。", "Your session expired. Sign in with Zhihu and retry.")
             if not SPONSOR_UPLOAD_SLOT.acquire(blocking=False):
                 self.discard_upload(size)
-                return self.oauth_response(path, sponsors.upload_error(lang, busy=True))
+                return self.oauth_response(path, sponsors.upload_error(lang, busy=True, kind=kind))
             try:
                 raw = self.rfile.read(size) if size > 0 else b""
                 if len(raw) != size or self.headers.get_content_type() != "multipart/form-data":
@@ -1762,6 +1955,22 @@ class Handler(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 return self.reply(503, b'{"error":"rankings unavailable"}')
             return self.public_json(payload, cache="public, max-age=10")
+        if path == "/api/share-card":
+            params = parse_qs(url.query, keep_blank_values=True)
+            if (not set(params) <= {"lang"}
+                    or any(len(values) != 1 or values[0] not in {"zh", "en"} for values in params.values())):
+                return self.reply(400, b'{"error":"invalid share query"}')
+            lang = params.get("lang", ["zh"])[0]
+            try:
+                state, identity = ZHIHU.share_identity(self.headers)
+                if state != "ready":
+                    status = {"login": 401, "link": 403, "canonical": 403, "unavailable": 503}[state]
+                    return self.reply(status, json.dumps(
+                        {"state": state, "next": f"{ZHIHU_PATH}?lang={lang}&next=card"}).encode())
+                payload = share_card_payload(desk, identity, lang)
+            except sqlite3.Error:
+                return self.reply(503, b'{"error":"share unavailable"}')
+            return self.reply(200, json.dumps(payload, ensure_ascii=False).encode())
         if path == "/api/status":
             return self.reply(410, b'{"error":"Status export retired","overview":"api/overview","tasks":"api/tasks","task":"api/task?lemma=ID","catalogue":"api/catalogue-status"}',
                               cache="public, max-age=300")
@@ -1799,10 +2008,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/platform-logo.svg":
             path = "/goldbach-icon.svg"
         if path in ASSETS:
-            asset = ROOT / path[1:]
-            if not asset.is_file():
-                return self.reply(404, b'{}')
-            content = asset.read_bytes()
+            if path in QR_CODES:
+                content = qr_asset(path)
+            else:
+                asset = ROOT / path[1:]
+                if not asset.is_file():
+                    return self.reply(404, b'{}')
+                content = asset.read_bytes()
             if slug != "goldbach" and path in {"/join.txt", "/join-zh.txt"}:
                 lang = "zh" if path.endswith("-zh.txt") else "en"
                 title = PROBLEMS[slug]["title"][lang]
@@ -1899,6 +2111,24 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def github_device_post(self, desk, path, body):
+        if GITHUB_DEVICE is None:
+            return 503, {"error": "github_device_unavailable"}
+        purpose = f"contributor:{desk.slug}"
+        try:
+            if path.endswith("/auth-device-start"):
+                handle = canonical_handle(body.get("handle"))
+                network = desk.network_key(str(self.client_ip()))
+                if not handle or not network:
+                    return 400, {"error": "invalid_auth"}
+                return 200, GITHUB_DEVICE.start(purpose, network, handle)
+            result = GITHUB_DEVICE.poll(purpose, body.get("ticket"))
+            if result["state"] != "authorized":
+                return 200, result
+            return desk.issue_contributor_pass(result["github_uid"], result["handle"], int(time.time()))
+        except GithubProofError as exc:
+            return exc.status, {"error": exc.code}
+
     def desk_post(self, desk, path, slug):
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -1949,6 +2179,8 @@ class Handler(BaseHTTPRequestHandler):
                     scope.record_check_failure(pr, head, run, int(time.time()))
                     invalidate_desk_cache(scope)
                 status, result = 200, {"status": "stored"}
+            elif path in ("/api/desk/auth-device-start", "/api/desk/auth-device-poll"):
+                status, result = self.github_device_post(desk, path, body)
             elif path == "/api/desk/pending" and slug == "goldbach":
                 status, result = queue_pending(raw, self.headers)
             else:

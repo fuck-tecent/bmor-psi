@@ -12,7 +12,7 @@ from desk_verdict import open_with_retry
 
 from github_revision import REPO, SHA, StaleDelivery, pull_request
 from proof_blob import proof_blob
-from verdict_manifest import PROOF_MODULE, module_path
+from verdict_manifest import GRH_MODULE, PROOF_MODULE, module_path
 
 
 class ProofRefused(ValueError):
@@ -24,11 +24,15 @@ def grh_enabled():
 
 
 def check_grh_imports(modules):
-    if not grh_enabled() and any(
-        module in {"ResearchSupport.GRH", "ResearchSupport.GRHSource"} or module.startswith("ResearchSupport.GRHSource.")
+    if grh_enabled():
+        return
+    if any(
+        module in {"ResearchSupport.GRH", "ResearchSupport.GRHSource"}
+        or module.startswith("ResearchSupport.GRHSource.")
+        or GRH_MODULE.fullmatch(module)
         for module in modules
     ):
-        raise ValueError("GRH imports are temporarily unavailable for proof submissions")
+        raise ValueError("GRH imports are unavailable for proof submissions")
 
 
 def allow_verified_imports(base, work):
@@ -67,7 +71,7 @@ def generated_task(module):
     return receipt
 
 
-def guard(base, work, *args):
+def guard(base, work, *args, quiet=False):
     result = subprocess.run([
         "docker", "run", "--rm", "--pull", "never", "--runtime", "runsc",
         "--network", "none", "--read-only", "--cap-drop", "ALL",
@@ -77,7 +81,8 @@ def guard(base, work, *args):
         "--entrypoint", "node", "goldbach-site-agent:site-check",
         "/base/.github/scripts/outside-guard.mjs", *args,
     ], stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", timeout=30)
-    report_guard_result(result)
+    if result.returncode or not quiet:
+        report_guard_result(result)
 
 
 def prepare(app, number, expected_head, base, work):
@@ -86,6 +91,10 @@ def prepare(app, number, expected_head, base, work):
     pr = pull_request(app, number)
     if pr["head"]["sha"] != expected_head or pr["state"] != "open":
         raise StaleDelivery("PR is no longer open at the queued revision")
+    if pr["changed_files"] != 1:
+        # GitHub recomputes a pull request's diff asynchronously and can report a transient
+        # count right after a push; read it once more before refusing the submission.
+        pr = pull_request(app, number)
     if pr["changed_files"] != 1:
         raise ValueError("Proof PR must change exactly one file")
     files = app.request("GET", f"{REPO}/pulls/{number}/files?per_page=2")

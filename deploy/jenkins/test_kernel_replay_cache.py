@@ -1,0 +1,190 @@
+import hashlib
+import json
+import os
+import shutil
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from kernel_replay_cache import inherit_proof_generation, prepare_grh, prepare_imports, prepare_kproof, snapshot_generation
+from verdict_manifest import module_path
+
+
+class ReplayCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_only_proof_snapshot_inherits_generation(self):
+        original = self.root / "original"
+        copied = self.root / "copy"
+        original.mkdir()
+        copied.mkdir()
+        published = self.root / "new-proof-revision"
+        inherit_proof_generation(original, copied, published)
+        copied.rename(published)
+        self.assertEqual(snapshot_generation(published), snapshot_generation(original))
+        release = self.root / "another-release"
+        shutil.copytree(published, release)
+        self.assertNotEqual(snapshot_generation(release), snapshot_generation(original))
+
+    @unittest.skipUnless(os.name == "posix", "requires Linux file locking")
+    def test_grh_closure_and_kproof_bundle_identity(self):
+        store = self.root / "store"
+        project, toolchain = self.root / "base/lean", self.root / "toolchain"
+        for f in [project / ".lake/build/bin/checklemma", toolchain / "lib/lean/libleanshared.so"]:
+            f.parent.mkdir(parents=True)
+            f.write_bytes(b"release")
+        calls = []
+
+        def certify(output):
+            calls.append(output)
+            (output / "module.kernel").write_bytes(b"checked" + bytes([len(calls)]))
+            return True
+
+        with patch("kernel_replay_cache.os.chown"):
+            for i, (names, context, builds) in enumerate([
+                    (["Main", "Lib.Base"], b"artifacts", 1), (["Lib.Base", "Main"], b"artifacts", 1),
+                    (["Lib.Base"], b"artifacts", 2), (["Lib.Base"], b"changed", 3)]):
+                staging = self.root / str(i)
+                self.assertTrue(prepare_grh(store, staging, project, toolchain, names, context, certify))
+                self.assertEqual((staging / "grh-modules").read_text().splitlines(), sorted(names))
+                self.assertEqual(len(calls), builds)
+            a, b = self.root / "a.kproof", self.root / "b.kproof"
+            a.write_bytes(b"one")
+            b.write_bytes(b"two")
+            first = prepare_kproof(store, project, toolchain, [a, b], certify)
+            self.assertEqual(prepare_kproof(store, project, toolchain, [a, b], certify), first)
+            self.assertNotEqual(prepare_kproof(store, project, toolchain, [b, a], certify), first)
+            a.write_bytes(b"replacement")
+            self.assertNotEqual(prepare_kproof(store, project, toolchain, [a, b], certify), first)
+            self.assertEqual(len(calls), 6)
+
+    @unittest.skipUnless(os.name == "posix", "requires Linux file locking")
+    def test_artifact_and_transitive_identity_isolation_and_repair(self):
+        project = self.root / "base/lean"
+        toolchain = self.root / "toolchain"
+        compiled = self.root / "compiled"
+        store = self.root / "store"
+        base, independent, child = ["Conjectures.Demo." + n for n in ("Base", "Independent", "Child")]
+        names = [base, independent, child]
+        sources = [b"import Mathlib\n", b"import Mathlib\n", ("import " + base + "\n").encode()]
+        source_keys = {}
+        for name, content in zip(names, sources):
+            path = Path(module_path(name))
+            for f, b in [(project / path, content), ((compiled / path).with_suffix(".olean"), name.encode())]:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(b)
+            source_keys[name] = hashlib.sha256(content).hexdigest()
+        for binary in [project / ".lake/build/bin/checklemma", toolchain / "lib/lean/libleanshared.so"]:
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b"release one")
+
+        built = []
+
+        def certify(name, inputs, output, seconds):
+            self.assertGreater(seconds, 0)
+            expected = [base + ".kernel"] if name == child else []
+            self.assertEqual(sorted(p.name for p in inputs.iterdir()), expected)
+            built.append(name)
+            (output / "module.kernel").write_bytes(("kernel output " + name).encode())
+            return True
+
+        def prepare(index, callback=certify):
+            work = self.root / str(index)
+            work.mkdir()
+            with patch("kernel_replay_cache.os.chown"):
+                return prepare_imports(store, work / "stage", project, toolchain, compiled, names,
+                                       source_keys, callback, 120)
+
+        self.assertTrue(prepare(1))
+        self.assertEqual(built, names)
+        built.clear()
+        self.assertTrue(prepare(2))
+        self.assertEqual(built, [])
+        (compiled / Path(module_path(base)).with_suffix(".olean")).write_bytes(b"different exact build")
+        self.assertTrue(prepare(3))
+        self.assertEqual(built, [base, child])
+        built.clear()
+        corrupted = (self.root / "3/stage" / (child + ".kernel"))
+        corrupted.chmod(0o644)
+        corrupted.write_bytes(b"broken")
+        self.assertTrue(prepare(4))
+        self.assertEqual(built, [child])
+        (project / ".lake/build/bin/checklemma").write_bytes(b"another checker binary")
+        self.assertFalse(prepare(5, lambda *args: False))
+        built.clear()
+        self.assertTrue(prepare(6))
+        self.assertEqual(built, names)
+
+    @unittest.skipUnless(os.name == "posix", "requires Linux file locking")
+    def test_busy_record_returns_to_full_replay(self):
+        import fcntl
+        from kernel_replay_cache import _get_record
+
+        with (self.root / "work.lock").open("a+b") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            self.assertIsNone(_get_record(self.root, "work", lambda _: self.fail("already building")))
+
+    @unittest.skipUnless(os.name == "posix", "requires Linux file locking")
+    def test_mixed_import_certifies_only_its_own_grh_or_keeps_the_grh_fast_path(self):
+        from types import SimpleNamespace
+        from lean_dep_cache import PinnedInputs
+        from verify_proof import stage_source_replay
+
+        project, toolchain = self.root / "project", self.root / "toolchain"
+        compiled, store = self.root / "compiled", self.root / "store"
+        for f in [project / ".lake/build/bin/checklemma", toolchain / "lib/lean/libleanshared.so"]:
+            f.parent.mkdir(parents=True)
+            f.write_bytes(b"pinned")
+        dep = "Conjectures.Demo.Dep"
+        path = Path(module_path(dep))
+        (project / path).parent.mkdir(parents=True)
+        (project / path).write_text("import Lib.Part\n")
+        (compiled / path).parent.mkdir(parents=True)
+        (compiled / path).with_suffix(".olean").write_bytes(b"compiled")
+        pinned = PinnedInputs((), {"Lib.Part": b"part", "Main": b"main"})
+        calls = []
+
+        def stage(i, scope, successful, wait=False):
+            work = self.root / str(i)
+            work.mkdir()
+            if scope is not None:
+                (work / "outside-pinned-imports.json").write_text(json.dumps({dep: scope}))
+
+            def certify(inputs, output, seconds, flag, *names):
+                actual = (inputs / "grh-modules").read_text().splitlines()
+                calls.append((flag, actual))
+                if flag == "--certify-mixed-import":
+                    self.assertEqual((inputs / "grh.kernel").read_bytes(), "\n".join(actual).encode())
+                    if not successful:
+                        return False
+                (output / "module.kernel").write_bytes("\n".join(actual).encode())
+                return True
+
+            with patch("kernel_replay_cache.os.chown"):
+                return stage_source_replay(store, work / "imports", work, project, toolchain, compiled, [dep],
+                                           pinned, SimpleNamespace(kernel_seconds=60, dependency_seconds=60),
+                                           certify, wait=wait)
+
+        both = ["Lib.Part", "Main"]
+        self.assertEqual(stage(1, both, True), ("--check-with-mixed", 3))
+        self.assertEqual(calls, [("--certify-grh", both), ("--certify-mixed-import", both)])
+        calls.clear()
+        self.assertEqual(stage(2, ["Lib.Part"], False), ("--check-with-grh", 2))
+        self.assertEqual(calls, [("--certify-grh", ["Lib.Part"]), ("--certify-mixed-import", ["Lib.Part"])])
+        self.assertEqual(stage(3, ["Lib.Part"], False, wait=True), (None, 0))
+        self.assertEqual(stage(4, None, False), ("--check-with-grh", 2))
+
+    def test_shadow_compares_decisions_but_allows_different_replay_counts(self):
+        from subprocess import CompletedProcess
+        from verify_proof import replay_signature
+
+        def result(axioms, count):
+            return CompletedProcess([], 0, f"MODULES Foo\nDEFS Bar\nACCEPTED (check): Foo; "
+                                           f"axioms {axioms}; kernel re-checked {count} constants of [Foo]")
+
+        self.assertEqual(replay_signature(result("[]", 1)), replay_signature(result("[]", 100)))
+        self.assertNotEqual(replay_signature(result("[]", 1)), replay_signature(result("[propext]", 1)))

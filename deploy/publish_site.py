@@ -21,12 +21,13 @@ HEALTH = ("https://www.goldbach.tech/health", "https://www.movan.tech/goldbach/h
 RUNTIME = re.compile(
     r"(?:[a-z][a-z0-9-]*\.(?:html|js|css|png|svg)|join(?:-zh)?\.txt|china-apnic\.txt|"
     r"model-aliases\.json|"
-    r"(?:server|desk|reductions|presence|landau|github_identity|zhihu_oauth|sponsors|ban_actor)\.py)"
+    r"(?:server|desk|reductions|presence|landau|github_identity|zhihu_oauth|sponsors|ban_actor|qr)\.py)"
 )
 
 
 def git(*args):
-    return subprocess.check_output(["git", "--git-dir", str(STORE / "git"), *args], timeout=70)
+    # A fetch of a revision that carries the Migrated snapshot takes minutes; the unit allows five.
+    return subprocess.check_output(["git", "--git-dir", str(STORE / "git"), *args], timeout=240)
 
 
 def atomic(path, data):

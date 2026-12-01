@@ -279,6 +279,31 @@ class PrivateSubmissionPipelineTests(unittest.TestCase):
                 os.environ["GOLDBACH_PR_BACKLOG_SLOTS"] = previous
             importlib.reload(jenkins_dispatch)
 
+    def test_unconfirmed_dispatch_expires_and_releases_its_slot(self):
+        db = sqlite3.connect(":memory:")
+        event_jobs.initialize(db)
+        jenkins_dispatch.initialize(db)
+        with db:
+            for idx, head in ((1, "a" * 40), (2, "b" * 40)):
+                db.execute("INSERT INTO ci_jobs VALUES (?, 'authoritative', ?, 0, ?, ?)",
+                           (idx, head, f"bundle:slow:{head}", f"upload:{idx}"))
+                db.execute("INSERT INTO jenkins_dispatches VALUES (?, 'goldbach-formal-isolated', NULL, NULL, NULL)",
+                           (idx,))
+        with db:
+            db.execute("INSERT INTO jenkins_dispatch_times VALUES (1, ?)",
+                       (int(time.time()) - jenkins_dispatch.UNCONFIRMED_TTL - 60,))
+        client = MagicMock()
+        client.get.return_value = {"items": [], "builds": []}
+        jenkins_dispatch.reconcile(db, client)
+        results = dict(db.execute("SELECT job_id, result FROM jenkins_dispatches"))
+        # The stale enqueue is abandoned so it stops holding a slot; the fresh one is still pending.
+        self.assertEqual(results[1], "ABORTED")
+        self.assertIsNone(results[2])
+        # A legacy row without a recorded time starts its window instead of expiring at once.
+        started = db.execute("SELECT dispatched_at FROM jenkins_dispatch_times WHERE job_id=2").fetchone()
+        self.assertIsNotNone(started)
+        db.close()
+
     def test_two_stage_formal_judge_kproof_short_circuit_and_moderation(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -355,6 +380,33 @@ class PrivateSubmissionPipelineTests(unittest.TestCase):
             self.assertEqual(rep_mod.call_args.kwargs["kind"], "tamper")
             payload1 = json.loads(db.execute("SELECT payload FROM desk_outbox WHERE run=?", (run1,)).fetchone()[0])
             self.assertEqual(payload1["verdict"], "REJECTED")
+
+            # Case 1b: Stage-1 KProof redeclares -> ordinary rejection diagnostic, NO permanent ban!
+            sub1b = "b" * 40
+            setup_bundle(11, sub1b)
+            kp_worker1b = MagicMock()
+            kp_worker1b.verify_kproof.side_effect = ProofRejected(
+                "REJECTED (redeclares): Conjectures.Goldbach.Demo redeclares Foo.congr_simp already provided by another module"
+            )
+            work1b = root / "w1b"
+            work1b.mkdir()
+            with patch("formal_proof.precheck"), \
+                 patch("formal_proof.prepare_bundle", side_effect=fake_prepare), \
+                 patch("formal_proof.authorize"), \
+                 patch("formal_proof.report_moderation") as rep_mod1b, \
+                 patch("formal_proof.report_diagnostic") as rep_diag1b, \
+                 patch("formal_proof.verify") as stage2_verify1b:
+                run1b = judge(
+                    db, None, 11, work1b, root, root, root,
+                    desk_url="https://desk.example", secret=SECRET,
+                    submissions_dir=submissions, kproof_worker=kp_worker1b,
+                    slow_slots=BoundedSemaphore(2),
+                )
+            stage2_verify1b.assert_not_called()
+            rep_mod1b.assert_not_called()
+            rep_diag1b.assert_called_once()
+            payload1b = json.loads(db.execute("SELECT payload FROM desk_outbox WHERE run=?", (run1b,)).fetchone()[0])
+            self.assertEqual(payload1b["verdict"], "REJECTED")
 
             # Case 2: Stage-1 KProof passes -> Stage-2 hits 124 timeout -> stage2_resource_limit strike!
             sub2 = "2" * 40
@@ -609,7 +661,7 @@ class PrivateSubmissionPipelineTests(unittest.TestCase):
                  patch.object(verify_proof.subprocess, "run", side_effect=fake_run), \
                  patch("shutil.os.rename", side_effect=cross_device_rename):
                 os.environ.pop("GOLDBACH_LEAN_DEP_CACHE", None)
-                staged = worker._prepare_dep_kproofs([mod], work, project, toolchain, root / "own.sh", req_dir)
+                staged = worker.prepare_dependencies([mod], work, project, toolchain, root / "own.sh", req_dir)
 
             self.assertEqual(staged, ["/stage/req-1/dep_0.kproof"])
             kp_file = req_dir / "dep_0.kproof"

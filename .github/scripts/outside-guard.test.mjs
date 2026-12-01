@@ -85,6 +85,17 @@ import { importClosure, headerImports } from './outside-guard.mjs';
 const tree = (files) => (m) => (m in files ? new TextEncoder().encode(files[m]) : null);
 const proof = (imports, name = 'Conjectures.Goldbach.X2') => `${imports.map((m) => `import ${m}\n`).join('')}\ntheorem ${name} : True := trivial\n`;
 const judged = 'Conjectures.Goldbach.X1';
+test('a community certificate uses just its own transitive pinned imports', () => {
+  const a = 'Conjectures.Goldbach.A', b = 'Conjectures.Goldbach.B', c = 'Conjectures.Goldbach.C';
+  const files = {
+    [a]: proof([b, c], a), [b]: proof(['Lib.Part'], b), [c]: proof(['Mathlib'], c),
+    'Lib.Part': 'import Lib.Base\n', 'Lib.Base': 'import Mathlib\n', Main: 'import Lib.Part\n',
+  };
+  const pinned = {};
+  importClosure(['Main', a], tree(files), judged, [], 16, pinned);
+  assert.deepEqual(pinned, { [a]: ['Lib.Base', 'Lib.Part'], [b]: ['Lib.Base', 'Lib.Part'], [c]: [] });
+});
+
 const closure = (listed, files, buildOrder) => importClosure(listed, tree(files), judged, buildOrder);
 const closureRefused = (name, listed, files, word) => test(`closure refused: ${name}`, () => {
   assert.throws(() => closure(listed, files), (e) => e.message.includes(word), 'not refused, or for another reason');
@@ -167,4 +178,28 @@ test('allows the GRH source modules for a task that opts in', () => {
   const internal = Buffer.from('import ResearchSupport.GRHSource.Main\n' + thm);
   assert.deepEqual(checkImports(internal, ['ResearchSupport.GRH']), ['ResearchSupport.GRHSource.Main']);
   assert.throws(() => checkImports(internal, []), /ResearchSupport\.GRHSource\.Main is not allowed/);
+});
+
+// The completed GRH adaptation: importable without the gap listing it, resolvable under the
+// Migrated snapshot, and the compact edition and the comparator file stay out.
+import { join } from 'node:path';
+import { GRH_MODULE_RE, GRH_SRC, sourcePath } from './outside-guard.mjs';
+test('the GRH modules are importable without being listed; the compact edition is not', () => {
+  const ok = Buffer.from('import Main\nimport Lib.Analytic.DirichletTheta\nimport New.Main\nimport Statements\n' + thm);
+  assert.deepEqual(checkImports(ok, []), ['Main', 'Lib.Analytic.DirichletTheta', 'New.Main', 'Statements']);
+  for (const name of ['GRHCompact', 'GRHCompact.New.Main', 'Challenge', 'Lib', 'New', 'Migrated.Main', 'Main.Extra']) {
+    assert.throws(() => checkImports(Buffer.from(`import ${name}\n` + thm), []), /is not allowed/);
+  }
+});
+test('GRH modules resolve under the Migrated snapshot, other modules under lean/', () => {
+  assert.equal(sourcePath('/base', 'Main'), join('/base', 'lean', GRH_SRC, 'Main.lean'));
+  assert.equal(sourcePath('/base', 'Lib.Analytic.DirichletTheta'), join('/base', 'lean', GRH_SRC, 'Lib', 'Analytic', 'DirichletTheta.lean'));
+  assert.equal(sourcePath('/base', 'ResearchSupport.Defs'), join('/base', 'lean', 'ResearchSupport', 'Defs.lean'));
+  assert.equal(GRH_MODULE_RE.test('Main'), true);
+  assert.equal(GRH_MODULE_RE.test('Lib'), false);
+  assert.equal(GRH_MODULE_RE.test('Challenge'), false);
+});
+test('closure: GRH modules are base modules, never outside-written', () => {
+  assert.deepEqual(closure(['Main'], { Main: 'import New.Main\n', 'New.Main': 'import Lib.Analytic.DirichletTheta\n', 'Lib.Analytic.DirichletTheta': 'import Mathlib\n' }),
+    { outside: [], base: ['Lib.Analytic.DirichletTheta', 'Main', 'New.Main'] });
 });

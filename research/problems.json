@@ -5666,6 +5666,7 @@
           "Conjectures.TwinPrimes.DivisorNearSquareRootStrip"
         ],
         "challenge_only": true,
+        "claims_closed": true,
         "track": "04-divisor-split",
         "route_source": "04-divisor-split"
       },
@@ -5758,6 +5759,28 @@
           "L-twin-primes-mangoldt-divisors"
         ],
         "imports": [],
+        "track": "04-divisor-split",
+        "route_source": "04-divisor-split"
+      },
+      {
+        "id": "L-twin-primes-three-prime-switch-loss",
+        "statement": "let triple := fun (U p : ℕ) => p.Prime ∧ ∃ r s t : ℕ, r.Prime ∧ s.Prime ∧ t.Prime ∧ r < s ∧ s < t ∧ p+2 = r*s*t ∧ U^2 ≤ r^7 ∧ r*s^2 < U; let count := fun (U Y : ℕ) => (@Finset.filter ℕ (fun p => Y < p ∧ triple U p) (fun _ => Classical.propDecidable _) (Finset.range (U+1))).card; let twinC := ∏' q : ℕ, if q.Prime ∧ 2 < q then 1-1/((q:ℝ)-1)^2 else 1; ∀ ε : ℝ, 0 < ε → ∃ U₀ : ℕ, 2 ≤ U₀ ∧ ∀ U Y : ℕ, U₀ ≤ U → Y ≤ U → (count U Y : ℝ) ≤ ((3:ℝ)/20*(2*twinC)*((U-Y:ℕ):ℝ)+ε*(U:ℝ))/(Real.log (U:ℝ))^2",
+        "plain_statement": {
+          "zh": "新路线 · 短长除数与奇偶 · TP-0071 · 改进切换筛的三素因子上界",
+          "en": "New route · Short and long divisors · TP-0071 · Improve the switched sieve bound for three prime factors"
+        },
+        "brief": {
+          "zh": "在 Y < p ≤ U 中计数素数 p。要求 p+2=rst，其中 r<s<t 为素数，U²≤r⁷ 且 rs²<U。对 Y≤U 一致证明主项系数 0.150·(2C₂) 和加性误差 o(U/log²U)，其中 C₂ 为奇素数上的孪生素数乘积。Y=0 时，扣除半素数和重复因子的低阶项后，可将李润波 v4 式 (46) 的 0.152213 改进为 0.150。按 r,s,t 的乘积范围作陈氏切换，用有结构模数的余项估计改进式 (49) 的筛因子。代入 TP-0038 的立方根截点后，此项归一亏损至多 0.100·(2C₂)/50+o(1)。可引用全站已验证模块。",
+          "en": "Count primes p with Y < p ≤ U, p+2=rst, and distinct primes r<s<t. Require U²≤r⁷ and rs²<U. Prove the coefficient 0.150·(2C₂) with additive error o(U/log²U), uniformly for Y≤U. Here C₂ is the twin prime product over odd primes. At Y=0 the bound would improve Li v4, equation (46), from 0.152213 to 0.150 after lower-order terms. Apply Chen switching in boxes for r,s,t. Use remainder estimates for structured moduli to improve the sieve factor in equation (49). At the cube-root cutoff of TP-0038, this bounds the normalized loss from the selected primes by 0.100·(2C₂)/50+o(1). You can import verified modules from any conjecture."
+        },
+        "source": "https://arxiv.org/pdf/2405.05727v4#page=16",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "lemma",
+        "imports": [],
+        "module": "Conjectures.TwinPrimes.ThreePrimeSwitchLoss",
+        "file": "lean/Conjectures/TwinPrimes/ThreePrimeSwitchLoss.lean",
         "track": "04-divisor-split",
         "route_source": "04-divisor-split"
       },
@@ -5860,6 +5883,7 @@
           "Conjectures.TwinPrimes.GapOneSum"
         ],
         "challenge_only": true,
+        "claims_closed": true,
         "track": "05-finite-increments",
         "route_source": "05-finite-increments"
       },
@@ -6169,6 +6193,7 @@
           "Conjectures.TwinPrimes.WheelMarginalCounterexample"
         ],
         "challenge_only": true,
+        "claims_closed": true,
         "file": "lean/Conjectures/TwinPrimes/PrescribedEnergyV2.lean",
         "module": "Conjectures.TwinPrimes.PrescribedEnergyV2",
         "track": "06-theta-for-shift",
@@ -6892,6 +6917,29 @@
         "route_source": "07-levent-gap-two"
       },
       {
+        "id": "L-twin-primes-admissible-39-two-primes",
+        "statement": "∀ H : Finset ℕ, H.card = 39 →\n  (∀ p : ℕ, p.Prime → ∃ r : ℕ, r < p ∧ ∀ h ∈ H, h % p ≠ r) →\n  ∀ B : ℕ, ∃ n : ℕ, B < n ∧\n    ∃ a ∈ H, ∃ b ∈ H, a < b ∧ (n + a).Prime ∧ (n + b).Prime",
+        "plain_statement": {
+          "zh": "无条件证明每个可容许 39 元组有无穷多个含两枚素数的平移",
+          "en": "Prove unconditional two-prime translates for every admissible 39-tuple"
+        },
+        "brief": {
+          "zh": "待证。删点即可恢复 OpenAI 定理 1.1 对应的 DHL[40,2]。从 PrimeGaps186 显式元组删去 186 得直径 182。先用 39 维普通平方和 38 维边际重算变分式。在现有 ρ 下，扣除真实支撑损失后的变分比须超过 3.8095397733…。复用单素数余项，将相同剖面接进 39 维算术证明。",
+          "en": "Open. Removing an element recovers DHL[40,2], the statement corresponding to OpenAI Theorem 1.1. Removing 186 from its explicit tuple gives diameter 182. Recompute the variation with a 39-dimensional square and 38-dimensional marginals. At the existing ρ, the ratio after support losses must exceed 3.8095397733…. Use the same profile in the 39-dimensional arithmetic argument."
+        },
+        "source": "https://github.com/openai/PrimeGaps186/tree/61340d0b74163003b32756bb16e91d9209a5e330",
+        "program": "correlation",
+        "role": "target",
+        "parallel": true,
+        "depends_on": [],
+        "imports": [],
+        "challenge_only": true,
+        "module": "Conjectures.TwinPrimes.Admissible39TwoPrimes",
+        "file": "lean/Conjectures/TwinPrimes/Admissible39TwoPrimes.lean",
+        "track": "08-bounded-gaps-frontier",
+        "route_source": "08-bounded-gaps-frontier"
+      },
+      {
         "id": "L-twin-primes-admissible-triple-unconditional",
         "statement": "∀ H : Finset ℕ, H.card = 3 → (∀ p : ℕ, p.Prime → ∃ r : ℕ, r < p ∧ ∀ h ∈ H, h % p ≠ r) → ∀ B : ℕ, ∃ n : ℕ, B < n ∧ ∃ a ∈ H, ∃ b ∈ H, a < b ∧ Nat.Prime (n+a) ∧ Nat.Prime (n+b)",
         "plain_statement": {
@@ -6915,6 +6963,29 @@
         "imports": []
       },
       {
+        "id": "L-twin-primes-gap-at-most-184",
+        "statement": "∀ B : ℕ, ∃ p q : ℕ, B < p ∧ p < q ∧ q ≤ p + 184 ∧ p.Prime ∧ q.Prime",
+        "plain_statement": {
+          "zh": "无条件给出无穷多次至多 184 的连续素数间隙",
+          "en": "Prove infinitely many consecutive prime gaps at most 184 unconditionally"
+        },
+        "brief": {
+          "zh": "待证。对标 PrimeGaps186 对应的 186 公开声明。原 40 元组中只有 (0,186) 超过 184。同一预筛类和 Selberg 平方权下，从原加权一阶矩扣去这对端点的贡献，目标上界为普通平方主项的 10⁻⁵。区间内取下一枚素数即可兑现连续间隙。",
+          "en": "Open. Compare with the public bound of 186 underlying PrimeGaps186. The pair (0,186) is the only pair in its tuple exceeding 184. Bound this pair’s contribution for the same presieved residue and squared Selberg weight by 10⁻⁵ of the ordinary square main term. Then take the next prime inside the interval."
+        },
+        "source": "https://github.com/openai/PrimeGaps186/tree/61340d0b74163003b32756bb16e91d9209a5e330",
+        "program": "correlation",
+        "role": "target",
+        "parallel": true,
+        "depends_on": [],
+        "imports": [],
+        "challenge_only": true,
+        "module": "Conjectures.TwinPrimes.GapAtMost184",
+        "file": "lean/Conjectures/TwinPrimes/GapAtMost184.lean",
+        "track": "08-bounded-gaps-frontier",
+        "route_source": "08-bounded-gaps-frontier"
+      },
+      {
         "id": "L-twin-primes-gap-at-most-four",
         "statement": "∀ B : ℕ, ∃ p q : ℕ, B < p ∧ p < q ∧ q ≤ p + 4 ∧ p.Prime ∧ q.Prime",
         "plain_statement": {
@@ -6936,6 +7007,62 @@
         "track": "08-bounded-gaps-frontier",
         "route_source": "08-bounded-gaps-frontier",
         "imports": []
+      },
+      {
+        "id": "L-twin-primes-balanced-switch-band-0568",
+        "statement": "letI := Classical.propDecidable;\nlet C₂ : ℝ := ∏' ℓ : Nat.Primes, if 2 < ℓ.1 then 1 - 1 / ((ℓ.1 : ℝ) - 1)^2 else 1;\nlet M : ℕ → ℝ := fun X => 2 * C₂ * (X : ℝ) / (Real.log (X : ℝ))^2;\n∀ ε : ℝ, 0 < ε → ∃ X₀ : ℕ, 3 ≤ X₀ ∧ ∀ X : ℕ, X₀ ≤ X →\n  (((((Finset.range (X + 1)).product (Finset.range (X + 1))).filter fun rq =>\n    let r := rq.1; let q := rq.2;\n    r.Prime ∧ q.Prime ∧ r < q ∧ (r * q - 2).Prime ∧\n      X < 2 * (r * q) ∧ r * q ≤ X ∧ X^9 ≤ r^20 ∧ r^100 ≤ X^49).card : ℝ)\n    ≤ ((71 : ℝ) / 125 + ε) * M X / 2)",
+        "plain_statement": {
+          "zh": "将近平方根一个乘积带的切换损失降到 0.568 M(X)/2",
+          "en": "Reduce the switched loss on one near-square-root product band to 0.568 M(X)/2"
+        },
+        "brief": {
+          "zh": "待证。只计 X/2<rq≤X、X^(9/20)≤r≤X^(49/100) 且 rq-2 为素数的有序对。第 3.5 节的已知水平预算约为 0.606536 M(X)/2。可对实际上筛权在 X^0.57 水平做色散估计，也可证明同一集合的直接上界。用 0.568 替换这一带的旧预算后，Li II 普通计数留下超过 0.001 M(X) 的 (1-1.700) 候选。",
+          "en": "Open. Count ordered pairs in the stated product and factor bands with rq-2 prime. The bound from the existing switch level is about 0.606536 M(X)/2. Seek a dispersion bound at level X^0.57 for the actual upper sieve weights or a direct bound for the same pairs. Using 0.568 for this band leaves more than 0.001 M(X) candidates at exponent 0.700 after the Li II count."
+        },
+        "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/research/checkpoint/%E5%BC%B1%E7%BB%93%E6%9E%9C%E6%8B%86%E5%88%861.md",
+        "program": "correlation",
+        "role": "lemma",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-cofactor-two-linear-sieve"
+        ],
+        "imports": [
+          "Conjectures.TwinPrimes.CofactorTwoLinearSieve"
+        ],
+        "challenge_only": true,
+        "module": "Conjectures.TwinPrimes.BalancedSwitchBand0568",
+        "file": "lean/Conjectures/TwinPrimes/BalancedSwitchBand0568.lean",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins"
+      },
+      {
+        "id": "L-twin-primes-refined-chen-count-1715218",
+        "statement": "letI := Classical.propDecidable;\nlet C₂ : ℝ := ∏' ℓ : Nat.Primes, if 2 < ℓ.1 then 1 - 1 / ((ℓ.1 : ℝ) - 1)^2 else 1;\nlet M : ℕ → ℝ := fun X => 2 * C₂ * (X : ℝ) / (Real.log (X : ℝ))^2;\n∃ X₀ : ℕ, 3 ≤ X₀ ∧ ∀ X : ℕ, X₀ ≤ X →\n  (9 : ℝ) / 250 * M X < (((Finset.range (X + 1)).filter fun p =>\n    p.Prime ∧ ∃ r q : ℕ, (r = 1 ∨ r.Prime) ∧ q.Prime ∧\n      p + 2 = r * q ∧ r^500000 ≤ q^357609).card : ℝ)",
+        "plain_statement": {
+          "zh": "保留 0.036 M(X) 的差二下界，将较小素因子的指数降至 0.715218",
+          "en": "Keep the gap-two lower bound 0.036 M(X) at factor exponent 0.715218"
+        },
+        "brief": {
+          "zh": "待证。Li–Liu 的差二结果在指数 0.75 给同一个系数。用 Li II 定理 1.3 的普通计数 1.2759 M，对移位 p+2 做实际半素数分割。按二进窗口核对切换和平方根端带，再求和到全前缀。目标损失小于 1.2399 M。平方项计入坏集，r=1 保留。",
+          "en": "Open. Li–Liu give the same coefficient at exponent 0.75. Start with the ordinary count 1.2759 M from Li II Theorem 1.3 and partition the actual p+2 semiprimes. Bound the switch and square-root end band on dyadic intervals, then sum to the full prefix. The loss must be below 1.2399 M. Include squares in the removed candidates and keep r=1."
+        },
+        "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/research/checkpoint/%E5%BC%B1%E7%BB%93%E6%9E%9C%E6%8B%86%E5%88%861.md",
+        "program": "correlation",
+        "role": "target",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-cofactor-two-linear-sieve",
+          "L-twin-primes-prime-square-minus-two-upper-sieve"
+        ],
+        "imports": [
+          "Conjectures.TwinPrimes.CofactorTwoLinearSieve",
+          "Conjectures.TwinPrimes.PrimeSquareMinusTwoUpperSieve"
+        ],
+        "challenge_only": true,
+        "module": "Conjectures.TwinPrimes.RefinedChenCount1715218",
+        "file": "lean/Conjectures/TwinPrimes/RefinedChenCount1715218.lean",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins"
       }
     ],
     "roadmap": [
@@ -7143,11 +7270,11 @@
       {
         "en": [
           "Short and long divisors",
-          "Keep the signed Möbius derivative and identify exactly which long divisors can cancel the short main term."
+          "Keep the signed Möbius derivative and identify which long divisors can cancel the short main term. TP-0071 sets a budget for the case of three distinct prime factors in the strict window of TP-0038."
         ],
         "zh": [
           "短长除数与奇偶",
-          "保持带符号的 Möbius 导数；把模数平均与越过奇偶障碍的输入分开。"
+          "保持带符号的 Möbius 导数。分别研究模数平均和越过奇偶障碍的估计。TP-0071 给 TP-0038 的严格窗分配三不同素因子亏损预算。"
         ],
         "tasks": [
           {
@@ -7241,6 +7368,12 @@
             "route_source": "04-divisor-split"
           },
           {
+            "id": "L-twin-primes-three-prime-switch-loss",
+            "zh": "新路线 · 短长除数与奇偶 · TP-0071 · 改进切换筛的三素因子上界",
+            "en": "New route · Short and long divisors · TP-0071 · Improve the switched sieve bound for three prime factors",
+            "route_source": "04-divisor-split"
+          },
+          {
             "id": "L-twin-primes-unconditional-short",
             "zh": "新路线 · 短长除数与奇偶 · TP-0035 · 无条件求立方根截点的短除数主项",
             "en": "New route · Short and long divisors · TP-0035 · Prove the unconditional short-divisor limit at the cube-root cutoff",
@@ -7307,11 +7440,11 @@
       {
         "en": [
           "Theta lift for a prescribed shift",
-          "Fix the shift n↦n+2 on finite coefficient sequences and local masks, then study the mixed term of two prescribed tests in one model."
+          "Compare the prime weights in the fixed window with their shift by two using one automorphic model. Check the Gram matrix, local data and common Rallis factor, then bound the signed term in the difference of norms. Send positivity of the prescribed energy to the twin-prime endpoint."
         ],
         "zh": [
           "指定平移的 Θ 提升",
-          "先在有限系数序列与局部掩码上固定 n↦n+2，再研究同一模型两支测试的混合项。"
+          "用同一组自守测试比较严格窄窗素数权及其差二平移。先核对 Gram 矩阵、有限处数据和 Rallis 公因子，再估计两支范数相减后留下的带符号项。指定能量的正性并回孪生素数终点。"
         ],
         "tasks": [
           {
@@ -7555,17 +7688,29 @@
       {
         "en": [
           "Bounded prime gap frontier",
-          "Narrow the gap between bounded prime gaps and the twin-prime target. Seek unconditional admissible triples or reduce infinite recurrence to gaps 2 and 4. The endpoint still requires gap 2."
+          "Start from the original tuple of diameter 186. Bound the weighted endpoint pair to reach 184, or use a 39-dimensional sieve to reach 182. This route also contains the gap-two-or-four and admissible-triple challenges."
         ],
         "zh": [
           "有界素数间隔前沿",
-          "缩小孪生素数与已知有界间隔之间的差距。推进任意可容许三元组的无条件结论，或把无穷复现间隔压到 2、4。固定差二仍由总目标验证。"
+          "从直径 186 的原元组出发，控制加权端点对得到 184，或用 39 维筛权推进 182。原差 2、4 与可容许三元组挑战也在此路线。"
         ],
         "tasks": [
+          {
+            "id": "L-twin-primes-admissible-39-two-primes",
+            "zh": "无条件证明每个可容许 39 元组有无穷多个含两枚素数的平移",
+            "en": "Prove unconditional two-prime translates for every admissible 39-tuple",
+            "route_source": "08-bounded-gaps-frontier"
+          },
           {
             "id": "L-twin-primes-admissible-triple-unconditional",
             "zh": "任意可容许三元组的无穷多平移含两个素数",
             "en": "Prove the admissible-triple two-prime theorem unconditionally",
+            "route_source": "08-bounded-gaps-frontier"
+          },
+          {
+            "id": "L-twin-primes-gap-at-most-184",
+            "zh": "无条件给出无穷多次至多 184 的连续素数间隙",
+            "en": "Prove infinitely many consecutive prime gaps at most 184 unconditionally",
             "route_source": "08-bounded-gaps-frontier"
           },
           {
@@ -7576,6 +7721,31 @@
           }
         ],
         "route_source": "08-bounded-gaps-frontier"
+      },
+      {
+        "en": [
+          "Refined Chen counts at gap two",
+          "Bound the smaller prime factor of p+2 by a power of the larger factor. Use the ordinary count from Li II and switched bands for an unconditional lower bound. Improve one near-square-root band to reach the factor exponent 0.700."
+        ],
+        "zh": [
+          "差二的细化陈氏计数",
+          "对 p+2 的较小素因子设幂限制。用 Li II 的普通计数和分带切换给无条件下界。再改进近平方根的一个乘积带，推进因子指数 0.700。"
+        ],
+        "tasks": [
+          {
+            "id": "L-twin-primes-balanced-switch-band-0568",
+            "zh": "将近平方根一个乘积带的切换损失降到 0.568 M(X)/2",
+            "en": "Reduce the switched loss on one near-square-root product band to 0.568 M(X)/2",
+            "route_source": "09-almost-prime-twins"
+          },
+          {
+            "id": "L-twin-primes-refined-chen-count-1715218",
+            "zh": "保留 0.036 M(X) 的差二下界，将较小素因子的指数降至 0.715218",
+            "en": "Keep the gap-two lower bound 0.036 M(X) at factor exponent 0.715218",
+            "route_source": "09-almost-prime-twins"
+          }
+        ],
+        "route_source": "09-almost-prime-twins"
       }
     ]
   },
@@ -30818,6 +30988,28 @@
         "route_source": "03-local-generation"
       },
       {
+        "id": "L-joshi-abc-deep-theta-witness-index",
+        "statement": "∀ (p e : ℕ) [Fact (Nat.Prime p)] (_ : 3 < p) (_ : 3 ≤ e),\n  ∀ (K : Type) [NontriviallyNormedField K] [NormedAlgebra (Padic p) K]\n    [CompleteSpace K] [IsUltrametricDist K] [CharZero K],\n  let embed := fun (a : PadicInt p) => algebraMap (Padic p) K (a : Padic p)\n  let theta := fun (q v : K) => ∑' n : ℤ, q ^ (n * (n + 1) / 2) * v ^ (2 * n + 1)\n  let tau := fun (x : K) =>\n    (∑' k : ℕ, (-1 : K) ^ k * ((p : K) * x) ^ (k + 1) / ((k + 1 : ℕ) : K)) / (p : K)\n  ∀ (π : K) (η α z : PadicInt p) (t : ℕ),\n    IsUnit η → IsUnit α → z ^ 7 = 1 → IsUnit (1 + z ^ 2) →\n    π ^ e = (p : K) * embed η →\n    (∀ x : K, ‖x‖ ≤ 1 → ∃ a : PadicInt p, ‖x - embed a‖ ≤ ‖π‖) →\n    let r := (p : K) ^ t * embed α * π\n    ∀ (hr : 0 < ‖r‖), ‖r‖ < 1 →\n      let ζ := embed z\n      let ξ := theta (r ^ 14) ζ / theta (r ^ 14) (r ^ 2 * ζ)\n      let u := theta (r ^ 14) (r * ζ) / theta (r ^ 14) (r ^ 2 * ζ)\n      let W := (IsUltrametricDist.closedBall_openAddSubgroup K hr).toAddSubgroup\n      let L := (IsUltrametricDist.closedBall_openAddSubgroup K (pow_pos hr 4)).toAddSubgroup\n      let pW := W.map (AddMonoidHom.mulLeft (p : K))\n      let span3 := fun (x y w : K) => AddSubgroup.closure\n        (Set.range (fun a : Fin 3 → PadicInt p => embed (a 0) * x + embed (a 1) * y + embed (a 2) * w))\n      let C := L ⊔ span3 (tau r) (tau ξ) (tau u)\n      C = (L ⊔ span3 r (r ^ 2) (r ^ 3)) ∧\n      C ≤ W ∧\n      C.relIndex W = p ^ (3 * (e - 2) * t) ∧\n      ∀ x y w : K, x ∈ W → y ∈ W → w ∈ W →\n        p ^ (3 * (e - 3) * t) ≤ (L ⊔ span3 x y w).relIndex W ∧\n        (0 < t → p ^ (e - 3) ≤ (pW ⊔ span3 x y w).relIndex W)",
+        "plain_statement": {
+          "zh": "计算任意 Tate 深度的三个实际 Θ 见证生成格的指数，并界定任意三个见证的覆盖能力",
+          "en": "Compute the index of the lattice generated by three theta witnesses at every Tate depth and bound the span of any three witnesses"
+        },
+        "brief": {
+          "zh": "设 r=pᵗαπ、q=r¹⁴，W=r𝒪、L=r⁴𝒪。用已核验的 SingleJet 和 QuotientJet 的尾项论证计算两种 Θ 比值。缩放对数在深层保留二次、三次项，所得换基矩阵在 ℤₚ 上可逆。把 W/L 分解为三个阶 p^(3t+1) 与 e−3 个阶 p^(3t) 的循环因子，计算指定格的指数 p^(3(e−2)t)，再用生成元阶数界处理任意三个见证。全站可引用的已核验模块见 https://jenkins-hook.goldbach.tech/verified-imports.json",
+          "en": "Set r=pᵗαπ, q=r¹⁴, W=r𝒪, and L=r⁴𝒪. Adapt the tail bounds in the verified SingleJet and QuotientJet proofs to compute the two theta ratios. Keep the quadratic and cubic terms of the scaled log at positive depth. The resulting change of basis is invertible over ℤₚ. Decompose W/L into three cyclic factors of order p^(3t+1) and e−3 of order p^(3t). Compute the index p^(3(e−2)t) of the specified lattice. Bound the orders of generators to handle any three witnesses. Find eligible imports in the site-wide list at https://jenkins-hook.goldbach.tech/verified-imports.json"
+        },
+        "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/e85a55246077138b15dcc0454bedf95a8e1ae04e/lean/Migrated/abc/NanachiKyubey/KirtiJoshi-abc/thesis/Joshi-3.12-is-fail.tex#L239-L248",
+        "program": "correlation",
+        "role": "lemma",
+        "parallel": true,
+        "depends_on": [],
+        "imports": [],
+        "file": "lean/Conjectures/JoshiAbc/DeepThetaWitnessIndex.lean",
+        "module": "Conjectures.JoshiAbc.DeepThetaWitnessIndex",
+        "track": "03-local-generation",
+        "route_source": "03-local-generation"
+      },
+      {
         "id": "L-joshi-abc-local-theta-generation",
         "statement": "letI : Fact (Nat.Prime 29) := ⟨by decide⟩; ∀ (K : Type) [NontriviallyNormedField K] [NormedAlgebra (Padic 29) K] [CompleteSpace K] [IsUltrametricDist K] [CharZero K], let theta := fun (q u : K) => ∑' n : ℤ, q^(n*(n+1)/2) * u^(2*n+1); let embed := fun (a : PadicInt 29) => algebraMap (Padic 29) K (a:Padic 29); let t := fun (x : K) => (∑' k : ℕ, (-1:K)^k*((29:K)*x)^(k+1)/((k+1:ℕ):K))/(29:K); ∀ (r z : K), r^14=(29:K) → 0 < ‖r‖ → ‖r‖<1 → z^7=1 → ‖z‖=1 → ‖1+z^2‖=1 → (∀ n : ℕ, 0<n → ‖(n:K)‖ = ‖r‖^(14*multiplicity 29 n)) → (∀ u : K, ‖u‖ ≤ 1 → ∃ a : PadicInt 29, ‖u-embed a‖ ≤ ‖r‖) → let ξ := theta (r^14) z / theta (r^14) (r^2*z); let u := theta (r^14) (r*z) / theta (r^14) (r^2*z); ∀ x : K, ‖x‖ ≤ ‖r‖ → ∃ a b c : PadicInt 29, ‖x - (embed a*t r + embed b*t ξ + embed c*t u)‖ ≤ ‖r‖^4",
         "plain_statement": {
@@ -32055,12 +32247,12 @@
       },
       {
         "en": [
-          "29-adic generation and counterfamilies",
-          "Test the jets for π¹⁴=29 modulo π⁴ and count missing directions as Tate multiplicity increases."
+          "Local theta generation and counterfamilies",
+          "Start with shallow 29-adic generation. Compare the lattice of three theta witnesses and the bound for any three witnesses in the 29-adic degree-14 and 337-adic degree-7 ramified models."
         ],
         "zh": [
-          "29 进生成与反例族",
-          "检验 π¹⁴=29 的模 π⁴ 计算，并测试提高 Tate 重数后所需的新方向。"
+          "局部 Θ 生成与反例族",
+          "从 29 进浅层生成出发，比较 29 进十四次分歧与 337 进七次分歧模型中三个实际 Θ 见证的张成格及任意三个见证的覆盖上限。"
         ],
         "tasks": [
           {
@@ -32079,6 +32271,12 @@
             "id": "L-joshi-abc-deep-tate-inclusion",
             "zh": "新路线 · 29 进生成与反例族 · JA-0026 · 判定深 Tate 参数何时把底格压进 29W",
             "en": "New route · 29-adic generation and counterfamilies · JA-0026 · Check when a deep Tate parameter places the reference lattice in 29W",
+            "route_source": "03-local-generation"
+          },
+          {
+            "id": "L-joshi-abc-deep-theta-witness-index",
+            "zh": "计算任意 Tate 深度的三个实际 Θ 见证生成格的指数，并界定任意三个见证的覆盖能力",
+            "en": "Compute the index of the lattice generated by three theta witnesses at every Tate depth and bound the span of any three witnesses",
             "route_source": "03-local-generation"
           },
           {
@@ -32342,11 +32540,11 @@
       {
         "en": [
           "Global heights and abc",
-          "Distinguish a family result, a fixed exponent and constants uniform in all triples for each ε."
+          "Distinguish family bounds, a fixed exponent, and constants uniform in all triples for each ε. Use the local theta witness index to test the one-slot loss for ℓ=7. The route requires membership in the same actual hull, weights for the remaining slots, and a bound on the error across places."
         ],
         "zh": [
           "全局高度与 abc",
-          "分别冻结族上的结论、固定指数和每个 ε 的统一常数。"
+          "分别冻结族上的结论、固定指数和每个 ε 的统一常数。用局部 Θ 见证格的指数检验 ℓ=7 路线的单槽损失。还需同一实际包络中的成员关系、其余槽的权重和跨处误差界。"
         ],
         "tasks": [
           {

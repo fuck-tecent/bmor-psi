@@ -26,7 +26,17 @@
 
 右上角的知乎入口使用已登记的 www.goldbach.tech 回调域名。登录后从头像旁的「设置」投稿，管理员在同页审核或撤展。服务器用 Pillow 解码后重新生成静态 PNG。请在运行服务的 Python 环境安装 Pillow。投稿、审核人和状态保存在现有状态目录的 contributor-links.sqlite3。
 
+首页底部依次展示「参与单位」和「赞助单位」两块 logo 墙。两类投稿共用同一个管理页 `/auth/zhihu/sponsors`：参与单位墙的入口是「登记挂上参与单位logo」，赞助单位墙的入口是「申请成为赞助单位」（`?kind=sponsor`，页面标题随之变为「申请成为赞助单位」）。投稿表单里选分区（参与单位或赞助单位）；管理员在同一个列表里审核、撤展，审核行里可以改分区，列表可按分区筛选，展示排序按分区保存。表单提交到 `/auth/zhihu/sponsors/upload`（nginx 只为这个路径放行 5 MiB 请求体）。`sponsor_logos.kind` 在启动时自动补齐，升级前的 logo 归入参与单位。
+
 在 goldbach-web 的 systemd 环境中配置 `GOLDBACH_INITIAL_ADMIN_UID` 为经核实的知乎 OAuth 数字 UID。若尚待首次登录，也可指定 `GOLDBACH_INITIAL_ADMIN_PROFILE` 为已核实的完整知乎个人主页；只有知乎 OAuth 返回匹配主页时才会认领初始席位。首次匹配后权限绑定数据库中的 UID。昵称不参与授权。更多管理员须由运维将经核实的知乎 UID 加入 site_admins（slot 为 NULL），各管理员仍须通过知乎登录。
+
+### 贡献者分享图
+
+排行榜的「生成我的分享图」按钮调用 `GET /api/share-card?lang=zh|en`。接口只在已登记的回调域名上读取知乎会话：未登录返回 401 `{"state":"login"}`，已登录但尚未关联 GitHub 返回 403 `{"state":"link"}`，其他域名返回 403 `{"state":"canonical"}`。关联后返回本人公开榜单数据（累计榜名次、积分、通过数、最近三条首证引理及其题意）、站点文案，以及两个网站二维码的打包矩阵（`deploy/qr.py` 的 `matrix_payload`，`https://www.goldbach.tech/` 与 `https://our-proof.com/goldbach`）。接口不接受任何 handle 参数，只渲染当前登录者本人。
+
+图片由 `deploy/share-card.js` 在浏览器 Canvas 上绘制并导出 PNG，后端不渲染图片，也不需要字体或 Pillow。弹窗提供复制图片（Clipboard API）、下载和系统分享；预览图用 `data:` URL，微信内置浏览器可长按保存或转发。`next=card` 让知乎授权和 GitHub 关联完成后回到 `/#share-card` 并自动打开弹窗。
+
+检查：`python -B -m unittest deploy.test_share_card deploy.test_zhihu deploy.test_qr deploy.test_rankings`，并对 `deploy/share-card.js` 运行 `node --check`。
 
 ### 在线统计
 
@@ -34,11 +44,15 @@
 
 各研究页和问题目录共用 `/api/presence`。可见页面每 30 秒发送一次心跳。同域名的标签页共享两分钟有效的第一方随机标识，服务只在内存中统计最近 90 秒的访问。不同域名或独立浏览器会话分别计数。在研 Agent 按六个任务台中有效且尚未提交的租约统计，每份租约计一席。GET 接口只读取总数，任务台读数最多缓存 10 秒。
 
-## 知乎署名
+## GitHub 贡献者授权和知乎署名
+
+站点维护者在 GitHub 注册专用 GitHub App，开启 Device Flow，权限只保留默认的身份读取所需范围，无需仓库写权限。将公开的 Client ID 设为 `goldbach-web.service` 的 `GOLDBACH_GITHUB_CLIENT_ID`，然后重载 systemd 并重启服务。设备授权不需要应用密钥，服务器验证 GitHub 返回的数字用户 ID 后即丢弃令牌。现有贡献者凭证仍可使用，旧版客户端仍可调用原验证接口。
+
+上线后，用工作区已有的 GitHub CLI 登录运行 `python tools/goldbach.py auth`，在 GitHub 完成授权，核对同一账号收到贡献者凭证。再从主域名实测可选的知乎署名。设备授权关闭时，浏览器仍提供原署名流程。
 
 随 `server.py` 部署 `zhihu_oauth.py` 与 `github_identity.py`。将应用凭据 JSON（字段 `app_id`、`app_key`）保存到仅 root 可读的 `/etc/goldbach-web/zhihu-oauth`，安装 `zhihu-oauth.conf` 到 `/etc/systemd/system/goldbach-web.service.d/`，再执行 daemon-reload 并重启 goldbach-web。凭据保留在服务器。已登记回调为 `https://www.goldbach.tech/auth/zhihu/callback`，应从这个域名启动会话，并在该虚拟主机的访问日志中排除授权路径。
 
-来自 movan.tech 的参与者可从贡献榜进入管理页面。知乎回调必须匹配当前浏览器中未过期的一次性 state。服务端用授权码换取短期令牌并读取基础资料，仅使用稳定用户标识及展示字段，随后丢弃令牌。参与者再用指定 GitHub 账号创建含挑战文本的 Gist，勾选公开署名。绑定后可重新登录知乎并解除绑定。站点在单独的 contributor-links.sqlite3 中保存绑定及限时会话。跨项目沿用 GitHub 贡献记录。
+来自 movan.tech 的参与者可从贡献榜进入管理页面。知乎回调必须匹配浏览器中未过期的一次性 state。服务端从知乎读取基础资料后丢弃令牌。参与者授权绑定 GitHub 时须明确同意公开署名，之后可重新登录知乎并解绑。站点在独立的 contributor-links.sqlite3 中保存绑定及限时会话。跨项目沿用 GitHub 贡献记录。
 
 运行 `python -B -m unittest deploy.test_zhihu deploy.test_github_identity` 检查绑定流程。实测授权需使用可公开访问的登记域名与参与者自己的知乎账号。若平台回调缺少 state，页面终止绑定，需向平台确认 state 回传或受支持的替代机制。
 
@@ -63,7 +77,7 @@ Jenkins 裁决字段包括 `lemma_id`、`head_sha`、`verdict`、`manifest`、`r
 舰队定期读取全台状态时，运行 `python tools/goldbach.py catalogue-status --problem goldbach`。输出与完整目录接口相同。命令使用 gzip，并在用户缓存目录保存每个研究台的公开清单。自定义客户端可请求 `api/catalogue-status?view=compact`，保存响应中的 `manifest`（按顺序排列的任务 ID、是否为拆题、冻结命题 SHA-256 三元组）及 `manifest_sha256`。下次附带 `&known_manifest=<摘要>`，清单相同时响应省略三元组；不匹配时在同一响应内返回新清单。每次的 `proved` 是当前已验证条目在该清单中的从零起算下标，`desk.assignments` 是当前领取状态。只查看单题时使用 `api/task?lemma=ID`。
 
 
-讨论群浮窗的 `deploy/discussion.js`、`deploy/discussion-qr.png`（QQ 群）、`deploy/discussion-wechat-qr.png`（微信群）和 `deploy/wechat.svg` 也放在 `/opt/goldbach-web/`。换微信群码时同步更新 `server.py` 的 `DISCUSSION_EXPIRES`，按微信标注的北京时间有效期填写；到期后页面自动隐藏微信群入口，QQ 群入口保留。
+社区入口的版式不变：首页研究台右侧栏（`hero_community_card()`）和页脚上方的社区带（`site_dock()`）。三个二维码都不落盘，由 `deploy/qr.py` 按 `server.py` 里的邀请链接编码，并保留各自原图的风格（微信黑色圆角模块与微信图标、QQ 青到紫渐变圆点与环形定位加企鹅、中心组纯黑方块）。页面只内嵌打包后的矩阵（`qr.matrix_payload`，base64，每个码约 190～540 字节），由 `deploy/discussion.js` 在浏览器里画出 SVG，因此正常访问不产生图片请求，也不传图片字节；`/discussion-wechat-qr.svg`、`/discussion-qr.svg` 和 `/core-team-signup.svg` 仍由服务端渲染，作为无 JavaScript 时的回退。宽度尽量让给二维码：侧栏列宽 `clamp(27rem, 38vw, 44rem)`、二维码 `clamp(168px, 14vw, 216px)`，页脚带 `clamp(144px, 11vw, 180px)`，手机上 144 像素。换 QQ 群时用 `zbarimg --raw <图片>` 解出新群的邀请链接，改 `server.py` 的 `QQ_GROUP_URL` 并同步 `qq_discussion_copy` 的群号；换微信群码时更新 `WECHAT_GROUP_URL` 和 `DISCUSSION_EXPIRES`（按微信标注的北京时间有效期填写），到期后页面自动隐藏微信群入口，QQ 群入口保留。编码器只支持字节模式和 H 级纠错，链接长度上限为 119 字节，超出会抛出异常；圆点和较密的符号在 112 像素以下难以识别。`deploy/discussion.js` 里的样式表镜像自 `qr.py`，`python -B -m unittest deploy.test_qr` 会核对两处一致、三个链接的编码结果，并在本机有 `zbarimg` 和 `rsvg-convert` 时做解码回环。
 
 二次型素数研究台的 `/goldbach/problems/quadratic-primes/api/overview` 返回 `lpf_record`。其中 `baseline` 链接外部 1.323 论文及其有限证书，`verified` 是本站权威核验通过的最高指数，暂缺时为 null。登记新的挑战值时，请在 `research/problems.json` 使用新的任务 ID、十进制字符串 `lpf_exponent` 和 `deploy/landau.py` 的 `record_statement` 生成的固定命题。参与者可领取该任务并提交 Lean 证明。通过核验的运行与任务租约及命题哈希匹配后，访客即可在记录上打开对应的 GitHub Check。
 

@@ -13,7 +13,11 @@ result and decides four things:
    compiled file without the kernel's agreement is refused here, and so is a project
    declaration that carries a name the pinned library or the definitions root already uses
    (but for a second copy of one of their theorems, same statement, which is left out: see
-   `sameTheorem`).
+   `sameTheorem`). The GRH modules (`Lib`, `New`, `Main`, `Statements`, built from
+   lean/Migrated/lsernau/grh-lean/grh_show_term) are project modules here: a proof that imports
+   them requires an independent kernel replay. The controller may supply the kernel output
+   of an earlier replay for the exact dependency artifacts. The submitted proof is checked
+   afresh on every request.
 2. THEOREM. The module declares a theorem whose name is the module's name.
 3. AXIOMS. The theorem's transitive axioms, walked over the re-checked constants (not read from
    any cache the file could write), are inside the allowlist. `sorry` is the axiom `sorryAx`,
@@ -40,8 +44,8 @@ instance exists, does not evaluate to `false` within a small budget).
 On acceptance it also prints `MODULES` (every project module the theorem rests on) and `DEFS`
 (the modules of the definitions root), which the wrapper turns into hashes for the artifact.
 
-Exit 0: accepted. Exit 1: rejected, with one REJECTED line naming the class. Exit 3: the
-verifier itself could not run.
+Exit 0: success. Exit 1: rejected, with one REJECTED line naming the class. Exit 3: the
+verifier itself could not run. Exit 4: the optional cached path requires full replay.
 -/
 import Lean
 open Lean
@@ -51,7 +55,8 @@ namespace ResearchChecker
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
 /-- Roots of the libraries this project owns (lean/lakefile.toml). Everything else is a pinned dependency. -/
-def projectRoots : List Name := [`ResearchSupport, `Conjectures, `CheckerSuite]
+def projectRoots : List Name :=
+  [`ResearchSupport, `Conjectures, `CheckerSuite, `Lib, `New, `Main, `Statements]
 
 def isProject (m : Name) : Bool := projectRoots.contains m.getRoot
 
@@ -924,15 +929,69 @@ unsafe def loadStmtContext : IO (Except (UInt32 × Array String) StmtContext) :=
     stmtEnv, stmtModules, libEnv := stmtEnv.toKernelEnv, defsConsts, defsModules
   }
 
+-- The pinned kernel exports this insertion into its persistent constant map. The only caller
+-- restores the output of an earlier independent kernel replay from a controller-only mount.
+@[extern "lean_environment_add"]
+private unsafe opaque addCertified (env : Kernel.Environment) (c : ConstantInfo) : Kernel.Environment
+
+-- These names become individual filenames in the controller's read-only certificate view.
+-- Match PROOF_MODULE on Name components before doing any cache or artifact I/O.
+private def cacheableModule : Name → Bool
+  | .str (.str (.str .anonymous "Conjectures") group) leaf =>
+    let upper := fun (c : Char) => 'A' ≤ c && c ≤ 'Z'
+    let valid := fun (s : String) => match s.toList with
+      | [] => false
+      | c :: cs => upper c && cs.all (fun x => upper x || ('a' ≤ x && x ≤ 'z') || ('0' ≤ x && x ≤ '9'))
+    valid group && valid leaf
+  | _ => false
+
+-- The controller binds each certificate to the SHA-256 of this exact .olean. Referencing
+-- the original compacted region keeps large proof terms shared across both environments.
+private def artifactRegion (full : Environment) (m : Name) : IO CompactedRegion := do
+  let file ← findOLean m
+  let expected := System.FilePath.mk "/project/.lake/build/lib/lean" /
+    (m.toString.replace "." "/" ++ ".olean")
+  unless file == expected do throw <| IO.userError s!"unexpected compiled path for {m}"
+  let some region := full.header.regions.find? (·.filePath == file)
+    | throw <| IO.userError s!"missing compiled region for {m}"
+  return region
+
+private unsafe def restoreDelta (base : Kernel.Environment) (constants : Array ConstantInfo) :
+    IO Kernel.Environment := do
+  let mut env := base
+  for c in constants do
+    if (env.find? c.name).isSome then throw <| IO.userError s!"overlapping dependency {c.name}"
+    env := addCertified env c
+  return env
+
+private def checkedDelta (base : Kernel.Environment) (consts : Std.HashMap Name ConstantInfo) :
+    IO (Array ConstantInfo) := do
+  let verified ← base.replay consts
+  unless verified.quotInit == base.quotInit do throw <| IO.userError "quotient state changed"
+  return verified.constants.foldStage2 (fun cs n c =>
+    if (base.find? n).isSome then cs else cs.push c) #[]
+
+private unsafe def restoreDependencies (initial : Kernel.Environment) (full : Environment) (modules : Array Name)
+    (target : Name) (dir : System.FilePath) : IO Kernel.Environment := do
+  let mut base := initial
+  for m in modules do
+    if m == target then continue
+    unless cacheableModule m do throw <| IO.userError "unsupported cached dependency"
+    let (constants, _) ← CompactedRegion.read (α := Array ConstantInfo)
+      (dir / (m.toString ++ ".kernel")) #[← artifactRegion full m]
+    base ← restoreDelta base constants
+  return base
+
 unsafe def verifyLoaded (ctx : StmtContext) (mod : Name) (stmt kind : String)
     (projectModules : Array Name) (defsModules : Array Name)
-    (consts : Std.HashMap Name ConstantInfo) (modExtras : Option (Array Name)) :
+    (consts : Std.HashMap Name ConstantInfo) (modExtras : Option (Array Name))
+    (replayBase : Option Kernel.Environment := none) :
     IO (UInt32 × Array String) := do
   let { stmtEnv, stmtModules, libEnv, defsConsts, .. } := ctx
   let mut out : Array String := #[]
   -- 1. KERNEL
   let kenv ← try
-      pure (← libEnv.replay consts)
+      pure (← (replayBase.getD libEnv).replay consts)
     catch e =>
       return formatReject "kernel" s!"the kernel refused a declaration under {mod}: {e}"
   let checked (n : Name) : Option ConstantInfo := do
@@ -1015,24 +1074,44 @@ def emitResult (res : UInt32 × Array String) : IO UInt32 := do
     IO.println line
   return res.1
 
-unsafe def run (modStr stmtPath kind : String) : IO UInt32 := do
+private inductive SourceCache where
+  | imports | grh | mixed
+  deriving BEq
+
+unsafe def run (modStr stmtPath kind : String) (cache : Option SourceCache := none)
+    (certify : Bool := false) : IO UInt32 := do
   let mod := modStr.toName
   unless kind == "check" || kind == "refute" || kind == "reduce" do
     IO.eprintln s!"kind must be check, refute or reduce, got {kind}"; return 3
-  let stmt ← IO.FS.readFile stmtPath
+  let stmt ← if certify then pure "" else IO.FS.readFile stmtPath
   let ctx ← match ← loadStmtContext with
     | .error res => return ← emitResult res
     | .ok c => pure c
 
-  let full ← importModules #[{ module := mod }] {} (trustLevel := 0)
+  let isGRH := fun (n : Name) => n == `Main || n == `Statements || [`Lib, `New].contains n.getRoot
+  let grh := cache == some .grh || cache == some .mixed
+  let certifyGrh := cache == some .grh && certify
+  let grhNames ← if grh then do
+    let names := ((← IO.FS.lines "/replay-in/grh-modules").filter (!·.isEmpty)).map String.toName
+    unless !names.isEmpty && names.all isGRH do throw <| IO.userError "invalid GRH closure"
+    pure names
+  else pure #[]
+  let imports := if certifyGrh then grhNames else #[mod]
+  let full ← importModules (imports.map fun n => { module := n }) {} (trustLevel := 0)
   let names := full.header.moduleNames
   let mut consts : Std.HashMap Name ConstantInfo := {}
   let mut projectModules : Array Name := #[]
   let mut defsModules := ctx.defsModules
+  let mut leafConsts : Std.HashMap Name ConstantInfo := {}
+  let mut overlapping := false
   for i in [0:names.size] do
     let m := names[i]!
     if isProject m && !ctx.stmtModules.contains m then
       let d := full.header.moduleData[i]!
+      -- Split modules may expose different declarations to direct and transitive
+      -- importers. A cached delta must describe the same single .olean in both.
+      if d.isModule && ((grh && isGRH m) ||
+          (cache.isSome && cache != some .grh && cacheableModule m)) then return 4
       projectModules := projectModules.push m
       if isDefs m then
         defsModules := defsModules.push m
@@ -1045,8 +1124,14 @@ unsafe def run (modStr stmtPath kind : String) : IO UInt32 := do
         if let some l := ctx.libEnv.find? c.name then
           if sameTheorem c l then continue
           return ← emitResult (formatReject "redeclares" s!"{m} declares {c.name}, a name the pinned library or the definitions root already declares. A project module may not declare it again")
+        if cache.isSome then
+          if let some other := consts[c.name]? then
+            -- GRH modules share compiler-generated declarations. Identical constants
+            -- (including their values) give the same map for either traversal order.
+            if !grh || other != c then overlapping := true
+          if (if cache == some .grh then !isGRH m else m == mod) then leafConsts := leafConsts.insert c.name c
         consts := consts.insert c.name c
-  unless names.contains mod && isProject mod do
+  unless certifyGrh || (names.contains mod && isProject mod) do
     return ← emitResult (formatReject "not-a-project-module" s!"{mod} is not under one of the project's libraries")
 
   let modExtras : Option (Array Name) := full.header.moduleNames.idxOf? mod |>.map fun idx => Id.run do
@@ -1054,6 +1139,38 @@ unsafe def run (modStr stmtPath kind : String) : IO UInt32 := do
     for c in full.header.moduleData[idx]!.constants do
       unless c.name == mod || generatedFor full mod c do extra := extra.push c.name
     return extra
+  if let some mode := cache then
+    let dir : System.FilePath := "/replay-in"
+    if overlapping then return 4
+    unless certifyGrh || (cacheableModule mod && projectModules.contains mod) do return 4
+    try
+      let mut base := ctx.libEnv
+      if grh then
+        -- Check the actual header of the module being certified or judged, not
+        -- the larger set of imports the submission was allowed to use.
+        let actual := (projectModules.filter isGRH).qsort (fun a b => a.toString < b.toString)
+        unless actual == grhNames do return 4
+        let regions ← actual.mapM (artifactRegion full)
+        if certifyGrh then
+          unless projectModules.all isGRH do return 4
+          discard <| CompactedRegion.save "/replay-out/module.kernel" `GRHKernelCache
+            (← checkedDelta base consts) regions none
+          return 0
+        let (delta, _) ← CompactedRegion.read (α := Array ConstantInfo) (dir / "grh.kernel") regions
+        base ← restoreDelta base delta
+      if mode != .grh then
+        let deps := if grh then projectModules.filter (!isGRH ·) else projectModules
+        base ← restoreDependencies base full deps mod dir
+      if leafConsts.toList.any (fun (n, _) => (base.find? n).isSome) then return 4
+      if certify then
+        discard <| CompactedRegion.save "/replay-out/module.kernel" (mod.str "_kernelCache")
+          (← checkedDelta base leafConsts) #[← artifactRegion full mod] none
+        return 0
+      return ← emitResult (← verifyLoaded ctx mod stmt kind projectModules defsModules
+        leafConsts modExtras (some base))
+    catch e =>
+      IO.eprintln s!"kernel cache unavailable: {e}"
+      return 4
   emitResult (← verifyLoaded ctx mod stmt kind projectModules defsModules consts modExtras)
 
 unsafe def exportKProofFile (modStr outPath : String) : IO UInt32 := do
@@ -1075,24 +1192,36 @@ unsafe def exportKProofFile (modStr outPath : String) : IO UInt32 := do
     IO.FS.writeBinFile outPath bytes
     return 0
 
+-- Only the controller's separately exported dependency bundles enter this certificate.
+-- Keep raw names too: replay can omit declarations, whose collisions still matter.
+private structure KProofDeps where
+  modules : Array Name
+  names : Array Name
+  delta : Array ConstantInfo
+  deriving Inhabited
+
 unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : String)
-    (depPaths : List String) (leafPath : String) : IO (UInt32 × Array String) := do
+    (depPaths : List String) (leafPath : String) (certify : Bool := false)
+    (cert : Option KProofDeps := none) : IO (UInt32 × Array String) := do
   let mod := modStr.toName
   unless kind == "check" || kind == "refute" || kind == "reduce" do
     return (3, #[s!"kind must be check, refute or reduce, got {kind}"])
-  unless isProject mod && !isDefs mod && !ctx.stmtModules.contains mod do
+  unless certify || (isProject mod && !isDefs mod && !ctx.stmtModules.contains mod) do
     return formatReject "not-a-project-module" s!"{mod} is not an outside proof module"
-  let stmt ← try IO.FS.readFile stmtPath catch e => return (3, #[s!"cannot read statement: {e}"])
+  let stmt ← try if certify then pure "" else IO.FS.readFile stmtPath
+    catch e => return (3, #[s!"cannot read statement: {e}"])
   let mut consts : Std.HashMap Name ConstantInfo := {}
-  let mut projectModules : Array Name := #[]
+  let mut projectModules : Array Name := cert.map (·.modules) |>.getD #[]
+  let depNames : Std.HashSet Name := .ofArray ((cert.map (·.names)).getD #[])
   let mut modExtras : Option (Array Name) := none
-  let allFiles := depPaths.map (·, false) ++ [(leafPath, true)]
+  let allFiles := depPaths.map (·, false) ++ (if certify then [] else [(leafPath, true)])
   for (path, isLeaf) in allFiles do
     let raw ← try IO.FS.readBinFile path catch e => return (3, #[s!"cannot read kproof {path}: {e}"])
     let decoded ← match KProof.decodeModule raw with
       | .error msg => return formatReject "kproof" s!"malformed kproof artifact: {msg}"
       | .ok d => pure d
     let m := decoded.module
+    if certify && !cacheableModule m then return (4, #[])
     if isLeaf && m != mod then
       return formatReject "kproof" s!"kproof declares module {m}, expected {mod}"
     unless isProject m && !isDefs m && !ctx.stmtModules.contains m do
@@ -1108,9 +1237,20 @@ unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : St
       if let some l := ctx.libEnv.find? c.name then
         if sameTheorem c l then continue
         return formatReject "redeclares" s!"{m} declares {c.name}, a name the pinned library or the definitions root already declares. A project module may not declare it again"
-      if consts.contains c.name then
+      if let some prev := consts[c.name]? then
+        if sameTheorem c prev then continue
         return formatReject "redeclares" s!"{m} redeclares {c.name} already provided by another module"
+      if depNames.contains c.name then return (4, #[])
       consts := consts.insert c.name c
+  if certify then
+    let data : KProofDeps := ⟨projectModules, consts.keys.toArray, ← checkedDelta ctx.libEnv consts⟩
+    discard <| CompactedRegion.save "/replay-out/module.kernel" `KProofKernelCache data #[] none
+    return (0, #[])
+  if let some deps := cert then
+    let base ← restoreDelta ctx.libEnv deps.delta
+    if consts.toList.any (fun (n, _) => (base.find? n).isSome) then return (4, #[])
+    let (code, lines) ← verifyLoaded ctx mod stmt kind projectModules ctx.defsModules consts modExtras (some base)
+    return (code, #["KPROOF_DEPS_REUSED"] ++ lines)
   verifyLoaded ctx mod stmt kind projectModules ctx.defsModules consts modExtras
 
 unsafe def serveKProof : IO UInt32 := do
@@ -1131,6 +1271,18 @@ unsafe def serveKProof : IO UInt32 := do
     if line == "QUIT" then break
     let res : UInt32 × Array String ← try
         match line.splitOn "\t" with
+        | [modStr, stmtPath, kind, leafPath, depsCsv, certPath] =>
+          let cached ← try
+            let (cert, region) ← CompactedRegion.read (α := KProofDeps) certPath #[]
+            try
+              let (code, lines) ← checkKProofWithContext ctx modStr stmtPath kind [] leafPath false (some cert)
+              -- Copy result strings before unmapping. No environment or decoded declaration escapes.
+              pure (code, lines.map (fun s => String.fromUTF8! (s.toUTF8.extract 0 s.utf8ByteSize)))
+            finally region.free
+          catch _ => pure (4, #[])
+          if cached.1 == 4 then
+            checkKProofWithContext ctx modStr stmtPath kind (depsCsv.splitOn ",") leafPath
+          else pure cached
         | [modStr, stmtPath, kind, leafPath, depsCsv] =>
           let deps := if depsCsv.isEmpty then [] else depsCsv.splitOn ","
           checkKProofWithContext ctx modStr stmtPath kind deps leafPath
@@ -1139,8 +1291,10 @@ unsafe def serveKProof : IO UInt32 := do
         | _ => pure (3, #["malformed request line"])
       catch e =>
         pure (3, #[s!"checker fault: {e}"])
-    stdout.putStr s!"BEGIN_RESULT {res.1} {res.2.size}\n"
-    for outLine in res.2 do
+    -- Kernel diagnostics (e.g. a failed statement witness) can span physical lines.
+    let lines := res.2.flatMap fun msg => (msg.splitOn "\n").toArray
+    stdout.putStr s!"BEGIN_RESULT {res.1} {lines.size}\n"
+    for outLine in lines do
       stdout.putStr (outLine ++ "\n")
     stdout.putStr "END_RESULT\n"
     stdout.flush
@@ -1151,8 +1305,24 @@ end ResearchChecker
 unsafe def main (args : List String) : IO UInt32 := do
   try
     match args with
+    | ["--certify-grh"] =>
+      ResearchChecker.run "" "" "check" (some .grh) true
+    | ["--check-with-grh", mod, stmt, kind] =>
+      ResearchChecker.run mod stmt kind (some .grh)
+    | ["--certify-mixed-import", mod] =>
+      ResearchChecker.run mod "" "check" (some .mixed) true
+    | ["--check-with-mixed", mod, stmt, kind] =>
+      ResearchChecker.run mod stmt kind (some .mixed)
+    | ["--certify-import", mod] =>
+      ResearchChecker.run mod "" "check" (some .imports) true
+    | ["--check-with-imports", mod, stmt, kind] =>
+      ResearchChecker.run mod stmt kind (some .imports)
     | ["--export-kproof", mod, outPath] =>
       ResearchChecker.exportKProofFile mod outPath
+    | "--certify-kproof-deps" :: dep :: deps =>
+      match ← ResearchChecker.loadStmtContext with
+      | .error res => ResearchChecker.emitResult res
+      | .ok ctx => ResearchChecker.emitResult (← ResearchChecker.checkKProofWithContext ctx "" "" "check" (dep :: deps) "" true)
     | "--check-kproof" :: mod :: stmt :: kind :: leaf :: deps =>
       match ← ResearchChecker.loadStmtContext with
       | .error res => ResearchChecker.emitResult res

@@ -13612,6 +13612,28 @@
       "route_source": "arc-budget"
     },
     {
+      "id": "L-goldbach-major-arc-asymptotic",
+      "statement": "by\n  classical\n  exact let w := fun k : ℕ => if Nat.Prime k then Real.log (k:ℝ) else 0\n    let E := fun x : ℝ => Complex.exp (((2*Real.pi*x:ℝ):ℂ)*Complex.I)\n    let S := fun (n : ℕ) (w : ℕ → ℝ) (t : ℝ) => Finset.sum (Finset.range (n+1)) (fun k => (w k:ℂ)*E ((k:ℝ)*t))\n    let Q := fun n : ℕ => (Nat.log 2 (n+2))^2\n    let arcs := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1≤q ∧ q≤Q n ∧ a≤q ∧ Nat.Coprime a q ∧ |t-(a:ℝ)/(q:ℝ)| ≤ (Q n:ℝ)/((q:ℝ)*(n:ℝ))}\n    let f := fun (n : ℕ) (t : ℝ) => (S n w t)^2*E (-(n:ℝ)*t)\n    let major := fun n : ℕ => intervalIntegral (fun t => (arcs n).indicator (f n) t) (0:ℝ) 1 MeasureTheory.volume\n    let C₀ : ℝ := ∏' p : ℕ, if Nat.Prime p ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let SS := fun n : ℕ => 2 * C₀ * ∏ p ∈ n.primeFactors.filter (fun p => 2 < p), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → Even n → |(major n).re - SS n * (n : ℝ)| ≤ ε * (n : ℝ)",
+      "plain_statement": {
+        "zh": "在冻结的对数平方分母主弧上，证明主弧积分实部等于奇异级数主项：Re(major n) = 𝔖(n)·n + o(n)，对所有充分大偶数成立。",
+        "en": "On the frozen logarithmic-squared major arcs, prove that the real part of the major-arc integral equals the singular-series main term: Re(major n) = 𝔖(n)·n + o(n) for every sufficiently large even n."
+      },
+      "brief": {
+        "zh": "对标 Bhowmik–Grimmelt arXiv:2607.27282v2 的显式主弧公式与经典 Siegel–Walfisz 主弧近似，在冻结弧（分母 ≤(log₂ n)²、宽度 Q/(qn)）上给出相对 o(1) 的主弧渐近。分母上限只有对数平方，奇异级数截断误差约 n/(log n)^{1/2}，因此结论只能是相对 o(1)，不能要求幂节省。用途：已证的 L-goldbach-minor-saving-iff-major-upper 把逐点次弧下界等价于 Re(major n) ≤ conv n + εn；在 Ratios 条件路线（conv n = 𝔖(n)n + O(n^(1−ω_D+ε))，见 L-goldbach-ratios-conditional-pointwise）下，本题给出 Re(major n) ≤ 𝔖(n)n + εn，从而在 GRH + RC_D 下得到父题 L-goldbach-arc-minor-saving。剩余缺口：Ratios 猜想未证；无条件下逐点次弧下界仍缺。已证的 L-goldbach-arc-major-floor 只给下界，本题补上带奇异级数主项的上侧渐近。",
+        "en": "Compare the explicit major-arc formula of Bhowmik–Grimmelt, arXiv:2607.27282v2, and the classical Siegel–Walfisz major-arc approximation, specialized to the frozen arcs (denominators ≤ (log₂ n)², width Q/(qn)), with relative error o(1). Because the denominator cutoff is only logarithmic, the singular-series truncation costs about n/(log n)^{1/2}, so only a relative o(1) statement is possible, not a power saving. Use: the verified L-goldbach-minor-saving-iff-major-upper equates the pointwise signed minor-arc bound with Re(major n) ≤ conv n + εn; on the Ratios-conditional route (conv n = 𝔖(n)n + O(n^(1−ω_D+ε)), see L-goldbach-ratios-conditional-pointwise) this task supplies Re(major n) ≤ 𝔖(n)n + εn and therefore the parent L-goldbach-arc-minor-saving under GRH + RC_D. Remaining gap: the Ratios Conjecture is unproved, and the unconditional pointwise minor-arc bound is still missing. The verified L-goldbach-arc-major-floor gives only the lower bound; this task adds the upper asymptotic with the singular-series main term."
+      },
+      "source": "https://arxiv.org/abs/2607.27282",
+      "track": "arc-budget",
+      "program": "correlation",
+      "role": "lemma",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/MajorArcAsymptotic.lean",
+      "module": "Conjectures.Goldbach.MajorArcAsymptotic",
+      "route_source": "arc-budget"
+    },
+    {
       "id": "L-goldbach-minor-saving-iff-major-upper",
       "statement": "(let w := fun k : ℕ => if Nat.Prime k then Real.log (k:ℝ) else 0; let E := fun x : ℝ => Complex.exp (((2*Real.pi*x:ℝ):ℂ)*Complex.I); let S := fun (n : ℕ) (w : ℕ → ℝ) (t : ℝ) => Finset.sum (Finset.range (n+1)) (fun k => (w k:ℂ)*E ((k:ℝ)*t)); let Q := fun n : ℕ => (Nat.log 2 (n+2))^2; let arcs := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1≤q ∧ q≤Q n ∧ a≤q ∧ Nat.Coprime a q ∧ |t-(a:ℝ)/(q:ℝ)| ≤ (Q n:ℝ)/((q:ℝ)*(n:ℝ))}; let f := fun (n : ℕ) (t : ℝ) => (S n w t)^2*E (-(n:ℝ)*t); let minor := fun n : ℕ => intervalIntegral (fun t => (arcs n)ᶜ.indicator (f n) t) (0:ℝ) 1 MeasureTheory.volume; (∀ e : ℝ, 0<e → ∃ N : ℕ, ∀ n : ℕ, N≤n → Even n → -(e*(n:ℝ)) ≤ (minor n).re)) ↔ (let w := fun k : ℕ => if Nat.Prime k then Real.log (k:ℝ) else 0; let E := fun x : ℝ => Complex.exp (((2*Real.pi*x:ℝ):ℂ)*Complex.I); let S := fun (n : ℕ) (w : ℕ → ℝ) (t : ℝ) => Finset.sum (Finset.range (n+1)) (fun k => (w k:ℂ)*E ((k:ℝ)*t)); let Q := fun n : ℕ => (Nat.log 2 (n+2))^2; let arcs := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1≤q ∧ q≤Q n ∧ a≤q ∧ Nat.Coprime a q ∧ |t-(a:ℝ)/(q:ℝ)| ≤ (Q n:ℝ)/((q:ℝ)*(n:ℝ))}; let f := fun (n : ℕ) (t : ℝ) => (S n w t)^2*E (-(n:ℝ)*t); let major := fun n : ℕ => intervalIntegral (fun t => (arcs n).indicator (f n) t) (0:ℝ) 1 MeasureTheory.volume; let conv := fun (u v : ℕ → ℝ) (n : ℕ) => Finset.sum (Finset.range (n+1)) (fun k => u k*v (n-k)); (∀ e : ℝ, 0<e → ∃ N : ℕ, ∀ n : ℕ, N≤n → Even n → (major n).re ≤ conv w w n + e*(n:ℝ)))",
       "plain_statement": {
@@ -14690,7 +14712,7 @@
       "track": "exceptional-set-four-sevenths",
       "depends_on": [
         "L-goldbach-arc-major-floor",
-        "L-goldbach-arc-minor-saving"
+        "L-goldbach-exception-four-sevenths-negative-energy"
       ],
       "role": "lemma",
       "parallel": true,
@@ -14724,7 +14746,8 @@
       "parallel": true,
       "challenge_only": false,
       "imports": [
-        "Conjectures.Goldbach.FrontierUncondDeepSecondMoment"
+        "Conjectures.Goldbach.FrontierUncondDeepSecondMoment",
+        "Conjectures.Goldbach.WideSignedUnconditional"
       ],
       "file": "lean/Conjectures/Goldbach/ExceptionFourSeventhsNegativeEnergy.lean",
       "module": "Conjectures.Goldbach.ExceptionFourSeventhsNegativeEnergy",
@@ -15566,6 +15589,28 @@
       "depends_on": [],
       "file": "lean/Conjectures/Goldbach/FixedShiftSexticGoldbach.lean",
       "module": "Conjectures.Goldbach.FixedShiftSexticGoldbach",
+      "route_source": "exceptions"
+    },
+    {
+      "id": "L-goldbach-li-liu-square-root-exceptional-set",
+      "statement": "by\n  classical\n  exact ∀ Θ : ℝ, 1 / 2 ≤ Θ → Θ < 11 / 12 →\n    (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), χ.IsPrimitive → 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re ≤ Θ) →\n    ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →\n      (((Finset.Icc 4 N).filter (fun n : ℕ => Even n ∧ ¬ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ p + q = n)).card : ℝ) ≤ C * Real.sqrt (N : ℝ) * (Real.log (N : ℝ)) ^ 100",
+      "plain_statement": {
+        "zh": "在准黎曼假设 (Q_Θ)、1/2≤Θ<11/12 下，证明 4 至 N 之间不能写成两素数之和的偶数个数至多 C·N^(1/2)·(log N)^100。",
+        "en": "Assume quasi-RH (Q_Θ) with 1/2 ≤ Θ < 11/12. Prove that the number of even integers between 4 and N that are not sums of two primes is at most C·N^(1/2)·(log N)^100."
+      },
+      "brief": {
+        "zh": "对标 Li–Liu arXiv:2610.26756v1 定理 2 的和式部分（E₊(N) ≪_Θ N^(1/2)(log N)^100）。GRH 前提可由 grh_show_term 直接 import Main 解除（取 Θ=1/2），故本题给出无条件的平方根例外集界。用途：父题 L-goldbach-binary-pointwise-positivity 的例外集路线目前只有已证但空真的 4/7 桥（负能量输入已被核验反证），本题给出可核验的平方根界。切入口：该文定理 1 的深次弧四阶矩（见 L-goldbach-li-liu-deep-fourth-moment）、主弧下界与 Bessel/Parseval（该文式 (2)）。剩余缺口：逐点正性；把对数幂 100 压到 O(1) 或无对数损失。反向核对：Hardy–Littlewood 1924 在 GRH 下给出 X^(1/2+ε)，Goldston 1992 给出 X^(1/2)(log X)³；本题的常数依赖 Θ 且只给对数幂 100。",
+        "en": "Compare the sum part of Theorem 2 of Li–Liu, arXiv:2610.26756v1 (E₊(N) ≪_Θ N^(1/2)(log N)^100). GRH is discharged by importing Main from grh_show_term (take Θ = 1/2), so the task yields an unconditional square-root exceptional-set bound. Use: the exceptional-set route toward the parent L-goldbach-binary-pointwise-positivity currently has only the vacuous four-sevenths bridge (its negative-energy input has a verified refutation); this task supplies a checkable square-root bound. Attack: the deep-minor fourth moment of Theorem 1 there (see L-goldbach-li-liu-deep-fourth-moment), a major-arc floor and Bessel/Parseval (equation (2) there). Remaining gap: pointwise positivity, and reducing the log power 100 to O(1) or removing it. Reverse check: Hardy–Littlewood 1924 give X^(1/2+ε) under GRH and Goldston 1992 gives X^(1/2)(log X)³; the constant here depends on Θ and only the log power 100 is asserted."
+      },
+      "source": "https://arxiv.org/abs/2610.26756",
+      "track": "exceptions",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/LiLiuSquareRootExceptionalSet.lean",
+      "module": "Conjectures.Goldbach.LiLiuSquareRootExceptionalSet",
       "route_source": "exceptions"
     },
     {
@@ -18755,6 +18800,32 @@
       "route_source": "finite-rfc-third"
     },
     {
+      "id": "L-goldbach-finite-post-boundary-through-786432",
+      "statement": "∀ n : ℕ, 4 * 10^18 + 524290 ≤ n → n < 4 * 10^18 + 786434 → 2 ∣ n → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = n",
+      "plain_statement": {
+        "zh": "在 C+524290 至 C+786432 的 131,072 个偶数上验证哥德巴赫，C=4·10¹⁸",
+        "en": "Verify Goldbach for the 131,072 even numbers at offsets 524290 to 786432 above 4·10¹⁸"
+      },
+      "brief": {
+        "zh": "待验收。沿已证 F02 的 68 个左锚取 n=(C-s)+(n-C+s)。四个新偏移为 39221、14649、8759、651。回放小素数位图，并给四个新锚素性证明。该块接 F02 的右端。连续覆盖到这里还需要参考 PR #3706 的 114,688 个中间见证。",
+        "en": "Open. Reuse the 68 prime anchors from F02. The four new offsets are 39221, 14649, 8759 and 651. Check the small-prime bitmap and prove primality of the four new anchors. This block extends the right end of F02. Continuous coverage still needs the 114,688 witnesses from reference PR #3706."
+      },
+      "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/research/checkpoint/%E5%BC%B1%E7%BB%93%E6%9E%9C%E6%8B%86%E5%88%861.md",
+      "program": "correlation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [
+        "L-goldbach-finite-post-boundary-through-524288"
+      ],
+      "imports": [
+        "Conjectures.Goldbach.FinitePostBoundaryThrough524288"
+      ],
+      "file": "lean/Conjectures/Goldbach/FinitePostBoundaryThrough786432.lean",
+      "module": "Conjectures.Goldbach.FinitePostBoundaryThrough786432",
+      "track": "finite-rfc-third",
+      "route_source": "finite-rfc-third"
+    },
+    {
       "id": "L-goldbach-finite-rough-seventynine-constants",
       "statement": "Real.exp (19/5) < 11*Real.log 79 ∧ Real.exp 5 < 34*Real.log 79 ∧ (19495926505 : ℕ) < 11^11",
       "plain_statement": {
@@ -19344,6 +19415,36 @@
       "route_source": "finite-rfc-third"
     },
     {
+      "id": "L-goldbach-rfc11-top316-tail-through-32768",
+      "statement": "∀ n : ℕ, 10^316 - 32768 ≤ n → n < 10^316 - 24576 → 2 ∣ n → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = n",
+      "plain_statement": {
+        "zh": "验证 10³¹⁶ 下方 32768 至 24578 偏移处的 4,096 个偶数",
+        "en": "Verify the 4,096 even targets at offsets 32768 to 24578 below 10³¹⁶"
+      },
+      "brief": {
+        "zh": "待验收。取 T=10^316，用 V11 的 43 个锚和新偏移 55301、65519、64683，检查 T-i=(T-s)+(s-i)。先证 i<s，再取自然数差。与已验收 V13 拼接得到 [T-32768,T) 的全覆盖。",
+        "en": "Open. Set T=10^316. Use the 43 anchors from V11 and offsets 55301, 65519 and 64683 to check T-i=(T-s)+(s-i). Prove i<s before taking the natural number difference. Join with V13 to cover [T-32768,T)."
+      },
+      "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/research/checkpoint/%E5%BC%B1%E7%BB%93%E6%9E%9C%E6%8B%86%E5%88%861.md",
+      "program": "correlation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [
+        "L-goldbach-rfc11-top316-anchor-bank",
+        "L-goldbach-rfc11-top316-six-repairs",
+        "L-goldbach-rfc11-descending-tail"
+      ],
+      "imports": [
+        "Conjectures.Goldbach.Rfc11Top316AnchorBank",
+        "Conjectures.Goldbach.Rfc11Top316SixRepairs",
+        "Conjectures.Goldbach.Rfc11DescendingTail"
+      ],
+      "file": "lean/Conjectures/Goldbach/Rfc11Top316TailThrough32768.lean",
+      "module": "Conjectures.Goldbach.Rfc11Top316TailThrough32768",
+      "track": "finite-rfc-third",
+      "route_source": "finite-rfc-third"
+    },
+    {
       "id": "L-goldbach-rfc11-wheel-convolution-main",
       "statement": "∀ n : ℕ, 2∣n → 15 ≤ ((Finset.range 210).filter (fun r => Nat.Coprime r 210 ∧ Nat.Coprime ((n+210-r)%210) 210)).card",
       "plain_statement": {
@@ -19588,6 +19689,28 @@
       "route_source": "frontier-moment-antispike"
     },
     {
+      "id": "L-goldbach-li-liu-deep-fourth-moment",
+      "statement": "by\n  classical\n  exact ∀ Θ : ℝ, 1 / 2 ≤ Θ → Θ < 11 / 12 →\n    (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), χ.IsPrimitive → 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re ≤ Θ) →\n    ∃ w : ℝ → ℝ,\n      (∀ j : ℕ, ContDiff ℝ j w) ∧\n      (∀ u : ℝ, 0 ≤ w u ∧ w u ≤ 1) ∧\n      (∀ u : ℝ, w u ≠ 0 → 0 < u ∧ u < 1) ∧\n      (∀ u : ℝ, 1 / 8 ≤ u → u ≤ 7 / 8 → w u = 1) ∧\n      (∃ C₀ C₁ : ℝ, 0 < C₀ ∧ 0 < C₁ ∧ ∀ j : ℕ, ∀ v : ℝ, |iteratedDeriv j (fun t : ℝ => w (Real.exp t)) v| ≤ C₀ * C₁ ^ j * ((Nat.factorial j : ℝ) ^ 2)) ∧\n      ∃ κ : ℝ, 4 / 9 < κ ∧ κ < 9 / 20 ∧ ∃ C : ℝ, 0 < C ∧ ∃ X₀ : ℕ, ∀ X : ℕ, X₀ ≤ X →\n        let arcs : Set ℝ := {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ (q : ℝ) ≤ (X : ℝ) ^ κ ∧ a < q ∧ Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (X : ℝ) ^ κ / ((q : ℝ) * (X : ℝ))}\n        intervalIntegral (fun t : ℝ => arcsᶜ.indicator (fun u : ℝ => ‖(∑ p ∈ (Finset.Icc 1 X).filter Nat.Prime, ((Real.log (p : ℝ) : ℂ) * (w ((p : ℝ) / (X : ℝ)) : ℂ) * Complex.exp (((2 * Real.pi * (p : ℝ) * u : ℝ) : ℂ) * Complex.I)))‖ ^ 4) t) 0 1 MeasureTheory.volume ≤ C * (X : ℝ) ^ (5 / 2) * (Real.log (X : ℝ)) ^ 100",
+      "plain_statement": {
+        "zh": "在准黎曼假设 (Q_Θ)、1/2≤Θ<11/12 下，证明存在 Gevrey 2 阶权 w 与 κ∈(4/9,9/20)，使光滑素数指数和 S_w 在次弧 m(X^κ) 上的四次积分至多 C·X^(5/2)·(log X)^100。",
+        "en": "Assume quasi-RH (Q_Θ) with 1/2 ≤ Θ < 11/12. Prove that there are a Gevrey-2 weight w and κ ∈ (4/9, 9/20) for which the smoothed prime exponential sum satisfies ∫_{m(X^κ)} |S_w|^4 ≤ C·X^(5/2)·(log X)^100."
+      },
+      "brief": {
+        "zh": "对标 Li–Liu arXiv:2610.26756v1 定理 1。权 w 按该文第 2 节：支集在 (0,1)、0≤w≤1、在 [1/8,7/8] 上为 1，且 g(v)=w(e^v) 满足 ‖g^(j)‖_∞ ≤ C₀C₁^j(j!)²；次弧为分母 q≤X^κ、宽度 X^κ/(qX) 的 Farey 弧的补集。GRH 前提可由 grh_show_term 直接 import Main 解除（取 Θ=1/2），故本题给出无条件的 X^(5/2) 对数幂界。用途：父题 L-goldbach-frontier-deep-fourth-moment-conjecture 要求更强的 n^(2+η)；本题是文献中已证的最强深次弧四阶矩，是父题的已知输入与对照。切入口：该文第 5–13 节（差能量、因子矩、大值质量）。与已证的 L-goldbach-minor-sup-fourth-moment（Bessel 步）和主弧下界合用，可按该文式 (2) 推出例外集的平方根界，见 L-goldbach-li-liu-square-root-exceptional-set。",
+        "en": "Compare Theorem 1 of Li–Liu, arXiv:2610.26756v1. The weight w follows Section 2 there: supported in (0,1), 0 ≤ w ≤ 1, equal to one on [1/8,7/8], with g(v) = w(e^v) satisfying ‖g^(j)‖_∞ ≤ C₀C₁^j(j!)²; the minor arcs are the complement of the Farey arcs with denominators q ≤ X^κ and width X^κ/(qX). GRH is discharged by importing Main from grh_show_term (take Θ = 1/2), so the task yields an unconditional X^(5/2) bound up to log powers. Use: the parent L-goldbach-frontier-deep-fourth-moment-conjecture asks for the sharper n^(2+η); this is the strongest proved deep-minor fourth moment and serves as the parent's known input and reference point. Attack: Sections 5–13 of that paper (difference energy, factor moments, large-value mass). Combined with the verified L-goldbach-minor-sup-fourth-moment (Bessel step) and a major-arc floor it yields the square-root exceptional-set bound via equation (2) there; see L-goldbach-li-liu-square-root-exceptional-set."
+      },
+      "source": "https://arxiv.org/abs/2610.26756",
+      "track": "frontier-moment-antispike",
+      "program": "correlation",
+      "role": "lemma",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/LiLiuDeepFourthMoment.lean",
+      "module": "Conjectures.Goldbach.LiLiuDeepFourthMoment",
+      "route_source": "frontier-moment-antispike"
+    },
+    {
       "id": "L-goldbach-normalized-shift-optimal-window",
       "statement": "∀ (I : Finset ℕ) (c : ℕ → ℝ) (m B : ℝ),\n      (∃ j ∈ I, c j = m) → (∀ j ∈ I, m ≤ c j) → 1 ≤ B * (I.card:ℝ) →\n      let v := fun (t : ℝ) (j : ℕ) => max (1 - t*(c j-m)) 0\n      let w := fun (t : ℝ) (j : ℕ) => v t j / (∑ k ∈ I, v t k)\n      ∃ t : ℝ, 0 ≤ t ∧ (∀ j ∈ I, 0 ≤ w t j) ∧ (∑ j ∈ I, w t j) = 1 ∧\n        (∑ j ∈ I, (w t j)^2) ≤ B ∧\n        ((∑ j ∈ I, (w t j)^2) = B ∨ ∀ j ∈ I, c j ≠ m → w t j = 0) ∧\n        (let P := I.filter (fun j => 0 < w t j)\n         let μ := (∑ j ∈ P, c j)/(P.card:ℝ)\n         P.Nonempty ∧ (∀ i ∈ P, ∀ j ∈ I, c j ≤ c i → j ∈ P) ∧\n           (∑ j ∈ I, w t j * c j) =\n             μ - Real.sqrt ((B - 1/(P.card:ℝ)) * (∑ j ∈ P, (c j-μ)^2))) ∧\n        ∀ u : ℕ → ℝ, (∀ j ∈ I, 0 ≤ u j) → (∑ j ∈ I, u j) = 1 →\n          (∑ j ∈ I, (u j)^2) ≤ B → (∑ j ∈ I, w t j * c j) ≤ ∑ j ∈ I, u j * c j",
       "plain_statement": {
@@ -19699,6 +19822,32 @@
       "module": "Conjectures.Goldbach.ZeroAdditiveTwistDyadic",
       "file": "lean/Conjectures/Goldbach/ZeroAdditiveTwistDyadic.lean",
       "route_source": "frontier-moment-antispike"
+    },
+    {
+      "id": "L-goldbach-b22-extended-exterior-reduction",
+      "statement": "let Q := fun n : ℕ => ⌊(n : ℝ)^(1/3 : ℝ)⌋₊;\nlet H : ℕ → ℕ := fun n => 256 * Q n * (Nat.log 2 (n+2))^2;\nlet B := fun n : ℕ => max (Q n) ⌊(n : ℝ)^(5/12 : ℝ)⌋₊;\nlet L := fun n : ℕ => 1 + Real.log (n : ℝ);\nlet M := fun n : ℕ => max (B n) ⌊(n : ℝ) / ((H n : ℝ) * (L n)^6)⌋₊;\nlet U := fun n : ℕ => ⌊(n : ℝ)^(1/16 : ℝ)⌋₊;\nlet A := fun n : ℕ => ⌊(n : ℝ)^(1/4 : ℝ)⌋₊;\nlet w := fun n m : ℕ =>\n  ∑ a ∈ m.divisors.filter (fun a => A n < a ∧ a ≤ Q n ∧ U n < m/a),\n    (∑ d ∈ a.divisors.filter (fun d => U n < d),\n      ((ArithmeticFunction.moebius d : ℤ) : ℝ)) * ArithmeticFunction.vonMangoldt (m/a);\nlet v := fun n m : ℕ => if ⌊(n : ℝ)/(L n)^12⌋₊ < m then w n m else 0;\nlet E := fun x : ℝ => Complex.exp (((2*Real.pi*x : ℝ) : ℂ)*Complex.I);\nlet S := fun (n : ℕ) (u : ℕ → ℝ) (t : ℝ) =>\n  ∑ k ∈ Finset.range (n+1), (u k : ℂ) * E ((k : ℝ)*t);\nlet W := fun n D : ℕ => {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ q ≤ D ∧ a ≤ q ∧\n  Nat.Coprime a q ∧ |t-(a : ℝ)/(q : ℝ)| ≤ (H n : ℝ)/((q : ℝ)*(n : ℝ))};\nlet J := fun (n D : ℕ) (u : ℕ → ℝ) =>\n  intervalIntegral ((W n D)ᶜ.indicator fun t => S n u t * S n u t * E (-(n : ℝ)*t))\n    (0 : ℝ) 1 MeasureTheory.volume;\n∀ e : ℝ, 0 < e → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → Even n →\n  ∀ D : ℕ, B n ≤ D → D ≤ M n →\n    ‖J n (Q n) (w n) - J n D (w n)‖ + ‖J n D (w n) - J n D (v n)‖ ≤ e * (n : ℝ)",
+      "plain_statement": {
+        "zh": "对每个充分大的偶数 n，在 B22 的已核验分母上界 B 与扩展上界 D₊ 之间任取 D。先把宽弧分母上界从原来的 ⌊n^(1/3)⌋ 改为 D，再删去任一不超过 ⌊n/(1+ln n)^12⌋ 的加数。原权重下这两步的积分误差范数之和为 o(n)，阈值与 D 无关。",
+        "en": "For every sufficiently large even n, take any denominator cutoff D between the verified B22 cutoff B and the enlarged cutoff D₊. Extend the original wide arcs to D, then remove additive summands at most floor(n/(1+log n)^12). The sum of the two error norms is o(n) uniformly over D, with the original weights."
+      },
+      "brief": {
+        "zh": "保留 B22 的弧半径 H/(qn) 与 Vaughan 权重。令 B=max(⌊n^(1/3)⌋,⌊n^(5/12)⌋)，D₊=max(B,⌊n/(H(1+ln n)^6)⌋)。取 D=B 恢复已核验的新增弧带估计。倍区间求和把扩展弧带预算的分母平方代价降为线性，Parseval 控制端点误差。剩余任务是在 D=D₊ 时对原权重截断后的弧外积分取得逐偶数 o(n) 界。",
+        "en": "Keep the original arc radii H/(qn) and Vaughan weights. Set B=max(floor(n^(1/3)),floor(n^(5/12))) and D₊=max(B,floor(n/(H(1+log n)^6))). Taking D=B gives the verified denominator-shell estimate. Dyadic subdivision reduces the upper-denominator cost to linear, and Parseval controls the additive endpoints. The remaining task is the pointwise signed bound for the trimmed exterior integral at D=D₊."
+      },
+      "source": "https://www.goldbach.tech/?lemma=L-goldbach-cut-ec8ca83430e2a9ce530c235f",
+      "program": "correlation",
+      "parallel": true,
+      "depends_on": [
+        "L-goldbach-type2-moving-diagonal-moment"
+      ],
+      "role": "lemma",
+      "track": "frontier-type2-dyadic-matrix",
+      "imports": [
+        "Conjectures.Goldbach.Type2MovingDiagonalMoment"
+      ],
+      "file": "lean/Conjectures/Goldbach/B22ExtendedExteriorReduction.lean",
+      "module": "Conjectures.Goldbach.B22ExtendedExteriorReduction",
+      "route_source": "frontier-type2-dyadic-matrix"
     },
     {
       "id": "L-goldbach-frontier-type2-b1-b1-bilinear-expansion",
@@ -20312,6 +20461,28 @@
       "role": "lemma",
       "module": "Conjectures.Goldbach.RamanujanCoprimeMoebius",
       "file": "lean/Conjectures/Goldbach/RamanujanCoprimeMoebius.lean",
+      "route_source": "major-arc-model-assembly"
+    },
+    {
+      "id": "L-goldbach-smoothed-major-arc-formula",
+      "statement": "by\n  classical\n  exact ∀ Θ : ℝ, 1 / 2 ≤ Θ → Θ < 1 →\n    (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re ≤ Θ) →\n    ∃ w : ℝ → ℝ,\n      (∀ j : ℕ, ContDiff ℝ j w) ∧\n      (∀ u : ℝ, 0 ≤ w u ∧ w u ≤ 1) ∧\n      (∀ u : ℝ, w u ≠ 0 → 0 < u ∧ u < 1) ∧\n      (∀ u : ℝ, 1 / 8 ≤ u → u ≤ 7 / 8 → w u = 1) ∧\n      (∃ C₀ C₁ : ℝ, 0 < C₀ ∧ 0 < C₁ ∧ ∀ j : ℕ, ∀ v : ℝ, |iteratedDeriv j (fun t : ℝ => w (Real.exp t)) v| ≤ C₀ * C₁ ^ j * ((Nat.factorial j : ℝ) ^ 2)) ∧\n      ∀ κ : ℝ, 0 < κ → κ < 9 / 20 → ∃ c : ℝ, 0 < c ∧ ∃ C : ℝ, 0 < C ∧ ∃ X₀ : ℕ, ∀ X : ℕ, X₀ ≤ X → ∀ m : ℕ, Even m → (X : ℝ) / 2 ≤ (m : ℝ) → (m : ℝ) ≤ (X : ℝ) →\n        let arcs : Set ℝ := {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ (q : ℝ) ≤ (X : ℝ) ^ κ ∧ a < q ∧ Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (X : ℝ) ^ κ / ((q : ℝ) * (X : ℝ))}\n        let Sw := fun u : ℝ => ∑ p ∈ (Finset.Icc 1 X).filter Nat.Prime, ((Real.log (p : ℝ) : ℂ) * (w ((p : ℝ) / (X : ℝ)) : ℂ) * Complex.exp (((2 * Real.pi * (p : ℝ) * u : ℝ) : ℂ) * Complex.I))\n        let Iw := ∑ r ∈ Finset.Icc 1 X, w ((r : ℝ) / (X : ℝ)) * w (((m - r : ℕ) : ℝ) / (X : ℝ))\n        let C₂ : ℝ := ∏' p : ℕ, if Nat.Prime p ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n        let SSm := 2 * C₂ * ∏ p ∈ m.primeFactors.filter (fun p => 2 < p), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n        |(intervalIntegral (fun t : ℝ => arcs.indicator (fun u : ℝ => (Sw u) ^ 2 * Complex.exp (((-(m : ℝ) * u : ℝ) : ℂ) * Complex.I)) t) 0 1 MeasureTheory.volume).re - SSm * Iw| ≤ C * (X : ℝ) ^ (1 - c)",
+      "plain_statement": {
+        "zh": "在零点自由半平面假设（存在固定 Θ<1 使每个 Dirichlet L 函数的非平凡零点实部 ≤Θ）下，证明存在 Gevrey 2 阶权 w，使对每个 κ∈(0,9/20) 与 X/2≤m≤X 的偶数 m，宽度 X^κ/(qX)、分母 ≤X^κ 的主弧积分等于 𝔖(m)·I_w(m) 加 O(X^(1−c))。",
+        "en": "Assume a fixed zero-free half-plane (some Θ < 1 bounds the real parts of nontrivial zeros of every Dirichlet L-function). Prove that there is a Gevrey-2 weight w such that for every κ ∈ (0, 9/20) and every even m ∈ [X/2, X] the major-arc integral over denominators ≤ X^κ and widths X^κ/(qX) equals 𝔖(m)·I_w(m) up to O(X^(1−c))."
+      },
+      "brief": {
+        "zh": "对标 arXiv:2611.09386v1 定理 C（Pintz 显式主弧公式在零点自由半平面下的特化）与 Li–Liu arXiv:2610.26756v1 第 4 节。权 w 按该文第 1 节：支集在 (0,1)、0≤w≤1、在 [1/8,7/8] 上为 1，g(v)=w(e^v) 满足 ‖g^(j)‖_∞ ≤ C₀C₁^j(j!)²；I_w(m)=∑_r w(r/X)w((m−r)/X)≥m−X/4−1≫X。GRH 前提可由 grh_show_term 直接 import Main 解除（取 Θ=1/2）。用途：父题 L-goldbach-li-liu-square-root-exceptional-set 需要主弧下界 R₁(m)≥cX 才能把深次弧四阶矩（见 L-goldbach-li-liu-deep-fourth-moment）经 Bessel/Parseval 转成例外集界；多项式值路线（arXiv:2611.09386v1 式 (1.15)–(1.17)）用同一结论。切入口：Pintz 2023 的显式公式保留近 1 零点项，固定零点自由半平面后该项消失。",
+        "en": "Compare Theorem C of arXiv:2611.09386v1, the specialization of Pintz's explicit major-arc formula under a zero-free half-plane, and Section 4 of Li–Liu, arXiv:2610.26756v1. The weight w follows Section 1 there: supported in (0,1), 0 ≤ w ≤ 1, equal to one on [1/8,7/8], with g(v) = w(e^v) satisfying ‖g^(j)‖_∞ ≤ C₀C₁^j(j!)²; I_w(m) = Σ_r w(r/X)w((m−r)/X) ≥ m − X/4 − 1 ≫ X. GRH is discharged by importing Main from grh_show_term (take Θ = 1/2). Use: the parent L-goldbach-li-liu-square-root-exceptional-set needs the major-arc lower bound R₁(m) ≥ cX to turn the deep-minor fourth moment (see L-goldbach-li-liu-deep-fourth-moment) into an exceptional-set bound via Bessel/Parseval; the polynomial-value route uses the same statement in equations (1.15)–(1.17) of arXiv:2611.09386v1. Attack: Pintz's 2023 explicit formula keeps the near-one zero terms, which vanish once a fixed zero-free half-plane is assumed."
+      },
+      "source": "https://arxiv.org/abs/2611.09386",
+      "track": "major-arc-model-assembly",
+      "program": "correlation",
+      "role": "lemma",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "module": "Conjectures.Goldbach.SmoothedMajorArcFormula",
+      "file": "lean/Conjectures/Goldbach/SmoothedMajorArcFormula.lean",
       "route_source": "major-arc-model-assembly"
     },
     {
@@ -22723,6 +22894,72 @@
       "route_source": "progressions"
     },
     {
+      "id": "L-goldbach-ratios-conditional-pointwise",
+      "statement": "by\n  classical\n  exact let C₀ : ℝ := ∏' p : ℕ, if Nat.Prime p ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let SS := fun N : ℕ => 2 * C₀ * ∏ p ∈ N.primeFactors.filter (fun p => 2 < p), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let ζq := fun (q : ℕ) (s : ℂ) => riemannZeta s * ∏ p ∈ q.primeFactors, (1 - (p : ℂ) ^ (-s))\n    let Aq := fun (q : ℕ) (a b c d : ℂ) => ∏' p : ℕ, if Nat.Prime p ∧ ¬ p ∣ q then ((1 - (p : ℂ) ^ (-c - d)) * (1 - (p : ℂ) ^ (-a - d) - (p : ℂ) ^ (-b - c) + (p : ℂ) ^ (-c - d))) / ((1 - (p : ℂ) ^ (-a - d)) * (1 - (p : ℂ) ^ (-b - c))) else 1\n    let Zq := fun (q : ℕ) (a b c d : ℂ) => ζq q (a + b) * ζq q (c + d) / (ζq q (a + d) * ζq q (b + c)) * Aq q a b c d\n    let prim := fun (q : ℕ) [NeZero q] => Finset.univ.filter (fun χ : DirichletCharacter ℂ q => χ.IsPrimitive)\n    let Me := fun (q : ℕ) [NeZero q] (e : ℕ) => ((prim q).filter (fun χ => χ (-1 : ZMod q) = (-1 : ℂ) ^ e)).card\n    let Xqe := fun (q e : ℕ) (s : ℂ) => ((q : ℂ) / (Real.pi : ℂ)) ^ (1 / 2 - s) * Complex.Gamma ((1 - s + (e : ℂ)) / 2) / Complex.Gamma ((s + (e : ℂ)) / 2)\n    let Hq := fun (q : ℕ) [NeZero q] (a b : ℂ) => (Me q 0 : ℂ) * Xqe q 0 a * Xqe q 0 b + (Me q 1 : ℂ) * Xqe q 1 a * Xqe q 1 b\n    let Mq := fun (q : ℕ) [NeZero q] (a b s t : ℂ) => ((prim q).card : ℂ) * Zq q a b s t + Hq q a b * Zq q (1 - b) (1 - a) s t\n    ∀ ω : ℝ, 0 < ω → ω ≤ 1 / 2 →\n      (∃ η₀ : ℝ, 0 < η₀ ∧ ∃ B : ℝ, 0 ≤ B ∧ ∀ η : ℝ, 0 < η → η < η₀ → ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧\n        ∀ (q : ℕ) [NeZero q], 1 < q → ∀ (a b s t : ℂ), a.re = 1 / 2 → b.re = 1 / 2 → s.re = 1 / 2 + η → t.re = 1 / 2 + η →\n          max (max |a.im| |b.im|) (max |s.im| |t.im|) ≤ 100 * Real.log (2 * (q : ℝ)) →\n          ‖(∑ χ ∈ prim q, DirichletCharacter.LFunction χ a * DirichletCharacter.LFunction (star χ) b /\n              (DirichletCharacter.LFunction χ s * DirichletCharacter.LFunction (star χ) t)) - Mq q a b s t‖ ≤\n            C * (q : ℝ) ^ (1 - ω + ε) * (1 + max (max |a.im| |b.im|) (max |s.im| |t.im|)) ^ B) →\n      (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re = 1 / 2) →\n      ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →\n        |(∑ m ∈ Finset.range (N + 1), (ArithmeticFunction.vonMangoldt m : ℝ) * (ArithmeticFunction.vonMangoldt (N - m) : ℝ)) - (N : ℝ) * SS N| ≤ C * (N : ℝ) ^ (1 - ω + ε)",
+      "plain_statement": {
+        "zh": "在 Dirichlet L 函数的 GRH 与原始特征的 Ratios 猜想 RC_D(ω_D) 下，对每个充分大偶数 N 给出冯·芒戈尔特卷积的幂节省渐近：∑_{m+n=N} Λ(m)Λ(n) = N·𝔖(N) + O_ε(N^(1−ω_D+ε))。",
+        "en": "Assume GRH for Dirichlet L-functions and the Ratios Conjecture RC_D(ω_D) for primitive characters. Then every sufficiently large even N satisfies the power-saving asymptotic Σ_{m+n=N} Λ(m)Λ(n) = N·𝔖(N) + O_ε(N^(1−ω_D+ε))."
+      },
+      "brief": {
+        "zh": "本命题是 arXiv:2611.18825v1 定理 1.1 的逐字形式化，按放宽后的标准作为条件性探索题发布：它不声称严格强于该定理，只把该条件路线接入本台的逐点瓶颈。前提 RC_D(ω_D) 逐字取自该文假设 1.1（原始特征模 q 的 2/2 比值和等于显式主项 ℳ_q = φ*(q)Z_q + H_q·Z_q(1−b,1−a;s,t) 加 O(q^(1−ω_D+ε)(1+T)^B)，分母实部 1/2+η，高度 T≤100·log(2q)，含合数导子）；主项中的 ζ_q、A_q、Z_q、φ*(q)、M_e(q)、X_{q,e} 均按该文式 (2.1)–(2.7)、(3.2) 展开。GRH 前提已由本仓库的 grh_show_term 模块无条件给出，可直接 import Main 解除，不必再证。成功后：真素数幂对 Λ∗Λ 的贡献至多 O(√N·log N)，而 𝔖(N)≥2C₀，故对素数对数权卷积得到 Σ_{p+q=N} log p·log q = N·𝔖(N) + O(N^(1/2)log N + N^(1−ω_D+ε))，从而推出父题 L-goldbach-dyadic-correlation-floor 的线性下界与 L-goldbach-binary-pointwise-positivity 的充分大情形。剩余缺口：Ratios 猜想本身未证；它弱于完整的 Hardy–Littlewood 素数对猜想，是当前逐点路线上唯一剩余的解析前提。反向核对：已知定理及其标准推论（Hardy–Littlewood 1924 的 GRH 例外集、Li–Liu 的条件平方根界）都不能给出逐偶数结论。",
+        "en": "This is a verbatim formalization of Theorem 1.1 of arXiv:2611.18825v1, published under the relaxed standard as a conditional exploration: it does not claim to strengthen that theorem; it wires the conditional route into the desk's pointwise bottleneck. The hypothesis RC_D(ω_D) is taken verbatim from Hypothesis 1.1 there (the 2/2 ratios sum over primitive characters modulo q equals the explicit main term M_q = φ*(q)Z_q + H_q·Z_q(1−b,1−a;s,t) up to O(q^(1−ω_D+ε)(1+T)^B), denominator real parts 1/2+η, heights T ≤ 100·log(2q), composite conductors included); ζ_q, A_q, Z_q, φ*(q), M_e(q) and X_{q,e} follow equations (2.1)–(2.7) and (3.2) of that paper. GRH is discharged unconditionally by the repository's grh_show_term module, so a proof may simply import Main. On success: proper prime powers contribute at most O(√N·log N) to the von Mangoldt convolution and 𝔖(N) ≥ 2C₀, so the prime-logarithmic convolution satisfies Σ_{p+q=N} log p·log q = N·𝔖(N) + O(N^(1/2)log N + N^(1−ω_D+ε)); this yields the linear floor of the parent L-goldbach-dyadic-correlation-floor and the sufficiently-large case of L-goldbach-binary-pointwise-positivity. Remaining gap: the Ratios Conjecture itself is unproved; it is weaker than the full Hardy–Littlewood prime-pair conjecture and is the only analytic input left on this route. Reverse check: known theorems and their standard corollaries (Hardy–Littlewood 1924 under GRH, the conditional square-root bound of Li–Liu) give no pointwise conclusion."
+      },
+      "source": "https://arxiv.org/abs/2611.18825",
+      "track": "ratios-conditional",
+      "program": "correlation",
+      "role": "conditional",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/RatiosConditionalPointwise.lean",
+      "module": "Conjectures.Goldbach.RatiosConditionalPointwise",
+      "route_source": "ratios-conditional"
+    },
+    {
+      "id": "L-goldbach-ratios-prime-conductor-pointwise",
+      "statement": "by\n  classical\n  exact let C₀ : ℝ := ∏' p : ℕ, if Nat.Prime p ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let SS := fun N : ℕ => 2 * C₀ * ∏ p ∈ N.primeFactors.filter (fun p => 2 < p), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let ζq := fun (q : ℕ) (s : ℂ) => riemannZeta s * ∏ p ∈ q.primeFactors, (1 - (p : ℂ) ^ (-s))\n    let Aq := fun (q : ℕ) (a b c d : ℂ) => ∏' p : ℕ, if Nat.Prime p ∧ ¬ p ∣ q then ((1 - (p : ℂ) ^ (-c - d)) * (1 - (p : ℂ) ^ (-a - d) - (p : ℂ) ^ (-b - c) + (p : ℂ) ^ (-c - d))) / ((1 - (p : ℂ) ^ (-a - d)) * (1 - (p : ℂ) ^ (-b - c))) else 1\n    let Zq := fun (q : ℕ) (a b c d : ℂ) => ζq q (a + b) * ζq q (c + d) / (ζq q (a + d) * ζq q (b + c)) * Aq q a b c d\n    let prim := fun (q : ℕ) [NeZero q] => Finset.univ.filter (fun χ : DirichletCharacter ℂ q => χ.IsPrimitive)\n    let Me := fun (q : ℕ) [NeZero q] (e : ℕ) => ((prim q).filter (fun χ => χ (-1 : ZMod q) = (-1 : ℂ) ^ e)).card\n    let Xqe := fun (q e : ℕ) (s : ℂ) => ((q : ℂ) / (Real.pi : ℂ)) ^ (1 / 2 - s) * Complex.Gamma ((1 - s + (e : ℂ)) / 2) / Complex.Gamma ((s + (e : ℂ)) / 2)\n    let Hq := fun (q : ℕ) [NeZero q] (a b : ℂ) => (Me q 0 : ℂ) * Xqe q 0 a * Xqe q 0 b + (Me q 1 : ℂ) * Xqe q 1 a * Xqe q 1 b\n    let Mq := fun (q : ℕ) [NeZero q] (a b s t : ℂ) => ((prim q).card : ℂ) * Zq q a b s t + Hq q a b * Zq q (1 - b) (1 - a) s t\n    ∀ ω : ℝ, 0 < ω → ω ≤ 1 / 2 →\n      (∃ η₀ : ℝ, 0 < η₀ ∧ ∃ B : ℝ, 0 ≤ B ∧ ∀ η : ℝ, 0 < η → η < η₀ → ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧\n        ∀ (q : ℕ) [NeZero q], Nat.Prime q → ∀ (a b s t : ℂ), a.re = 1 / 2 → b.re = 1 / 2 → s.re = 1 / 2 + η → t.re = 1 / 2 + η →\n          max (max |a.im| |b.im|) (max |s.im| |t.im|) ≤ 100 * Real.log (2 * (q : ℝ)) →\n          ‖(∑ χ ∈ prim q, DirichletCharacter.LFunction χ a * DirichletCharacter.LFunction (star χ) b /\n              (DirichletCharacter.LFunction χ s * DirichletCharacter.LFunction (star χ) t)) - Mq q a b s t‖ ≤\n            C * (q : ℝ) ^ (1 - ω + ε) * (1 + max (max |a.im| |b.im|) (max |s.im| |t.im|)) ^ B) →\n      (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re = 1 / 2) →\n      ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →\n        |(∑ m ∈ Finset.range (N + 1), (ArithmeticFunction.vonMangoldt m : ℝ) * (ArithmeticFunction.vonMangoldt (N - m) : ℝ)) - (N : ℝ) * SS N| ≤ C * (N : ℝ) ^ (1 - ω + ε)",
+      "plain_statement": {
+        "zh": "把 Gou–Wang–Xu 定理 1.1 的前提 RC_D(ω_D) 限制为素数导子（q 为素数），结论不变：GRH + 素数导子版 RC_D(ω_D) 给出每个充分大偶数的冯·芒戈尔特卷积幂节省渐近。",
+        "en": "Restrict the hypothesis RC_D(ω_D) of Theorem 1.1 of Gou–Wang–Xu to prime conductors q; the conclusion is unchanged: GRH plus the prime-conductor Ratios Conjecture gives the power-saving von Mangoldt convolution asymptotic at every sufficiently large even target."
+      },
+      "brief": {
+        "zh": "对标 arXiv:2611.18825v1 定理 1.1 与假设 1.1。该文要求 RC_D(ω_D) 对所有导子（含合数）成立，并指出 Wang–Xu 的原始形式只对素数导子表述。本题把前提限制为 Nat.Prime q，结论不变；若成立，这是比定理 1.1 更强的定理（更弱前提、相同结论）；若不成立，则说明合数导子的 Ratios 信息不可省，否定命题同样推进。GRH 前提可由 grh_show_term 直接 import Main 解除。切入口：该文第 3 节对原始导子求和的投影恒等式（命题 2.1）需要所有 q|N 的贡献，需用素数导子信息重建或控制合数导子项。剩余缺口：父题 L-goldbach-dyadic-correlation-floor 仍需无条件输入。",
+        "en": "Compare Theorem 1.1 and Hypothesis 1.1 of arXiv:2611.18825v1. The paper assumes RC_D(ω_D) for all conductors, composite ones included, and notes that Wang–Xu state their conjecture for prime conductors only. This task restricts the hypothesis to Nat.Prime q and keeps the conclusion; if true it is a stronger theorem than Theorem 1.1 (weaker hypothesis, same conclusion), and if false it shows that composite-conductor ratios information cannot be dispensed with, so a refutation is progress as well. GRH is discharged by importing Main from grh_show_term. Attack: the projection identity over primitive conductors (Proposition 2.1) needs the contribution of every q dividing N, so the composite-conductor terms must be reconstructed or bounded from prime-conductor data. Remaining gap: the parent L-goldbach-dyadic-correlation-floor still needs an unconditional input."
+      },
+      "source": "https://arxiv.org/abs/2611.18825",
+      "track": "ratios-conditional",
+      "program": "correlation",
+      "role": "conditional",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/RatiosPrimeConductorPointwise.lean",
+      "module": "Conjectures.Goldbach.RatiosPrimeConductorPointwise",
+      "route_source": "ratios-conditional"
+    },
+    {
+      "id": "L-goldbach-ratios-uniform-prime-pairs",
+      "statement": "by\n  classical\n  exact let SS := fun h : ℕ => ∏' p : ℕ, if Nat.Prime p then (if p ∣ h then (p : ℝ) / ((p : ℝ) - 1) else (p : ℝ) * ((p : ℝ) - 2) / ((p : ℝ) - 1) ^ 2) else 1\n    let A₁ := fun (a b c d : ℂ) => ∏' p : ℕ, if Nat.Prime p then ((1 - (p : ℂ) ^ (-c - d)) * (1 - (p : ℂ) ^ (-a - d) - (p : ℂ) ^ (-b - c) + (p : ℂ) ^ (-c - d))) / ((1 - (p : ℂ) ^ (-a - d)) * (1 - (p : ℂ) ^ (-b - c))) else 1\n    let Z₁ := fun (a b c d : ℂ) => riemannZeta (a + b) * riemannZeta (c + d) / (riemannZeta (a + d) * riemannZeta (b + c)) * A₁ a b c d\n    let χζ := fun s : ℂ => (Real.pi : ℂ) ^ (s - 1 / 2) * Complex.Gamma ((1 - s) / 2) / Complex.Gamma (s / 2)\n    let MZ := fun (Q : ℝ) (a b u v : ℂ) =>\n      (Q : ℂ) * Z₁ (1 / 2 + a + u) (1 / 2 + b + v) (1 / 2 + a) (1 / 2 + b) +\n        Z₁ (1 - (1 / 2 + b) - v) (1 - (1 / 2 + a) - u) (1 / 2 + a) (1 / 2 + b) *\n          intervalIntegral (fun y : ℝ => χζ (1 / 2 + a + u + (y : ℂ) * Complex.I) * χζ (1 / 2 + b + v - (y : ℂ) * Complex.I)) 0 Q MeasureTheory.volume\n    ∀ ω : ℝ, 0 < ω → ω ≤ 1 / 2 →\n      (∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ (Q : ℝ) (a b u v : ℂ), 2 ≤ Q →\n        1 / Real.log Q ≤ a.re → a.re ≤ 1 / 16 → 1 / Real.log Q ≤ b.re → b.re ≤ 1 / 16 →\n        max |a.im| |b.im| ≤ Real.sqrt Q →\n        ‖u‖ ≤ min (1 / 100) (min (a.re / 2) (b.re / 2)) → ‖v‖ ≤ min (1 / 100) (min (a.re / 2) (b.re / 2)) →\n        ‖intervalIntegral (fun y : ℝ => riemannZeta (1 / 2 + a + u + (y : ℂ) * Complex.I) * riemannZeta (1 / 2 + b + v - (y : ℂ) * Complex.I) /\n            (riemannZeta (1 / 2 + a + (y : ℂ) * Complex.I) * riemannZeta (1 / 2 + b - (y : ℂ) * Complex.I))) 0 Q MeasureTheory.volume - MZ Q a b u v‖ ≤\n          C * Q ^ (1 - ω + ε)) →\n      (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re = 1 / 2) →\n      ∀ ε : ℝ, 0 < ε → ∀ δ : ℝ, 0 < δ → ∃ C : ℝ, 0 < C ∧ ∃ X₀ : ℕ, ∀ X : ℕ, X₀ ≤ X → ∀ h : ℕ, 1 ≤ h → (h : ℝ) ≤ (X : ℝ) ^ (1 - δ) →\n        |(∑ n ∈ Finset.Icc 1 X, (ArithmeticFunction.vonMangoldt n : ℝ) * (ArithmeticFunction.vonMangoldt (n + h) : ℝ)) - SS h * (X : ℝ)| ≤ C * (X : ℝ) ^ (1 - ω + ε)",
+      "plain_statement": {
+        "zh": "在 ζ 的黎曼猜想与 Ratios 猜想 RC_Z(ω_Z) 下，把素数对渐近 ∑_{n≤X} Λ(n)Λ(n+h) = 𝔖(h)X + O_ε(X^(1−ω_Z+ε)) 一致地推广到 1≤h≤X^(1−δ)，常数不依赖 h。",
+        "en": "Assume RH for ζ and the Ratios Conjecture RC_Z(ω_Z). Prove the prime-pair asymptotic Σ_{n≤X} Λ(n)Λ(n+h) = 𝔖(h)X + O_ε(X^(1−ω_Z+ε)) uniformly for 1 ≤ h ≤ X^(1−δ), with a constant independent of h."
+      },
+      "brief": {
+        "zh": "对标 arXiv:2611.18825v1 定理 1.2（固定偏移 h 的素数对渐近，误差常数依赖 h）。本题要求同一渐近对 1≤h≤X^(1−δ) 一致成立；固定 h 即收回原定理。前提 RC_Z(ω_Z) 逐字取自该文假设 1.2：ζ 的 2/2 比值积分 ∫_0^Q ζ(s+u+iy)ζ(t₀+v−iy)/(ζ(s+iy)ζ(t₀−iy))dy 等于显式主项 ℳ_Z^ex（式 (2.14)，含 χ_ζ 的 Gamma 因子积分）加 O_ε(Q^(1−ω_Z+ε))，位移范围 1/log Q ≤ Re a,Re b ≤ 1/16，|Im a|,|Im b| ≤ Q^(1/2)，|u|,|v| ≤ min{1/100, Re a/2, Re b/2}。GRH 前提可由 grh_show_term 直接 import Main 解除。成功后：Selberg 短窗方差 J_ψ(x,δ) 的非对角项可按 1≤|h|≤δx 逐 h 求和，误差总和 δX·X^(1−ω_Z+ε)=o(δX²)，主项给出 δ·log(1/δ)·x² 量级，从而在 RH+RC_Z 下得到父题 L-goldbach-selberg-theta-single-log 的单对数界。剩余缺口：RC_Z 未证，且父题只假设 RH，故本题只是条件性探索，不给出父题的无条件证明。",
+        "en": "Compare Theorem 1.2 of arXiv:2611.18825v1, which gives the prime-pair asymptotic for a fixed shift h with an h-dependent constant. The task asks for the same asymptotic uniformly on 1 ≤ h ≤ X^(1−δ); fixing h recovers the published statement. The hypothesis RC_Z(ω_Z) is taken verbatim from Hypothesis 1.2 there: the 2/2 zeta ratios integral over [0,Q] equals the explicit main term M_Z^ex of (2.14), including the gamma-factor integral of χ_ζ, up to O_ε(Q^(1−ω_Z+ε)), for 1/log Q ≤ Re a, Re b ≤ 1/16, |Im a|, |Im b| ≤ Q^(1/2) and |u|, |v| ≤ min{1/100, Re a/2, Re b/2}. GRH is discharged by importing Main from grh_show_term. On success the off-diagonal part of the Selberg short-interval variance J_ψ(x,δ) can be summed over 1 ≤ |h| ≤ δx with total error δX·X^(1−ω_Z+ε) = o(δX²), and the main term has size δ·log(1/δ)·x², giving the single-logarithm bound of the parent L-goldbach-selberg-theta-single-log under RH + RC_Z. Remaining gap: RC_Z is unproved and the parent assumes only RH, so this is a conditional exploration, not an unconditional proof of the parent."
+      },
+      "source": "https://arxiv.org/abs/2611.18825",
+      "track": "ratios-conditional",
+      "program": "correlation",
+      "role": "conditional",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/RatiosUniformPrimePairs.lean",
+      "module": "Conjectures.Goldbach.RatiosUniformPrimePairs",
+      "route_source": "ratios-conditional"
+    },
+    {
       "id": "L-goldbach-almost-prime-parity-detector",
       "statement": "∀ (N M : ℕ), let Adm := (Finset.range N).filter (fun p => Nat.Prime p ∧ M < N - p ∧ (Nat.Prime (N - p) ∨ ∃ r ∈ Finset.Icc 2 N, ∃ q ∈ Finset.Icc 2 N, Nat.Prime r ∧ Nat.Prime q ∧ r ^ 10 ≤ q ^ 9 ∧ N - p = r * q)); let D : ℤ := (Adm.card : ℤ); let J : ℤ := ∑ p ∈ Adm, (-1 : ℤ) ^ (N - p).primeFactorsList.length; let R : ℤ := ((Adm.filter (fun p => Nat.Prime (N - p))).card : ℤ); let Semi := (Finset.Icc 2 N).filter (fun r => Nat.Prime r); D - J = 2 * R ∧ J + R = ∑ r ∈ Semi, ((Adm.filter (fun p => ∃ q ∈ Finset.Icc 2 N, Nat.Prime q ∧ r < q ∧ r ^ 10 ≤ q ^ 9 ∧ N - p = r * q)).card : ℤ)",
       "plain_statement": {
@@ -24063,6 +24300,28 @@
       "route_source": "representations"
     },
     {
+      "id": "L-goldbach-short-window-improved-density",
+      "statement": "by\n  classical\n  exact ∃ δ : ℝ, 0 < δ ∧ δ < 13 / 225 ∧ ∀ ε : ℝ, 0 < ε → ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x →\n    (((Finset.Icc x (x + ⌊(x : ℝ) ^ (13 / 225 - δ)⌋₊)).filter (fun n : ℕ => Even n ∧ ¬ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ p + q = n)).card : ℝ) ≤ ε * (x : ℝ) ^ (13 / 225 - δ)",
+      "plain_statement": {
+        "zh": "存在 δ>0，使区间 [x, x+x^(13/225−δ)] 中几乎所有偶数都是两个素数之和。",
+        "en": "There exists δ > 0 such that almost every even integer in [x, x + x^(13/225−δ)] is a sum of two primes."
+      },
+      "brief": {
+        "zh": "对标 Li arXiv:2308.04458v8 定理 6（[x, x+x^(13/225)] 中几乎所有偶数是哥德巴赫数）。本题要求存在 δ>0 使同一结论在更短窗上成立。依据：Li arXiv:2610.18923v2 定理 1、2 用新的 γ*(θ) 改进 BHP 三线性估计（对每个 1/2<θ<1），并明确指出 [7] 中定义的 LB(θ)、UB(θ) 也随之改进；该文没有给出哥德巴赫短窗的新指数，所以 δ 的存在性是已知推论，而显式指数与完整推导尚无文献。切入口：把 [7] 定理 6 的推导里 LB(0.52)、UB(0.52) 换成新 γ* 下的值，重做依赖 θ 的数值优化。用途：父题 L-goldbach-binary-pointwise-positivity 的短窗例外集路线把 13/225 门槛降到 13/225−δ；逐点正性仍缺。",
+        "en": "Compare Theorem 6 of Li, arXiv:2308.04458v8, which shows that almost every even integer in [x, x + x^(13/225)] is a Goldbach number. The task asks for some δ > 0 with the same conclusion on the shorter window. Basis: Theorems 1 and 2 of Li, arXiv:2610.18923v2, improve the Baker–Harman–Pintz trilinear estimate for every 1/2 < θ < 1 through the new γ*(θ), and the paper states that the functions LB(θ) and UB(θ) defined in [7] are improved as well; no new Goldbach window exponent is given there, so the existence of δ is a known corollary while the explicit exponent and the full derivation are not in the literature. Attack: replace LB(0.52) and UB(0.52) in the proof of Theorem 6 of [7] by their values under the new γ* and redo the θ-dependent numerical optimization. Use: the short-window exception route toward the parent L-goldbach-binary-pointwise-positivity drops the 13/225 threshold to 13/225 − δ; pointwise positivity remains open."
+      },
+      "source": "https://arxiv.org/abs/2610.18923",
+      "track": "representations",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/ShortWindowImprovedDensity.lean",
+      "module": "Conjectures.Goldbach.ShortWindowImprovedDensity",
+      "route_source": "representations"
+    },
+    {
       "id": "L-goldbach-short-window-power-exceptions",
       "statement": "∀ ε : ℝ, 0 < ε → ∃ δ C : ℝ, 0 < δ ∧ δ < 1 ∧ 0 < C ∧ ∃ N : ℕ, ∀ X H : ℕ, N ≤ X → H ≤ X → (X:ℝ)^((7:ℝ)/120 + ε) < (H:ℝ) → ((((Finset.Icc (X-H) X).filter (fun n => 4 ≤ n ∧ Even n ∧ ∀ p ∈ Finset.range (n+1), ¬ (Nat.Prime p ∧ Nat.Prime (n-p)))).card):ℝ) ≤ C*(H:ℝ)^(1-δ)",
       "plain_statement": {
@@ -24216,6 +24475,50 @@
       "route_source": "rh-moving-weights"
     },
     {
+      "id": "L-goldbach-liouville-shifted-primes",
+      "statement": "by\n  classical\n  exact ∀ ε : ℝ, 0 < ε → ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x →\n    |∑ p ∈ (Finset.Icc 1 x).filter Nat.Prime, (ArithmeticFunction.liouville (p + 2) : ℝ)| ≤ ε * (((Finset.Icc 1 x).filter Nat.Prime).card : ℝ)",
+      "plain_statement": {
+        "zh": "无条件证明 ∑_{p≤x} λ(p+2) = o(π(x))，其中 λ 是 Liouville 函数。",
+        "en": "Prove unconditionally that Σ_{p≤x} λ(p+2) = o(π(x)), where λ is the Liouville function."
+      },
+      "brief": {
+        "zh": "对标 Lü–Wang–Wu arXiv:2610.20242v2 定理 1（无条件 ∑_{p≤x} μ(p+2)=o(π(x))）与注 1：作者指出该方法可推广到满足 Bombieri–Vinogradov 型条件的有界乘性函数，例如 Liouville 函数，但未在文中证明。本题把 Liouville 版本写成正式命题，与 μ 版本不比较强弱（两者是不同的函数）。下游：父题 L-goldbach-rough-fifth-liouville 需要在 5-粗筛集上对补数 N−p 的 Liouville 和给出 (2/5−η) 的一侧界，λ 的差形式抵消是它的模型。剩余缺口：固定差形式换成固定和（反射）形式，并在同一粗筛集上给出显式一侧预算；大偏移尺度另见 L-goldbach-moebius-shifted-primes-large-shift（准 RH，μ）。",
+        "en": "Compare Theorem 1 of Lü–Wang–Wu, arXiv:2610.20242v2, which proves Σ_{p≤x} μ(p+2) = o(π(x)) unconditionally, and its Remark 1: the method extends to bounded multiplicative functions satisfying a Bombieri–Vinogradov type condition, such as the Liouville function, but the generalization is not carried out. This task states the Liouville version; no strength comparison with the Möbius version is claimed, since the two functions differ. Downstream: the parent L-goldbach-rough-fifth-liouville needs a one-sided bound (2/5−η) for the Liouville sum of the complements N−p on the 5-rough sifted set, and difference-form cancellation for λ is its model. Remaining gap: pass from the fixed-difference form to the fixed-sum (reflected) form and prove the explicit one-sided budget on the same sifted set; the large-shift scale is covered separately by L-goldbach-moebius-shifted-primes-large-shift (quasi-RH, Möbius)."
+      },
+      "source": "https://arxiv.org/abs/2610.20242",
+      "track": "rough-fifth-parity",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/LiouvilleShiftedPrimes.lean",
+      "module": "Conjectures.Goldbach.LiouvilleShiftedPrimes",
+      "route_source": "rough-fifth-parity"
+    },
+    {
+      "id": "L-goldbach-moebius-shifted-primes-large-shift",
+      "statement": "by\n  classical\n  exact ∀ Θ : ℝ, 1 / 2 ≤ Θ → Θ < 1 →\n    (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), χ.IsPrimitive → 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re ≤ Θ) →\n    ∀ ε : ℝ, 0 < ε → ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x → ∀ h : ℕ, x ≤ h → h ≤ 2 * x →\n      |∑ p ∈ (Finset.Icc 1 x).filter Nat.Prime, (ArithmeticFunction.moebius (p + h) : ℝ)| ≤ ε * (((Finset.Icc 1 x).filter Nat.Prime).card : ℝ)",
+      "plain_statement": {
+        "zh": "在 Dirichlet L 函数的准黎曼假设（存在固定 Θ∈[1/2,1)，本原 L 函数的非平凡零点实部 ≤Θ）下，对所有 x≤h≤2x 一致证明 ∑_{p≤x} μ(p+h) = o(π(x))。",
+        "en": "Assume quasi-RH for Dirichlet L-functions (a fixed Θ ∈ [1/2,1) bounds the real parts of nontrivial zeros of primitive L-functions). Prove Σ_{p≤x} μ(p+h) = o(π(x)) uniformly for x ≤ h ≤ 2x."
+      },
+      "brief": {
+        "zh": "对标 arXiv:2610.20242v2 定理 1（无条件证明 ∑_{p≤x} μ(p+2)=o(π(x))）及其注 3：作者指出偏移可推广到 h₁≍x，但需要 Dirichlet L 函数的准 RH，并明确留给读者。本题把注 3 写成正式命题。范围 x≤h≤2x 不含 h=2，故不与原定理比较强弱；原定理的无条件结论保持不变。Lichtman arXiv:2611.28392 给出 h=2 的定量版本，同样不含大偏移。下游：父题 L-goldbach-rough-fifth-liouville 需要在 5-粗筛集上对补数 N−p 的 Liouville 和给出一侧界，其中偏移 N−p≍N 正是本题的尺度；本题只处理固定差形式且不带筛集。剩余缺口：把固定差形式换成固定和（反射）形式，并在同一粗筛集上给出 (2/5−η) 的一侧预算；Lü–Wang–Wu 注 1 指出方法可推广到 Liouville 函数，可作为同一模板的参考，但不单独发题。",
+        "en": "Compare Theorem 1 of arXiv:2610.20242v2, which proves Σ_{p≤x} μ(p+2) = o(π(x)) unconditionally, and its Remark 3: the authors state that the shift can be generalized to h₁ ≍ x under quasi-RH for Dirichlet L-functions and leave the details to the reader. This task turns Remark 3 into a formal statement. The range x ≤ h ≤ 2x excludes h = 2, so no strength comparison with the published theorem is claimed. The quantitative h = 2 bound of Lichtman, arXiv:2611.28392, also does not cover large shifts. Downstream: the parent L-goldbach-rough-fifth-liouville needs a one-sided bound for the Liouville sum of the complements N−p on the 5-rough sifted set, where the shift N−p ≍ N is exactly the scale of this task; the task treats only the fixed-difference form without the sifted support. Remaining gap: pass from the fixed-difference form to the fixed-sum (reflected) form and prove the one-sided (2/5−η) budget on the same sifted set. Remark 1 of Lü–Wang–Wu notes that the method extends to the Liouville function; that analogue is a reference for the same template and is not published as a separate task."
+      },
+      "source": "https://arxiv.org/abs/2610.20242",
+      "track": "rough-fifth-parity",
+      "program": "correlation",
+      "role": "conditional",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/MoebiusShiftedPrimesLargeShift.lean",
+      "module": "Conjectures.Goldbach.MoebiusShiftedPrimesLargeShift",
+      "route_source": "rough-fifth-parity"
+    },
+    {
       "id": "L-goldbach-rough-fifth-bridge",
       "statement": "let C := fun N : ℕ => (Finset.range N).filter (fun p => Nat.Prime p ∧ N < 3*p ∧ 3*p < 2*N ∧ 1 < N-p ∧ N < (N-p).minFac^5); ∀ N : ℕ, 2*(((C N).filter (fun p => Nat.Prime (N-p))).card:ℝ) = ((C N).card:ℝ) - (C N).sum (fun p => (ArithmeticFunction.liouville (N-p) : ℝ)) - 2*(((C N).filter (fun p => ArithmeticFunction.cardFactors (N-p) = 3)).card:ℝ)",
       "plain_statement": {
@@ -24318,6 +24621,28 @@
       "role": "target",
       "module": "Conjectures.Goldbach.RoughFifthTriples",
       "file": "lean/Conjectures/Goldbach/RoughFifthTriples.lean",
+      "route_source": "rough-fifth-parity"
+    },
+    {
+      "id": "L-goldbach-unitary-moebius-sign-patterns",
+      "statement": "by\n  classical\n  exact ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∀ s t : ℤ, (s = 1 ∨ s = -1) → (t = 1 ∨ t = -1) →\n    (N : ℝ) ≤ 128 * (Real.log (N : ℝ)) ^ 3 * (((Finset.Icc 1 (N - 1)).filter (fun a : ℕ => (-1 : ℤ) ^ ((a.primeFactors).card) = s ∧ (-1 : ℤ) ^ (((N - a).primeFactors).card) = t)).card : ℝ)",
+      "plain_statement": {
+        "zh": "对 g(n)=(−1)^{ω(n)}（ω 为不同素因子个数），证明每个充分大整数 N 的每种有序符号模式 (g(a), g(N−a))=(s,t)、s,t∈{±1} 至少出现 N/(128(log N)³) 次。",
+        "en": "For g(n) = (−1)^{ω(n)} with ω the number of distinct prime factors, prove that for every sufficiently large N each ordered sign pattern (g(a), g(N−a)) = (s,t) with s,t ∈ {±1} occurs at least N/(128 (log N)³) times."
+      },
+      "brief": {
+        "zh": "对标 Tian–Yang arXiv:2611.10499v1 定理 1 的逐字形式化（无条件）。下游：父题 L-goldbach-rough-fifth-liouville 需要在 5-粗筛集上对 λ(N−p) 给出 (2/5−η) 的一侧界；本题是同一条反射（固定和）形式下已证的符号模式结果，但函数不同（按重数计的 Liouville λ 对按不同素因子计的 g），且 a 不限素数、不带筛集。剩余缺口：换成本题父题所用的 λ 与素数限制 a=p，并在同一粗筛集上给出显式一侧预算。差形式的模型另见 L-goldbach-liouville-shifted-primes 与 L-goldbach-moebius-shifted-primes-large-shift。",
+        "en": "A verbatim formalization of Theorem 1 of Tian–Yang, arXiv:2611.10499v1 (unconditional). Downstream: the parent L-goldbach-rough-fifth-liouville needs a one-sided bound (2/5−η) for λ(N−p) on the 5-rough sifted set; this is a proved sign-pattern result in the same reflected (fixed-sum) form, but for a different function (Liouville λ counted with multiplicity versus g counted with distinct primes), with no primality restriction on a and no sifted support. Remaining gap: switch to λ, restrict a to primes and prove the explicit one-sided budget on the same sifted set. Difference-form models are L-goldbach-liouville-shifted-primes and L-goldbach-moebius-shifted-primes-large-shift."
+      },
+      "source": "https://arxiv.org/abs/2611.10499",
+      "track": "rough-fifth-parity",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "file": "lean/Conjectures/Goldbach/UnitaryMoebiusSignPatterns.lean",
+      "module": "Conjectures.Goldbach.UnitaryMoebiusSignPatterns",
       "route_source": "rough-fifth-parity"
     },
     {
@@ -25216,6 +25541,37 @@
       "route_source": "vaughan-bilinear"
     },
     {
+      "id": "L-goldbach-refined-chen-count-17693",
+      "statement": "letI := Classical.propDecidable;\nlet C₂ : ℝ := ∏' ℓ : Nat.Primes, if 2 < ℓ.1 then 1 - 1 / ((ℓ.1 : ℝ) - 1)^2 else 1;\nlet Θ : ℕ → ℝ := fun N =>\n  C₂ * (∏ ℓ ∈ N.primeFactors.filter (2 < ·), ((ℓ : ℝ) - 1) / ((ℓ : ℝ) - 2)) *\n    (N : ℝ) / (Real.log (N : ℝ))^2;\n∃ N₀ : ℕ, 4 ≤ N₀ ∧ ∀ N : ℕ, N₀ ≤ N → Even N →\n  Θ N / 2000 ≤ (((Finset.range (N + 1)).filter fun p =>\n    p.Prime ∧ ∃ r q : ℕ, (r = 1 ∨ r.Prime) ∧ q.Prime ∧\n      p + r * q = N ∧ r^10000 ≤ q^7693).card : ℝ)",
+      "plain_statement": {
+        "zh": "无条件验证 (1+1.7693) 的表示计数至少为 0.0005 Θ(N)",
+        "en": "Prove the unconditional (1+1.7693) count is at least 0.0005 Θ(N)"
+      },
+      "brief": {
+        "zh": "待证。对每个充分大偶数，按素数 p 计数，允许 r=1。Θ 采用一半二元奇异级数。Li–Liu 的同类界用指数 0.9、系数 0.0004。Li II 定理 1.1 给无条件普通计数 1.9728 Θ。对同一批坏半素数复用 Wu 的分割，按小乘积、盒和平方根端带支付损失。用 Lichtman 命题 5.2 核对移动余类 N、实际良可分上筛权和真实卷积，目标总损失低于 1.97226 Θ。最后可把更小的同一候选集交给奇偶检测。",
+        "en": "Open. Count primes p for every sufficiently large even N. Allow r=1. Θ uses half the binary singular series. Li–Liu use exponent 0.9 and coefficient 0.0004 for this count. Li II Theorem 1.1 gives an ordinary count of 1.9728 Θ. Use Wu’s exact partition and bound small products, boxes and the square-root end band. Apply Lichtman Proposition 5.2 to the moving residue N and the actual well-factorable sieve weights. The total loss target is below 1.97226 Θ. The smaller candidate set can then enter parity detection."
+      },
+      "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/research/checkpoint/%E5%BC%B1%E7%BB%93%E6%9E%9C%E6%8B%86%E5%88%861.md",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [
+        "L-goldbach-chen-g3-switched-upper",
+        "L-goldbach-finite-chen-unweighted-count-partition",
+        "L-goldbach-switching-sieve-edge-integrals"
+      ],
+      "imports": [
+        "Conjectures.Goldbach.ChenG3SwitchedUpper",
+        "Conjectures.Goldbach.FiniteChenUnweightedCountPartition",
+        "Conjectures.Goldbach.SwitchingSieveEdgeIntegrals"
+      ],
+      "challenge_only": true,
+      "file": "lean/Conjectures/Goldbach/RefinedChenCount17693.lean",
+      "module": "Conjectures.Goldbach.RefinedChenCount17693",
+      "track": "weak-chen-bounds",
+      "route_source": "weak-chen-bounds"
+    },
+    {
       "id": "L-goldbach-skirt-omitted-prime-negative-mass",
       "statement": "by\n  classical\n  let n := fun (p y : ℕ) => ∏ r ∈ (Finset.Icc 2 y).filter (fun r => Nat.Prime r ∧ r ≠ p), r\n  let Q := fun N : ℕ => (Nat.log 2 (N+2))^2\n  let mass := fun (N q : ℕ) =>\n    let lo := (Q N : ℝ) / ((q:ℝ)*(N:ℝ))\n    2 * intervalIntegral (fun t : ℝ => (Real.sin (Real.pi*((N:ℝ)+1)*t) / Real.sin (Real.pi*t))^2) lo (lo*(N:ℝ)^((1:ℝ)/6)) MeasureTheory.volume\n  exact ∀ p : ℕ, Nat.Prime p → 3 ≤ p → ∃ c : ℝ, 0 < c ∧ ∃ Y : ℕ, ∀ y : ℕ, Y ≤ y →\n    let N := n p y\n    let D := N.divisors.filter (fun d => Q N < p*d ∧ p*d ≤ 2*Q N)\n    c*(N:ℝ) ≤ ∑ d ∈ D, ((d.totient:ℝ)/(((p*d).totient:ℝ)^2)) * mass N (p*d)",
       "track": "wide-arc-signed-remainder",
@@ -25507,8 +25863,8 @@
         "en": "Major-arc gain and minor-arc cancellation"
       },
       "description": {
-        "zh": "两条攻关任务采用同一套弧宽、权和阈值定义。两项估计若都成立，可得到充分大偶数的结论，阈值以下仍需另证。",
-        "en": "Both research targets use the same arcs and weights. Together they would cover sufficiently large evens. Values below the resulting threshold require a separate proof."
+        "zh": "这条主线沿用同一套素数对数权和弧宽。主弧正线性下界 L-goldbach-arc-major-floor 与合成定理 L-goldbach-arc-budget-transfer 已核验。渐近部分还需 L-goldbach-arc-minor-saving 的逐偶数单侧下界。全范围的交接见 L-goldbach-effective-arc-endpoint-bridge。",
+        "en": "This route uses the same prime log weights and arc widths throughout. The positive linear major-arc floor L-goldbach-arc-major-floor and the transfer L-goldbach-arc-budget-transfer are verified. The eventual result still needs the one-sided bound at each even target in L-goldbach-arc-minor-saving. For the full range, see L-goldbach-effective-arc-endpoint-bridge."
       },
       "feeds": []
     },
@@ -25699,8 +26055,8 @@
         "en": "Frontier 2: Ten-cell dyadic Type-II × Type-II bilinear conjecture matrix"
       },
       "description": {
-        "zh": "在深次弧上先无条件完成 L² Parseval 换权并消去所有初段与 Type-I 交叉项，将未知核心压缩为四段 Type-II 二分带交织出的十个双线性元胞，精准分离可攻克角格点与真正的奇偶性核心 (n^(1/3), n^(2/3)]。",
-        "en": "Unconditionally swap to Λ and eliminate all Type-I terms on deep minor arcs, compressing the open core to 10 dyadic Type-II × Type-II cells that isolate the parity core (n^(1/3), n^(2/3)]."
+        "zh": "十格 Type-II 双线性估计给出深次弧输入。可从已核验的 B22 归约 L-goldbach-type2-fixed-target-reciprocal-error 入手。它以 O(n^(125/128)) 的误差把原项缩到远素因子对的加权逆元和与同一批因子对的宽弧积分之差。当前各格的裁决请见题目列表。",
+        "en": "Ten Type-II bilinear estimates supply the deep minor-arc input. The verified B22 reduction L-goldbach-type2-fixed-target-reciprocal-error isolates a weighted reciprocal sum over distant prime-factor pairs minus the wide-arc integral over the same pairs, with error O(n^(125/128)). See the tasks below for the current verdicts on individual cells."
       },
       "feeds": [
         "frontier-medium-arc-scales",
@@ -25837,8 +26193,8 @@
         "zh": "显式截断与哥德巴赫终点"
       },
       "description": {
-        "en": "Make the arc-disjointness cutoff numerical, join consecutive finite certificates, and connect finite positivity to major- and minor-arc bounds at a common threshold.",
-        "zh": "给出保证弧不相交的数值阈值，拼接连续区间的有限证书，并在同一阈值处衔接有限范围的正性与主弧、次弧估计。"
+        "zh": "有限覆盖记录（2026-11-29）。令 C=4·10¹⁸。已发表计算覆盖从 4 到 C 的偶数，两条 Lean 证书将这段连续覆盖接到 C+32768。本记录的下一处缺口是 C+32770。L-goldbach-effective-arc-endpoint-bridge 要求解析端覆盖某个已连续覆盖的显式分界 B 之后的所有偶数。p+P₂ 的进展另在路线文档记载。",
+        "en": "Finite coverage record (2026-11-29). Let C=4·10¹⁸. Published computation covers the evens from 4 through C, and two Lean certificates extend this continuous coverage to C+32768. The next gap in this record is C+32770. L-goldbach-effective-arc-endpoint-bridge requires analytic bounds for every even integer above a common explicit cutoff B with continuous coverage through B. The roadmap records p+P₂ separately."
       },
       "feeds": [
         "arc-budget"
@@ -25868,8 +26224,8 @@
         "en": "An unconditional 4/7 Goldbach exceptional-set bound"
       },
       "description": {
-        "zh": "在同一例外集口径下，把 Pintz–Althöfer 公开预印本的 7/12 指数降至 4/7。",
-        "en": "Improve the exponent 7/12 in Pintz–Althöfer v1 to 4/7 on the same set without zero-free hypotheses."
+        "zh": "这条路线的产出是每个二倍区间内的例外个数上界。已核验的 L-goldbach-exception-four-sevenths-counting-bridge 用主弧下界和负能量估计得到 O(X^(4/7+ε)) 个例外。当前分析输入是 L-goldbach-exception-four-sevenths-negative-energy。排除剩余例外需要另一个逐点论证。",
+        "en": "This route bounds the number of exceptions in each dyadic interval. The verified L-goldbach-exception-four-sevenths-counting-bridge uses the major-arc floor and negative energy to give O(X^(4/7+ε)) exceptions. The analytical input is L-goldbach-exception-four-sevenths-negative-energy. Eliminating the remaining exceptions would require a pointwise argument."
       },
       "feeds": [
         "arc-budget"
@@ -26050,6 +26406,22 @@
       "route_source": "major-arc-model-assembly"
     },
     {
+      "id": "ratios-conditional",
+      "title": {
+        "zh": "Ratios 猜想下的逐偶数哥德巴赫",
+        "en": "Pointwise Goldbach under the Ratios Conjecture"
+      },
+      "description": {
+        "zh": "在原始 Dirichlet L 函数的 Ratios 猜想（Conrey–Farmer–Zirnbauer 配方）与 GRH 下，逐偶数给出冯·芒戈尔特卷积的幂节省渐近。GRH 已由本仓库的 grh_show_term 模块无条件给出，可直接导入；Ratios 猜想是这条路线上唯一未证的前提。",
+        "en": "Under the Ratios Conjecture for primitive Dirichlet L-functions (Conrey–Farmer–Zirnbauer recipe) and GRH, derive a power-saving pointwise asymptotic for the von Mangoldt convolution at every even target. GRH is supplied unconditionally by the repository's grh_show_term module; the Ratios Conjecture is the only unproved input on this route."
+      },
+      "feeds": [
+        "arc-budget",
+        "exceptions"
+      ],
+      "route_source": "ratios-conditional"
+    },
+    {
       "id": "rough-fifth-parity",
       "title": {
         "zh": "在固定偶数上区分素数与三因子补数",
@@ -26142,6 +26514,21 @@
         "arc-budget"
       ],
       "route_source": "vaughan-bilinear"
+    },
+    {
+      "id": "weak-chen-bounds",
+      "title": {
+        "zh": "细化陈氏表示的计数下界",
+        "en": "Lower bounds for refined Chen representations"
+      },
+      "description": {
+        "zh": "从全窗陈氏计数扣除平衡半素数。优先复用 Wu 的分割和奇异级数，对切换的实际卷积补齐 Lichtman 的加权分布，再把缩小后的候选集交给奇偶检测。",
+        "en": "Start from the full-window Chen count and remove balanced semiprimes. Use Wu’s partition and singular series. Apply Lichtman’s weighted distribution to the switched convolution, then pass the smaller set to parity detection."
+      },
+      "feeds": [
+        "representations"
+      ],
+      "route_source": "weak-chen-bounds"
     },
     {
       "id": "wide-arc-signed-remainder",

@@ -1193,6 +1193,18 @@ class Desk:
             )""")
             conn.executemany("INSERT OR IGNORE INTO goldbach_resolution_targets VALUES (?, ?)",
                              self.refutation_targets.items())
+            conn.execute("""CREATE TABLE IF NOT EXISTS point_adjustments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                handle TEXT NOT NULL,
+                github_uid INTEGER,
+                points INTEGER NOT NULL,
+                reason TEXT NOT NULL,
+                gap TEXT,
+                run_id INTEGER UNIQUE,
+                effective_at INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+            )""")
+            conn.execute("CREATE INDEX IF NOT EXISTS point_adjustments_handle ON point_adjustments(handle)")
             conn.execute("""INSERT OR IGNORE INTO goldbach_task_openings
                 SELECT p.child, MIN(l.finished_at) FROM cut_premises p
                 JOIN cut_tasks t ON t.id=p.child JOIN goldbach_leases l ON l.run_id=p.run
@@ -1596,7 +1608,13 @@ class Desk:
             candidates = ((key for key, gap in gaps.items() if not gap.get("challenge_only") and not unavailable(key))
                           if requested_gap is None else (requested_gap,))
             if shortlist is not None:
-                candidates = (g for g in set(shortlist) if g in gaps and not unavailable(g))
+                candidates = (
+                    g for g in set(shortlist)
+                    if g in gaps
+                    and g not in reductions.CUT_CLAIMS_EXPLICIT
+                    and not (self.slug == "twin-primes" and gaps[g].get("challenge_only"))
+                    and not unavailable(g)
+                )
             if fleet is None and owned:
                 candidates = (gap for gap in candidates if gap != owned[0]["gap"])
             program_load = Counter(gaps[row["gap"]].get("program", "foundation")
@@ -1849,6 +1867,9 @@ class Desk:
         # layer reported as 400 "invalid request body" for every first-time
         # confidential submission.
         github_uid, _login = identity
+        return self.issue_contributor_pass(github_uid, handle, now)
+
+    def issue_contributor_pass(self, github_uid, handle, now):
         self.record_identity(github_uid, handle, now)
         ban = self.ban_status(github_uid, handle, now)
         if ban is not None:
@@ -2357,9 +2378,18 @@ class Desk:
             ).fetchone()
             if lease is None:
                 return error(409, "no_accepted_run")
+            # One merge commit can publish several accepted proofs. The authorized-head index
+            # is unique per (pr, head), so only the first lease of a commit may take the commit
+            # as its head; the others keep their registered head and still record the publication.
             conn.execute(
-                "UPDATE goldbach_leases SET published_sha = ?, head = ? WHERE token_hash = ?",
-                (commit_sha, commit_sha, lease["token_hash"]),
+                """UPDATE goldbach_leases SET published_sha = ?,
+                          head = CASE WHEN EXISTS (
+                              SELECT 1 FROM goldbach_leases
+                              WHERE pr = ? AND head = ? AND run_id IS NOT NULL AND token_hash != ?
+                          ) THEN head ELSE ? END
+                   WHERE token_hash = ?""",
+                (commit_sha, lease["pr"], commit_sha, lease["token_hash"], commit_sha,
+                 lease["token_hash"]),
             )
             conn.execute(
                 "UPDATE cut_tasks SET descriptor = json_set(descriptor, '$.cut_origin.head', ?) "
@@ -2699,6 +2729,9 @@ class Desk:
                         UNION ALL
                         SELECT l.handle, l.finished_at, {reductions.CREDIT_POINTS}, 0, 1
                         {reductions.AWARDED_CUTS} AND l.finished_at <= ?
+                        UNION ALL
+                        SELECT handle, effective_at, points, 0 AS proof, 0 AS cut
+                        FROM point_adjustments WHERE effective_at <= ?
                     ), dated AS (
                         SELECT *, finished_at >= ? AS recent FROM contributions
                     )
@@ -2709,8 +2742,9 @@ class Desk:
                            SUM(recent * cut) AS hour_cuts,
                            MAX(CASE WHEN recent THEN finished_at END) AS hour_latest
                     FROM dated GROUP BY handle
+                    HAVING SUM(points) > 0 OR SUM(proof) > 0 OR SUM(cut) > 0
                     ORDER BY points DESC, accepted DESC, latest_accepted_at DESC, handle
-                """, (now, now, now - 3600))
+                """, (now, now, now, now - 3600))
             ]
             agent_rankings = self.agent_rankings(conn, now)
         all_time = [
@@ -2723,7 +2757,7 @@ class Desk:
                 {"handle": row["handle"], "accepted": row["hour_accepted"], "points": row["hour_points"],
                  "latest_accepted_at": row["hour_latest"],
                  **({"cuts": row["hour_cuts"]} if row["hour_cuts"] else {})}
-                for row in first_acceptances if row["hour_accepted"] or row["hour_cuts"]
+                for row in first_acceptances if row["hour_accepted"] or row["hour_cuts"] or row["hour_points"] > 0
             ),
             key=lambda row: (-row["points"], -row["accepted"], -row["latest_accepted_at"], row["handle"]),
         )

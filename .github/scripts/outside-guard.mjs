@@ -15,7 +15,14 @@ import { join } from 'node:path';
 
 export const FILE_RE = /^lean\/Conjectures\/[A-Z][A-Za-z0-9]*\/[A-Z][A-Za-z0-9]*\.lean$/;
 export const GAP_RE = /^L-[a-z0-9]+(-[a-z0-9]+)*$/;
-export const MODULE_RE = /^(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)+$/;
+// The completed GRH adaptation is built as modules of the pinned package from
+// lean/Migrated/lsernau/grh-lean/grh_show_term/src (see lean/lakefile.toml). A proof may import
+// them without the gap listing them: they are base modules of this repository, compiled in the
+// base step like ResearchSupport. The compact edition is not built and cannot be imported, and
+// Challenge.lean (the sorry-bearing comparator file) is not a module of the package.
+export const GRH_SRC = 'Migrated/lsernau/grh-lean/grh_show_term/src';
+export const GRH_MODULE_RE = /^(?:(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
+export const MODULE_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)+|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 export const MAX_BYTES = 2 * 1024 * 1024;
 const SHA_RE = /^[0-9a-f]{40}$/;
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(\[bot\])?$/;
@@ -88,7 +95,7 @@ export function checkImports(bytes, allowed) {
     const m = /^import ([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*)[ \t]*$/.exec(l);
     if (!m) break;
     const name = m[1];
-    if (!(name === 'Mathlib' || name.startsWith('Mathlib.') || ok.has(name) || (ok.has('ResearchSupport.GRH') && name.startsWith('ResearchSupport.GRHSource.')))) refuse(`line ${i + 1}: import ${name} is not allowed (only Mathlib and the modules the gap lists)`);
+    if (!(name === 'Mathlib' || name.startsWith('Mathlib.') || ok.has(name) || GRH_MODULE_RE.test(name) || (ok.has('ResearchSupport.GRH') && name.startsWith('ResearchSupport.GRHSource.')))) refuse(`line ${i + 1}: import ${name} is not allowed (only Mathlib, the GRH modules and the modules the gap lists)`);
     seen.push(name);
   }
   for (; i < lines.length; i += 1) {
@@ -161,9 +168,15 @@ export function checkPlain(text) {
 // them; fleet helpers built on outside proofs stay off the lists.
 export const OUTSIDE_MODULE_RE = /^Conjectures\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*$/;
 export const MAX_OUTSIDE = 16;
-const PROJECT_RE = /^(ResearchSupport|Conjectures|CheckerSuite)(\.[A-Za-z][A-Za-z0-9_]*)*$/;
-const BASE_ROOT_RE = /^(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)*$/;
+const PROJECT_RE = /^(?:(?:ResearchSupport|Conjectures|CheckerSuite)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
+const BASE_ROOT_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 const isOutside = (m) => m === 'Conjectures' || m.startsWith('Conjectures.');
+
+// Where a module's source stands in the base tree. The GRH modules live under the Migrated
+// snapshot; every other module is at lean/<module path>.lean.
+export function sourcePath(baseDir, m) {
+  return GRH_MODULE_RE.test(m) ? join(baseDir, 'lean', GRH_SRC, ...m.split('.')) + '.lean' : join(baseDir, 'lean', ...m.split('.')) + '.lean';
+}
 
 // The import lines of a base module, read the way Lean reads a header: comments, `module`,
 // `prelude` and the modifiers `public`, `meta`, `private`, `all` are passed over. Base files are
@@ -206,8 +219,9 @@ export function headerImports(text, name) {
   return out;
 }
 
-export function importClosure(listed, read, judged, buildOrder = [], limit = MAX_OUTSIDE) {
+export function importClosure(listed, read, judged, buildOrder = [], limit = MAX_OUTSIDE, pinnedByModule = {}) {
   const outside = new Set(), base = new Set();
+  const edges = new Map();
   const visit = (m, from) => {
     if (outside.has(m) || base.has(m)) return;
     if (!BASE_ROOT_RE.test(m)) refuse(`${from ? `${from} imports` : 'the gap lists'} ${m}, which is not under an allowed project root`);
@@ -221,18 +235,31 @@ export function importClosure(listed, read, judged, buildOrder = [], limit = MAX
       // The same rules a proof file passes before it is built, on the text as it is on the base.
       let imports;
       try { imports = checkImports(bytes, (x) => PROJECT_RE.test(x)); } catch (e) { if (e instanceof Refused) refuse(`the listed outside module ${m}: ${e.message}`); throw e; }
-      for (const x of imports) if (PROJECT_RE.test(x)) visit(x, m);
+      edges.set(m, imports.filter((x) => PROJECT_RE.test(x)));
+      for (const x of edges.get(m)) visit(x, m);
       buildOrder.push(m);
     } else {
       base.add(m);
-      for (const x of headerImports(new TextDecoder().decode(bytes), m)) {
-        if (!PROJECT_RE.test(x)) continue;
+      edges.set(m, headerImports(new TextDecoder().decode(bytes), m).filter((x) => PROJECT_RE.test(x)));
+      for (const x of edges.get(m)) {
         if (isOutside(x)) refuse(`the base module ${m} imports the outside-written ${x}; it can be built neither before the locked step nor in it`);
         visit(x, m);
       }
     }
   };
   for (const m of listed) visit(m, null);
+  // Reuse the validated graph: an unrelated import of the submission must not
+  // become part of the environment in which a community dependency is certified.
+  for (const m of outside) {
+    const reached = new Set();
+    const collect = (n) => {
+      if (reached.has(n)) return;
+      reached.add(n);
+      for (const child of edges.get(n)) collect(child);
+    };
+    collect(m);
+    pinnedByModule[m] = [...reached].filter((n) => base.has(n)).sort();
+  }
   return { outside: [...outside].sort(), base: [...base].sort() };
 }
 
@@ -263,14 +290,15 @@ const main = () => {
     if (!Array.isArray(listed) || !listed.every((m) => typeof m === 'string' && MODULE_RE.test(m))) refuse('the listed imports are malformed');
     // A module's file in the base tree: a plain file (not a link), at most 2 MiB, else null.
     const read = (m) => {
-      const p = join(baseDir, 'lean', ...m.split('.')) + '.lean';
+      const p = sourcePath(baseDir, m);
       let st; try { st = lstatSync(p); } catch { return null; }
       if (!st.isFile() || st.size > MAX_BYTES) return null;
       return readFileSync(p);
     };
-    const buildOrder = [];
+    const buildOrder = [], pinnedByModule = {};
     const r = importClosure(listed, read, moduleOf(judgedFile), buildOrder,
-      cmd === 'assembly-closure' ? (MAX_OUTSIDE + 1) * listed.length : MAX_OUTSIDE);
+      cmd === 'assembly-closure' ? (MAX_OUTSIDE + 1) * listed.length : MAX_OUTSIDE, pinnedByModule);
+    put(out, 'outside-pinned-imports.json', JSON.stringify(pinnedByModule));
     put(out, 'outside-build-order.txt', buildOrder.map((m) => `${m}\n`).join(''));
     put(out, 'base-imports.txt', r.base.map((m) => `${m}\n`).join(''));
     put(out, 'outside-imports.txt', r.outside.map((m) => `${m}\n`).join(''));

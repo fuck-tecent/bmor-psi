@@ -723,6 +723,11 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .hero-activity-link { margin-inline-start: .25rem; font-size: .9rem; color: var(--ink); }
 .sponsor-wall { padding-block: .85rem; border-block: 1px solid var(--line); }
 main > .sponsor-wall { width: 100%; margin-top: clamp(1.8rem, 3.5vw, 2.8rem); padding-block: 1.1rem .35rem; border-bottom: 0; }
+/* The sponsor wall follows the participating one; inside main the first wall has no bottom rule. */
+.sponsor-wall + .sponsor-wall { margin-top: 0; border-top: 0; }
+main > .sponsor-wall + .sponsor-wall { margin-top: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+/* Sponsor logos carry more weight than the participating ones. */
+.sponsor-wall-sponsor .sponsor-grid img { width: 10.5rem; height: 4.5rem; }
 .account-link { display: inline-flex; align-items: center; justify-self: end; gap: .32rem; white-space: nowrap; padding: .25rem .48rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .account-link img, .account-link b { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; background: var(--line); text-align: center; }
 @media (max-width: 600px) {
@@ -1653,13 +1658,16 @@ body:not([data-problem]) .hero .open-status { vertical-align: middle; }
   overflow: hidden;
   position: relative;
 }
-.discussion-code img {
-  display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated;
+/* The tile holds an inline SVG drawn by discussion.js; the img is the no-JavaScript fallback. */
+.discussion-code img, .discussion-code svg {
+  display: block; width: 100%; height: 100%; object-fit: contain;
 }
-.core-qr img {
+.core-qr img, .core-qr svg {
   display: block; width: 100%; height: 100%;
-  object-fit: contain; padding: 5px; background: #fff; image-rendering: pixelated;
+  object-fit: contain; padding: 5px; background: #fff;
 }
+/* The core-team form URL needs a dense symbol: keep it large enough to scan. */
+.core-qr { min-width: 112px; }
 
 /* Community QR tiles: the data-dashboard rail near the top and the closing band above the footer. */
 .desk-rail { min-width: 0; display: grid; grid-auto-rows: 1fr; background: #fbf9f2; }
@@ -1670,10 +1678,11 @@ body:not([data-problem]) .hero .open-status { vertical-align: middle; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem clamp(1rem, 1.2vw, 1.5rem);
+  gap: .7rem;
+  padding: .9rem clamp(.85rem, 1vw, 1.2rem);
 }
-.desk-rail .community-qr { width: clamp(88px, 5.6vw, 128px); }
+/* The codes carry the invite: the rail gives them most of its width. */
+.desk-rail .community-qr { width: clamp(168px, 14vw, 216px); }
 
 .community-band {
   display: grid;
@@ -1696,8 +1705,9 @@ body:not([data-problem]) .hero .open-status { vertical-align: middle; }
 .community-band-cell { min-width: 0; padding: 1rem 1.25rem; }
 .community-band-cell + .community-band-cell { border-left: 1px solid #e6e3d8; }
 .community-band-cell.band-stats { display: flex; flex-direction: column; justify-content: center; }
-.community-band-cell.band-qr { display: flex; align-items: center; justify-content: space-between; gap: .9rem; }
-.community-band .community-qr { width: 84px; }
+.community-band-cell.band-qr { display: flex; flex-direction: column-reverse; align-items: center; text-align: center; gap: .7rem; }
+.community-band-cell.band-qr .community-copy { flex: 0 1 auto; justify-items: center; }
+.community-band .community-qr { width: clamp(144px, 11vw, 180px); }
 @media print { .desk-rail, .hero-community, .community-band, .presence-inline { display: none; } }
 
 /* Self-reported model and harness contribution boards. */
@@ -2031,7 +2041,7 @@ main > .sponsor-wall { width: 100%; }
 /* Data dashboard: metrics and live brief on the left, live stats + community rail on the right. */
 .desk-dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(21rem, 28vw, 31.5rem);
+  grid-template-columns: minmax(0, 1fr) clamp(27rem, 38vw, 44rem);
   grid-template-areas: "metrics rail" "brief rail";
   grid-template-rows: auto 1fr;
   background: var(--sheet);
@@ -2097,6 +2107,7 @@ main > .sponsor-wall { width: 100%; }
   .sponsor-wall .sponsor-grid { margin-top: 0; gap: .5rem; }
   .sponsor-grid figure { padding: .42rem .65rem; }
   .sponsor-grid img { width: 6.25rem; height: 2.6rem; }
+  .sponsor-wall-sponsor .sponsor-grid img { width: 9.4rem; height: 4rem; }
 }
 
 /* L ≥ 1280px: the page becomes a 12-column grid and related blocks pair up. */
@@ -2277,6 +2288,7 @@ main > .sponsor-wall { width: 100%; }
   .sponsor-grid::-webkit-scrollbar { display: none; }
   .sponsor-grid figure { scroll-snap-align: start; padding: .35rem .5rem; }
   .sponsor-grid img { width: 5.2rem; height: 2.2rem; }
+  .sponsor-wall-sponsor .sponsor-grid img { width: 7.8rem; height: 3.3rem; }
   .sponsor-grid figcaption { max-width: 7.5rem; font-size: .72rem; }
 
   .hero { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-block: 1.25rem 1.35rem; }
@@ -2313,7 +2325,7 @@ main > .sponsor-wall { width: 100%; }
   .desk-rail .community-item[open] .community-summary i::after { content: "▴"; }
   .desk-rail .community-item-body { padding: .2rem .9rem .95rem; }
   .desk-rail .community-title { display: none; }
-  .desk-rail .community-qr { width: 128px; }
+  .desk-rail .community-qr { width: 144px; }
 
   .desk-rail-stats { grid-column: 1 / -1; padding: .7rem .85rem; }
   .community-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2333,7 +2345,7 @@ main > .sponsor-wall { width: 100%; }
   .community-band-cell.band-qr .community-title { justify-content: center; font-size: .84rem; }
   .community-band-cell.band-qr .community-copy p { font-size: .74rem; }
   .community-band-cell.band-qr .community-copy small { display: none; }
-  .community-band .community-qr { width: 112px; }
+  .community-band .community-qr { width: 144px; }
   /* Three QR tiles on a phone: one row per tile instead of two cramped columns. */
   .community-band:has(.band-qr:nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
   .community-band:has(.band-qr:nth-child(4)) .band-qr {

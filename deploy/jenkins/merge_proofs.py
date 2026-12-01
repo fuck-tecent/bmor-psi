@@ -9,7 +9,6 @@ import re
 import shutil
 import sqlite3
 import subprocess
-import tarfile
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -24,14 +23,16 @@ from desk_verdict import report_published
 import proof_siblings
 from github_app import APP_ID, GitHubApp, INSTALLATION_ID, RateLimited
 from github_revision import REPO, SHA, pull_request
+from kernel_replay_cache import inherit_proof_generation
 from proof_blob import MAX_PROOF_BYTES, proof_blob
 from proof_git import MainMoved, ProofGit
-from verdict_manifest import MODULE, PROOF_MODULE, module_path
+from verdict_manifest import GRH_MODULE, GRH_SRC, MODULE, PROOF_MODULE, module_path
 
 CONTENTS_WRITE = {"contents": "write", "pull_requests": "read", "checks": "write"}
 TRUST_FILES = ("lean-toolchain", "lake-manifest.json", "lakefile.toml", "CheckLemma.lean")
 BATCH = 16
 CATALOGUES = ("research/gaps.json", "research/problems.json")
+CATALOGUE_MIRROR = ".catalogue.git"
 DESK_HEALTH = "https://www.movan.tech/goldbach/health"
 ROOT = Path("/opt/goldbach-ci")
 
@@ -226,9 +227,19 @@ def prepare_private(head, record, base, submissions_dir):
     return PrivateProof(path, hashes, expected, content, author, email, message)
 
 
+def module_repo_path(name):
+    """Repository path of a trusted module.
+
+    The GRH adaptation is built from its own source directory, so its modules live under that
+    directory instead of `lean/<module path>`.
+    """
+    root = GRH_SRC if GRH_MODULE.fullmatch(name) else ""
+    return "lean/" + (f"{root}/{module_path(name)}" if root else module_path(name))
+
+
 def dependency_paths(hashes):
     return {**{"lean/" + name: None for name in TRUST_FILES},
-            **{"lean/" + module_path(name): digest for name, digest in hashes.items()}}
+            **{module_repo_path(name): digest for name, digest in hashes.items()}}
 
 
 def build_private_batch(repo, app, work, base, dry_run):
@@ -380,12 +391,17 @@ def merge(app, number, head, record, base, *, dry_run=False, view=None, prepared
 
 
 @contextmanager
-def snapshot_for(store, base, revision):
+def snapshot_for(store, base, revision, *, proof_only=False):
     with tempfile.TemporaryDirectory(prefix="stage-", dir=store) as folder:
         snapshot = Path(folder) / "base"
         subprocess.run(["cp", "-al", base, snapshot], check=True, timeout=90)
         yield snapshot
         target = store / f"{revision}-{Path(folder).name}"
+        if proof_only:
+            try:
+                inherit_proof_generation(base, snapshot, target)
+            except OSError as exc:
+                logging.warning("New snapshot will start with a cold kernel cache: %s", exc)
         link = Path(folder) / "current"
         link.symlink_to(target)
         snapshot.rename(target)
@@ -438,7 +454,7 @@ class ProofSnapshot:
     def publish(self, store):
         if self.revision is None:
             return
-        with snapshot_for(store, self.base, self.revision) as snapshot:
+        with snapshot_for(store, self.base, self.revision, proof_only=True) as snapshot:
             for path, content in self.additions.items():
                 target = snapshot / path
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -451,6 +467,30 @@ class ProofSnapshot:
             marker = snapshot / "PROOF_MERGE_REVISION"
             marker.unlink(missing_ok=True)
             marker.write_text(self.revision + "\n", encoding="ascii")
+
+
+def catalogue_sources(store, revision):
+    """Read the pinned Lean inputs and catalogue files of a revision from a blobless git mirror.
+
+    The repository archive carries the Migrated snapshot and costs about a gigabyte per
+    revision, which regularly exceeds the time limit on the relay. A blobless mirror fetches
+    the commit and then only the blobs this check reads.
+    """
+    mirror = store / CATALOGUE_MIRROR
+    if not (mirror / "HEAD").exists():
+        subprocess.run(["git", "init", "--quiet", "--bare", str(mirror)], check=True, timeout=60)
+        for key, value in (("remote.origin.url", ProofGit.url),
+                           ("remote.origin.promisor", "true"),
+                           ("remote.origin.partialclonefilter", "blob:none")):
+            subprocess.run(["git", "-C", str(mirror), "config", key, value], check=True, timeout=60)
+    subprocess.run(["git", "-C", str(mirror), "fetch", "--quiet", "--depth=1", "--filter=blob:none",
+                    "origin", revision], check=True, timeout=600)
+    sources = {}
+    for path in ["lean/" + name for name in TRUST_FILES] + list(CATALOGUES):
+        result = subprocess.run(["git", "-C", str(mirror), "cat-file", "blob", f"{revision}:{path}"],
+                                check=True, capture_output=True, timeout=600)
+        sources[path] = result.stdout
+    return sources
 
 
 def sync_published_catalogue(app, store):
@@ -471,25 +511,20 @@ def sync_published_catalogue(app, store):
                and check["head_sha"] == revision and check["conclusion"] == "success"
                and check["app"]["id"] == APP_ID for check in checks["check_runs"]):
         raise ValueError("The published catalogue has no successful release check for its exact commit")
-    with tempfile.TemporaryDirectory(prefix="catalogue-", dir=store) as folder:
-        stage = Path(folder)
-        subprocess.run(["bash", ROOT / "controller/prepare-site-revision.sh", revision, stage,
-                        ROOT / "site-replay/check-site.sh"], check=True, timeout=120)
-        with tarfile.open(stage / "source.tar") as archive, snapshot_for(store, base, revision) as snapshot:
-            for name in TRUST_FILES:
-                with archive.extractfile("lean/" + name) as upstream:
-                    if upstream.read() != (base / "lean" / name).read_bytes():
-                        raise ValueError(f"The published catalogue requires a new Lean baseline: {name}")
-            for name in CATALOGUES:
-                with archive.extractfile(name) as source:
-                    document = source.read(20 * 1024 * 1024)
-                json.loads(document)
-                destination = snapshot / name
-                destination.unlink()
-                destination.write_bytes(document)
-            marker = snapshot / "CATALOGUE_REVISION"
-            marker.unlink(missing_ok=True)
-            marker.write_text(revision + "\n", encoding="ascii")
+    sources = catalogue_sources(store, revision)
+    with snapshot_for(store, base, revision) as snapshot:
+        for name in TRUST_FILES:
+            if sources["lean/" + name] != (base / "lean" / name).read_bytes():
+                raise ValueError(f"The published catalogue requires a new Lean baseline: {name}")
+        for name in CATALOGUES:
+            document = sources[name][:20 * 1024 * 1024]
+            json.loads(document)
+            destination = snapshot / name
+            destination.unlink()
+            destination.write_bytes(document)
+        marker = snapshot / "CATALOGUE_REVISION"
+        marker.unlink(missing_ok=True)
+        marker.write_text(revision + "\n", encoding="ascii")
     logging.info("Published Jenkins catalogue from %s", revision)
 
 
