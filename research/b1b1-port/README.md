@@ -5051,3 +5051,20 @@ for that sum.  Summing these estimates with uniform cutoff arithmetic remains th
 analytic step.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M101–M104, with no `sorry`.
+
+## Milestone 105: small/large prefix split for BV
+
+Prefix energy is now split by BV eligibility.  `largePrefixSet` contains precisely the
+prefixes satisfying the threshold and power-cutoff conditions; `smallPrefixSet` is its
+complement.  The exact decomposition is
+
+```lean
+prefixClassEnergy_eq_small_add_large .
+```
+
+For the large part, `largePrefixClassEnergy_bv` applies `fullClassErrorEnergy_bv`
+pointwise and sums the explicit BV/proper-power/noncoprime bound.  The threshold ordering
+`N ≤ N₀` is stated explicitly so the eventual BV hypothesis is used correctly.  The
+small-prefix trivial-support bound and the final summation/asymptotics remain to be done.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M105, with no `sorry`.

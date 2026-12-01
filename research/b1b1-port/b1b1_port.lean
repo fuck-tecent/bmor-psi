@@ -11462,5 +11462,50 @@ theorem fullClassErrorEnergy_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
   rw [fullClassErrorEnergy_eq_coprime_add_noncoprime]
   exact add_le_add (hN m Q hm hQ) (noncoprimeClassErrorEnergy_le m Q hQ0)
 
+/-! ### Milestone 105: small/large prefix split for BV -/
+
+/-- Prefixes eligible for BV at a fixed threshold and power cutoff. -/
+def largePrefixSet (N Q N₀ : ℕ) (σ : ℝ) : Finset ℕ :=
+  (Finset.range (N + 2)).filter (fun m => N₀ ≤ m - 1 ∧ (Q : ℝ) ≤ (m - 1 : ℕ) ^ σ)
+
+/-- Complementary small prefixes. -/
+def smallPrefixSet (N Q N₀ : ℕ) (σ : ℝ) : Finset ℕ :=
+  (Finset.range (N + 2)).filter (fun m => ¬(N₀ ≤ m - 1 ∧ (Q : ℝ) ≤ (m - 1 : ℕ) ^ σ))
+
+/-- Full class energy summed over BV-eligible prefixes. -/
+def largePrefixClassEnergy (N Q N₀ : ℕ) (σ : ℝ) : ℝ :=
+  ∑ m ∈ largePrefixSet N Q N₀ σ, fullClassErrorEnergy m Q
+
+/-- Full class energy summed over small prefixes. -/
+def smallPrefixClassEnergy (N Q N₀ : ℕ) (σ : ℝ) : ℝ :=
+  ∑ m ∈ smallPrefixSet N Q N₀ σ, fullClassErrorEnergy m Q
+
+/-- Prefix class energy splits exactly into small and BV-eligible parts. -/
+theorem prefixClassEnergy_eq_small_add_large (N Q N₀ : ℕ) (σ : ℝ) :
+    prefixClassEnergy N Q = smallPrefixClassEnergy N Q N₀ σ + largePrefixClassEnergy N Q N₀ σ := by
+  classical
+  unfold prefixClassEnergy smallPrefixClassEnergy largePrefixClassEnergy smallPrefixSet largePrefixSet
+  simpa only [add_comm] using (Finset.sum_filter_add_sum_filter_not (Finset.range (N + 2))
+    (fun m => N₀ ≤ m - 1 ∧ (Q : ℝ) ≤ (m - 1 : ℕ) ^ σ)
+    (fun m => fullClassErrorEnergy m Q)).symm
+
+/-- BV controls every BV-eligible prefix, with the same explicit full-class bound. -/
+theorem largePrefixClassEnergy_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ Q N₀ : ℕ, 0 < Q → N ≤ N₀ →
+      largePrefixClassEnergy N Q N₀ σ ≤
+        ∑ m ∈ largePrefixSet N Q N₀ σ,
+          ((M * (Q : ℝ) * ((m - 1 : ℕ) : ℝ) * (Real.log ((m - 1 : ℕ) : ℝ)) ^ (-A) +
+              Q + (Q : ℝ) * (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ))) +
+            (Q : ℝ) * ((Nat.log 2 (m - 1) : ℝ) * Real.log Q)) := by
+  obtain ⟨M, hM, hbound⟩ := fullClassErrorEnergy_bv σ A hσ hA
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with N hN
+  intro Q N₀ hQ hNN₀
+  unfold largePrefixClassEnergy
+  apply sum_le_sum
+  intro m hm
+  obtain ⟨hmrange, hmN, hmQ⟩ := Finset.mem_filter.mp hm
+  exact hN m Q (hNN₀.trans hmN) hmQ hQ
+
 end B1B1Port
 
