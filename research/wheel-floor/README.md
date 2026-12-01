@@ -4,7 +4,10 @@ Task: **`L-goldbach-cut-759995ea2af944e177ace407`** (1141 pts, unclaimed at hand
 Large-wheel half of the two-shift floor `L-goldbach-wheel-two-shift-floor`.
 
 Status at handoff: **everything is proved except one named lemma, `minor_floor`.**
-`proof.lean` compiles with exactly **one `sorry`** (line ~826). Filling that lemma closes the cut.
+`proof.lean` compiles with exactly **one `sorry`** (line ~826). Filling that lemma closes the cut
+*mechanically* — **but see §5: `minor_floor` is NOT established as a known theorem of GRH.** The
+natural route (pointwise binary Hardy–Littlewood asymptotic under GRH) is a conjecture, so this cut
+carries **mathematical risk**, not just formalization effort. Determine the status before committing.
 
 ---
 
@@ -81,17 +84,34 @@ This is a **one-sided, pointwise, fixed-region, tight** minor-arc bound for the 
 It is the GRH minor-arc cancellation, i.e. the statement that the minor-arc contribution to
 `r₂(N)+r₂(X)` is `o(N)`.
 
-## 5. Why it is hard (the confirmed obstacle)
+## 5. Why it is hard (the confirmed obstacle) — and the MATHEMATICAL STATUS
 
 - The minor region is almost the whole circle (major measure `~N^{−4/5}·log⁴N`).
 - By Parseval, `∫₀¹|S_X|² = ∑Λ² ~ N·log N`, and the major arcs capture only `~N·log Q` of it.
   Hence `∫_{minor}|S_X|² ~ N·log N`.
 - Therefore the absolute bound `|∫_{minor} S_X²·(…)| ≤ 2∫_{minor}|S_X|² ~ N·log N` is **far larger**
   than `δ·N`. **No sup-bound or L²-absolute route can close this.** Cancellation is essential.
-- Closing it requires the GRH representation asymptotic `r₂(m) = 𝔖(m)·m + o(m)` (Hardy–Littlewood
-  circle method under GRH), or an equivalent minor-arc `o(N)` estimate. This is the deep analytic core.
 
-The mathematics is **settled** (GRH suffices), so this is effort-only risk — but it is a large effort.
+### ⚠️ Mathematical status — NOT a known theorem of GRH (corrected)
+
+An earlier version of this README claimed the remaining work was "settled mathematics / effort-only".
+**That was wrong and is retracted.** The natural route — prove the pointwise binary asymptotic
+`r₂(m) = 𝔖(m)·m + o(m)` for every sufficiently large even `m` under GRH — is the **binary
+Hardy–Littlewood asymptotic**, which is a **conjecture**, NOT a consequence of GRH.
+
+What GRH actually gives (cf. Bhowmik–Grimmelt, *The exceptional set of the Goldbach problem*):
+- **Almost-all**: the exceptional set `E(X) ≪ X^{1/2+ε}` (their Theorem 3.1).
+- The **all-even pointwise asymptotic** is stated as **Conjecture 2.1**, i.e. open under GRH.
+
+This is consistent with the available tool `AdaptiveMinorNegativeTail` being an **almost-all**
+statement (exceptional set `≤ X^{4/7}`), not a pointwise one.
+
+**Nuance:** the present two-shift cut is *weaker* than the full asymptotic, so it is not automatically
+open in the same sense. **But this reduction has NOT exhibited a known theorem to formalize.** The
+`minor_floor` lemma may itself be open, or may require a new argument. Treat this as carrying
+**mathematical risk**, not merely formalization effort. Before investing in a full proof, establish
+whether the exact two-shift statement (or the `minor_floor` bound) is a known consequence of GRH or
+is itself open.
 
 ## 6. Available trusted engines (importable) and what they do / do not give
 
@@ -117,27 +137,32 @@ Near-miss tools (do NOT directly apply):
 - `FrontierGrhDeepEquivalence`, `MinorBilinearSupport` — decompose the **self-form** b1-b1 minor integral;
   they shift the difficulty to other unproved inputs, not our two-shift case.
 
-## 7. Suggested route to fill `minor_floor`
+## 7. Route considerations (NOT a known proof — see §5 status)
 
 Goal: `Re ∫_{minor} S_X²·(e(−Nt)+e(−Xt)) ≥ −δ·N`.
 
 Equivalently (via `full_circle_identity` + `major_minor_sum`):
 `∫_{major} S_X²·(…) ≤ r₂(N)+r₂(X) + δ·N`.
 
-Recommended path (build the GRH representation asymptotic for the two-shift form):
-1. **Major-arc main term + upper bound.** Extend the sibling's model computation to an *upper* bound
-   matching the main term `𝔖·N` up to `o(N)` (the sibling only proves the lower bound). Use
-   `GrhWindowsMajorPhase` / `ArcMajorFloor`.
-2. **Representation asymptotic.** Prove `r₂(m) = 𝔖(m)·m + o(m)` under GRH (singular series × main term),
-   using `GrhProgressionError` / `GrhWindowsClassEnergy` + `AnalyticLargeSieve` for the minor-arc `o(N)`.
-   This is the hard step; it is the classical Hardy–Littlewood-under-GRH argument.
-3. **Combine** to get the minor integral `= o(N)`, hence `≥ −δ·N` eventually.
-4. Replace the `sorry` in `minor_floor`, recompile `proof.lean` (must be 0 sorry / 0 error), then the
-   whole `wheel_large_floor` closes.
+**Caution:** the "obvious" route below is NOT a known theorem under GRH — do not treat it as
+effort-only formalization. First determine the mathematical status of the exact statement.
+
+1. **Status check first.** Determine whether the exact two-shift lower bound (or `minor_floor`) is a
+   known consequence of GRH, or is itself open. The full pointwise binary asymptotic is a conjecture
+   under GRH (§5); the cut is weaker, but no known proof has been exhibited here. Consult the
+   exceptional-set literature (Bhowmik–Grimmelt) and any two-shift / shifted-Goldbach results.
+2. **If a known route exists**, it would likely combine: a major-arc main term + *upper* bound
+   (extend the sibling's lower-bound model computation), a representation asymptotic or a direct
+   minor-arc `o(N)` estimate from `GrhProgressionError` / `GrhWindowsClassEnergy` + `AnalyticLargeSieve`.
+   Note the pointwise minor-arc `o(N)` is exactly the conjectural step.
+3. **If it is open**, this cut is a research problem, not a formalization task — do not commit to
+   closing it as "effort-only".
+4. Only once a genuine proof of `minor_floor` is in hand: replace the `sorry`, recompile `proof.lean`
+   (0 sorry / 0 error), and `wheel_large_floor` closes.
 
 Foundations already available in `minor_grh.lean` (all proved): phase algebra `E_add/E_neg/E_zero`,
 integer-mode orthogonality `integral_E_int`, and **Parseval** `parseval_Ssum : ∫₀¹‖S_X‖² = ∑Λ²`.
-Reuse these rather than re-proving.
+These are unconditional and reusable regardless of how the status question resolves.
 
 ## 8. Submission checklist (once `minor_floor` is filled)
 
