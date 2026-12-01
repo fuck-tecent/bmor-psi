@@ -13707,5 +13707,45 @@ theorem dilatedModelArithmeticPair_norm_le (n q a a' : ℕ) (hq : 0 < q) :
   exact mul_le_mul (mul_le_mul hprod hprod' (by positivity) (by positivity)) hram
     (norm_nonneg _) (by positivity)
 
+/-! ### Milestone 131: classical coefficient on atom-coprime moduli -/
+
+/-- The two library implementations of the Ramanujan sum are identical. -/
+theorem goldbachExplicit_ram_eq (q h : ℕ) :
+    GoldbachExplicitModeledMajor.ram q h = GoldbachMajorArc.ram q h := by
+  unfold GoldbachExplicitModeledMajor.ram GoldbachMajorArc.ram
+  apply Finset.sum_congr rfl
+  intro a _ha
+  unfold GoldbachExplicitModeledMajor.phase GoldbachMajorArc.phase
+  congr 1
+
+/-- When both atoms are coprime to the denominator, the dilated arithmetic pair is exactly
+the classical major-arc coefficient times the two truncated Möbius weights. -/
+theorem dilatedModelArithmeticPair_eq_coefficient_of_coprime
+    (n q a a' : ℕ) (ha : a.Coprime q) (ha' : a'.Coprime q) :
+    dilatedModelArithmeticPair n q a a' =
+      (lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ) *
+        GoldbachExplicitModeledMajor.coefficient q n := by
+  unfold dilatedModelArithmeticPair dilatedModelLocalFactor dilatedModulus
+  rw [ha.gcd_eq_one, ha'.gcd_eq_one]
+  simp only [Nat.div_one]
+  rw [ramanujanPhase_neg_nat_eq_conj_ram]
+  unfold GoldbachExplicitModeledMajor.coefficient
+  simp_rw [goldbachExplicit_ram_eq]
+  rw [goldbachRam_one_eq_moebius]
+  ring
+
+/-- On atom-coprime positive moduli, the real arithmetic pair is the classical BandTail
+harmonic coefficient, including its real truncated-Möbius multiplier. -/
+theorem dilatedModelArithmeticPair_re_of_coprime
+    (n q a a' : ℕ) (hq : 0 < q) (ha : a.Coprime q) (ha' : a'.Coprime q) :
+    (dilatedModelArithmeticPair n q a a').re =
+      (lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a') *
+        (BandTail.F n q / (q : ℝ)) := by
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n q a a' ha ha']
+  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_mul, sub_zero]
+  rw [GoldbachGRHSignedModel.coefficient_re_eq n q hq]
+  simp [Complex.mul_im]
+
 end B1B1Port
 

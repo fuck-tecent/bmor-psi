@@ -5327,3 +5327,24 @@ estimates.  They are local caps only: no summation over denominators or frequenc
 nonzero model-to-diagonal estimate is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M130, with no `sorry`.
+
+## Milestone 131: classical coefficient on atom-coprime moduli
+
+`goldbachExplicit_ram_eq` identifies the separately defined Ramanujan sums in
+`GoldbachExplicitModeledMajor` and `GoldbachMajorArc`.  Using that bridge,
+`dilatedModelArithmeticPair_eq_coefficient_of_coprime` proves that when both atoms are coprime to
+`q`, the M129 arithmetic pair is exactly
+
+```text
+lowMoebiusWeight(a) * lowMoebiusWeight(a') * coefficient q n .
+```
+
+The real-valued companion `dilatedModelArithmeticPair_re_of_coprime` identifies its real part
+with the same real weight times `BandTail.F n q / q` on positive moduli.
+
+Thus the standard coefficient bounds, factorization, and signed harmonic suffix machinery now
+apply directly on the atom-coprime regime.  General moduli still have two independently reduced
+moduli, and the nonzero sinc weight remains in the singular kernel.  No full residual estimate is
+claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M131, with no `sorry`.
