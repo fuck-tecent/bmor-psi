@@ -4959,3 +4959,49 @@ This keeps the research branch PR-compatible in principle (the trusted library i
 edited).  For an actual single-file submission, a combine script will merge the dossier
 with its module dependencies into one self-contained Lean file (deduplicating the shared
 OAI material); that script is deferred to submission time.
+
+## Milestone 98: class errors bounded by BV plus proper powers
+
+The deduplicated BV import is now used analytically.
+`residuePrefix_properPrimePowerWeight_le` gives every residue-prefix proper-power mass
+the global `2√N log N` cap.  Then `classError_abs_le_bv` proves for `b < q` and
+`b.Coprime q`
+
+```text
+|classError m q b| ≤
+  endpointError (m-1) q + 1/φ(q) + 2√(m-1) log(m-1) .
+```
+
+The proof combines M97's exact decomposition with the library's
+`endpointClassError_le`, handling the zero endpoint separately and the natural/real
+predecessor cast explicitly.  This is the pointwise bridge from the current progression
+errors to the proved BV theorem.  Summing it into a maximal-prefix large-modulus
+estimate, including the proper-power contribution without overcounting residue classes,
+remains open.
+
+## Milestone 99: summed class errors and weighted BV
+
+The coprime progression errors now have a summed interface.  The definitions are
+
+```lean
+coprimeClassErrorEnergy
+properResidueMass
+weightedEndpointError
+```
+
+and `coprimeClassErrorEnergy_le` proves
+
+```text
+coprimeClassErrorEnergy m Q ≤
+  weightedEndpointError m Q + Q + properResidueMass m Q .
+```
+
+The totient weight is necessary: each modulus has `φ(q)` coprime classes.  The sharp
+`classError_abs_le_bv_exact` retains the proper-power residue mass rather than replacing
+it by the coarser M98 cap, so no residue-class overcount is hidden.
+
+Finally, `endpointError_sum_bv` gives BV at every sufficiently large endpoint and every
+cutoff below its chosen power, and `weightedEndpointError_bv` supplies the corresponding
+totient-weighted estimate with the cutoff as an explicit factor.  The remaining analytic
+work is to estimate `properResidueMass` and transport these bounds through the
+maximal-prefix large-modulus energy.

@@ -10950,5 +10950,263 @@ theorem classError_eq_mangoldt_sub_proper (m q b : ℕ) :
   rw [Finset.sum_congr rfl hpoint, Finset.sum_sub_distrib]
   ring
 
+/-! ### Milestone 98: class error bounded by BV plus proper powers -/
+
+/-- Proper-prime-power residue-prefix mass has the global `2√N log N` cap. -/
+theorem residuePrefix_properPrimePowerWeight_le (N q b : ℕ) :
+    OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b ≤
+      2 * Real.sqrt N * Real.log N := by
+  unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+  by_cases hN : N = 0
+  · subst N
+    simp
+  have hN1 : 1 ≤ N := Nat.one_le_iff_ne_zero.mpr hN
+  calc
+    _ ≤ ∑ k ∈ Finset.Ioc 0 N, properPrimePowerWeight k := by
+      apply sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      intro k _ _
+      exact properPrimePowerWeight_nonneg k
+    _ = ∑ k ∈ Finset.Icc 1 N, properPrimePowerWeight k := by
+      apply Finset.sum_congr
+      · ext k
+        simp only [Finset.mem_Ioc, Finset.mem_Icc]
+        omega
+      · intro k _hk
+        rfl
+    _ ≤ _ := sum_properPrimePowerWeight_le N hN1
+
+/-- A coprime progression error is bounded by BV at the preceding endpoint, an endpoint
+correction, and the global proper-prime-power mass. -/
+theorem classError_abs_le_bv (m q b : ℕ) (hq : 0 < q) (hb : b < q) (hcop : b.Coprime q) :
+    |GoldbachMajorArc.classError m q b| ≤
+      (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) +
+        (1 / (q.totient : ℝ)) +
+        (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by
+  by_cases hm0 : m = 0
+  · subst m
+    simp [GoldbachMajorArc.classError, GoldbachMajorArc.classMass]
+    positivity
+  let N := m - 1
+  have hmN : m = N + 1 := by dsimp [N]; omega
+  change |GoldbachMajorArc.classError m q b| ≤
+    (OAI.LargePrimeGaps.endpointError N q : ℝ) + (1 / (q.totient : ℝ)) +
+      (2 * Real.sqrt (N : ℕ) * Real.log (N : ℕ))
+  rw [classError_eq_mangoldt_sub_proper, if_pos hcop]
+  change |(OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+      (m : ℝ) / (q.totient : ℝ)) -
+    OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b| ≤ _
+  have hφ : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hendpoint : |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+      N q b - (N : ℝ) / (q.totient : ℝ)| ≤ (OAI.LargePrimeGaps.endpointError N q : ℝ) := by
+    simpa only [Nat.floor_natCast] using OAI.LargePrimeGaps.endpointClassError_le N hb hcop
+  have hmain : |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+      N q b - (m : ℝ) / (q.totient : ℝ)| ≤
+        (OAI.LargePrimeGaps.endpointError N q : ℝ) + 1 / (q.totient : ℝ) := by
+    have heq : OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+        N q b - (m : ℝ) / (q.totient : ℝ) =
+        (OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+          (N : ℝ) / (q.totient : ℝ)) - 1 / (q.totient : ℝ) := by
+      rw [hmN]
+      push_cast
+      ring
+    rw [heq]
+    calc
+      _ ≤ |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+          (N : ℝ) / (q.totient : ℝ)| + |1 / (q.totient : ℝ)| := by
+        simpa only [Real.norm_eq_abs] using
+          (norm_sub_le (OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+            N q b - (N : ℝ) / (q.totient : ℝ)) (1 / (q.totient : ℝ)))
+      _ ≤ _ := by
+        rw [abs_of_nonneg (by positivity : 0 ≤ 1 / (q.totient : ℝ))]
+        exact add_le_add hendpoint (le_refl _)
+  have hproper0 : 0 ≤ OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b := by
+    unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+    apply Finset.sum_nonneg
+    intro k _hk
+    exact properPrimePowerWeight_nonneg k
+  have hproper := residuePrefix_properPrimePowerWeight_le N q b
+  calc
+    _ ≤ |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+        (m : ℝ) / (q.totient : ℝ)| +
+        |OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b| := by
+      simpa only [Real.norm_eq_abs] using
+        (norm_sub_le (OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+          N q b - (m : ℝ) / (q.totient : ℝ))
+          (OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b))
+    _ ≤ _ := by
+      rw [abs_of_nonneg hproper0]
+      exact add_le_add hmain hproper
+
+/-- Sharp BV bound retaining the proper-power residue mass rather than coarsening it. -/
+theorem classError_abs_le_bv_exact (m q b : ℕ) (hq : 0 < q) (hb : b < q) (hcop : b.Coprime q) :
+    |GoldbachMajorArc.classError m q b| ≤
+      (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) +
+        (1 / (q.totient : ℝ)) +
+        OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight (m - 1) q b := by
+  by_cases hm0 : m = 0
+  · subst m
+    have hproper0 : 0 ≤ OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight 0 q b := by
+      unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+      apply Finset.sum_nonneg
+      intro k _hk
+      exact properPrimePowerWeight_nonneg k
+    simp [GoldbachMajorArc.classError, GoldbachMajorArc.classMass]
+    positivity
+  let N := m - 1
+  have hmN : m = N + 1 := by dsimp [N]; omega
+  change |GoldbachMajorArc.classError m q b| ≤
+    (OAI.LargePrimeGaps.endpointError N q : ℝ) + (1 / (q.totient : ℝ)) +
+      OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b
+  rw [classError_eq_mangoldt_sub_proper, if_pos hcop]
+  change |(OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+      (m : ℝ) / (q.totient : ℝ)) -
+    OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b| ≤ _
+  have hφ : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hendpoint : |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+      N q b - (N : ℝ) / (q.totient : ℝ)| ≤ (OAI.LargePrimeGaps.endpointError N q : ℝ) := by
+    simpa only [Nat.floor_natCast] using OAI.LargePrimeGaps.endpointClassError_le N hb hcop
+  have hmain : |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+      N q b - (m : ℝ) / (q.totient : ℝ)| ≤
+        (OAI.LargePrimeGaps.endpointError N q : ℝ) + 1 / (q.totient : ℝ) := by
+    have heq : OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+        N q b - (m : ℝ) / (q.totient : ℝ) =
+        (OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+          (N : ℝ) / (q.totient : ℝ)) - 1 / (q.totient : ℝ) := by
+      rw [hmN]
+      push_cast
+      ring
+    rw [heq]
+    calc
+      _ ≤ |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+          (N : ℝ) / (q.totient : ℝ)| + |1 / (q.totient : ℝ)| := by
+        simpa only [Real.norm_eq_abs] using
+          (norm_sub_le (OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+            N q b - (N : ℝ) / (q.totient : ℝ)) (1 / (q.totient : ℝ)))
+      _ ≤ _ := by
+        rw [abs_of_nonneg (by positivity : 0 ≤ 1 / (q.totient : ℝ))]
+        exact add_le_add hendpoint (le_refl _)
+  have hproper0 : 0 ≤ OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b := by
+    unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+    apply Finset.sum_nonneg
+    intro k _hk
+    exact properPrimePowerWeight_nonneg k
+  calc
+    _ ≤ |OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt N q b -
+        (m : ℝ) / (q.totient : ℝ)| +
+        |OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b| := by
+      simpa only [Real.norm_eq_abs] using
+        (norm_sub_le (OAI.LargePrimeGaps.residuePrefix ArithmeticFunction.vonMangoldt
+          N q b - (m : ℝ) / (q.totient : ℝ))
+          (OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b))
+    _ ≤ _ := by
+      rw [abs_of_nonneg hproper0]
+      exact add_le_add hmain (le_refl _)
+
+/-! ### Milestone 99: summed coprime class errors with separate proper powers -/
+
+/-- Absolute progression error summed over coprime classes and moduli. -/
+def coprimeClassErrorEnergy (m Q : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 Q, ∑ b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+    |GoldbachMajorArc.classError m q b|
+
+/-- Proper-prime-power mass summed over coprime classes and moduli. -/
+def properResidueMass (m Q : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 Q, ∑ b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+    OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight (m - 1) q b
+
+/-- BV endpoint error weighted by the number of coprime classes. -/
+def weightedEndpointError (m Q : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 Q, (q.totient : ℝ) *
+    (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ)
+
+/-- Coprime class errors split into BV endpoints, an endpoint-count correction, and a
+separate proper-power residue mass. -/
+theorem coprimeClassErrorEnergy_le (m Q : ℕ) :
+    coprimeClassErrorEnergy m Q ≤ weightedEndpointError m Q + Q + properResidueMass m Q := by
+  unfold coprimeClassErrorEnergy properResidueMass weightedEndpointError
+  have hQ : (Q : ℝ) = ∑ _q ∈ Finset.Icc 1 Q, (1 : ℝ) := by simp
+  rw [hQ]
+  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  apply sum_le_sum
+  intro q hq
+  have hq0 : 0 < q := (Finset.mem_Icc.mp hq).1
+  have hpoint : ∀ b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+      |GoldbachMajorArc.classError m q b| ≤
+        (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) +
+          (1 / (q.totient : ℝ)) +
+          OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight (m - 1) q b := by
+    intro b hb
+    obtain ⟨hbRange, hcop⟩ := Finset.mem_filter.mp hb
+    exact classError_abs_le_bv_exact m q b hq0 (Finset.mem_range.mp hbRange) hcop
+  calc
+    _ ≤ ∑ b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+        ((OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) + 1 / q.totient +
+          OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight (m - 1) q b) :=
+      sum_le_sum hpoint
+    _ = (∑ _b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+        ((OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) + 1 / q.totient)) +
+        ∑ b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+          OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight (m - 1) q b := by
+      rw [Finset.sum_add_distrib]
+    _ = _ := by
+      have hcard : ((Finset.range q).filter (fun b => Nat.Coprime b q)).card = q.totient := by
+        rw [Nat.totient_eq_card_coprime]
+        congr 1
+        ext b
+        simp only [Finset.mem_filter, Nat.coprime_comm]
+      rw [sum_const, nsmul_eq_mul, hcard]
+      have hφ : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.mpr hq0
+      field_simp [ne_of_gt hφ]
+
+/-- BV is available at every sufficiently large endpoint and every cutoff below its
+chosen power. -/
+theorem endpointError_sum_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ m Q : ℕ,
+      N ≤ m → (Q : ℝ) ≤ (m : ℝ) ^ σ →
+        (∑ q ∈ Finset.Icc 1 Q, (OAI.LargePrimeGaps.endpointError m q : ℝ)) ≤
+          M * (m : ℝ) * (Real.log m) ^ (-A) := by
+  obtain ⟨M, hM, hbound⟩ := OAI.LargePrimeGaps.roughFifthBVSubHalf σ A hσ hA
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hbound
+  refine ⟨M, hM, Filter.eventually_atTop.mpr ⟨⌈N₀⌉₊, ?_⟩⟩
+  intro N hN m Q hm hQ
+  have hNC : N₀ ≤ (N : ℝ) := Nat.ceil_le.mp hN
+  have hmR : (N : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have hsub : Finset.Icc 1 Q ⊆ Finset.Icc 1 ⌊(m : ℝ) ^ σ⌋₊ := by
+    apply Finset.Icc_subset_Icc_right
+    exact (Nat.le_floor_iff (by positivity)).mpr hQ
+  exact (Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (fun q _ _ => (OAI.LargePrimeGaps.endpointError m q).coe_nonneg)).trans
+      (hN₀ m (hNC.trans hmR))
+
+/-- Totient-weighted BV bound, with the cutoff as an explicit factor. -/
+theorem weightedEndpointError_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
+    ∃ M : ℝ, 0 < M ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ m Q : ℕ,
+      N ≤ m - 1 → (Q : ℝ) ≤ (m - 1 : ℕ) ^ σ →
+        weightedEndpointError m Q ≤
+          M * (Q : ℝ) * ((m - 1 : ℕ) : ℝ) * (Real.log ((m - 1 : ℕ) : ℝ)) ^ (-A) := by
+  obtain ⟨M, hM, hbound⟩ := endpointError_sum_bv σ A hσ hA
+  refine ⟨M, hM, ?_⟩
+  filter_upwards [hbound] with N hN
+  intro m Q hm hQ
+  unfold weightedEndpointError
+  have hpoint : ∀ q ∈ Finset.Icc 1 Q, (q.totient : ℝ) *
+      (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) ≤
+        (Q : ℝ) * (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) := by
+    intro q hq
+    have hqQ : q ≤ Q := (Finset.mem_Icc.mp hq).2
+    have hφR : (q.totient : ℝ) ≤ Q := by
+      exact_mod_cast (Nat.totient_le q).trans hqQ
+    exact mul_le_mul_of_nonneg_right hφR (OAI.LargePrimeGaps.endpointError _ _).coe_nonneg
+  calc
+    _ ≤ ∑ q ∈ Finset.Icc 1 Q, (Q : ℝ) *
+        (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) := sum_le_sum hpoint
+    _ = (Q : ℝ) * ∑ q ∈ Finset.Icc 1 Q,
+        (OAI.LargePrimeGaps.endpointError (m - 1 : ℕ) q : ℝ) := by rw [Finset.mul_sum]
+    _ ≤ (Q : ℝ) * (M * ((m - 1 : ℕ) : ℝ) *
+        (Real.log ((m - 1 : ℕ) : ℝ)) ^ (-A)) := by
+      apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
+      exact hN (m - 1) Q hm hQ
+    _ = _ := by ring
+
 end B1B1Port
 
