@@ -13747,5 +13747,96 @@ theorem dilatedModelArithmeticPair_re_of_coprime
   rw [GoldbachGRHSignedModel.coefficient_re_eq n q hq]
   simp [Complex.mul_im]
 
+/-! ### Milestone 132: multiplicativity of the weight-free reduced pair -/
+
+/-- Reduced dilated moduli multiply over coprime original moduli. -/
+theorem dilatedModulus_mul_of_coprime {q r : ℕ} (a : ℕ) (hc : q.Coprime r) :
+    dilatedModulus (q * r) a = dilatedModulus q a * dilatedModulus r a := by
+  unfold dilatedModulus
+  rw [hc.gcd_mul a]
+  exact (Nat.div_mul_div_comm (Nat.gcd_dvd_right a q) (Nat.gcd_dvd_right a r)).symm
+
+/-- The local Möbius/totient factor is multiplicative over coprime original moduli. -/
+theorem dilatedModelLocalFactor_mul_of_coprime {q r : ℕ} (a : ℕ)
+    (hq : 0 < q) (hr : 0 < r) (hc : q.Coprime r) :
+    dilatedModelLocalFactor (q * r) a =
+      dilatedModelLocalFactor q a * dilatedModelLocalFactor r a := by
+  have hcop : (dilatedModulus q a).Coprime (dilatedModulus r a) :=
+    (hc.coprime_dvd_left (dilatedModulus_pos_dvd hq a).2).coprime_dvd_right
+      (dilatedModulus_pos_dvd hr a).2
+  unfold dilatedModelLocalFactor
+  rw [dilatedModulus_mul_of_coprime a hc]
+  rw [Nat.totient_mul hcop,
+    ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcop]
+  push_cast
+  rw [div_mul_div_comm]
+
+/-- The negative-target Ramanujan phase is multiplicative over coprime moduli. -/
+theorem ramanujanPhase_neg_nat_mul_of_coprime (n : ℕ) {q r : ℕ}
+    (hq : 0 < q) (hr : 0 < r) (hc : q.Coprime r) :
+    ramanujanPhase (q * r) (-(n : ℝ)) =
+      ramanujanPhase q (-(n : ℝ)) * ramanujanPhase r (-(n : ℝ)) := by
+  simp_rw [ramanujanPhase_neg_nat_eq_conj_ram]
+  rw [GoldbachMajorArc.ram_mul hq hr hc, map_mul]
+
+/-- Reduced arithmetic pair with the fixed truncated-Möbius weights deliberately removed. -/
+def dilatedModelReducedPair (n q a a' : ℕ) : ℂ :=
+  dilatedModelLocalFactor q a * dilatedModelLocalFactor q a' *
+    ramanujanPhase q (-(n : ℝ))
+
+/-- The weight-free reduced pair is multiplicative over coprime original moduli. -/
+theorem dilatedModelReducedPair_mul_of_coprime (n : ℕ) {q r : ℕ} (a a' : ℕ)
+    (hq : 0 < q) (hr : 0 < r) (hc : q.Coprime r) :
+    dilatedModelReducedPair n (q * r) a a' =
+      dilatedModelReducedPair n q a a' * dilatedModelReducedPair n r a a' := by
+  unfold dilatedModelReducedPair
+  rw [dilatedModelLocalFactor_mul_of_coprime a hq hr hc,
+    dilatedModelLocalFactor_mul_of_coprime a' hq hr hc,
+    ramanujanPhase_neg_nat_mul_of_coprime n hq hr hc]
+  ring
+
+/-- The arithmetic pair is its fixed Möbius-weight product times the multiplicative
+reduced pair. -/
+theorem dilatedModelArithmeticPair_eq_weights_mul_reducedPair (n q a a' : ℕ) :
+    dilatedModelArithmeticPair n q a a' =
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        dilatedModelReducedPair n q a a' := by
+  unfold dilatedModelArithmeticPair dilatedModelReducedPair
+  ring
+
+/-! ### Milestone 133: generic prime factors and their finite products -/
+
+/-- At a prime dividing neither atom, the dilated arithmetic pair is the fixed weight product
+times the classical local Goldbach coefficient. -/
+theorem dilatedModelArithmeticPair_prime_of_not_dvd
+    (n p a a' : ℕ) (hp : p.Prime) (hpa : ¬ p ∣ a) (hpa' : ¬ p ∣ a') :
+    dilatedModelArithmeticPair n p a a' =
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        (GoldbachExplicitModeledMajor.localCoefficient p n : ℂ) := by
+  have ha : a.Coprime p := (hp.coprime_iff_not_dvd.mpr hpa).symm
+  have ha' : a'.Coprime p := (hp.coprime_iff_not_dvd.mpr hpa').symm
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n p a a' ha ha',
+    GoldbachExplicitModeledMajor.coefficient_prime hp]
+
+/-- Finite product of the generic prime factors.  The fixed Möbius weights occur once,
+outside the product of classical local coefficients. -/
+theorem dilatedModelArithmeticPair_prod_primes_of_not_dvd
+    (n a a' : ℕ) (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
+    (hpa : ∀ p ∈ s, ¬ p ∣ a) (hpa' : ∀ p ∈ s, ¬ p ∣ a') :
+    dilatedModelArithmeticPair n (∏ p ∈ s, p) a a' =
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        ∏ p ∈ s, (GoldbachExplicitModeledMajor.localCoefficient p n : ℂ) := by
+  have ha : a.Coprime (∏ p ∈ s, p) := Nat.coprime_prod_right_iff.mpr fun p hp =>
+    ((hs p hp).coprime_iff_not_dvd.mpr (hpa p hp)).symm
+  have ha' : a'.Coprime (∏ p ∈ s, p) := Nat.coprime_prod_right_iff.mpr fun p hp =>
+    ((hs p hp).coprime_iff_not_dvd.mpr (hpa' p hp)).symm
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n (∏ p ∈ s, p) a a' ha ha',
+    GoldbachExplicitModeledMajor.coefficient_prime_product n s hs]
+  push_cast
+  rfl
+
 end B1B1Port
 

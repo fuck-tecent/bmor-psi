@@ -5348,3 +5348,48 @@ moduli, and the nonzero sinc weight remains in the singular kernel.  No full res
 claimed.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M131, with no `sorry`.
+
+## Milestone 132: multiplicativity of the weight-free reduced pair
+
+M132 proves the coprime-modulus arithmetic needed for an Euler-factor treatment:
+
+* `dilatedModulus_mul_of_coprime` gives
+  `dilatedModulus (q*r) a = dilatedModulus q a * dilatedModulus r a`;
+* `dilatedModelLocalFactor_mul_of_coprime` proves multiplicativity of the reduced
+  Möbius/totient factor;
+* `ramanujanPhase_neg_nat_mul_of_coprime` proves multiplicativity of the target Ramanujan phase.
+
+The new `dilatedModelReducedPair` deliberately omits the fixed truncated-Möbius weights.
+`dilatedModelReducedPair_mul_of_coprime` proves that it is multiplicative, while
+`dilatedModelArithmeticPair_eq_weights_mul_reducedPair` restores the weights exactly once.
+This avoids the erroneous weight squaring that a naive multiplicativity statement for the full
+arithmetic pair would produce.
+
+The next task is the Euler-factor evaluation and comparison with M127's diagonal quadruple.
+That calculation, including the atom-noncoprime prime-power regimes and sinc summation, remains
+open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M132, with no `sorry`.
+
+## Milestone 133: generic prime factors and their finite products
+
+`dilatedModelArithmeticPair_prime_of_not_dvd` evaluates a prime factor when `p ∤ a` and
+`p ∤ a'`: the arithmetic pair is the fixed truncated-Möbius weight product times the classical
+`localCoefficient p n`.
+
+Its finite-product version, `dilatedModelArithmeticPair_prod_primes_of_not_dvd`, gives the exact
+formula
+
+```text
+arithmeticPair at ∏p
+  = (weight a * weight a') * ∏ localCoefficient p n
+```
+
+for a finite set of primes dividing neither atom.  The proof combines the M131 classical bridge
+with the proved `coefficient_prime_product`; the fixed weights remain outside the Euler product.
+
+This completes the generic Euler-factor evaluation.  The exceptional factors with `p ∣ a` or
+`p ∣ a'`, their assembly with the generic product, and the subsequent sinc/diagonal comparison
+remain to be proved.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M133, with no `sorry`.
