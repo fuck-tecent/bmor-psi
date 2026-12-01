@@ -5097,3 +5097,71 @@ use uniform BV or trivial-support estimates at all prefixes.
 
 The next step is to combine the M104 BV-eligible bound and the M107 logarithmic bound
 into such a uniform estimate, then transport it to the large-modulus energy.
+
+## Milestones 109–120: dilated skirt atoms and the Beaumont short-window route
+
+The skirt investigation now uses `BeaumontOneSidedHoleCluster`, including its proved
+short-progression/Fourier estimates.  The work is atomwise; no total skirt discrepancy is
+claimed.
+
+M109 defines `dilatedAtomError`, retaining both the long endpoint `n/a` and the short
+truncation `cutoffU n`.  The exact signed identities
+`dilatedPrimePart_sub_model_eq_sum_atomError` and
+`actual_sub_dilatedPrimeModel_eq_atomErrors_add_power` preserve the Möbius weights and the
+separate proper-prime-power part.  A sharp finite Cauchy--Schwarz lemma then bounds the
+pointwise squared error by the weighted atom energies plus the proper-power energy.
+
+M110 defines `dilatedShortWindow n q a`, asymptotically `q*n/(12*a*cutoffH n)`, and proves
+the dilated low-frequency condition `6*h*(a*ρ) ≤ 1`.  M111 proves the exact adapters to
+`GoldbachGRHAnalytic.errorCoeff`: the reduced dilated center, root `GoldbachMajorArc` unit
+mean, prime sum, and geometric kernel are all identified explicitly.
+
+M112 transports one long atom to the Beaumont denominator errors.  After the necessary
+change of variables `y=aβ`, the correct scaled statement is
+
+```text
+a * (full symmetric arc energy of atom a)
+  ≤ denominatorError (q/gcd(a,q)) (n/a) (a*H/n) .
+```
+
+M113 aggregates this over original centers, allowing a crude `R²` collision/count factor:
+
+```text
+a * dilatedLongAtomArcEnergy n R a
+  ≤ R² * totalError (n/a) R (a*H/n) .
+```
+
+The original paper-scale route requiring roughly `h ≥ N^(5/8)` does fail near the largest
+atoms.  The Beaumont route instead requires `Q²*N^(4/9) ≤ h`, and this condition is now
+proved uniformly over the whole band.  Its real-variable core is
+`beaumont_atom_scale_key`; at `a ≤ n^(1/4)` it retains a polynomial `n^(1/12)` margin after
+fixed logarithmic losses.  Floor bounds for `n/a` and the short window, the explicit height
+envelope `H ≤ 4096*n^(1/3)*log²n`, and global lower bounds for both `h` and `H` are proved.
+
+M114 generalizes the Beaumont numerical budget from its fixed `log⁻⁴` conclusion to any
+fixed logarithmic exponent (`energy_charge_pow` and `totalError_small_pow`).  M118 packages
+all basic size, positivity, radius, and Gallagher conditions; M119 proves the endpoint and
+diagonal budgets uniformly.  The final per-atom theorem is
+
+```lean
+dilatedLongAtomArcEnergy_small_pow (B : ℕ)
+```
+
+which gives, eventually and uniformly in the atom band,
+
+```text
+a * dilatedLongAtomArcEnergy n (longModulusCutoff n) a
+  ≤ (longModulusCutoff n)² * ((n/a) / log(n/a)^B) .
+```
+
+This is a genuine arbitrary-logarithmic-saving analytic estimate for every long atom.
+
+**Remaining obstruction.**  This per-atom theorem does not by itself prove
+`skirtErrorEnergy = o(n)`.  Summing the displayed estimates after the pointwise Cauchy step
+introduces positive powers of the atom count.  Arbitrary logarithmic saving cannot absorb a
+fixed positive power.  A joint variance/dispersion estimate, additional cancellation between
+atoms, or a sharper structural summation is still required.  The short-truncation energy,
+proper-prime-power energy, and dilated model energy must also remain separate.  Thus no
+unconditional `SkirtMajorArcDiscrepancy` is claimed after M120.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M109–M120, with no `sorry`.

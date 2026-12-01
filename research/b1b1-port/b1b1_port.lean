@@ -3,6 +3,7 @@ import Conjectures.Goldbach.FrontierType2B1B4
 import Conjectures.Goldbach.FrontierType2B1B1BilinearExpansion
 import Conjectures.Goldbach.RoughFifthMass
 import Conjectures.Goldbach.BulkDensityOneDup
+import Conjectures.Goldbach.BeaumontOneSidedHoleCluster
 
 set_option maxHeartbeats 4000000
 
@@ -11721,6 +11722,1032 @@ theorem prefixError_le_of_uniform_fullClassErrorEnergy (N Q q a : ℕ) (hq : 0 <
       · intro b _ _
         positivity
     _ ≤ E := hE m hm
+
+/-! ### Milestone 109: exact dilated atom errors on the skirt -/
+
+/-- Signed error of one dilated atom, including both the long endpoint and the short
+truncation occurring in `dilatedPrimeModel`. -/
+def dilatedAtomError (n q h a : ℕ) (β : ℝ) : ℂ :=
+  (primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)) -
+    (primeSum (cutoffU n) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β))
+
+/-- The prime-indicator part minus its model is exactly the weighted sum of the signed
+atom errors. -/
+theorem dilatedPrimePart_sub_model_eq_sum_atomError (n q h : ℕ) (β : ℝ) :
+    dilatedPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedPrimeModel n q h β =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedAtomError n q h a β := by
+  unfold dilatedPrimePart dilatedPrimeModel dilatedAtomError
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  ring
+
+/-- The complete linear error is the signed atom-error sum plus the proper-prime-power
+part. -/
+theorem actual_sub_dilatedPrimeModel_eq_atomErrors_add_power (n q h : ℕ) (β : ℝ)
+    (hUa : ∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a) :
+    plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β) - dilatedPrimeModel n q h β =
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedAtomError n q h a β) +
+        dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β) := by
+  rw [plainPolynomial_tauCoeff_eq_primePart_add_power n _ hUa]
+  rw [show dilatedPrimePart n ((h : ℝ) / (q : ℝ) + β) +
+      dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β) - dilatedPrimeModel n q h β =
+    (dilatedPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedPrimeModel n q h β) +
+      dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β) by ring]
+  rw [dilatedPrimePart_sub_model_eq_sum_atomError]
+
+/-- The signed prime-part error is bounded by the weighted atomwise norms. -/
+theorem dilatedPrimePart_sub_model_norm_le (n q h : ℕ) (β : ℝ) :
+    ‖dilatedPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedPrimeModel n q h β‖ ≤
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ * ‖dilatedAtomError n q h a β‖ := by
+  rw [dilatedPrimePart_sub_model_eq_sum_atomError]
+  apply (norm_sum_le ..).trans
+  apply sum_le_sum
+  intro a _ha
+  exact le_of_eq (norm_mul _ _)
+
+/-- Cauchy–Schwarz for a finite sum of complex terms, with the sharp cardinality factor. -/
+theorem norm_sum_sq_le_card_mul_sum {ι : Type*} (s : Finset ι) (f : ι → ℂ) :
+    ‖∑ i ∈ s, f i‖ ^ 2 ≤ (s.card : ℝ) * ∑ i ∈ s, ‖f i‖ ^ 2 := by
+  classical
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq s (fun _ => (1 : ℝ)) (fun i => ‖f i‖)
+  calc
+    _ ≤ (∑ i ∈ s, ‖f i‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le ..) 2
+    _ ≤ _ := by simpa [nsmul_eq_mul] using hcs
+
+/-- Squared norm of the signed atom sum, with one Cauchy–Schwarz cardinality factor. -/
+theorem dilated_atomError_sum_norm_sq_le (n q h : ℕ) (β : ℝ) :
+    ‖∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedAtomError n q h a β‖ ^ 2 ≤
+      ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 * ‖dilatedAtomError n q h a β‖ ^ 2 := by
+  simpa only [norm_mul, norm_pow, mul_pow] using
+    norm_sum_sq_le_card_mul_sum (Finset.Icc (cutoffU n + 1) (lowCut n))
+      (fun a => (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedAtomError n q h a β)
+
+/-- Pointwise linear-error energy is bounded by the weighted atom energies and the separate
+proper-prime-power energy. -/
+theorem actual_sub_dilatedPrimeModel_norm_sq_le (n q h : ℕ) (β : ℝ)
+    (hUa : ∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a) :
+    ‖plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β) - dilatedPrimeModel n q h β‖ ^ 2 ≤
+      2 * (((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2 * ‖dilatedAtomError n q h a β‖ ^ 2) +
+        2 * ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2 := by
+  rw [actual_sub_dilatedPrimeModel_eq_atomErrors_add_power n q h β hUa]
+  have hnorm := norm_add_le
+    (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedAtomError n q h a β)
+    (dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β))
+  have hsq := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
+  have hatom := dilated_atomError_sum_norm_sq_le n q h β
+  nlinarith [sq_nonneg (‖∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedAtomError n q h a β‖ -
+    ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖)]
+
+/-! ### Milestone 110: the dilated Gallagher window scale -/
+
+/-- Natural short-window length adapted to dilation by `a` on an arc of denominator `q`.
+Up to the harmless factor `12`, this is the reciprocal of the effective radius
+`a * cutoffH/(q*n)`. -/
+def dilatedShortWindow (n q a : ℕ) : ℕ :=
+  ⌊((q : ℝ) * (n : ℝ)) /
+    (12 * (a : ℝ) * (cutoffH n : ℝ))⌋₊
+
+/-- The dilated short window satisfies the low-frequency width condition for the effective
+radius `a*ρ`. -/
+theorem dilatedShortWindow_width (n q a : ℕ) (hn : 0 < n) (hq : 0 < q) (ha : 0 < a)
+    (hH : 0 < cutoffH n) :
+    6 * (dilatedShortWindow n q a : ℝ) *
+      ((a : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) ≤ 1 := by
+  have hfloor : (dilatedShortWindow n q a : ℝ) ≤
+      ((q : ℝ) * (n : ℝ)) / (12 * (a : ℝ) * (cutoffH n : ℝ)) :=
+    Nat.floor_le (by positivity)
+  calc
+    _ ≤ 6 * (((q : ℝ) * (n : ℝ)) / (12 * (a : ℝ) * (cutoffH n : ℝ))) *
+        ((a : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+      gcongr
+    _ = 1 / 2 := by
+      field_simp [ne_of_gt hn, ne_of_gt hq, ne_of_gt ha, ne_of_gt hH] <;> norm_num
+    _ ≤ 1 := by norm_num
+
+/-! ### Milestone 111: Fourier adapters for dilated atom errors -/
+
+/-- The two geometric-kernel implementations are definitionally equal after expanding them. -/
+theorem goldbachGRHKernel_eq_majorArc (N : ℕ) (β : ℝ) :
+    GoldbachGRHKernel.kernel N β = GoldbachMajorArc.kernel N β := by
+  unfold GoldbachGRHKernel.kernel GoldbachWindow.poly GoldbachMajorArc.kernel
+  simp only [one_mul]
+  rfl
+
+/-- The prime polynomial used by the short-window library is the root major-arc prime sum. -/
+theorem goldbachFourthMoment_primeSum_eq_majorArc (N : ℕ) (θ : ℝ) :
+    GoldbachFourthMoment.primeSum N θ = GoldbachMajorArc.primeSum N θ := by
+  unfold GoldbachFourthMoment.primeSum GoldbachFourthMoment.primeWeight
+    GoldbachMajorArc.primeSum GoldbachMajorArc.primeWeight
+  apply Finset.sum_congr rfl
+  intro k _hk
+  by_cases hk : k.Prime <;>
+    simp [hk, GoldbachFourthMoment.phase, GoldbachMajorArc.phase]
+
+/-- The short-window additive model agrees with the root major-arc unit mean. -/
+theorem goldbachGRHWindow_additiveModel_eq_majorArc (q a : ℕ) [NeZero q] :
+    GoldbachGRHWindow.additiveModel q (a : ZMod q) = GoldbachMajorArc.unitMean q a := by
+  rw [GoldbachGRHWindow.additiveModel_eq_reduced_sum]
+  unfold GoldbachMajorArc.unitMean GoldbachMajorArc.phase
+  congr 1
+  apply Finset.sum_congr rfl
+  intro r _hr
+  congr 2
+  ring
+
+/-- An endpoint error at a dilated reduced center is exactly the library's Fourier error
+polynomial evaluated at the dilated archimedean offset. -/
+theorem dilated_endpoint_error_eq_errorPoly (N q a h : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :
+    let r := dilatedModulus q a
+    let b := dilatedNumerator q a h
+    letI : NeZero r := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+    GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) ((a : ℝ) * β) =
+      primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+        dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β) := by
+  dsimp only
+  letI : NeZero (dilatedModulus q a) := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+  rw [GoldbachGRHAnalytic.shifted_error_eq, goldbachFourthMoment_primeSum_eq_majorArc,
+    goldbachGRHWindow_additiveModel_eq_majorArc, goldbachGRHKernel_eq_majorArc]
+  unfold dilatedLocalMean
+  rw [dilated_center q a h ha hq β, primeSum_eq_goldbachMajorArc]
+
+/-- A complete atom error, including its short truncation, is the difference of the two
+corresponding Fourier error polynomials. -/
+theorem dilatedAtomError_eq_errorPoly_sub (n q h a : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :
+    let r := dilatedModulus q a
+    let b := dilatedNumerator q a h
+    letI : NeZero r := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+    dilatedAtomError n q h a β =
+      GoldbachWindow.poly (n / a + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) ((a : ℝ) * β) -
+        GoldbachWindow.poly (cutoffU n + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r))
+          ((a : ℝ) * β) := by
+  dsimp only
+  unfold dilatedAtomError
+  rw [dilated_endpoint_error_eq_errorPoly (n / a) q a h ha hq β,
+    dilated_endpoint_error_eq_errorPoly (cutoffU n) q a h ha hq β]
+
+/-! ### Milestone 112: atom energy transported to reduced denominators -/
+
+/-- A common enlarged effective radius for all denominators at a fixed atom. -/
+def dilatedCommonRadius (n a : ℕ) : ℝ :=
+  (a : ℝ) * (cutoffH n : ℝ) / (n : ℝ)
+
+/-- Every effective arc radius is dominated by the common radius at that atom. -/
+theorem dilated_effective_radius_le_common (n q a : ℕ) (hn : 0 < n) (hq : 0 < q)
+    (ha : 0 < a) :
+    (a : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ≤ dilatedCommonRadius n a := by
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hqR : (0 : ℝ) < q := by exact_mod_cast hq
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  unfold dilatedCommonRadius
+  calc
+    _ = ((a : ℝ) * (cutoffH n : ℝ)) / ((q : ℝ) * (n : ℝ)) := by ring
+    _ ≤ _ := by
+      apply div_le_div_of_nonneg_left (by positivity) hnR
+      nlinarith [mul_nonneg hqR.le hnR.le]
+
+/-- Energy of one long dilated atom on its full symmetric arc, scaled by the dilation
+factor, is bounded by the complete reduced-denominator error at the common enlarged radius. -/
+theorem integral_dilated_long_atom_error_le_denominatorError
+    (n q h a : ℕ) (hn : 0 < n) (hq : 0 < q) (ha : 0 < a) :
+    (a : ℝ) * (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+      ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+        dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2) ≤
+      BeaumontSmallModuliPolylog.denominatorError (dilatedModulus q a) (n / a)
+        (dilatedCommonRadius n a) := by
+  let r := dilatedModulus q a
+  let b := dilatedNumerator q a h
+  let ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  let δ := dilatedCommonRadius n a
+  letI : NeZero r := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+  let f : ℝ → ℝ := fun y =>
+    ‖GoldbachWindow.poly (n / a + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) y‖ ^ 2
+  have hρ : 0 ≤ ρ := by dsimp [ρ]; positivity
+  have hρδ : (a : ℝ) * ρ ≤ δ := by
+    simpa only [ρ, δ] using dilated_effective_radius_le_common n q a hn hq ha
+  have hf : Continuous f := by
+    unfold f GoldbachWindow.poly GoldbachFourthMoment.phase
+    fun_prop
+  have hlong :
+      (∫ β in (-ρ)..ρ,
+        ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2) =
+        ∫ β in (-ρ)..ρ, f ((a : ℝ) * β) := by
+    apply intervalIntegral.integral_congr
+    intro β _hβ
+    dsimp [f, b, r]
+    rw [dilated_endpoint_error_eq_errorPoly (n / a) q a h ha hq β]
+  calc
+    _ = (a : ℝ) • ∫ β in (-ρ)..ρ, f ((a : ℝ) * β) := by rw [smul_eq_mul, hlong]
+    _ = ∫ y in (a : ℝ) * (-ρ)..(a : ℝ) * ρ, f y :=
+      intervalIntegral.smul_integral_comp_mul_left f (a : ℝ)
+    _ = ∫ y in (-((a : ℝ) * ρ))..((a : ℝ) * ρ), f y := by ring_nf
+    _ ≤ ∫ y in (-δ)..δ, f y := by
+      exact intervalIntegral.integral_mono_interval (neg_le_neg hρδ)
+        (by have haR : (0 : ℝ) ≤ a := Nat.cast_nonneg a; nlinarith) hρδ
+        (Filter.Eventually.of_forall fun _ => by positivity) (hf.intervalIntegrable _ _)
+    _ ≤ _ := by
+      unfold BeaumontSmallModuliPolylog.denominatorError
+      rw [dif_neg (NeZero.ne r)]
+      change (∫ y in (-δ)..δ, f y) ≤
+        ∑ c : ZMod r, ∫ y in (-δ)..δ,
+          ‖GoldbachWindow.poly (n / a + 1) (GoldbachGRHAnalytic.errorCoeff c) y‖ ^ 2
+      dsimp only [f]
+      refine Finset.single_le_sum (s := (Finset.univ : Finset (ZMod r)))
+        (f := fun c : ZMod r => ∫ y in (-δ)..δ,
+          ‖GoldbachWindow.poly (n / a + 1) (GoldbachGRHAnalytic.errorCoeff c) y‖ ^ 2)
+        ?_ (Finset.mem_univ (b : ZMod r))
+      intro c _hc
+      exact intervalIntegral.integral_nonneg (by
+        have hδ : 0 ≤ δ := by dsimp [δ, dilatedCommonRadius]; positivity
+        linarith) (fun _ _ => by positivity)
+
+/-- Nonnegativity of the complete local denominator error. -/
+theorem denominatorError_nonneg (q N : ℕ) {δ : ℝ} (hδ : 0 ≤ δ) :
+    0 ≤ BeaumontSmallModuliPolylog.denominatorError q N δ := by
+  unfold BeaumontSmallModuliPolylog.denominatorError
+  split
+  · exact le_rfl
+  · apply Finset.sum_nonneg
+    intro c _hc
+    exact intervalIntegral.integral_nonneg (by linarith) (fun _ _ => by positivity)
+
+/-- One reduced denominator is dominated by the total error through any larger cutoff. -/
+theorem denominatorError_le_totalError {q N R : ℕ} {δ : ℝ}
+    (hq : 0 < q) (hqR : q ≤ R) (hδ : 0 ≤ δ) :
+    BeaumontSmallModuliPolylog.denominatorError q N δ ≤
+      BeaumontSmallModuliPolylog.totalError N R δ := by
+  unfold BeaumontSmallModuliPolylog.totalError
+  refine Finset.single_le_sum (s := Finset.Icc 1 R)
+    (f := fun k => BeaumontSmallModuliPolylog.denominatorError k N δ) ?_
+    (Finset.mem_Icc.mpr ⟨hq, hqR⟩)
+  intro k _hk
+  exact denominatorError_nonneg k N hδ
+
+/-- Full small-modulus arc energy of one long atom, before dilation by `a`. -/
+def dilatedLongAtomArcEnergy (n R a : ℕ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+    ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+      ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+        dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2
+
+/-- Aggregated atom transport.  The factor `R²` is a crude bound on the number of original
+centers and absorbs any collisions after reduction. -/
+theorem dilatedLongAtomArcEnergy_le_totalError (n R a : ℕ) (hn : 0 < n) (ha : 0 < a) :
+    (a : ℝ) * dilatedLongAtomArcEnergy n R a ≤
+      (R : ℝ) ^ 2 * BeaumontSmallModuliPolylog.totalError (n / a) R
+        (dilatedCommonRadius n a) := by
+  let T := BeaumontSmallModuliPolylog.totalError (n / a) R (dilatedCommonRadius n a)
+  have hδ : 0 ≤ dilatedCommonRadius n a := by
+    unfold dilatedCommonRadius
+    positivity
+  have hT : 0 ≤ T := by
+    unfold T BeaumontSmallModuliPolylog.totalError
+    apply Finset.sum_nonneg
+    intro q _hq
+    exact denominatorError_nonneg q (n / a) hδ
+  have hsingle (q : ℕ) (hq : q ∈ Finset.Icc 1 R)
+      (h : ℕ) (_hh : h ∈ (Finset.range q).filter (fun h => h.Coprime q)) :
+      (a : ℝ) * (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2) ≤ T := by
+    have hq0 : 0 < q := (Finset.mem_Icc.mp hq).1
+    have hr := dilatedModulus_pos_dvd hq0 a
+    have hrR : dilatedModulus q a ≤ R :=
+      (Nat.le_of_dvd hq0 hr.2).trans (Finset.mem_Icc.mp hq).2
+    exact (integral_dilated_long_atom_error_le_denominatorError n q h a hn hq0 ha).trans
+      (denominatorError_le_totalError hr.1 hrR hδ)
+  calc
+    _ = ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        (a : ℝ) * (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2) := by
+      simp only [dilatedLongAtomArcEnergy, Finset.mul_sum]
+    _ ≤ ∑ q ∈ Finset.Icc 1 R, ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q), T := by
+      exact Finset.sum_le_sum fun q hq => Finset.sum_le_sum fun h hh => hsingle q hq h hh
+    _ = ∑ q ∈ Finset.Icc 1 R,
+        (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) * T := by
+      simp only [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ∑ _q ∈ Finset.Icc 1 R, (R : ℝ) * T := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hcard : ((Finset.range q).filter (fun h => h.Coprime q)).card ≤ q := by
+        simpa using Finset.card_filter_le (Finset.range q) (fun h => h.Coprime q)
+      have hcardReal : (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) ≤ (q : ℝ) := by
+        exact_mod_cast hcard
+      have hqR : (q : ℝ) ≤ (R : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hq).2
+      exact mul_le_mul_of_nonneg_right (hcardReal.trans hqR) hT
+    _ = _ := by
+      simp only [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
+      rw [show R + 1 - 1 = R by omega]
+      dsimp [T]
+      ring
+
+/-! ### Milestone 114: arbitrary logarithmic saving in the Beaumont estimate -/
+
+/-- General-exponent form of the Beaumont endpoint/bulk/diagonal numerical budget. -/
+theorem energy_charge_pow (B A : ℕ) (N H Q L D E : ℝ)
+    (hN : 0 ≤ N) (hH : 0 < H) (hQ : 0 ≤ Q) (hL : 0 < L)
+    (hsmall : 480 * Q ^ 3 * H * L ^ (B + 2) ≤ N)
+    (hbulk : 96 * D * Q ^ 3 * L ^ (B + 1) ≤ L ^ A)
+    (hdiagonal : 36 * Q ^ 2 * L ^ (B + 2) ≤ H ^ 2)
+    (hE : H ^ 2 / 4 * E ≤
+      40 * Q ^ 3 * H ^ 3 * L ^ 2 + 8 * D * Q ^ 3 * N * H ^ 2 * L / L ^ A +
+        3 * Q ^ 2 * N * L ^ 2) :
+    E ≤ N / L ^ B := by
+  have hfirst : (12 * L ^ B) * (40 * Q ^ 3 * H ^ 3 * L ^ 2) ≤ N * H ^ 2 := by
+    have hm := mul_le_mul_of_nonneg_right hsmall (sq_nonneg H)
+    convert hm using 1 <;> ring
+  have hsecond : (12 * L ^ B) * (8 * D * Q ^ 3 * N * H ^ 2 * L / L ^ A) ≤ N * H ^ 2 := by
+    have hm := mul_le_mul_of_nonneg_right hbulk (by positivity : 0 ≤ N * H ^ 2)
+    have he : (12 * L ^ B) * (8 * D * Q ^ 3 * N * H ^ 2 * L / L ^ A) =
+        (96 * D * Q ^ 3 * L ^ (B + 1) * (N * H ^ 2)) / L ^ A := by ring
+    rw [he]
+    apply (div_le_iff₀ (by positivity : 0 < L ^ A)).2
+    convert hm using 1 <;> ring
+  have hthird : (12 * L ^ B) * (3 * Q ^ 2 * N * L ^ 2) ≤ N * H ^ 2 := by
+    have hm := mul_le_mul_of_nonneg_right hdiagonal hN
+    convert hm using 1 <;> ring
+  have hmul := mul_le_mul_of_nonneg_left hE (by positivity : 0 ≤ 12 * L ^ B)
+  have hlast : (H ^ 2 / 4 * E) * (12 * L ^ B) ≤ 3 * (N * H ^ 2) := by
+    nlinarith only [hmul, hfirst, hsecond, hthird]
+  apply (le_div_iff₀ (by positivity : 0 < L ^ B)).2
+  apply le_of_mul_le_mul_left (a := 3 * H ^ 2) ?_ (by positivity : 0 < 3 * H ^ 2)
+  nlinarith only [hlast]
+
+/-- Beaumont's local Fourier estimate with any fixed logarithmic saving. -/
+theorem totalError_small_pow (J A B : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∃ T : ℕ, ∀ n Q h : ℕ, ∀ δ : ℝ,
+      2 ≤ n → 0 < h → h ≤ n → Q ≤ n → T ≤ 2 * h →
+      (n : ℝ) ≤ (2 * (h : ℝ)) ^ 3 →
+      (Q : ℝ) ^ 2 * (n : ℝ) ^ (4 / 9 : ℝ) ≤ (h : ℝ) →
+      (Q : ℝ) ≤ (Real.log (2 * (h : ℝ))) ^ J →
+      0 ≤ δ → 6 * (h : ℝ) * δ ≤ 1 → 16 ≤ Real.log (n : ℝ) →
+      480 * (Q : ℝ) ^ 3 * (h : ℝ) * (Real.log (n : ℝ)) ^ (B + 2) ≤ (n : ℝ) →
+      96 * (C * 3 ^ A) * (Q : ℝ) ^ 3 * (Real.log (n : ℝ)) ^ (B + 1) ≤
+        (Real.log (n : ℝ)) ^ A →
+      36 * (Q : ℝ) ^ 2 * (Real.log (n : ℝ)) ^ (B + 2) ≤ (h : ℝ) ^ 2 →
+      BeaumontSmallModuliPolylog.totalError n Q δ ≤
+        (n : ℝ) / (Real.log (n : ℝ)) ^ B := by
+  obtain ⟨C, hC, T, hT⟩ := BeaumontSmallModuliPolylog.totalError_bound J A
+  refine ⟨C, hC, T, ?_⟩
+  intro n Q h δ hn hh hhn hQn hTh hcube hscale hQ hd hw hlog hsmall hbulk hdiag
+  let L := Real.log (n : ℝ)
+  have hL : 16 ≤ L := hlog
+  have hL0 : 0 < L := by linarith
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hh0 : (0 : ℝ) < h := by exact_mod_cast hh
+  have hn1 : ((n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) := by exact_mod_cast (by omega : n + 1 ≤ 2 * n)
+  have hn2 : ((n + 1 + h : ℕ) : ℝ) ≤ 3 * (n : ℝ) := by
+    exact_mod_cast (by omega : n + 1 + h ≤ 3 * n)
+  have hlogplus : L + 1 ≤ 2 * L := by linarith
+  have hlogfive0 : 0 ≤ Real.log (5 * (n : ℝ)) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ 5 * n))
+  have hlogfive : Real.log (5 * (n : ℝ)) + 1 ≤ 4 * L := by
+    rw [Real.log_mul (by norm_num) hn0.ne']
+    have hf := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 5)
+    dsimp [L] at *
+    linarith
+  apply energy_charge_pow B A (n : ℝ) (h : ℝ) (Q : ℝ) L (C * 3 ^ A)
+    (BeaumontSmallModuliPolylog.totalError n Q δ) hn0.le hh0 (by positivity) hL0
+    hsmall hbulk hdiag
+  apply (hT n Q h δ hn hh hhn hQn hTh hcube hscale hQ hd hw).trans
+  calc
+    _ ≤ (Q : ℝ) ^ 2 * ((h : ℝ) * (2 * L)) *
+          (4 * (Q : ℝ) * (h : ℝ) ^ 2 * (4 * L) +
+            2 * (2 * (n : ℝ)) * (C * (Q : ℝ) * (h : ℝ) * 3 ^ A / L ^ A) +
+            (Q : ℝ) * 2 * (h : ℝ) ^ 2 * (2 * L)) +
+          (Q : ℝ) ^ 2 * (3 * (n : ℝ)) * L ^ 2 := by
+      change _ ≤ _
+      gcongr
+    _ = _ := by ring
+
+/-! ### Milestone 115: the atomwise Beaumont scale inequality -/
+
+/-- Real-variable core of the atomwise Beaumont scale check.  The polynomial gain is
+`n^(1/12)` after using `a ≤ n^(1/4)`. -/
+theorem beaumont_atom_scale_key {n a H Q N h L : ℝ}
+    (hn : 0 < n) (ha : 0 < a) (hH : 0 < H) (hQ : 0 ≤ Q) (hN : 0 ≤ N) (hL : 1 ≤ L)
+    (hQle : Q ≤ 2 * L) (hHle : H ≤ 4096 * n ^ (1 / 3 : ℝ) * L ^ 2)
+    (hale : a ≤ n ^ (1 / 4 : ℝ)) (hNle : N ≤ n / a)
+    (hh : n / (24 * a * H) ≤ h)
+    (hasm : 393216 * L ^ 4 ≤ n ^ (1 / 12 : ℝ)) :
+    Q ^ 2 * N ^ (4 / 9 : ℝ) ≤ h := by
+  have hQ2 : Q ^ 2 ≤ (2 * L) ^ 2 := pow_le_pow_left₀ hQ hQle 2
+  have hNp : N ^ (4 / 9 : ℝ) ≤ (n / a) ^ (4 / 9 : ℝ) :=
+    Real.rpow_le_rpow hN hNle (by norm_num)
+  have hfirst : Q ^ 2 * N ^ (4 / 9 : ℝ) ≤ 4 * L ^ 2 * (n / a) ^ (4 / 9 : ℝ) := by
+    calc
+      _ ≤ (2 * L) ^ 2 * (n / a) ^ (4 / 9 : ℝ) :=
+        mul_le_mul hQ2 hNp (by positivity) (by positivity)
+      _ = _ := by ring
+  let Hcap := 4096 * n ^ (1 / 3 : ℝ) * L ^ 2
+  have hHcap : 0 < Hcap := by dsimp [Hcap]; positivity
+  have hn2 : n / n ^ (1 / 3 : ℝ) = n ^ (2 / 3 : ℝ) := by
+    have h := (Real.rpow_sub hn (1 : ℝ) (1 / 3 : ℝ)).symm
+    norm_num at h
+    simpa only [Real.rpow_one] using h
+  have hcap : n / (24 * a * Hcap) = n ^ (2 / 3 : ℝ) / (98304 * a * L ^ 2) := by
+    calc
+      _ = (n / n ^ (1 / 3 : ℝ)) / (98304 * a * L ^ 2) := by
+        dsimp [Hcap]
+        field_simp [ne_of_gt hn, ne_of_gt ha, ne_of_gt hHcap, ne_of_gt (show 0 < L by linarith)]
+        <;> ring
+      _ = _ := by rw [hn2]
+  have haPow : a ^ (5 / 9 : ℝ) ≤ n ^ (5 / 36 : ℝ) := by
+    calc
+      _ ≤ (n ^ (1 / 4 : ℝ)) ^ (5 / 9 : ℝ) :=
+        Real.rpow_le_rpow ha.le hale (by norm_num)
+      _ = _ := by
+        rw [← Real.rpow_mul hn.le]
+        norm_num
+  have hkey : 393216 * L ^ 4 * n ^ (4 / 9 : ℝ) * a ^ (5 / 9 : ℝ) ≤
+      n ^ (2 / 3 : ℝ) := by
+    calc
+      _ ≤ 393216 * L ^ 4 * n ^ (4 / 9 : ℝ) * n ^ (5 / 36 : ℝ) := by gcongr
+      _ = (393216 * L ^ 4) * n ^ (7 / 12 : ℝ) := by
+        rw [show (7 / 12 : ℝ) = 4 / 9 + 5 / 36 by norm_num, Real.rpow_add hn]
+        ring
+      _ ≤ n ^ (1 / 12 : ℝ) * n ^ (7 / 12 : ℝ) := by gcongr
+      _ = _ := by
+        rw [← Real.rpow_add hn]
+        norm_num
+  have hmid : 4 * L ^ 2 * (n / a) ^ (4 / 9 : ℝ) ≤ n / (24 * a * Hcap) := by
+    rw [hcap, Real.div_rpow hn.le ha.le]
+    rw [show 4 * L ^ 2 * (n ^ (4 / 9 : ℝ) / a ^ (4 / 9 : ℝ)) =
+      (4 * L ^ 2 * n ^ (4 / 9 : ℝ)) / a ^ (4 / 9 : ℝ) by ring]
+    apply (div_le_div_iff₀ (Real.rpow_pos_of_pos ha (4 / 9 : ℝ)) (by positivity)).2
+    have hm := mul_le_mul_of_nonneg_right hkey (Real.rpow_nonneg ha.le (4 / 9 : ℝ))
+    have ha_id : a ^ (5 / 9 : ℝ) * a ^ (4 / 9 : ℝ) = a := by
+      rw [← Real.rpow_add ha]
+      norm_num
+    have hm' : 393216 * L ^ 4 * n ^ (4 / 9 : ℝ) * a ≤
+        n ^ (2 / 3 : ℝ) * a ^ (4 / 9 : ℝ) := by
+      calc
+        _ = 393216 * L ^ 4 * n ^ (4 / 9 : ℝ) *
+            (a ^ (5 / 9 : ℝ) * a ^ (4 / 9 : ℝ)) := by rw [ha_id]
+        _ = 393216 * L ^ 4 * n ^ (4 / 9 : ℝ) * a ^ (5 / 9 : ℝ) *
+            a ^ (4 / 9 : ℝ) := by ring
+        _ ≤ _ := hm
+    convert hm' using 1 <;> ring
+  have hcap_le : n / (24 * a * Hcap) ≤ n / (24 * a * H) := by
+    apply div_le_div_of_nonneg_left hn.le (by positivity)
+    exact mul_le_mul_of_nonneg_left hHle (by positivity)
+  exact hfirst.trans (hmid.trans (hcap_le.trans hh))
+
+/-- Explicit logarithmic envelope for the wide-arc height. -/
+theorem cutoffH_le_power_log (n : ℕ) (hn : 2 ≤ n) :
+    (cutoffH n : ℝ) ≤ 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 := by
+  have hcut := GoldbachMajorArc.Polylog.cutoff_le_log 1 hn
+  simp only [GoldbachMajorArc.Polylog.cutoff, pow_one] at hcut
+  have hlogSq : (logSq n : ℝ) ≤ 16 * (Real.log n) ^ 2 := by
+    have hsq := pow_le_pow_left₀ (Nat.cast_nonneg (Nat.log 2 (n + 2))) hcut 2
+    unfold logSq
+    rw [Nat.cast_pow]
+    calc
+      _ ≤ (4 * Real.log n) ^ 2 := hsq
+      _ = _ := by ring
+  have hB : (cutoffB n : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) := Nat.floor_le (by positivity)
+  unfold cutoffH
+  push_cast
+  calc
+    _ ≤ 256 * (n : ℝ) ^ (1 / 3 : ℝ) * (16 * (Real.log n) ^ 2) := by
+      gcongr
+      simpa only [logSq, Nat.cast_pow] using hlogSq
+    _ = _ := by ring
+
+/-- Lower half-floor bound for the dilated short window, whenever its real scale is at
+least one. -/
+theorem dilatedShortWindow_lower (n a : ℕ)
+    (hx : 1 ≤ (n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ))) :
+    (n : ℝ) / (24 * (a : ℝ) * (cutoffH n : ℝ)) ≤ (dilatedShortWindow n 1 a : ℝ) := by
+  have h := DyadicMixedB4Scale.floor_half_le hx
+  unfold dilatedShortWindow
+  simp only [Nat.cast_one, one_mul]
+  change (n : ℝ) / (24 * (a : ℝ) * (cutoffH n : ℝ)) ≤
+    (⌊(n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ))⌋₊ : ℝ)
+  calc
+    _ = ((n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ))) / 2 := by ring
+    _ ≤ _ := h
+
+/-- Safe lower bound for the natural atom endpoint `n/a`, using real division only in the
+explicit estimate. -/
+theorem atomEndpoint_lower {n a : ℕ} (ha : 0 < a) (hN : 1 ≤ n / a) :
+    (n : ℝ) / (2 * (a : ℝ)) ≤ ((n / a : ℕ) : ℝ) := by
+  have hx : 1 ≤ (n : ℝ) / (a : ℝ) := by
+    have hNc : (1 : ℝ) ≤ ((n / a : ℕ) : ℝ) := by exact_mod_cast hN
+    exact hNc.trans Nat.cast_div_le
+  calc
+    _ = ((n : ℝ) / (a : ℝ)) / 2 := by ring
+    _ ≤ (⌊(n : ℝ) / (a : ℝ)⌋₊ : ℝ) := DyadicMixedB4Scale.floor_half_le hx
+    _ = _ := by rw [Nat.floor_div_eq_div]
+
+/-- The Beaumont short-progression scale condition holds eventually at every atom in the
+balanced low band. -/
+theorem eventually_beaumont_atom_scale :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      (longModulusCutoff n : ℝ) ^ 2 * ((n / a : ℕ) : ℝ) ^ (4 / 9 : ℝ) ≤
+        (dilatedShortWindow n 1 a : ℝ) := by
+  have hlog4 : (1 : ℝ) ≤ Real.log 4 := by
+    simpa only [Real.log_exp] using
+      (Real.log_le_log (Real.exp_pos 1)
+        (le_trans Real.exp_one_lt_three.le (by norm_num : (3 : ℝ) ≤ 4)))
+  filter_upwards [
+    GoldbachGRHBudget.eventually_log_pow_le 4 (1 / 12 : ℝ) (1 / 393216 : ℝ)
+      (by norm_num) (by norm_num),
+    GoldbachGRHBudget.eventually_log_pow_le 2 (5 / 12 : ℝ) (1 / 49152 : ℝ)
+      (by norm_num) (by norm_num),
+    Filter.eventually_ge_atTop 16, eventually_n_div_lowCut_ge 1] with n hp hpden hn hNmin
+  intro a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  have ha0 : 0 < a := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have h4n : (4 : ℝ) ≤ n := by exact_mod_cast (by omega : 4 ≤ n)
+  have h4log : Real.log 4 ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by norm_num : (0 : ℝ) < 4) h4n
+  have hL1 : 1 ≤ Real.log (n : ℝ) := hlog4.trans h4log
+  have hL0 : 0 < Real.log (n : ℝ) := zero_lt_one.trans_le hL1
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n hNmin
+  have hHle : (cutoffH n : ℝ) ≤ 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 :=
+    cutoffH_le_power_log n (by omega)
+  have hale : (a : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have haBreal : (a : ℝ) ≤ (lowCut n : ℝ) := by exact_mod_cast haB
+    have hBpow : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+    exact haBreal.trans hBpow
+  have hNle : ((n / a : ℕ) : ℝ) ≤ (n : ℝ) / (a : ℝ) := Nat.cast_div_le
+  have hordered := cutoffs_ordered n (by omega : 0 < n)
+  have hB1 : 1 ≤ cutoffB n := hordered.1.trans hordered.2.1
+  have hlogNat : 1 ≤ Nat.log 2 (n + 2) := Nat.log_pos (by norm_num) (by omega)
+  have hH0 : 0 < cutoffH n := by
+    unfold cutoffH
+    positivity
+  have hprod : 12 * (a : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) := by
+    calc
+      _ ≤ 12 * (n : ℝ) ^ (1 / 4 : ℝ) *
+          (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) := by gcongr
+      _ = 49152 * (n : ℝ) ^ (7 / 12 : ℝ) * (Real.log n) ^ 2 := by
+        rw [show (7 / 12 : ℝ) = 1 / 4 + 1 / 3 by norm_num, Real.rpow_add hnR]
+        ring
+      _ ≤ 49152 * (n : ℝ) ^ (7 / 12 : ℝ) *
+          ((1 / 49152 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ)) := by gcongr
+      _ = (n : ℝ) ^ (7 / 12 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ) := by field_simp
+      _ = n := by
+        rw [← Real.rpow_add hnR]
+        norm_num
+  have hx : 1 ≤ (n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ)) := by
+    apply (le_div_iff₀ (by positivity)).2
+    simpa using hprod
+  have hh := dilatedShortWindow_lower n a hx
+  have hasm : 393216 * (Real.log n) ^ 4 ≤ (n : ℝ) ^ (1 / 12 : ℝ) := by
+    calc
+      _ ≤ 393216 * ((1 / 393216 : ℝ) * (n : ℝ) ^ (1 / 12 : ℝ)) := by gcongr
+      _ = _ := by field_simp
+  exact beaumont_atom_scale_key hnR haR (by exact_mod_cast hH0) (Nat.cast_nonneg _)
+    (Nat.cast_nonneg _) hL1 hRle hHle hale hNle hh hasm
+
+/-- Every dilated short window eventually has the global polynomial lower bound `n^(1/3)`. -/
+theorem eventually_dilatedShortWindow_global_lower :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      (n : ℝ) ^ (1 / 3 : ℝ) ≤ (dilatedShortWindow n 1 a : ℝ) := by
+  filter_upwards [
+    GoldbachGRHBudget.eventually_log_pow_le 2 (5 / 12 : ℝ) (1 / 49152 : ℝ)
+      (by norm_num) (by norm_num),
+    GoldbachGRHBudget.eventually_log_pow_le 2 (1 / 12 : ℝ) (1 / 98304 : ℝ)
+      (by norm_num) (by norm_num),
+    Filter.eventually_ge_atTop 16] with n hpden hp hn
+  intro a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  have ha0 : 0 < a := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have h4n : (4 : ℝ) ≤ n := by exact_mod_cast (by omega : 4 ≤ n)
+  have hL0 : 0 < Real.log (n : ℝ) := by
+    have hlog : Real.log 4 ≤ Real.log (n : ℝ) :=
+      Real.log_le_log (by norm_num : (0 : ℝ) < 4) h4n
+    have hlog4 : (1 : ℝ) ≤ Real.log 4 := by
+      simpa only [Real.log_exp] using
+        (Real.log_le_log (Real.exp_pos 1)
+          (le_trans Real.exp_one_lt_three.le (by norm_num : (3 : ℝ) ≤ 4)))
+    exact zero_lt_one.trans_le (hlog4.trans hlog)
+  have hHle := cutoffH_le_power_log n (by omega)
+  have hordered := cutoffs_ordered n (by omega : 0 < n)
+  have hB1 : 1 ≤ cutoffB n := hordered.1.trans hordered.2.1
+  have hlogNat : 1 ≤ Nat.log 2 (n + 2) := Nat.log_pos (by norm_num) (by omega)
+  have hH0 : 0 < cutoffH n := by unfold cutoffH; positivity
+  have hHcap0 : 0 < 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 := by positivity
+  have hale : (a : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have haBreal : (a : ℝ) ≤ (lowCut n : ℝ) := by exact_mod_cast haB
+    exact haBreal.trans (Nat.floor_le (by positivity))
+  have hprod : 12 * (a : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) := by
+    calc
+      _ ≤ 12 * (n : ℝ) ^ (1 / 4 : ℝ) *
+          (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) := by gcongr
+      _ = 49152 * (n : ℝ) ^ (7 / 12 : ℝ) * (Real.log n) ^ 2 := by
+        rw [show (7 / 12 : ℝ) = 1 / 4 + 1 / 3 by norm_num, Real.rpow_add hnR]
+        ring
+      _ ≤ 49152 * (n : ℝ) ^ (7 / 12 : ℝ) *
+          ((1 / 49152 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ)) := by gcongr
+      _ = (n : ℝ) ^ (7 / 12 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ) := by field_simp
+      _ = n := by rw [← Real.rpow_add hnR]; norm_num
+  have hx : 1 ≤ (n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ)) := by
+    apply (le_div_iff₀ (by positivity)).2
+    simpa using hprod
+  have hcap_actual : (n : ℝ) / (24 * (a : ℝ) *
+      (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2)) ≤
+      (n : ℝ) / (24 * (a : ℝ) * (cutoffH n : ℝ)) := by
+    apply div_le_div_of_nonneg_left hnR.le (by positivity)
+    exact mul_le_mul_of_nonneg_left hHle (by positivity)
+  have hh := hcap_actual.trans (dilatedShortWindow_lower n a hx)
+  have hcomp : (n : ℝ) / (24 * (n : ℝ) ^ (1 / 4 : ℝ) *
+      (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2)) ≤
+      (n : ℝ) / (24 * (a : ℝ) *
+        (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2)) := by
+    apply div_le_div_of_nonneg_left hnR.le (by positivity)
+    gcongr
+  apply (show (n : ℝ) ^ (1 / 3 : ℝ) ≤ _ from ?_).trans (hcomp.trans hh)
+  calc
+    (n : ℝ) ^ (1 / 3 : ℝ) ≤ (n : ℝ) ^ (5 / 12 : ℝ) /
+        (98304 * (Real.log n) ^ 2) := by
+      apply (le_div_iff₀ (by positivity)).2
+      have hm := mul_le_mul_of_nonneg_left hp
+        (by positivity : 0 ≤ 98304 * (n : ℝ) ^ (1 / 3 : ℝ))
+      calc
+        _ = 98304 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 := by ring
+        _ ≤ 98304 * (n : ℝ) ^ (1 / 3 : ℝ) *
+            ((1 / 98304 : ℝ) * (n : ℝ) ^ (1 / 12 : ℝ)) := hm
+        _ = (n : ℝ) ^ (1 / 3 : ℝ) * (n : ℝ) ^ (1 / 12 : ℝ) := by field_simp
+        _ = _ := by rw [← Real.rpow_add hnR]; norm_num
+    _ = (n : ℝ) / (24 * (n : ℝ) ^ (1 / 4 : ℝ) *
+        (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2)) := by
+      apply (div_eq_div_iff (by positivity) (by positivity)).2
+      have hadd : (n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ) =
+          (n : ℝ) ^ (7 / 12 : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
+      calc
+        _ = 98304 * (Real.log n) ^ 2 * ((n : ℝ) ^ (5 / 12 : ℝ) *
+            ((n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ))) := by ring
+        _ = 98304 * (Real.log n) ^ 2 * ((n : ℝ) ^ (5 / 12 : ℝ) *
+            (n : ℝ) ^ (7 / 12 : ℝ)) := by rw [hadd]
+        _ = 98304 * (Real.log n) ^ 2 * n := by
+          rw [← Real.rpow_add hnR]
+          norm_num
+        _ = _ := by ring
+
+/-- A fractional-power comparison used in the global height lower bound. -/
+theorem power_quarter_le_third_half (n : ℕ)
+    (hp : 2 ≤ (n : ℝ) ^ (1 / 12 : ℝ)) :
+    (n : ℝ) ^ (1 / 4 : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) / 2 := by
+  have hnR : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hnpos : (0 : ℝ) < n := by
+    by_contra hnot
+    have hn0 : (n : ℝ) = 0 := le_antisymm (le_of_not_gt hnot) hnR
+    rw [hn0] at hp
+    norm_num at hp
+  have hn4 : 0 ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Real.rpow_nonneg hnR _
+  have hstep : 2 * (n : ℝ) ^ (1 / 4 : ℝ) ≤
+      (n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 12 : ℝ) := by
+    calc
+      _ = (n : ℝ) ^ (1 / 4 : ℝ) * 2 := mul_comm _ _
+      _ ≤ _ := mul_le_mul_of_nonneg_left hp hn4
+  have hadd : (n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 12 : ℝ) =
+      (n : ℝ) ^ (1 / 3 : ℝ) := by
+    calc
+      _ = (n : ℝ) ^ ((1 / 4 : ℝ) + 1 / 12) := (Real.rpow_add hnpos _ _).symm
+      _ = _ := by norm_num
+  rw [hadd] at hstep
+  linarith
+
+/-- The wide-arc height dominates its denominator cutoff. -/
+theorem cutoffB_le_cutoffH (n : ℕ) (hn : 1 ≤ n) :
+    (cutoffB n : ℝ) ≤ (cutoffH n : ℝ) := by
+  have hlog : 1 ≤ Nat.log 2 (n + 2) := Nat.log_pos (by norm_num) (by omega)
+  have hfactor : 1 ≤ 256 * logSq n := by
+    unfold logSq
+    have hsq : 1 ≤ (Nat.log 2 (n + 2)) ^ 2 := Nat.one_le_pow _ _ hlog
+    omega
+  have hfactor' : cutoffB n ≤ (256 * logSq n) * cutoffB n := by
+    calc
+      _ = 1 * cutoffB n := by simp
+      _ ≤ _ := Nat.mul_le_mul_right (cutoffB n) hfactor
+  calc
+    _ ≤ ((256 * logSq n * cutoffB n : ℕ) : ℝ) := by exact_mod_cast hfactor'
+    _ = (cutoffH n : ℝ) := by unfold cutoffH logSq; push_cast; ring
+
+/-- The wide-arc height is eventually bounded below by `n^(1/4)`. -/
+theorem eventually_power_quarter_le_cutoffH :
+    ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) ^ (1 / 4 : ℝ) ≤ (cutoffH n : ℝ) := by
+  have ht := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 12)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [ht.eventually_ge_atTop 2, Filter.eventually_ge_atTop 16] with n hp hn
+  have hn0 : 0 < n := by omega
+  have hx : 1 ≤ (n : ℝ) ^ (1 / 3 : ℝ) :=
+    Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num)
+  have hBhalf : (n : ℝ) ^ (1 / 3 : ℝ) / 2 ≤ (cutoffB n : ℝ) :=
+    DyadicMixedB4Scale.floor_half_le hx
+  exact (power_quarter_le_third_half n hp).trans
+    (hBhalf.trans (cutoffB_le_cutoffH n (by omega)))
+
+/-- Basic geometric and size conditions for the dilated Beaumont estimate at every atom. -/
+theorem eventually_beaumont_atom_basic (T : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      let N := n / a
+      let h := dilatedShortWindow n 1 a
+      let R := longModulusCutoff n
+      2 ≤ N ∧ 0 < h ∧ h ≤ N ∧ R ≤ N ∧ T ≤ 2 * h ∧ (N : ℝ) ≤ (2 * (h : ℝ)) ^ 3 ∧
+        16 ≤ Real.log N ∧ 0 ≤ dilatedCommonRadius n a ∧
+        6 * (h : ℝ) * dilatedCommonRadius n a ≤ 1 ∧
+        (R : ℝ) ≤ (Real.log (2 * (h : ℝ))) ^ 2 := by
+  have htlog := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  have htpow := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 3)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [eventually_dilatedShortWindow_global_lower,
+    eventually_power_quarter_le_cutoffH, eventually_n_div_lowCut_ge 2,
+    Filter.eventually_ge_atTop 64,
+    GoldbachGRHBudget.eventually_log_pow_le 1 (3 / 4 : ℝ) (1 / 4 : ℝ)
+      (by norm_num) (by norm_num),
+    htlog.eventually_ge_atTop 64,
+    htpow.eventually_ge_atTop (max T 1)] with n hhglobal hHquarter hNmin hn hp1 hlog64 hpT
+  intro a ha
+  have hga := hhglobal a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  have ha0 : 0 < a := by omega
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hNmin_a : 2 ≤ n / a := hNmin.trans (Nat.div_le_div_left haB ha0)
+  have hN1 : 1 ≤ n / a := by omega
+  have hH1 : (1 : ℝ) ≤ cutoffH n := by
+    have hn4 : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) :=
+      Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num)
+    exact hn4.trans hHquarter
+  have hH0 : 0 < cutoffH n := by exact_mod_cast (show 0 < (cutoffH n : ℝ) by linarith)
+  have hupper : (dilatedShortWindow n 1 a : ℝ) ≤
+      (n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ)) := by
+    unfold dilatedShortWindow
+    simp only [Nat.cast_one, one_mul]
+    exact Nat.floor_le (by positivity)
+  have hNlower := atomEndpoint_lower ha0 hN1
+  have hleN : dilatedShortWindow n 1 a ≤ n / a := by
+    apply_mod_cast (show (dilatedShortWindow n 1 a : ℝ) ≤ ((n / a : ℕ) : ℝ) from ?_)
+    calc
+      _ ≤ (n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ)) := hupper
+      _ ≤ (n : ℝ) / (12 * (a : ℝ)) := by
+        apply div_le_div_of_nonneg_left hnR.le (by positivity)
+        calc
+          _ = (12 * (a : ℝ)) * 1 := by ring
+          _ ≤ _ := mul_le_mul_of_nonneg_left hH1 (by positivity)
+      _ ≤ (n : ℝ) / (2 * (a : ℝ)) := by
+        apply div_le_div_of_nonneg_left hnR.le (by positivity)
+        have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+        nlinarith
+      _ ≤ _ := hNlower
+  have hB0 : 0 < lowCut n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num)
+  have hBpow : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hNlowerB : (n : ℝ) / (2 * (lowCut n : ℝ)) ≤ ((n / a : ℕ) : ℝ) := by
+    calc
+      _ ≤ (n : ℝ) / (2 * (a : ℝ)) := by
+        apply div_le_div_of_nonneg_left hnR.le (by positivity)
+        gcongr
+      _ ≤ _ := hNlower
+  have hmid : (1 / 2 : ℝ) * (n : ℝ) ^ (3 / 4 : ℝ) ≤
+      (n : ℝ) / (2 * (lowCut n : ℝ)) := by
+    apply (le_div_iff₀ (by positivity)).2
+    calc
+      _ = (n : ℝ) ^ (3 / 4 : ℝ) * (lowCut n : ℝ) := by ring
+      _ ≤ (n : ℝ) ^ (3 / 4 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) := by gcongr
+      _ = n := by rw [← Real.rpow_add hnR]; norm_num
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n (by omega)
+  have hp1' : Real.log (n : ℝ) ≤ (1 / 4 : ℝ) * (n : ℝ) ^ (3 / 4 : ℝ) := by
+    simpa only [pow_one] using hp1
+  have hRN : longModulusCutoff n ≤ n / a := by
+    apply_mod_cast (show (longModulusCutoff n : ℝ) ≤ ((n / a : ℕ) : ℝ) from ?_)
+    calc
+      _ ≤ 2 * Real.log n := hRle
+      _ ≤ 2 * ((1 / 4 : ℝ) * (n : ℝ) ^ (3 / 4 : ℝ)) := by gcongr
+      _ = (1 / 2 : ℝ) * (n : ℝ) ^ (3 / 4 : ℝ) := by ring
+      _ ≤ (n : ℝ) / (2 * (lowCut n : ℝ)) := hmid
+      _ ≤ _ := hNlowerB
+  have hpos : 0 < dilatedShortWindow n 1 a := by
+    apply_mod_cast (show 0 < (dilatedShortWindow n 1 a : ℝ) from
+      (Real.rpow_pos_of_pos hnR (1 / 3 : ℝ)).trans_le hga)
+  have hT : T ≤ 2 * dilatedShortWindow n 1 a := by
+    have hpT' : (T : ℝ) ≤ (n : ℝ) ^ (1 / 3 : ℝ) :=
+      (le_max_left (T : ℝ) (1 : ℝ)).trans hpT
+    have hpTh : (T : ℝ) ≤ (dilatedShortWindow n 1 a : ℝ) := hpT'.trans hga
+    have hTreal : (T : ℝ) ≤ 2 * (dilatedShortWindow n 1 a : ℝ) := by linarith
+    exact_mod_cast hTreal
+  have hcube : ((n / a : ℕ) : ℝ) ≤ (2 * (dilatedShortWindow n 1 a : ℝ)) ^ 3 := by
+    have hNle : ((n / a : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.div_le_self n a
+    have htwo : 2 * (n : ℝ) ^ (1 / 3 : ℝ) ≤ 2 * (dilatedShortWindow n 1 a : ℝ) := by
+      gcongr
+    have hpow := pow_le_pow_left₀ (by positivity) htwo 3
+    have hpowid : ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 3 = n := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+      norm_num
+    calc
+      _ ≤ (n : ℝ) := hNle
+      _ ≤ 8 * (n : ℝ) := by nlinarith
+      _ = (2 * (n : ℝ) ^ (1 / 3 : ℝ)) ^ 3 := by rw [mul_pow, hpowid]; ring
+      _ ≤ _ := hpow
+  have hlogN : 16 ≤ Real.log ((n / a : ℕ) : ℝ) := by
+    have hminlog := log_n_div_lowCut_ge_quarter n (by omega)
+    have hmono : Real.log ((n / lowCut n : ℕ) : ℝ) ≤ Real.log ((n / a : ℕ) : ℝ) :=
+      Real.log_le_log (by exact_mod_cast (by omega : 0 < n / lowCut n))
+        (by exact_mod_cast (Nat.div_le_div_left haB ha0))
+    have h64 : (64 : ℝ) ≤ Real.log (n : ℝ) := hlog64
+    linarith
+  have hwidth : 6 * (dilatedShortWindow n 1 a : ℝ) * dilatedCommonRadius n a ≤ 1 := by
+    simpa [dilatedCommonRadius, mul_div_assoc] using
+      (dilatedShortWindow_width n 1 a hn0 (by omega) ha0 hH0)
+  have hlogh : (1 / 3 : ℝ) * Real.log n ≤ Real.log (2 * (dilatedShortWindow n 1 a : ℝ)) := by
+    have hmono : Real.log ((n : ℝ) ^ (1 / 3 : ℝ)) ≤
+        Real.log (2 * (dilatedShortWindow n 1 a : ℝ)) := by
+      apply Real.log_le_log (Real.rpow_pos_of_pos hnR _)
+      calc
+        _ ≤ 2 * (n : ℝ) ^ (1 / 3 : ℝ) := by
+          have : 0 ≤ (n : ℝ) ^ (1 / 3 : ℝ) := by positivity
+          nlinarith
+        _ ≤ _ := by gcongr
+    simpa [Real.log_rpow hnR] using hmono
+  have hRlog : (longModulusCutoff n : ℝ) ≤
+      (Real.log (2 * (dilatedShortWindow n 1 a : ℝ))) ^ 2 := by
+    calc
+      _ ≤ 2 * Real.log n := hRle
+      _ ≤ ((1 / 3 : ℝ) * Real.log n) ^ 2 := by
+        have hL : (64 : ℝ) ≤ Real.log (n : ℝ) := hlog64
+        nlinarith
+      _ ≤ _ := pow_le_pow_left₀ (by positivity) hlogh 2
+  exact ⟨hNmin_a, hpos, hleN, hRN, hT, hcube, hlogN,
+    by unfold dilatedCommonRadius; positivity, hwidth, hRlog⟩
+
+/-- The endpoint budget in the arbitrary-saving Beaumont estimate, uniformly over atoms. -/
+theorem eventually_beaumont_atom_endpoint (B : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      480 * (longModulusCutoff n : ℝ) ^ 3 * (dilatedShortWindow n 1 a : ℝ) *
+        (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 2) ≤ ((n / a : ℕ) : ℝ) := by
+  filter_upwards [eventually_power_quarter_le_cutoffH, eventually_n_div_lowCut_ge 1,
+    Filter.eventually_ge_atTop 16,
+    GoldbachGRHBudget.eventually_log_pow_le (B + 5) (1 / 4 : ℝ) (1 / 640 : ℝ)
+      (by norm_num) (by norm_num)] with n hHquarter hNmin hn hp
+  intro a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  have ha0 : 0 < a := by omega
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have hN1 : 1 ≤ n / a := hNmin.trans (Nat.div_le_div_left haB ha0)
+  have hH1 : (1 : ℝ) ≤ cutoffH n := by
+    have hn4 : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) :=
+      Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num)
+    exact hn4.trans hHquarter
+  have hH0 : 0 < cutoffH n := by exact_mod_cast (show 0 < (cutoffH n : ℝ) by linarith)
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n hNmin
+  have hLNle : Real.log ((n / a : ℕ) : ℝ) ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < n / a))
+      (by exact_mod_cast Nat.div_le_self n a)
+  have hupper : (dilatedShortWindow n 1 a : ℝ) ≤
+      (n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ)) := by
+    unfold dilatedShortWindow
+    simp only [Nat.cast_one, one_mul]
+    exact Nat.floor_le (by positivity)
+  have hkey : 80 * (longModulusCutoff n : ℝ) ^ 3 * (Real.log n) ^ (B + 2) ≤
+      (cutoffH n : ℝ) := by
+    calc
+      _ ≤ 80 * (2 * Real.log n) ^ 3 * (Real.log n) ^ (B + 2) := by gcongr
+      _ = 640 * (Real.log n) ^ (B + 5) := by ring
+      _ ≤ 640 * ((1 / 640 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ)) := by gcongr
+      _ = (n : ℝ) ^ (1 / 4 : ℝ) := by field_simp
+      _ ≤ _ := hHquarter
+  have htarget : 480 * (longModulusCutoff n : ℝ) ^ 3 *
+      ((n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ))) * (Real.log n) ^ (B + 2) ≤
+        (n : ℝ) / (2 * (a : ℝ)) := by
+    rw [show 480 * (longModulusCutoff n : ℝ) ^ 3 *
+        ((n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ))) * (Real.log n) ^ (B + 2) =
+      (40 * (longModulusCutoff n : ℝ) ^ 3 * (n : ℝ) * (Real.log n) ^ (B + 2)) /
+        ((a : ℝ) * (cutoffH n : ℝ)) by
+      field_simp [ne_of_gt hnR, ne_of_gt haR, ne_of_gt hH0]
+      all_goals ring]
+    apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+    have hm := mul_le_mul_of_nonneg_right hkey
+      (by positivity : 0 ≤ (n : ℝ) * (a : ℝ))
+    convert hm using 1 <;> ring
+  calc
+    _ ≤ 480 * (longModulusCutoff n : ℝ) ^ 3 *
+        ((n : ℝ) / (12 * (a : ℝ) * (cutoffH n : ℝ))) * (Real.log n) ^ (B + 2) := by
+      have hpow := pow_le_pow_left₀ (Real.log_nonneg (by exact_mod_cast hN1)) hLNle (B + 2)
+      gcongr
+    _ ≤ (n : ℝ) / (2 * (a : ℝ)) := htarget
+    _ ≤ _ := atomEndpoint_lower ha0 hN1
+
+/-- The diagonal budget in the arbitrary-saving Beaumont estimate, uniformly over atoms. -/
+theorem eventually_beaumont_atom_diagonal (B : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      36 * (longModulusCutoff n : ℝ) ^ 2 * (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 2) ≤
+        (dilatedShortWindow n 1 a : ℝ) ^ 2 := by
+  filter_upwards [eventually_dilatedShortWindow_global_lower, eventually_n_div_lowCut_ge 1,
+    Filter.eventually_ge_atTop 16,
+    GoldbachGRHBudget.eventually_log_pow_le (B + 4) (2 / 3 : ℝ) (1 / 144 : ℝ)
+      (by norm_num) (by norm_num)] with n hhglobal hNmin hn hp
+  intro a ha
+  have hga := hhglobal a ha
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n hNmin
+  have hN1 : 1 ≤ n / a := hNmin.trans (Nat.div_le_div_left (Finset.mem_Icc.mp ha).2
+    (by have := (Finset.mem_Icc.mp ha).1; omega))
+  have hLNle : Real.log ((n / a : ℕ) : ℝ) ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < n / a))
+      (by exact_mod_cast Nat.div_le_self n a)
+  calc
+    _ ≤ 36 * (2 * Real.log n) ^ 2 * (Real.log n) ^ (B + 2) := by
+      have hpow := pow_le_pow_left₀ (Real.log_nonneg (by exact_mod_cast hN1)) hLNle (B + 2)
+      gcongr
+    _ = 144 * (Real.log n) ^ (B + 4) := by ring
+    _ ≤ 144 * ((1 / 144 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ)) := by gcongr
+    _ = (n : ℝ) ^ (2 / 3 : ℝ) := by field_simp
+    _ = ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 2 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+      norm_num
+    _ ≤ _ := pow_le_pow_left₀ (by positivity) hga 2
+
+/-! ### Milestone 120: arbitrary logarithmic saving for every long atom -/
+
+/-- The scaled full small-modulus energy of every long atom has any prescribed fixed
+logarithmic saving over its endpoint length. -/
+theorem dilatedLongAtomArcEnergy_small_pow (B : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      (a : ℝ) * dilatedLongAtomArcEnergy n (longModulusCutoff n) a ≤
+        (longModulusCutoff n : ℝ) ^ 2 *
+          (((n / a : ℕ) : ℝ) / (Real.log ((n / a : ℕ) : ℝ)) ^ B) := by
+  obtain ⟨C, hC, T, hT⟩ := totalError_small_pow 2 (B + 5) B
+  let D := C * 3 ^ (B + 5)
+  have hD : 0 < D := by dsimp [D]; positivity
+  have htlog := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [eventually_beaumont_atom_basic T, eventually_beaumont_atom_scale,
+    eventually_beaumont_atom_endpoint B, eventually_beaumont_atom_diagonal B,
+    eventually_n_div_lowCut_ge 2, Filter.eventually_ge_atTop 16,
+    htlog.eventually_ge_atTop (4 * (49152 * D))] with n hbasic hscale hendpoint hdiag
+    hNmin hn hK
+  intro a ha
+  obtain ⟨hN2, hhpos, hhN, hRN, hT2, hcube, hlogN, hδ, hwidth, hRlog⟩ := hbasic a ha
+  have hn0 : 0 < n := by omega
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  have ha0 : 0 < a := by omega
+  have hN0N : n / lowCut n ≤ n / a := Nat.div_le_div_left haB ha0
+  have hmono : Real.log ((n / lowCut n : ℕ) : ℝ) ≤ Real.log ((n / a : ℕ) : ℝ) :=
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < n / lowCut n))
+      (by exact_mod_cast hN0N)
+  have hLNlower : (1 / 4 : ℝ) * Real.log n ≤ Real.log ((n / a : ℕ) : ℝ) :=
+    (log_n_div_lowCut_ge_quarter n (by omega)).trans hmono
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n (by omega)
+  have hRbound : (longModulusCutoff n : ℝ) ≤ 8 * Real.log ((n / a : ℕ) : ℝ) := by
+    calc
+      _ ≤ 2 * Real.log n := hRle
+      _ ≤ _ := by linarith
+  have hK' : 49152 * D ≤ Real.log ((n / a : ℕ) : ℝ) := by
+    have hKreal : 4 * (49152 * D) ≤ (Real.log ∘ Nat.cast) n := hK
+    dsimp only [Function.comp_apply] at hKreal
+    linarith
+  have hbulk : 96 * (C * 3 ^ (B + 5)) * (longModulusCutoff n : ℝ) ^ 3 *
+      (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 1) ≤
+        (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 5) := by
+    change 96 * D * (longModulusCutoff n : ℝ) ^ 3 *
+      (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 1) ≤ _
+    calc
+      _ ≤ 96 * D * (8 * Real.log ((n / a : ℕ) : ℝ)) ^ 3 *
+          (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 1) := by gcongr
+      _ = 49152 * D * (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 4) := by ring
+      _ ≤ Real.log ((n / a : ℕ) : ℝ) * (Real.log ((n / a : ℕ) : ℝ)) ^ (B + 4) := by
+        gcongr
+      _ = _ := by ring
+  have htotal := hT (n / a) (longModulusCutoff n) (dilatedShortWindow n 1 a)
+    (dilatedCommonRadius n a) hN2 hhpos hhN hRN hT2 hcube (hscale a ha) hRlog hδ hwidth
+    hlogN (hendpoint a ha) hbulk (hdiag a ha)
+  exact (dilatedLongAtomArcEnergy_le_totalError n (longModulusCutoff n) a hn0 ha0).trans
+    (mul_le_mul_of_nonneg_left htotal (sq_nonneg (longModulusCutoff n : ℝ)))
 
 end B1B1Port
 
