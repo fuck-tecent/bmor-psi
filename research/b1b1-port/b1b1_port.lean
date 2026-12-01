@@ -11507,5 +11507,199 @@ theorem largePrefixClassEnergy_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
   obtain ⟨hmrange, hmN, hmQ⟩ := Finset.mem_filter.mp hm
   exact hN m Q (hNN₀.trans hmN) hmQ hQ
 
+/-! ### Milestone 106: trivial full-class Chebyshev bound -/
+
+/-- Prime-weight mass over all residue classes is bounded by Chebyshev's `ψ`. -/
+theorem sum_residuePrefix_primeWeight_le_psi (N q : ℕ) (hq : 0 < q) :
+    (∑ b ∈ Finset.range q, OAI.LargePrimeGaps.residuePrefix GoldbachMajorArc.primeWeight N q b) ≤
+      Chebyshev.psi N := by
+  unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+  simp only [Finset.sum_filter]
+  rw [Finset.sum_comm]
+  calc
+    _ ≤ ∑ k ∈ Finset.Ioc 0 N, GoldbachMajorArc.primeWeight k := by
+      apply sum_le_sum
+      intro k _hk
+      apply le_of_eq
+      calc
+        _ = (if k % q = k % q then GoldbachMajorArc.primeWeight k else 0) := by
+          apply Finset.sum_eq_single (k % q)
+          · intro b hb hne
+            by_cases hkb : b = k % q
+            · exact (hne hkb).elim
+            · exact if_neg (Ne.symm hkb)
+          · intro hnot
+            exfalso
+            apply hnot
+            exact Finset.mem_range.mpr (Nat.mod_lt _ hq)
+        _ = _ := by simp
+    _ ≤ ∑ k ∈ Finset.Ioc 0 N, ArithmeticFunction.vonMangoldt k := by
+      apply sum_le_sum
+      intro k _hk
+      unfold GoldbachMajorArc.primeWeight
+      by_cases hk : k.Prime
+      · simp [hk, ArithmeticFunction.vonMangoldt_apply_prime hk]
+      · simp [hk, ArithmeticFunction.vonMangoldt_nonneg]
+    _ ≤ ∑ k ∈ Finset.Icc 0 N, ArithmeticFunction.vonMangoldt k := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro k hk
+        exact Finset.mem_Icc.mpr ⟨Nat.zero_le k, (Finset.mem_Ioc.mp hk).2⟩
+      · intro k _ _
+        exact ArithmeticFunction.vonMangoldt_nonneg
+    _ = _ := by rw [Chebyshev.psi_eq_sum_Icc]; norm_num
+
+/-- The class-mass sum is bounded by Chebyshev's `ψ`. -/
+theorem sum_classMass_le_psi (m q : ℕ) (hq : 0 < q) :
+    (∑ b ∈ Finset.range q, GoldbachMajorArc.classMass m q b) ≤ Chebyshev.psi (m - 1) := by
+  calc
+    _ = ∑ b ∈ Finset.range q,
+        OAI.LargePrimeGaps.residuePrefix GoldbachMajorArc.primeWeight (m - 1) q b := by
+      apply Finset.sum_congr rfl
+      intro b _hb
+      exact classMass_eq_residuePrefix m q b
+    _ ≤ _ := by
+      have hcast : Chebyshev.psi (m - 1 : ℕ) = Chebyshev.psi ((m : ℝ) - 1) := by
+        cases m with
+        | zero => norm_num [Chebyshev.psi]
+        | succ m =>
+          rw [Nat.cast_sub (by omega)]
+          push_cast
+          ring
+      rw [← hcast]
+      exact sum_residuePrefix_primeWeight_le_psi (m - 1) q hq
+
+/-- The coprime mean contribution sums to `m`. -/
+theorem sum_coprime_mean_eq (m q : ℕ) (hq : 0 < q) :
+    (∑ b ∈ Finset.range q, if b.Coprime q then (m : ℝ) / (q.totient : ℝ) else 0) = m := by
+  rw [← Finset.sum_filter]
+  have hcard : ((Finset.range q).filter (fun b => Nat.Coprime b q)).card = q.totient := by
+    rw [Nat.totient_eq_card_coprime]
+    congr 1
+    ext b
+    simp only [Finset.mem_filter, Nat.coprime_comm]
+  rw [sum_const, nsmul_eq_mul, hcard]
+  have hφ : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.mpr hq
+  field_simp [ne_of_gt hφ]
+
+/-- Full class error at one modulus is at most `ψ(m-1)+m`. -/
+theorem fullClassErrorEnergy_one_modulus_le (m q : ℕ) (hq : 0 < q) :
+    (∑ b ∈ Finset.range q, |GoldbachMajorArc.classError m q b|) ≤
+      Chebyshev.psi (m - 1) + m := by
+  have hpoint : ∀ b ∈ Finset.range q, |GoldbachMajorArc.classError m q b| ≤
+      GoldbachMajorArc.classMass m q b + if b.Coprime q then (m : ℝ) / (q.totient : ℝ) else 0 := by
+    intro b _hb
+    unfold GoldbachMajorArc.classError
+    by_cases hb : b.Coprime q
+    · rw [if_pos hb]
+      have hmass0 : 0 ≤ GoldbachMajorArc.classMass m q b := by
+        unfold GoldbachMajorArc.classMass
+        apply Finset.sum_nonneg
+        intro k _hk
+        unfold GoldbachMajorArc.primeWeight
+        split_ifs <;> positivity
+      have hmean0 : 0 ≤ (m : ℝ) / (q.totient : ℝ) := by positivity
+      calc
+        _ ≤ |GoldbachMajorArc.classMass m q b| + |(m : ℝ) / (q.totient : ℝ)| := by
+          simpa only [Real.norm_eq_abs] using
+            (norm_sub_le (GoldbachMajorArc.classMass m q b) ((m : ℝ) / (q.totient : ℝ)))
+        _ = _ := by rw [abs_of_nonneg hmass0, abs_of_nonneg hmean0]
+    · rw [if_neg hb, sub_zero]
+      have hmass0 : 0 ≤ GoldbachMajorArc.classMass m q b := by
+        unfold GoldbachMajorArc.classMass
+        apply Finset.sum_nonneg
+        intro k _hk
+        unfold GoldbachMajorArc.primeWeight
+        split_ifs <;> positivity
+      simpa using (abs_of_nonneg hmass0).le
+  calc
+    _ ≤ ∑ b ∈ Finset.range q,
+        (GoldbachMajorArc.classMass m q b + if b.Coprime q then (m : ℝ) / (q.totient : ℝ) else 0) :=
+      sum_le_sum hpoint
+    _ = (∑ b ∈ Finset.range q, GoldbachMajorArc.classMass m q b) +
+        ∑ b ∈ Finset.range q, if b.Coprime q then (m : ℝ) / (q.totient : ℝ) else 0 := by
+      rw [Finset.sum_add_distrib]
+    _ ≤ Chebyshev.psi (m - 1) + m := by
+      have hmass : (∑ b ∈ Finset.range q, GoldbachMajorArc.classMass m q b) ≤
+          Chebyshev.psi (m - 1) := sum_classMass_le_psi m q hq
+      have hmean : (∑ b ∈ Finset.range q,
+          if b.Coprime q then (m : ℝ) / (q.totient : ℝ) else 0) = m :=
+        sum_coprime_mean_eq m q hq
+      exact add_le_add hmass hmean.le
+
+/-- Full class energy has the explicit trivial bound `Q*(ψ(m-1)+m)`. -/
+theorem fullClassErrorEnergy_le_trivial (m Q : ℕ) :
+    fullClassErrorEnergy m Q ≤ (Q : ℝ) * (Chebyshev.psi (m - 1) + m) := by
+  unfold fullClassErrorEnergy
+  calc
+    _ ≤ ∑ _q ∈ Finset.Icc 1 Q, (Chebyshev.psi (m - 1) + m) := by
+      apply sum_le_sum
+      intro q hq
+      exact fullClassErrorEnergy_one_modulus_le m q (Finset.mem_Icc.mp hq).1
+    _ = _ := by
+      simp only [sum_const, Nat.card_Icc, nsmul_eq_mul, Nat.add_sub_cancel_left]
+      have hQ : Q + 1 - 1 = Q := Nat.add_sub_cancel _ _
+      rw [hQ]
+
+/-! ### Milestone 107: explicit small-prefix logarithmic bound -/
+
+/-- Trivial full-class bound in explicit logarithmic form. -/
+theorem fullClassErrorEnergy_le_log (m Q : ℕ) :
+    fullClassErrorEnergy m Q ≤
+      (Q : ℝ) * ((Real.log 4 + 1) * (m : ℝ) +
+        2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by
+  by_cases hm : m = 0
+  · subst m
+    simp [fullClassErrorEnergy, GoldbachMajorArc.classError, GoldbachMajorArc.classMass]
+  by_cases hm1 : m = 1
+  · subst m
+    calc
+      _ ≤ (Q : ℝ) * (Chebyshev.psi 0 + 1) := by
+        simpa using fullClassErrorEnergy_le_trivial 1 Q
+      _ ≤ _ := by
+        norm_num [Chebyshev.psi]
+        have hlog4 : (1 : ℝ) ≤ Real.log 4 := by
+          simpa only [Real.log_exp] using
+            (Real.log_le_log (Real.exp_pos 1) (le_trans Real.exp_one_lt_three.le (by norm_num : (3 : ℝ) ≤ 4)))
+        nlinarith
+  have hm2 : 2 ≤ m := by omega
+  have hN1 : 1 ≤ (m - 1 : ℕ) := by omega
+  have hpsi := Chebyshev.psi_le (x := (m - 1 : ℕ)) (by exact_mod_cast hN1)
+  have hpsi' : Chebyshev.psi ((m : ℝ) - 1) ≤ Real.log 4 * ((m - 1 : ℕ) : ℝ) +
+      2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ) := by
+    have hcast : (m : ℝ) - 1 = ((m - 1 : ℕ) : ℝ) := by
+      rw [Nat.cast_sub (by omega)]
+      norm_num
+    rw [hcast]
+    exact hpsi
+  have hNm : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast (Nat.sub_le m 1)
+  have hlog4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  calc
+    _ ≤ (Q : ℝ) * (Chebyshev.psi (m - 1) + m) := fullClassErrorEnergy_le_trivial m Q
+    _ ≤ (Q : ℝ) * ((Real.log 4 * ((m - 1 : ℕ) : ℝ) +
+          2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) + m) := by
+      exact mul_le_mul_of_nonneg_left (add_le_add hpsi' (le_refl _)) (Nat.cast_nonneg Q)
+    _ ≤ _ := by
+      have hmain : Real.log 4 * ((m - 1 : ℕ) : ℝ) + (m : ℝ) ≤
+          (Real.log 4 + 1) * (m : ℝ) := by nlinarith
+      have hmul := mul_le_mul_of_nonneg_left
+        (add_le_add hmain (le_refl (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ))))
+        (Nat.cast_nonneg Q)
+      calc
+        _ = (Q : ℝ) * ((Real.log 4 * ((m - 1 : ℕ) : ℝ) + (m : ℝ)) +
+            2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by ring
+        _ ≤ _ := hmul
+        _ = _ := by ring
+
+/-- The small-prefix class energy obeys the same explicit logarithmic bound. -/
+theorem smallPrefixClassEnergy_le_log (N Q N₀ : ℕ) (σ : ℝ) :
+    smallPrefixClassEnergy N Q N₀ σ ≤
+      ∑ m ∈ smallPrefixSet N Q N₀ σ,
+        (Q : ℝ) * ((Real.log 4 + 1) * (m : ℝ) +
+          2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by
+  unfold smallPrefixClassEnergy
+  apply sum_le_sum
+  intro m _hm
+  exact fullClassErrorEnergy_le_log m Q
+
 end B1B1Port
 

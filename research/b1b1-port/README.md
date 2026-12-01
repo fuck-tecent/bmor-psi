@@ -5068,3 +5068,21 @@ pointwise and sums the explicit BV/proper-power/noncoprime bound.  The threshold
 small-prefix trivial-support bound and the final summation/asymptotics remain to be done.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M105, with no `sorry`.
+
+## Milestones 106–107: explicit small-prefix logarithmic bound
+
+The complementary trivial estimate is now proved.  Unique residue classes give
+`sum_residuePrefix_primeWeight_le_psi`, and the coprime means sum to `m`, yielding
+
+```text
+fullClassErrorEnergy m Q ≤ Q*(ψ(m-1)+m) .
+```
+
+Using `Chebyshev.psi_le`, `fullClassErrorEnergy_le_log` converts this to an explicit
+bound involving `(log 4+1)*m` and `2√(m-1) log(m-1)`.  `smallPrefixClassEnergy_le_log`
+sums exactly that bound over the small-prefix set.  Thus both halves of M105 now have
+proved estimates: BV on large prefixes and this elementary logarithmic bound on small
+prefixes.  The remaining work is the final cutoff-dependent asymptotic summation and
+transport into large-modulus energy.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M106–M107, with no `sorry`.
