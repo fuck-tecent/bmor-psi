@@ -13393,5 +13393,100 @@ theorem modelMainTerm_dilatedPrimeModel_of_nonzero
       add_le_add (hN n hnN heven) (h₀ n hnN₀ heven)
     _ = e * (n : ℝ) := by ring
 
+/-! ### Milestone 127: the diagonal as an exact atom quadruple -/
+
+/-- Full-circle orthogonality extracts the diagonal of the weighted atom expansion. -/
+theorem diagonalSum_eq_dilated_quadruple (n : ℕ) :
+    diagonalSum n =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+            (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+            ∑ j ∈ Finset.Ioc (cutoffU n) (n / a),
+              ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+                if a * j + a' * k = n then
+                  (ArithmeticFunction.vonMangoldt j : ℂ) *
+                    (ArithmeticFunction.vonMangoldt k : ℂ)
+                else 0 := by
+  classical
+  rw [← integral_sq_phase_eq_diagonal n]
+  simp_rw [plainPolynomial_sq_dilated_expand]
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro a _ha
+    exact ((by
+      unfold phase
+      fun_prop : Continuous fun t : ℝ =>
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+            (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+            ∑ j ∈ Finset.Ioc (cutoffU n) (n / a),
+              ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+                ((ArithmeticFunction.vonMangoldt j : ℂ) *
+                  (ArithmeticFunction.vonMangoldt k : ℂ)) *
+                  phase (((((a * j : ℕ) : ℝ) + ((a' * k : ℕ) : ℝ) - (n : ℝ))) * t))
+      |>.intervalIntegrable 0 1 : IntervalIntegrable _ MeasureTheory.volume 0 1)
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro a' _ha'
+    exact ((by
+      unfold phase
+      fun_prop : Continuous fun t : ℝ =>
+        ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+          ∑ j ∈ Finset.Ioc (cutoffU n) (n / a),
+            ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+              ((ArithmeticFunction.vonMangoldt j : ℂ) *
+                (ArithmeticFunction.vonMangoldt k : ℂ)) *
+                phase (((((a * j : ℕ) : ℝ) + ((a' * k : ℕ) : ℝ) - (n : ℝ))) * t))
+      |>.intervalIntegrable 0 1 : IntervalIntegrable _ MeasureTheory.volume 0 1)
+  apply Finset.sum_congr rfl
+  intro a' _ha'
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_finsetSum]
+  swap
+  · intro j _hj
+    exact ((by
+      unfold phase
+      fun_prop : Continuous fun t : ℝ =>
+        ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+          ((ArithmeticFunction.vonMangoldt j : ℂ) *
+            (ArithmeticFunction.vonMangoldt k : ℂ)) *
+            phase (((((a * j : ℕ) : ℝ) + ((a' * k : ℕ) : ℝ) - (n : ℝ))) * t))
+      |>.intervalIntegrable 0 1 : IntervalIntegrable _ MeasureTheory.volume 0 1)
+  apply congrArg (fun z : ℂ =>
+    ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (lowMoebiusWeight (cutoffU n) a' : ℂ)) * z)
+  apply Finset.sum_congr rfl
+  intro j _hj
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro k _hk
+    exact ((by
+      unfold phase
+      fun_prop : Continuous fun t : ℝ =>
+        ((ArithmeticFunction.vonMangoldt j : ℂ) *
+          (ArithmeticFunction.vonMangoldt k : ℂ)) *
+          phase (((((a * j : ℕ) : ℝ) + ((a' * k : ℕ) : ℝ) - (n : ℝ))) * t))
+      |>.intervalIntegrable 0 1 : IntervalIntegrable _ MeasureTheory.volume 0 1)
+  apply Finset.sum_congr rfl
+  intro k _hk
+  rw [intervalIntegral.integral_const_mul]
+  have hcast : (((a * j : ℕ) : ℝ) + ((a' * k : ℕ) : ℝ) - (n : ℝ)) =
+      (((((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) : ℤ)) : ℝ) := by
+    push_cast
+    ring
+  rw [hcast, integral_phase_int]
+  by_cases hdiag : a * j + a' * k = n
+  · have hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) = 0 := by
+      omega
+    rw [if_pos hz, if_pos hdiag, mul_one]
+  · have hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) ≠ 0 := by
+      intro hz
+      apply hdiag
+      omega
+    rw [if_neg hz, if_neg hdiag, mul_zero]
+
 end B1B1Port
 

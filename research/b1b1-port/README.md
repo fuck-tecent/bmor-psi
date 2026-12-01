@@ -5237,3 +5237,21 @@ singular-series and archimedean content, is still unproved; no unconditional mai
 result is claimed.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M126, with no `sorry`.
+
+## Milestone 127: exact diagonal atom quadruple
+
+`diagonalSum_eq_dilated_quadruple` applies full-circle orthogonality to the already-proved
+weighted phase-quadruple expansion.  It identifies `diagonalSum n` with the signed sum over
+atoms `a,a'`, long endpoints `j,k`, Möbius weights, and von Mangoldt weights, retaining exactly
+the diagonal condition
+
+```text
+a*j + a'*k = n .
+```
+
+Thus the nonzero model residual from M126 now has an explicit arithmetic target: its signed
+model coefficients and sinc kernels must reproduce this atom quadruple.  This step is exact
+algebra and integration only.  It does not yet evaluate the model's singular series or prove
+the remaining nonzero model-to-diagonal estimate.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M127, with no `sorry`.
