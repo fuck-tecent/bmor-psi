@@ -13488,5 +13488,108 @@ theorem diagonalSum_eq_dilated_quadruple (n : ℕ) :
       omega
     rw [if_neg hz, if_neg hdiag, mul_zero]
 
+/-! ### Milestone 128: nonzero model in the diagonal atom variables -/
+
+/-- Coefficient of frequency `a*j` in the dilated model, combining the long kernel and
+its subtracted short truncation without an auxiliary branch index. -/
+def dilatedModelAtomScalar (n q a j : ℕ) : ℂ :=
+  (if j ≤ n / a then
+      (lowMoebiusWeight (cutoffU n) a : ℂ) *
+        ((ArithmeticFunction.moebius (dilatedModulus q a) : ℂ) /
+          (dilatedModulus q a).totient)
+    else 0) -
+    (if j ≤ cutoffU n then
+      (lowMoebiusWeight (cutoffU n) a : ℂ) *
+        ((ArithmeticFunction.moebius (dilatedModulus q a) : ℂ) /
+          (dilatedModulus q a).totient)
+    else 0)
+
+/-- Summing the old long/short branch coefficient gives the atom coefficient. -/
+theorem sum_dilatedModelScalar_branches (n q a j : ℕ) :
+    (∑ b ∈ Finset.range 2, dilatedModelScalar n q ((a, b), j)) =
+      dilatedModelAtomScalar n q a j := by
+  rw [show Finset.range 2 = {0, 1} by decide]
+  by_cases hlong : j ≤ n / a <;> by_cases hshort : j ≤ cutoffU n <;>
+    simp [dilatedModelScalar, dilatedModelAtomScalar, hlong, hshort]
+
+/-- A pair of old branch sums factors into the two atom coefficients. -/
+theorem sum_dilatedModelScalar_pair (n q a j a' k : ℕ) (C : ℂ) :
+    (∑ b ∈ Finset.range 2, ∑ b' ∈ Finset.range 2,
+      dilatedModelScalar n q ((a, b), j) *
+        dilatedModelScalar n q ((a', b'), k) * C) =
+      dilatedModelAtomScalar n q a j * dilatedModelAtomScalar n q a' k * C := by
+  calc
+    _ = (∑ b ∈ Finset.range 2, ∑ b' ∈ Finset.range 2,
+        dilatedModelScalar n q ((a, b), j) *
+          dilatedModelScalar n q ((a', b'), k)) * C := by
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro b _hb
+      rw [Finset.sum_mul]
+    _ = (∑ b ∈ Finset.range 2, dilatedModelScalar n q ((a, b), j)) *
+        (∑ b' ∈ Finset.range 2, dilatedModelScalar n q ((a', b'), k)) * C := by
+      rw [Finset.sum_mul_sum]
+    _ = _ := by
+      rw [sum_dilatedModelScalar_branches, sum_dilatedModelScalar_branches]
+
+/-- Pointwise branch-to-atom identity after reindexing the two old model indices. -/
+theorem largeModelNonzeroBranchSum_eq_atom (n q a j a' k : ℕ) :
+    (∑ b ∈ Finset.range 2, ∑ b' ∈ Finset.range 2,
+      if dilatedModelFrequency ((a, b), j) + dilatedModelFrequency ((a', b'), k) - (n : ℤ) ≠ 0 then
+        dilatedModelScalar n q ((a, b), j) * dilatedModelScalar n q ((a', b'), k) *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q
+            (dilatedModelFrequency ((a, b), j) + dilatedModelFrequency ((a', b'), k) - (n : ℤ))
+      else 0) =
+      if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) ≠ 0 then
+        dilatedModelAtomScalar n q a j * dilatedModelAtomScalar n q a' k *
+          ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q
+            (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+      else 0 := by
+  classical
+  simp only [dilatedModelFrequency, Nat.cast_mul]
+  split_ifs with h
+  · simpa only [mul_assoc, Nat.cast_mul] using sum_dilatedModelScalar_pair n q a j a' k
+      (ramanujanPhase q (-(n : ℝ)) *
+        wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)))
+  · simp
+
+/-- The nonzero model Fourier sum in the same atom variables as the diagonal quadruple.
+The coefficients and the nonzero condition remain signed; no norm or absolute value is
+introduced. -/
+theorem largeModelNonzeroFourierSum_eq_atomQuadruple (n R : ℕ) :
+    largeModelNonzeroFourierSum n R =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+            ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+              if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) ≠ 0 then
+                dilatedModelAtomScalar n q a j * dilatedModelAtomScalar n q a' k *
+                  ramanujanPhase q (-(n : ℝ)) *
+                  wideArcModeKernel n q
+                    (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+              else 0 := by
+  classical
+  unfold largeModelNonzeroFourierSum dilatedModelIndexSet
+  simp_rw [Finset.sum_product]
+  simp_rw [Finset.sum_comm (s := Finset.range 2) (t := Finset.range (n + 1))]
+  simp_rw [Finset.sum_comm (s := Finset.range 2)
+    (t := Finset.Icc (cutoffU n + 1) (lowCut n))]
+  simp_rw [Finset.sum_comm (s := Finset.range (n + 1))
+    (t := Finset.Icc (cutoffU n + 1) (lowCut n))]
+  simp_rw [Finset.sum_comm (s := Finset.range 2) (t := Finset.range (n + 1))]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  apply Finset.sum_congr rfl
+  intro a _ha
+  apply Finset.sum_congr rfl
+  intro a' _ha'
+  apply Finset.sum_congr rfl
+  intro j _hj
+  apply Finset.sum_congr rfl
+  intro k _hk
+  exact largeModelNonzeroBranchSum_eq_atom n q a j a' k
+
 end B1B1Port
 

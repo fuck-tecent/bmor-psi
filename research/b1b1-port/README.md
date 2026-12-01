@@ -5255,3 +5255,30 @@ algebra and integration only.  It does not yet evaluate the model's singular ser
 the remaining nonzero model-to-diagonal estimate.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M127, with no `sorry`.
+
+## Milestone 128: nonzero model in the diagonal atom variables
+
+M128 removes the abstract indices `i,j : dilatedModelIndexSet` from the nonzero model.  The new
+`dilatedModelAtomScalar n q a j` combines the old long and short branches into the explicit
+signed difference of their two supported coefficients.  The lemmas
+`sum_dilatedModelScalar_branches`, `sum_dilatedModelScalar_pair`, and
+`largeModelNonzeroBranchSum_eq_atom` handle the branch summation separately, avoiding a costly
+whole-expression elaboration.
+
+The main identity is
+
+```lean
+largeModelNonzeroFourierSum_eq_atomQuadruple
+```
+
+for an arbitrary denominator cutoff, hence in particular for `largeModelNonzeroFourierSum n 0`.
+It uses atoms `a,a'` and frequencies `j,k`, exactly the variable names and frequency condition
+`a*j+a'*k-n` of M127.  The reduced-modulus local means, truncated Möbius weights, Ramanujan
+phase, sinc kernel, and nonzero sign condition are all retained.  No absolute value or norm is
+introduced.
+
+M126–M128 therefore give an exact common framework for the remaining main-term comparison:
+M127's diagonal atom quadruple versus M128's signed nonzero model quadruple.  The singular-series
+and archimedean evaluation remains unproved.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M128, with no `sorry`.
