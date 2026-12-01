@@ -5009,3 +5009,19 @@ cutoff below its chosen power, and `weightedEndpointError_bv` supplies the corre
 totient-weighted estimate with the cutoff as an explicit factor.  The remaining analytic
 work is to estimate `properResidueMass` and transport these bounds through the
 maximal-prefix large-modulus energy.
+
+## Milestone 100: proper residue mass without class overcounting
+
+The separate proper-power term is now bounded.  For each modulus,
+`sum_coprime_residuePrefix_proper_le` proves that the sum over coprime residue classes
+is at most the uncut global proper-prime-power mass: `k % q` determines at most one
+class.  Summing over moduli gives
+
+```lean
+properResidueMass_le :
+  properResidueMass m Q ≤ Q * (2*√(m-1)*log(m-1)) .
+```
+
+Thus the proper-power term in M99 has an explicit bound with no `φ(q)` overcount.
+The next step is to use weighted BV on the endpoint term and transport the combined
+class estimate into the large-modulus energy.

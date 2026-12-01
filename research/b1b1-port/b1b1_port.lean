@@ -11208,5 +11208,65 @@ theorem weightedEndpointError_bv (σ A : ℝ) (hσ : σ < 1 / 2) (hA : 0 < A) :
       exact hN (m - 1) Q hm hQ
     _ = _ := by ring
 
+/-! ### Milestone 100: proper residue mass without class overcounting -/
+
+/-- Summing proper-prime-power mass over coprime residue classes is bounded by the
+uncut global mass. -/
+theorem sum_coprime_residuePrefix_proper_le (N q : ℕ) (hq : 0 < q) :
+    (∑ b ∈ (Finset.range q).filter (fun b => Nat.Coprime b q),
+      OAI.LargePrimeGaps.residuePrefix properPrimePowerWeight N q b) ≤
+        ∑ k ∈ Finset.Ioc 0 N, properPrimePowerWeight k := by
+  unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
+  simp only [Finset.sum_filter]
+  have hcomm :
+      (∑ b ∈ Finset.range q, if b.Coprime q then
+        ∑ k ∈ Finset.Ioc 0 N, (if k % q = b then properPrimePowerWeight k else 0) else 0) =
+      ∑ b ∈ Finset.range q, ∑ k ∈ Finset.Ioc 0 N,
+        if b.Coprime q then (if k % q = b then properPrimePowerWeight k else 0) else 0 := by
+    apply Finset.sum_congr rfl
+    intro b _hb
+    by_cases hb : b.Coprime q <;> simp [hb]
+  rw [hcomm, Finset.sum_comm]
+  apply sum_le_sum
+  intro k _hk
+  rw [← Finset.sum_filter]
+  by_cases hcop : (k % q).Coprime q
+  · rw [Finset.sum_eq_single (k % q)]
+    · simp [hcop]
+    · intro b hb hne
+      by_cases hkb : k % q = b
+      · exact (hne hkb.symm).elim
+      · simp [hkb]
+    · intro hnot
+      exfalso
+      apply hnot
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hq), hcop⟩
+  · simp [hcop]
+    exact properPrimePowerWeight_nonneg k
+
+/-- The summed proper-power residue mass is at most `Q` times the global mass. -/
+theorem properResidueMass_le (m Q : ℕ) :
+    properResidueMass m Q ≤ (Q : ℝ) * (2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ)) := by
+  unfold properResidueMass
+  calc
+    _ ≤ ∑ _q ∈ Finset.Icc 1 Q, ∑ k ∈ Finset.Ioc 0 (m - 1), properPrimePowerWeight k := by
+      apply sum_le_sum
+      intro q hq
+      exact sum_coprime_residuePrefix_proper_le (m - 1) q (Finset.mem_Icc.mp hq).1
+    _ = (Q : ℝ) * ∑ k ∈ Finset.Ioc 0 (m - 1), properPrimePowerWeight k := by simp
+    _ ≤ _ := by
+      have hglobal : (∑ k ∈ Finset.Ioc 0 (m - 1), properPrimePowerWeight k) ≤
+          2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ) := by
+        by_cases hzero : m - 1 = 0
+        · simp [hzero]
+        · have hN1 : 1 ≤ m - 1 := Nat.one_le_iff_ne_zero.mpr hzero
+          have hset : Finset.Ioc 0 (m - 1) = Finset.Icc 1 (m - 1) := by
+            ext k
+            simp only [Finset.mem_Ioc, Finset.mem_Icc]
+            omega
+          rw [hset]
+          exact sum_properPrimePowerWeight_le _ hN1
+      exact mul_le_mul_of_nonneg_left hglobal (Nat.cast_nonneg Q)
+
 end B1B1Port
 
