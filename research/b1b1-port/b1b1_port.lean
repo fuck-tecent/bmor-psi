@@ -13591,5 +13591,74 @@ theorem largeModelNonzeroFourierSum_eq_atomQuadruple (n R : ℕ) :
   intro k _hk
   exact largeModelNonzeroBranchSum_eq_atom n q a j a' k
 
+/-! ### Milestone 129: explicit singular kernels for the nonzero model -/
+
+/-- The long-minus-short support factor attached to one atom frequency. -/
+def dilatedModelSupport (n a j : ℕ) : ℂ :=
+  (if j ≤ n / a then 1 else 0) - (if j ≤ cutoffU n then 1 else 0)
+
+/-- The local Möbius/totient factor at a reduced dilated modulus. -/
+def dilatedModelLocalFactor (q a : ℕ) : ℂ :=
+  (ArithmeticFunction.moebius (dilatedModulus q a) : ℂ) /
+    (dilatedModulus q a).totient
+
+/-- The atom coefficient factors into its Möbius weight, reduced local factor, and support. -/
+theorem dilatedModelAtomScalar_eq_factor (n q a j : ℕ) :
+    dilatedModelAtomScalar n q a j =
+      (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelLocalFactor q a *
+        dilatedModelSupport n a j := by
+  unfold dilatedModelAtomScalar dilatedModelSupport dilatedModelLocalFactor
+  by_cases hlong : j ≤ n / a <;> by_cases hshort : j ≤ cutoffU n <;>
+    simp [hlong, hshort]
+
+/-- Arithmetic factor of an atom pair at one denominator, including the signed Ramanujan
+phase of the target. -/
+def dilatedModelArithmeticPair (n q a a' : ℕ) : ℂ :=
+  ((lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelLocalFactor q a) *
+    ((lowMoebiusWeight (cutoffU n) a' : ℂ) * dilatedModelLocalFactor q a') *
+    ramanujanPhase q (-(n : ℝ))
+
+/-- The denominator sum carrying the singular-series arithmetic and the archimedean sinc
+factor of one nonzero atom-frequency pair. -/
+def dilatedModelSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- The full nonzero model is a sum of support factors times explicit singular kernels.
+In particular, at `R = 0` this covers every modeled wide arc. -/
+theorem largeModelNonzeroFourierSum_eq_singularKernel (n R : ℕ) :
+    largeModelNonzeroFourierSum n R =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) ≠ 0 then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                dilatedModelSingularKernel n R a a' j k
+            else 0 := by
+  classical
+  rw [largeModelNonzeroFourierSum_eq_atomQuadruple]
+  simp_rw [Finset.sum_comm (s := (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q))
+    (t := Finset.Icc (cutoffU n + 1) (lowCut n))]
+  simp_rw [Finset.sum_comm (s := (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q))
+    (t := Finset.range (n + 1))]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  apply Finset.sum_congr rfl
+  intro a' _ha'
+  apply Finset.sum_congr rfl
+  intro j _hj
+  apply Finset.sum_congr rfl
+  intro k _hk
+  split_ifs with h
+  · unfold dilatedModelSingularKernel
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro q _hq
+    rw [dilatedModelAtomScalar_eq_factor, dilatedModelAtomScalar_eq_factor]
+    unfold dilatedModelArithmeticPair
+    ring
+  · simp
+
 end B1B1Port
 

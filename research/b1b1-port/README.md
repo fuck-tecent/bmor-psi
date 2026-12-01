@@ -5282,3 +5282,30 @@ M127's diagonal atom quadruple versus M128's signed nonzero model quadruple.  Th
 and archimedean evaluation remains unproved.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M128, with no `sorry`.
+
+## Milestone 129: explicit singular kernels for the nonzero model
+
+Following the model-transfer picture, M129 separates arithmetic, support, and archimedean
+factors.  `dilatedModelSupport` is the signed long-minus-short indicator,
+`dilatedModelLocalFactor` is the Möbius/totient factor at the reduced modulus, and
+`dilatedModelAtomScalar_eq_factor` proves the resulting factorization of the M128 atom
+coefficient.
+
+The denominator sum is now packaged as `dilatedModelSingularKernel`: a product of the two
+reduced local factors and their truncated Möbius weights, multiplied by the signed Ramanujan
+phase and the wide-arc sinc kernel.  The exact identity
+
+```lean
+largeModelNonzeroFourierSum_eq_singularKernel
+```
+
+moves the denominator sum inside the atom quadruple.  At cutoff zero it covers all modeled wide
+arcs and leaves the nonzero frequency condition intact.
+
+This is the form on which the BandTail/GoldbachGRHSignedModel prefix, factorization, and tail
+machinery can be tested.  That machinery is written for the standard coefficient
+`GoldbachExplicitModeledMajor.coefficient q n`; the present dilated atom-pair coefficients have
+two potentially different reduced moduli, so no direct application or main-term estimate is
+claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M129, with no `sorry`.
