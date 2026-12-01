@@ -4939,26 +4939,30 @@ is claimed by M97.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M97, with no `sorry`.
 
-## BV import via a local deduplicated module (trusted file untouched)
+## BV import via a small deduplicated inner-arc module (trusted files untouched)
 
-The trusted `RoughFifthMass.lean` is kept **unchanged**.  Both `BulkDensityOne` and
-`RoughFifthMass` define the same `OAI.LargePrimeGaps` prime-progression / character-error
-material (`SiegelWalfisz`, `primeCharacterPrefix`, `primeCharacterError`, …), so importing
-both into one file gives duplicate declarations.  BV's whole development (large sieve,
-Vaughan identity, character errors) lives in `RoughFifthMass`; none of it is in
-`BulkDensityOne`.
+The trusted `RoughFifthMass.lean` and `BulkDensityOne.lean` are kept **unchanged**.  Both
+define the same 210 public `OAI.LargePrimeGaps` declarations (`SiegelWalfisz`,
+`primeCharacterPrefix`, `primeCharacterError`, …), so importing both into one file fails
+with a duplicate-declaration error (verified: `environment already contains
+'OAI.LargePrimeGaps.productCharacter'`).  The dossier needs `RoughFifthMass` for BV
+(`roughFifthBVSubHalf`, large sieve, Vaughan) and `BulkDensityOne` for the inner-arc lemmas
+(`GoldbachMajorArc.Polylog`, `BulkCircle`); these unique parts are disjoint.
 
-The deduplication is therefore done in **our own new module**
-`Conjectures.Goldbach.RoughFifthMassDedup`: it is the `RoughFifthMass` development with the
-shared OAI block removed and replaced by `import Conjectures.Goldbach.BulkDensityOne`.  The
-BV proof and `roughFifthBVSubHalf` are unchanged.  `b1b1_port.lean` imports
-`BulkDensityOne` and `RoughFifthMassDedup` (never `RoughFifthMass`), so there are no
-duplicate declarations.
+The deduplication is done on the **small** module.  In `BulkDensityOne` the entire shared
+OAI block is the contiguous prefix (lines 1–3905, all 212 declarations also present in
+`RoughFifthMass`, none unique); the inner-arc lemmas start at line 3906.  Our own module
+`Conjectures.Goldbach.BulkDensityOneDup` is that inner-arc tail (≈6,500 lines, 0.29 MiB)
+with `import Conjectures.Goldbach.RoughFifthMass` supplying the OAI material.  The dossier
+imports `RoughFifthMass` + `BulkDensityOneDup` (never `BulkDensityOne`), so there is no
+duplicate.  Verified: the four-import combination compiles, BV and the inner-arc lemmas are
+accessible, and both depend only on `propext, Classical.choice, Quot.sound`.
 
-This keeps the research branch PR-compatible in principle (the trusted library is not
-edited).  For an actual single-file submission, a combine script will merge the dossier
-with its module dependencies into one self-contained Lean file (deduplicating the shared
-OAI material); that script is deferred to submission time.
+Because `BulkDensityOneDup` is small, a single-file submission can **inline it** into the
+proof file: dossier (0.54 MiB) + `BulkDensityOneDup` (0.29 MiB) ≈ **0.83 MiB < 2 MiB**, with
+`RoughFifthMass`, `FrontierType2B1B4`, `BilinearExpansion` kept as trusted imports (community
+closure 3).  No separate duplicate module needs to be published.  The earlier
+`RoughFifthMassDedup` (dedup of the large module, 1.70 MiB) is superseded by this approach.
 
 ## Milestone 98: class errors bounded by BV plus proper powers
 
