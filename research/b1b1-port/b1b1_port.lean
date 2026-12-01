@@ -11701,5 +11701,26 @@ theorem smallPrefixClassEnergy_le_log (N Q N₀ : ℕ) (σ : ℝ) :
   intro m _hm
   exact fullClassErrorEnergy_le_log m Q
 
+/-! ### Milestone 108: uniform maximal-prefix interface -/
+
+/-- A uniform full-class bound at every prefix gives the same maximal-prefix bound,
+without summing over prefixes. -/
+theorem prefixError_le_of_uniform_fullClassErrorEnergy (N Q q a : ℕ) (hq : 0 < q)
+    (hqQ : q ≤ Q) {E : ℝ}
+    (hE : ∀ m ∈ Finset.range (N + 2), fullClassErrorEnergy m Q ≤ E) :
+    GoldbachMajorArc.prefixError N ((a : ℝ) / q) (GoldbachMajorArc.unitMean q a) ≤ E := by
+  unfold GoldbachMajorArc.prefixError
+  apply Finset.sup'_le
+  intro m hm
+  calc
+    _ ≤ fullClassErrorEnergy m q := center_prefix_norm_le_fullClassErrorEnergy q a m hq
+    _ ≤ fullClassErrorEnergy m Q := by
+      unfold fullClassErrorEnergy
+      apply sum_le_sum_of_subset_of_nonneg
+      · exact Finset.Icc_subset_Icc_right hqQ
+      · intro b _ _
+        positivity
+    _ ≤ E := hE m hm
+
 end B1B1Port
 

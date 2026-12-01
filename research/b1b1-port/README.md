@@ -5086,3 +5086,14 @@ prefixes.  The remaining work is the final cutoff-dependent asymptotic summation
 transport into large-modulus energy.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M106–M107, with no `sorry`.
+
+## Milestone 108: uniform maximal-prefix interface
+
+The prefix-sum interface is now supplemented by the sharper
+`prefixError_le_of_uniform_fullClassErrorEnergy`: if every prefix satisfies
+`fullClassErrorEnergy m Q ≤ E`, then `prefixError ≤ E` directly.  No summation over
+prefixes is needed.  This avoids an unnecessary factor of `N` and is the correct way to
+use uniform BV or trivial-support estimates at all prefixes.
+
+The next step is to combine the M104 BV-eligible bound and the M107 logarithmic bound
+into such a uniform estimate, then transport it to the large-modulus energy.
