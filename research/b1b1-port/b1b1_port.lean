@@ -14007,5 +14007,56 @@ theorem dilatedModelSquarefreeSingularKernel_eq_eulerSum (n R a a' : ℕ) (j k :
   intro q hq
   rw [dilatedModelArithmeticPair_of_squarefree n q a a' (Finset.mem_filter.mp hq).2.2]
 
+/-! ### Milestone 137: the atom-coprime singular kernel is entirely squarefree -/
+
+/-- Singular kernel restricted to moduli coprime to both atoms. -/
+def dilatedModelCoprimeSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+      (fun q => R < q ∧ a.Coprime q ∧ a'.Coprime q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- Non-squarefree part of the atom-coprime singular kernel. -/
+def dilatedModelCoprimeHigherPowerSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+      (fun q => R < q ∧ a.Coprime q ∧ a'.Coprime q ∧ ¬Squarefree q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- Non-squarefree moduli contribute zero when both atoms are coprime to the modulus. -/
+theorem dilatedModelCoprimeHigherPowerSingularKernel_eq_zero (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeHigherPowerSingularKernel n R a a' j k = 0 := by
+  classical
+  unfold dilatedModelCoprimeHigherPowerSingularKernel
+  apply Finset.sum_eq_zero
+  intro q hq
+  obtain ⟨hqIcc, hqR, hac, hac', hnsq⟩ := Finset.mem_filter.mp hq
+  have hq0 : 0 < q := (Finset.mem_Icc.mp hqIcc).1
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n q a a' hac hac',
+    GoldbachExplicitModeledMajor.coefficient_not_squarefree n hq0 hnsq]
+  ring
+
+/-- The atom-coprime singular kernel is exactly its squarefree part. -/
+theorem dilatedModelCoprimeSingularKernel_eq_squarefree (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSingularKernel n R a a' j k =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+        (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q),
+        dilatedModelArithmeticPair n q a a' *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  let S := (Finset.Icc 1 (cutoffB n)).filter
+    (fun q => R < q ∧ a.Coprime q ∧ a'.Coprime q)
+  let f : ℕ → ℂ := fun q =>
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+  have hsplit := Finset.sum_filter_add_sum_filter_not S (fun q => Squarefree q) f
+  have hzero : (∑ q ∈ S.filter (fun q => ¬Squarefree q), f q) = 0 := by
+    have hz := dilatedModelCoprimeHigherPowerSingularKernel_eq_zero n R a a' j k
+    unfold dilatedModelCoprimeHigherPowerSingularKernel at hz
+    simpa only [S, f, Finset.filter_filter, and_assoc] using hz
+  rw [hzero, add_zero] at hsplit
+  unfold dilatedModelCoprimeSingularKernel
+  simpa only [S, f, Finset.filter_filter, and_assoc] using hsplit.symm
+
 end B1B1Port
 

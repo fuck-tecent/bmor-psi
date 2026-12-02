@@ -5455,3 +5455,18 @@ the separate higher-prime-power sum, then compare their combination with M127's 
 quadruple.  Neither global sum has been estimated yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M136, with no `sorry`.
+
+## Milestone 137: the atom-coprime singular kernel is entirely squarefree
+
+M137 closes the arithmetic regime in which both atoms are coprime to the denominator.
+`dilatedModelCoprimeHigherPowerSingularKernel_eq_zero` uses the M131 classical bridge and the
+proved vanishing of the standard coefficient on non-squarefree moduli to show that the
+higher-prime-power contribution is zero.  Consequently
+`dilatedModelCoprimeSingularKernel_eq_squarefree` identifies the complete atom-coprime kernel
+with its squarefree part.
+
+This is exactly the regime covered by the classical coefficient bounds, factorization, and
+BandTail harmonic suffix machinery.  The genuinely dilated noncoprime contribution remains
+outside this result.  No estimate of the full nonzero residual or diagonal match is claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M137, with no `sorry`.
