@@ -13838,5 +13838,174 @@ theorem dilatedModelArithmeticPair_prod_primes_of_not_dvd
   push_cast
   rfl
 
+/-! ### Milestone 134: complete prime-local classification -/
+
+/-- If `p` divides the atom, the reduced local factor at `p` is one. -/
+theorem dilatedModelLocalFactor_prime_of_dvd {p a : ℕ} (hp : p.Prime) (hpa : p ∣ a) :
+    dilatedModelLocalFactor p a = 1 := by
+  simp [dilatedModelLocalFactor, dilatedModulus, Nat.gcd_eq_right hpa, Nat.div_self hp.pos]
+
+/-- If `p` does not divide the atom, the reduced local factor is `-1/(p-1)`. -/
+theorem dilatedModelLocalFactor_prime_of_not_dvd {p a : ℕ} (hp : p.Prime) (hpa : ¬ p ∣ a) :
+    dilatedModelLocalFactor p a = -(1 / ((p : ℂ) - 1)) := by
+  have hcop : a.Coprime p := (hp.coprime_iff_not_dvd.mpr hpa).symm
+  rw [dilatedModelLocalFactor, dilatedModulus, hcop.gcd_eq_one, Nat.div_one,
+    Nat.totient_prime hp, ArithmeticFunction.moebius_apply_prime hp,
+    Nat.cast_sub hp.one_le, Nat.cast_one]
+  push_cast
+  ring
+
+/-- Explicit Ramanujan phase at a prime. -/
+theorem ramanujanPhase_prime (n p : ℕ) (hp : p.Prime) :
+    ramanujanPhase p (-(n : ℝ)) = if p ∣ n then (p : ℂ) - 1 else -1 := by
+  rw [ramanujanPhase_neg_nat_eq_conj_ram, GoldbachMajorArc.ram_prime hp]
+  by_cases hpn : p ∣ n <;> simp [hpn]
+
+/-- Complete real factor at a prime, including both atom-exceptional cases. -/
+def dilatedModelPrimeFactor (n p a a' : ℕ) : ℝ :=
+  if p ∣ a then
+    if p ∣ a' then
+      if p ∣ n then (p : ℝ) - 1 else -1
+    else
+      if p ∣ n then -1 else 1 / ((p : ℝ) - 1)
+  else
+    if p ∣ a' then
+      if p ∣ n then -1 else 1 / ((p : ℝ) - 1)
+    else
+      GoldbachExplicitModeledMajor.localCoefficient p n
+
+/-- At every prime, the arithmetic pair is the fixed weight product times the explicit local
+factor, whether zero, one, or both atoms are divisible by the prime. -/
+theorem dilatedModelArithmeticPair_prime (n p a a' : ℕ) (hp : p.Prime) :
+    dilatedModelArithmeticPair n p a a' =
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        (dilatedModelPrimeFactor n p a a' : ℂ) := by
+  rw [dilatedModelArithmeticPair_eq_weights_mul_reducedPair]
+  unfold dilatedModelReducedPair
+  have hpC : (p : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hp.ne_one)
+  by_cases hpa : p ∣ a <;> by_cases hpa' : p ∣ a' <;> by_cases hpn : p ∣ n <;>
+    simp [dilatedModelPrimeFactor, GoldbachExplicitModeledMajor.localCoefficient,
+      hpa, hpa', hpn, dilatedModelLocalFactor_prime_of_dvd hp,
+      dilatedModelLocalFactor_prime_of_not_dvd hp,
+      ramanujanPhase_prime n p hp] <;>
+    field_simp [hpC] <;> tauto
+
+/-! ### Milestone 135: squarefree Euler-product assembly -/
+
+/-- Prime-local formula for the weight-free reduced pair. -/
+theorem dilatedModelReducedPair_prime (n p a a' : ℕ) (hp : p.Prime) :
+    dilatedModelReducedPair n p a a' = (dilatedModelPrimeFactor n p a a' : ℂ) := by
+  unfold dilatedModelReducedPair
+  have hpC : (p : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hp.ne_one)
+  by_cases hpa : p ∣ a <;> by_cases hpa' : p ∣ a' <;> by_cases hpn : p ∣ n <;>
+    simp [dilatedModelPrimeFactor, GoldbachExplicitModeledMajor.localCoefficient,
+      hpa, hpa', hpn, dilatedModelLocalFactor_prime_of_dvd hp,
+      dilatedModelLocalFactor_prime_of_not_dvd hp,
+      ramanujanPhase_prime n p hp] <;>
+    field_simp [hpC] <;> tauto
+
+/-- The weight-free reduced pair multiplies over any finite set of distinct primes. -/
+theorem dilatedModelReducedPair_prod_primes (n a a' : ℕ) (s : Finset ℕ)
+    (hs : ∀ p ∈ s, p.Prime) :
+    dilatedModelReducedPair n (∏ p ∈ s, p) a a' =
+      ∏ p ∈ s, dilatedModelReducedPair n p a a' := by
+  induction s using Finset.induction_on with
+  | empty => simp [dilatedModelReducedPair, dilatedModelLocalFactor, dilatedModulus,
+      ramanujanPhase, phase]
+  | @insert p s hp ih =>
+    have hprime := hs p (Finset.mem_insert_self _ _)
+    have hs' : ∀ r ∈ s, r.Prime := fun r hr => hs r (Finset.mem_insert_of_mem hr)
+    have hcop : p.Coprime (∏ r ∈ s, r) := Nat.coprime_prod_right_iff.mpr fun r hr =>
+      (Nat.coprime_primes hprime (hs' r hr)).mpr fun he => hp (he ▸ hr)
+    rw [Finset.prod_insert hp, Finset.prod_insert hp,
+      dilatedModelReducedPair_mul_of_coprime n a a' hprime.pos
+        (Finset.prod_pos fun r hr => (hs' r hr).pos) hcop,
+      ih hs']
+
+/-- The reduced pair on a squarefree modulus is the product of its explicit prime factors. -/
+theorem dilatedModelReducedPair_primeFactors (n q a a' : ℕ) (hsq : Squarefree q) :
+    dilatedModelReducedPair n q a a' =
+      ∏ p ∈ q.primeFactors, (dilatedModelPrimeFactor n p a a' : ℂ) := by
+  calc
+    _ = dilatedModelReducedPair n (∏ p ∈ q.primeFactors, p) a a' := by
+      rw [Nat.prod_primeFactors_of_squarefree hsq]
+    _ = ∏ p ∈ q.primeFactors, dilatedModelReducedPair n p a a' :=
+      dilatedModelReducedPair_prod_primes n a a' q.primeFactors
+        (fun p hp => Nat.prime_of_mem_primeFactors hp)
+    _ = _ := by
+      apply Finset.prod_congr rfl
+      intro p hp
+      exact dilatedModelReducedPair_prime n p a a' (Nat.prime_of_mem_primeFactors hp)
+
+/-- On every squarefree modulus, the arithmetic pair is the fixed Möbius-weight product
+times the explicit finite Euler product. -/
+theorem dilatedModelArithmeticPair_of_squarefree (n q a a' : ℕ) (hsq : Squarefree q) :
+    dilatedModelArithmeticPair n q a a' =
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        ∏ p ∈ q.primeFactors, (dilatedModelPrimeFactor n p a a' : ℂ) := by
+  rw [dilatedModelArithmeticPair_eq_weights_mul_reducedPair,
+    dilatedModelReducedPair_primeFactors n q a a' hsq]
+
+/-! ### Milestone 136: squarefree and higher-prime-power singular kernels -/
+
+/-- Singular kernel restricted to squarefree moduli. -/
+def dilatedModelSquarefreeSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q ∧ Squarefree q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- Singular kernel restricted to non-squarefree moduli. -/
+def dilatedModelHigherPowerSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q ∧ ¬Squarefree q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- The complete singular kernel is the squarefree part plus the higher-prime-power part. -/
+theorem dilatedModelSingularKernel_eq_squarefree_add_higherPower (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelSingularKernel n R a a' j k =
+      dilatedModelSquarefreeSingularKernel n R a a' j k +
+        dilatedModelHigherPowerSingularKernel n R a a' j k := by
+  classical
+  let S := (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q)
+  let f : ℕ → ℂ := fun q =>
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+  have hsq : dilatedModelSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ S.filter (fun q => Squarefree q), f q := by
+    unfold dilatedModelSquarefreeSingularKernel S f
+    apply Finset.sum_congr
+    · ext q
+      simp only [S, Finset.mem_filter, Finset.mem_Icc]
+      tauto
+    · intro q _hq
+      rfl
+  have hhp : dilatedModelHigherPowerSingularKernel n R a a' j k =
+      ∑ q ∈ S.filter (fun q => ¬Squarefree q), f q := by
+    unfold dilatedModelHigherPowerSingularKernel S f
+    apply Finset.sum_congr
+    · ext q
+      simp only [S, Finset.mem_filter, Finset.mem_Icc]
+      tauto
+    · intro q _hq
+      rfl
+  rw [hsq, hhp]
+  exact (Finset.sum_filter_add_sum_filter_not S (fun q => Squarefree q) f).symm
+
+/-- The squarefree singular kernel has an explicit finite Euler product at every modulus. -/
+theorem dilatedModelSquarefreeSingularKernel_eq_eulerSum (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q ∧ Squarefree q),
+        (((lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+          (∏ p ∈ q.primeFactors, (dilatedModelPrimeFactor n p a a' : ℂ))) *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  unfold dilatedModelSquarefreeSingularKernel
+  apply Finset.sum_congr rfl
+  intro q hq
+  rw [dilatedModelArithmeticPair_of_squarefree n q a a' (Finset.mem_filter.mp hq).2.2]
+
 end B1B1Port
 

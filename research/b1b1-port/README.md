@@ -5393,3 +5393,65 @@ This completes the generic Euler-factor evaluation.  The exceptional factors wit
 remain to be proved.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M133, with no `sorry`.
+
+## Milestone 134: complete prime-local classification
+
+M134 evaluates the exceptional prime factors omitted by M133:
+
+* `dilatedModelLocalFactor_prime_of_dvd`: if `p ∣ a`, the reduced local factor is `1`;
+* `dilatedModelLocalFactor_prime_of_not_dvd`: otherwise it is `-1/(p-1)`;
+* `ramanujanPhase_prime`: the phase is `p-1` when `p ∣ n`, and `-1` otherwise.
+
+The new real `dilatedModelPrimeFactor` covers all divisibility cases.  If exactly one atom is
+divisible by `p`, it is `-1` when `p ∣ n` and `1/(p-1)` otherwise.  If both atoms are divisible,
+it is `p-1` when `p ∣ n` and `-1` otherwise.  If neither is divisible, it is the classical
+`localCoefficient p n`.
+
+`dilatedModelArithmeticPair_prime` proves the unified formula with the fixed Möbius-weight
+product outside.  Thus every prime-local factor is now explicit.  Still open are assembly of
+these local factors over general moduli, their summation with the nonzero sinc kernel, and the
+final comparison with the diagonal quadruple.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M134, with no `sorry`.
+
+## Milestone 135: squarefree Euler-product assembly
+
+M135 assembles the prime-local classification over general squarefree moduli.
+`dilatedModelReducedPair_prime` removes the fixed Möbius weights from the prime-local formula,
+and `dilatedModelReducedPair_prod_primes` proves finite-product multiplicativity using M132.
+After reindexing `q` as the product of its prime factors,
+`dilatedModelReducedPair_primeFactors` identifies the reduced pair with the product of the
+explicit `dilatedModelPrimeFactor` values.
+
+The final identity is
+
+```lean
+dilatedModelArithmeticPair_of_squarefree
+```
+
+which writes the arithmetic pair on every squarefree `q` as the fixed Möbius-weight product times
+the finite Euler product over `q.primeFactors`.  The fixed weights occur exactly once.
+
+The next obstruction is global rather than local: this Euler product must be summed with the
+nonzero sinc kernel and compared with the diagonal atom quadruple.  No main-term asymptotic is
+claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M135, with no `sorry`.
+
+## Milestone 136: squarefree and higher-prime-power singular kernels
+
+M136 transports the squarefree arithmetic formula into the global kernel.
+`dilatedModelSquarefreeSingularKernel` and `dilatedModelHigherPowerSingularKernel` restrict the
+denominator sum to squarefree and non-squarefree moduli respectively, and
+`dilatedModelSingularKernel_eq_squarefree_add_higherPower` proves their exact sum decomposition.
+
+The squarefree part is further evaluated by
+`dilatedModelSquarefreeSingularKernel_eq_eulerSum`: every summand is the fixed Möbius-weight
+product times the finite product of `dilatedModelPrimeFactor` over `q.primeFactors`, multiplied
+by the original signed sinc kernel.
+
+This makes the remaining global task explicit: evaluate or control the squarefree Euler sum and
+the separate higher-prime-power sum, then compare their combination with M127's diagonal atom
+quadruple.  Neither global sum has been estimated yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M136, with no `sorry`.
