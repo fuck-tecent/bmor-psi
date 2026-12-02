@@ -15800,29 +15800,6 @@
       "route_source": "exceptions"
     },
     {
-      "id": "L-goldbach-linnik-asymmetric-support-surplus",
-      "statement": "by\n  classical\n  exact let W := fun (k n : ℕ) => ∃ (p : ℕ) (e : Fin k → ℕ), Nat.Prime p ∧ n = p + ∑ i, 2^(e i+1); ∃ c : ℝ, 0 < c ∧ ∃ T : ℕ, ∀ N ≥ T, Even N → let U := (Finset.Ioo 0 N).filter Odd; (1+c)*(U.card:ℝ) ≤ ((U.filter (W 2)).card:ℝ)+((U.filter (W 3)).card:ℝ)",
-      "plain_statement": {
-        "zh": "无条件证明一个素数加两个或三个二幂的两类奇目标，其支撑大小之和超过奇目标总数一个固定比例。",
-        "en": "Uniform support surplus for the two-power and three-power one-prime sets."
-      },
-      "brief": {
-        "zh": "讨论 #4314 的困难在解析正性。这里提出可以直接推出五幂结论的较强中间猜想：反射 m↦N−m 保持奇目标集不变，固定盈余给出至少 c|U| 个不同的相遇点。Li–Liu 第 7 节用加权混合矩处理 GRH 情形；这里需要无条件的支撑估计。",
-        "en": "Reflection yields at least c|U| distinct intersections and hence a five-power two-prime representation for each large even target. Li–Liu Section 7 uses weighted mixed moments under GRH. This asks for unconditional support surplus, providing an analytic objective beyond witness extraction."
-      },
-      "depends_on": [],
-      "imports": [],
-      "source": "https://arxiv.org/html/2610.15784v1#S2",
-      "program": "exceptions",
-      "track": "exceptions",
-      "role": "target",
-      "parallel": true,
-      "challenge_only": true,
-      "file": "lean/Conjectures/Goldbach/LinnikAsymmetricSupportSurplus.lean",
-      "module": "Conjectures.Goldbach.LinnikAsymmetricSupportSurplus",
-      "route_source": "exceptions"
-    },
-    {
       "id": "L-goldbach-local-density-half-endpoint",
       "statement": "by\n  classical\n  let primes := fun N q a : ℕ => (Finset.Icc 1 N).filter (fun n => Nat.Prime n ∧ n%q=a)\n  exact ∀ A : Set ℕ, (∀ n ∈ A, Nat.Prime n) →\n    (∀ q a : ℕ, 0 < q → a < q → Nat.Coprime a q → ∀ ε : ℝ, 0 < ε → ∃ T : ℕ, ∀ N ≥ T, (1/2-ε)*( (primes N q a).card : ℝ) ≤ (((primes N q a).filter (fun p => p ∈ A)).card : ℝ)) →\n    ∀ η : ℝ, 0 < η → ∃ T : ℕ, ∀ N ≥ T, (((Finset.Icc 1 N).filter (fun n => Even n ∧ ¬ ∃ p ∈ A, ∃ q ∈ A, p+q=n)).card : ℝ) ≤ η*(N : ℝ)",
       "plain_statement": {
@@ -17304,8 +17281,8 @@
       "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/research/problems/goldbach/routes/explicit-sieve-analytic-inputs/route.json",
       "track": "explicit-sieve-analytic-inputs",
       "role": "conditional",
-      "module": "Conjectures.Goldbach.MertensMidRangeAssembly",
       "file": "lean/Conjectures/Goldbach/MertensMidRangeAssembly.lean",
+      "module": "Conjectures.Goldbach.MertensMidRangeAssembly",
       "route_source": "explicit-sieve-analytic-inputs"
     },
     {
@@ -17356,8 +17333,8 @@
       "source": "https://arxiv.org/abs/2207.09452",
       "track": "explicit-sieve-analytic-inputs",
       "role": "lemma",
-      "module": "Conjectures.Goldbach.MertensMidRangeLower",
       "file": "lean/Conjectures/Goldbach/MertensMidRangeLower.lean",
+      "module": "Conjectures.Goldbach.MertensMidRangeLower",
       "route_source": "explicit-sieve-analytic-inputs"
     },
     {
@@ -17382,8 +17359,8 @@
       "source": "https://arxiv.org/abs/2207.09452",
       "track": "explicit-sieve-analytic-inputs",
       "role": "lemma",
-      "module": "Conjectures.Goldbach.MertensMidRangeUpper",
       "file": "lean/Conjectures/Goldbach/MertensMidRangeUpper.lean",
+      "module": "Conjectures.Goldbach.MertensMidRangeUpper",
       "route_source": "explicit-sieve-analytic-inputs"
     },
     {
@@ -20895,6 +20872,185 @@
       "route_source": "large-sieve-dispersion"
     },
     {
+      "id": "L-goldbach-li-liu-central-positive-obstruction",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let spectrum : (N : ℕ) → [NeZero N] → (HilbertBasis ℕ ℂ (H N)) → (ℕ → ℝ) → Prop :=\n      fun N _ basis mu => ∃ T : H N →L[ℂ] H N,\n        realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          Summable (fun j => mu j ^ 2) ∧\n          (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j)\n    let D : (ℝ → ℝ) → ℝ → ℝ := fun f u => f u / 2 - u * deriv f u\n    let riesz : (N : ℕ) → (ℝ → ℝ) → H N → Prop := fun N f v =>\n      Filter.EventuallyEq (MeasureTheory.ae (measure N)) (fun τ : ℝ => v τ)\n        (fun τ : ℝ =>\n          let u := Real.exp (-τ) / N\n          (↑(Real.sqrt u * D f u / (Real.sqrt (2 * Real.pi) * hardyWeight N τ)) : ℂ))\n    let spectralSum : (N : ℕ) → HilbertBasis ℕ ℂ (H N) → (ℕ → ℝ) →\n        H N → (ℝ → ℝ) → ℝ → Prop :=\n      fun N basis mu v g z => HasSum (fun j => g (mu j) * ‖inner ℂ (basis j) v‖ ^ 2) z\n    Multipliable twin ∧ ∀ R : ℝ, 0 < R → ∀ K : ℕ,\n      ∃ N : ℕ, K ≤ N ∧ Even N ∧ Real.exp 10 < (N : ℝ) ∧\n        localGRH N ∧ 0 < sigma N ∧ ∃ inst : NeZero N,\n        ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ),\n          @spectrum N inst basis mu ∧\n          ∀ f : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) f →\n            tsupport f ⊆ Set.Icc (1 / 3 : ℝ) (2 / 3) →\n            (∀ u : ℝ, f (1 - u) = f u) →\n            (∫ u : ℝ, f u ^ 2) = 1 →\n            (∫ u : ℝ, deriv f u ^ 2 + deriv (deriv f) u ^ 2) ≤ R →\n            ∃ (v : H N) (z : ℝ), riesz N f v ∧\n              spectralSum N basis mu v (fun x => max x 0) z ∧ sigma N ≤ z",
+      "plain_statement": {
+        "zh": "红队 I。给定导数预算 R，在同一批无界模数上，让每个归一化中央对称权都至少承受一个奇异级数的完整正谱质量。",
+        "en": "Red team I. For each derivative budget, find arbitrarily large moduli where every normalized symmetric central weight has positive spectral mass at least 𝔖(N)."
+      },
+      "brief": {
+        "zh": "对每个 R>0 先选模数，再对整个权类给下界。支撑是 [1/3,2/3]，以 ∫f²=1 归一化。比较 Liu 定理 1.1(2) 与 Meng v1 第 1 页的有限模数 Rayleigh 下界。它们读全范数或单方向。本题用同一个真实算子的完整正谱，覆盖有统一一、二阶导数平方积分预算的所有权。取覆盖 C 两个权的 R，则 ⟨(T−t)_+v,v⟩≥⟨T_+v,v⟩−t‖v‖²≥3𝔖(N)/4。一般 t≥0 时，低谱预算加正谱尾也至少为 𝔖(N)。这会排除该权类上只读正部的主项预算。可用 |x|≤M 时 (x²+Mx)/(2M)≤x_+ 结合 H² 权类在 H¹ 中的有限覆盖，研究同一模数下的下界。 可使用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 核对模块名，在 Lean 文件顶部单独导入。gap.imports 给出本题推荐项，社区模块的直接和间接依赖合计最多 16 个。 生产的 grh_show_term 可用 import Main。LFunction_eq_zero_re_of_isPrimitive 兑现局部 GRH，LFunction_ne_zero_of_half_lt_re 兑现奇特征的移线无零条件。",
+        "en": "Choose the modulus before the weight. Each symmetric weight is supported on [1/3,2/3] and has unit L² norm. Compare Liu, Theorem 1.1(2), and Meng v1, page 1. Their bounds use the full norm or a single direction. This task bounds the positive part of one actual operator on the full class with bounded derivative energies. Take R large enough for the two weights in C. Then the tail in C is at least 3𝔖(N)/4. The budget t‖v‖²+⟨(T−t)_+v,v⟩ is at least 𝔖(N) for every t≥0. Use (x²+Mx)/(2M)≤x_+ for |x|≤M. Try a finite H¹ net for the bounded H² class. Use verified modules from any desk. Find each module at https://jenkins-hook.goldbach.tech/verified-imports.json and import it on a separate line. See gap.imports for suggested modules. The limit is 16 transitive community imports, including direct imports. Import Main from grh_show_term. Use LFunction_eq_zero_re_of_isPrimitive for local GRH. Use LFunction_ne_zero_of_half_lt_re to shift the odd-character contours."
+      },
+      "depends_on": [],
+      "source": "https://hexagonmath.org/pdf/2611.00788v1#page=2",
+      "program": "grh",
+      "imports": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuCentralPositiveObstruction.lean",
+      "module": "Conjectures.Goldbach.LiLiuCentralPositiveObstruction",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-filtered-plane-obstruction",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let y : ℝ → ℝ := fun u => 8 * (u - 1 / 2)\n    let b : ℝ → ℝ := fun u => if |y u| < 1 then Real.exp (-1 / (1 - y u ^ 2)) else 0\n    let bMass : ℝ := ∫ u : ℝ, b u ^ 2\n    let mean : ℝ := (∫ u : ℝ, y u ^ 2 * b u ^ 2) / bMass\n    let g : ℝ → ℝ := fun u => (y u ^ 2 - mean) * b u\n    let gMass : ℝ := ∫ u : ℝ, g u ^ 2\n    let f0 : ℝ → ℝ := fun u => b u / Real.sqrt bMass\n    let f1 : ℝ → ℝ := fun u => g u / Real.sqrt gMass\n    let D : (ℝ → ℝ) → ℝ → ℝ := fun f u => f u / 2 - u * deriv f u\n    let U : ℝ := Real.exp 2 / (2 * Real.pi) *\n      ((∫ u in Set.Ioi (0 : ℝ), D f0 u ^ 2) + ∫ u in Set.Ioi (0 : ℝ), D f1 u ^ 2)\n    let riesz : (N : ℕ) → (ℝ → ℝ) → H N → Prop := fun N f v =>\n      Filter.EventuallyEq (MeasureTheory.ae (measure N)) (fun τ : ℝ => v τ)\n        (fun τ : ℝ =>\n          let u := Real.exp (-τ) / N\n          (↑(Real.sqrt u * D f u / (Real.sqrt (2 * Real.pi) * hardyWeight N τ)) : ℂ))\n    let applyFilter := fun (N : ℕ) (T : H N →L[ℂ] H N) (P : Polynomial ℝ) (v : H N) =>\n      ∑ k ∈ P.support, (↑(P.coeff k) : ℂ) • ((T ^ k) v)\n    Multipliable twin ∧ 0 < bMass ∧ 0 < gMass ∧ 0 < U ∧\n      ∃ η : ℝ, 0 < η ∧ ∀ K : ℕ, ∃ (N : ℕ) (_ : NeZero N),\n        K ≤ N ∧ Even N ∧ Real.exp 10 < (N : ℝ) ∧ localGRH N ∧ 1 ≤ sigma N ∧\n        ∃ T : H N →L[ℂ] H N, realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          ∃ (v0 v1 : H N) (P : Polynomial ℝ), riesz N f0 v0 ∧ riesz N f1 v1 ∧\n            (∀ x : ℝ, |x| ≤ ‖T‖ → |P.eval x| ≤ 1) ∧\n            let w0 := applyFilter N T P v0\n            let w1 := applyFilter N T P v1\n            let t := sigma N / (4 * U)\n            let form := fun (u v : H N) => (inner ℂ u (T v - (↑t : ℂ) • v)).re\n            let bnd := (1 / 4 + η) * sigma N\n            let d0 := form w0 w0 - bnd\n            let d1 := form w1 w1 - bnd\n            0 < d0 ∧ (form w0 w1) ^ 2 < d0 * d1",
+      "plain_statement": {
+        "zh": "在无界多个合格偶数上，用同一个有界实多项式筛选假设 C 的两个真实中央向量，证明所得二阶实矩阵在所有单位方向严格越界。",
+        "en": "Find a bounded real polynomial at each witness modulus that gives a strict lower bound in every direction of the central plane of C."
+      },
+      "brief": {
+        "zh": "沿用 C 的核、Riesz 密度、两权、U 与阈值 t=𝔖(N)/(4U)。取同一个 P(T_N) 作用于两个向量，算 Bᵢⱼ=Re⟨P(T_N)vᵢ,(T_N−tI)P(T_N)vⱼ⟩。对 B−(1/4+η)𝔖(N)I 的首主子式和行列式给严格正下界，η>0 先固定。谱上 (x−t)P(x)²≤(x−t)₊，故每个实单位方向违反 C。可以从 Fu 的 primeResidual 计算混合矩；用幂差望远镜逐项支付系数和算子误差。最大特征值的绝对值或某一个方向的投影不足以检验这两个主子式。 可跨题引用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，在文件顶部逐行导入。gap.imports 列出推荐项。社区模块的直接与间接依赖合计最多 16 个。",
+        "en": "Use the kernel, Riesz vectors, and threshold t from C. Apply one polynomial to both vectors. Compute the three real entries using signed moments of T_N. Bound the leading entry and determinant after subtracting (1/4+η)𝔖(N)I. Fix η>0 across all moduli. The scalar bound (x−t)P(x)²≤(x−t)₊ then refutes C in every real unit direction. Fu gives a norm bound for the error of primeResidual. Telescope each polynomial power and account for the coefficients. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json and import each module on a separate line. See gap.imports for suggested modules. The limit is 16 community modules including transitive dependencies."
+      },
+      "depends_on": [],
+      "imports": [],
+      "source": "https://github.com/RaymondVoldemortFu/li-liu-spectral-hypotheses-lean/blob/56090686f4dcc16147ea74548d52184b2cfa89cb/Analytic435/PrimeResidual.lean#L21",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "module": "Conjectures.Goldbach.LiLiuFilteredPlaneObstruction",
+      "file": "lean/Conjectures/Goldbach/LiLiuFilteredPlaneObstruction.lean",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-hypothesis-c",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let y : ℝ → ℝ := fun u => 8 * (u - 1 / 2)\n    let b : ℝ → ℝ := fun u => if |y u| < 1 then Real.exp (-1 / (1 - y u ^ 2)) else 0\n    let bMass : ℝ := ∫ u : ℝ, b u ^ 2\n    let mean : ℝ := (∫ u : ℝ, y u ^ 2 * b u ^ 2) / bMass\n    let g : ℝ → ℝ := fun u => (y u ^ 2 - mean) * b u\n    let gMass : ℝ := ∫ u : ℝ, g u ^ 2\n    let f0 : ℝ → ℝ := fun u => b u / Real.sqrt bMass\n    let f1 : ℝ → ℝ := fun u => g u / Real.sqrt gMass\n    let D : (ℝ → ℝ) → ℝ → ℝ := fun f u => f u / 2 - u * deriv f u\n    let U : ℝ := Real.exp 2 / (2 * Real.pi) *\n      ((∫ u in Set.Ioi (0 : ℝ), D f0 u ^ 2) + ∫ u in Set.Ioi (0 : ℝ), D f1 u ^ 2)\n    let riesz : (N : ℕ) → (ℝ → ℝ) → H N → Prop := fun N f v =>\n      Filter.EventuallyEq (MeasureTheory.ae (measure N)) (fun τ : ℝ => v τ)\n        (fun τ : ℝ =>\n          let u := Real.exp (-τ) / N\n          (↑(Real.sqrt u * D f u / (Real.sqrt (2 * Real.pi) * hardyWeight N τ)) : ℂ))\n    Multipliable twin ∧ 0 < bMass ∧ 0 < gMass ∧ 0 < U ∧\n      ∃ N₀ : ℕ, ∀ (N : ℕ) [NeZero N], N₀ ≤ N → Even N →\n        Real.exp 10 < (N : ℝ) → localGRH N →\n        ∃ T : H N →L[ℂ] H N, realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ),\n            Summable (fun j => mu j ^ 2) ∧\n            (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j) ∧\n            ∃ v0 v1 : H N, riesz N f0 v0 ∧ riesz N f1 v1 ∧\n              ∃ (a0 a1 : ℝ), a0 ^ 2 + a1 ^ 2 = 1 ∧\n                let v : H N := (↑a0 : ℂ) • v0 + (↑a1 : ℂ) • v1\n                let t : ℝ := sigma N / (4 * U)\n                ∃ tail : ℝ, HasSum (fun j => max (mu j - t) 0 * ‖inner ℂ (basis j) v‖ ^ 2) tail ∧\n                  tail ≤ sigma N / 4",
+      "plain_statement": {
+        "zh": "谱假设 C。固定两个正交归一、支撑于 [3/8,5/8] 的实对称光滑权。对每个充分大的合格偶数，在两个 Hardy Riesz 向量张成的实平面内选一个单位系数方向，使完整算子 (T_N−𝔖(N)/(4U)·I)_+ 的二次型至多为 𝔖(N)/4。",
+        "en": "Hypothesis C. Fix the two real, symmetric, orthonormal smooth weights supported on [3/8,5/8]. For every sufficiently large eligible even N, find a unit real coefficient vector for which the quadratic form of the full positive part (T_N−𝔖(N)/(4U)·I)_+ is at most 𝔖(N)/4."
+      },
+      "brief": {
+        "zh": "可行性勘查第七章的待证候选。令 y=8(u−1/2)，b=exp(−1/(1−y²))（|y|<1，其余为零）。从 b 和 (y²−m)b 作归一化，m 是 b² 加权的 y² 均值。D f=f/2−u f′，U=e²∑ᵢ∫|D Fᵢ|²/(2π)。冻结题面用完整 Hardy 特征基上的收敛谱和表示正部，重数由基向量计入。算子由式 (2.12) 与命题 5.4 固定，两个 Riesz 向量由显式密度 √u·D f(u)/(√(2π)·w_N(τ)) 固定，其中 u=e^(−τ)/N，方向可随 N 选。切入口：Fu 的 primeResidual 对真实 T_N 有 O(log⁻¹⁶ N) 的算子误差。可尝试对两个截断算子像的实 Gram 矩阵证明最小特征值 ≤𝔖(N)²/(16U)，再用 (x−t)_+≤x²/(4t) 支付谱预算。若 C 成立，低谱与超额正谱各耗至多四分之一主项，李–刘二次型恒等式给出至少半主项。用固定中央上包络调用已核验的高次素数幂剔除，得到充分大偶数的中央素数对。全局 GRH 用来兑现局部条件。已知范数陡峰和有限范围数值筛查均未解决这个逐模数估计。",
+        "en": "This is the open candidate in Section 7 of the feasibility study. Put y=8(u−1/2) and b=exp(−1/(1−y²)) for |y|<1, with b=0 elsewhere. Normalize b and (y²−m)b in L², where m is the b²-weighted mean of y². Put D f=f/2−u f′ and U=e²∑ᵢ∫|D Fᵢ|²/(2π). The frozen statement uses the convergent spectral sum for the full Hardy operator. The eigenbasis counts multiplicities. Equation (2.12) and Proposition 5.4 fix the operator. The density √u·D f(u)/(√(2π)·w_N(τ)), where u=e^(−τ)/N, fixes each Riesz vector. The coefficients may vary with N. Fu’s primeResidual approximates T_N with an O(log⁻¹⁶ N) error in operator norm. One approach is to bound the smaller eigenvalue of the real Gram matrix of the two approximated images by 𝔖(N)²/(16U), and use (x−t)_+≤x²/(4t). C budgets one quarter of the main term for each spectral contribution. The Li–Liu identity then gives at least half the main term. Apply the verified prime-power removal theorem with a fixed majorizing weight to get central prime pairs for every sufficiently large even N under global Dirichlet GRH. The pointwise estimate on the positive spectrum remains open."
+      },
+      "depends_on": [],
+      "imports": [],
+      "source": "https://mrc.sdu.edu.cn/english/info/1018/1514.htm",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuHypothesisC.lean",
+      "module": "Conjectures.Goldbach.LiLiuHypothesisC",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-hypothesis-s-refutation",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let delta : ℕ → ℝ := fun N =>\n      Real.sqrt (sigma N / N) * Real.rpow (Real.log N) (3 / 2)\n    let h : ℕ → ℝ := fun N =>\n      if 1 < N then Real.sqrt ((N : ℝ) * sigma N / (4 * Real.log N ^ 4)) else 1\n    let width : ℕ → ℝ := fun N => h N ^ 2 * Real.log N ^ 3 / ((N : ℝ) * sigma N)\n    Multipliable twin ∧ (∀ N, 0 < h N) ∧ Filter.Tendsto h Filter.atTop Filter.atTop ∧\n      Filter.Eventually (fun N => width N ≤ 1 / 4 ∧ width N = 1 / (4 * Real.log N)) Filter.atTop ∧\n      ∀ K : ℕ, ∃ N : ℕ, K ≤ N ∧ Even N ∧ Real.exp 10 < (N : ℝ) ∧\n        localGRH N ∧ 0 < delta N ∧ ∃ inst : NeZero N,\n        ∃ T : H N →L[ℂ] H N, @realizes N inst T ∧\n          IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ),\n            Summable (fun j => mu j ^ 2) ∧\n            (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j) ∧\n            ∃ x : ℝ, 1 - 1 / (4 * Real.log N) < x ∧ x < 1 ∧\n              let q : Quaternion ℝ := x\n              let factor : ℕ → Quaternion ℝ := fun j =>\n                1 - (4 * mu j ^ 2 / delta N ^ 2) • (q * (1 - q))\n              (∃ j, mu j ≠ 0 ∧ factor j = 0) ∧\n              Filter.Tendsto (fun k : ℕ => (List.range k).foldl\n                (fun a j => a * factor j) 1) Filter.atTop (nhds 0)",
+      "plain_statement": {
+        "zh": "证明指定增长函数 h 合格。对每个阈值，找出更大的合格偶数 N 和真实 Hardy 算子的一个实谱零点 x，使 1−1/(4 log N)<x<1。提交其非零特征值，并证明实际谱部分积收敛到零。",
+        "en": "Prove admissibility of the prescribed h. For every cutoff, exhibit a large eligible even modulus N and a real spectral zero x of the paper’s Hardy operator with 1−1/(4 log N)<x<1. Give its nonzero eigenvalue and show that the spectral partial products converge to zero."
+      },
+      "brief": {
+        "zh": "这是指定宽度 1/(4 log N) 的独立核查。该宽度来自 h(N)=√(N𝔖(N)/(4(log N)^4))，小模数取正值延拓。核使用式 (2.12) 的解析延拓，并要求对带内点显式证明对角级数绝对收敛、Euler 积收敛、奇特征 L 函数非零、Fourier–Laplace 积分可积。用真实再生向量的取值刻画同一个 T_N。给出对合格模数完整的正交谱数据、一个非零特征值的零因子和趋于零的普通部分积。可用 Fu 的固定提交 56090686f4dcc16147ea74548d52184b2cfa89cb 中 cofinal_original_zeros 的 j=1，并核查命题 5.3、5.4 和谱因子字典。该结果否定对每个合格 h 的全称读法，保留慢速 h 的存在问题，以及李–刘的条件定理。 旧题 L-goldbach-li-liu-spectral-norm-region 的平台反证针对其冻结的二重积分和级数。命题 5.3 给出真实边界算子为 T_N⊕0，故其算子范数与 Hardy 限制相等。新反例在原算子上逐项证明所用的收敛性。",
+        "en": "This audit fixes the width 1/(4 log N), from h(N)=√(N𝔖(N)/(4(log N)^4)) with a positive extension at small moduli. Use the continued model in (2.12). At interior points give absolute convergence of the diagonal series, convergence of the Euler product, nonzero odd-character L-values, and integrability of the Fourier–Laplace evaluations. The reproducing vectors identify the paper’s T_N. Give a full orthonormal eigenbasis, a nonzero eigenvalue with a zero factor, and a limit of zero for the partial products. Use j=1 in cofinal_original_zeros at Fu’s commit 56090686f4dcc16147ea74548d52184b2cfa89cb and check Propositions 5.3 and 5.4 and the spectral factor identity. This refutes the universal reading of S. The existence of a slower admissible h and the conditional theorem have their own quantifiers. The platform refutation of L-goldbach-li-liu-spectral-norm-region applies to its frozen integrals and series. Proposition 5.3 gives the boundary operator T_N⊕0, with the same norm as its Hardy restriction. This task requires the convergence facts on the paper’s operator."
+      },
+      "depends_on": [],
+      "imports": [],
+      "source": "https://mrc.sdu.edu.cn/english/info/1018/1514.htm",
+      "program": "grh",
+      "role": "lemma",
+      "parallel": true,
+      "challenge_only": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuHypothesisSRefutation.lean",
+      "module": "Conjectures.Goldbach.LiLiuHypothesisSRefutation",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-macroscopic-mixed-obstruction",
+      "statement": "by\n  classical\n  exact\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let rho : ℝ → ℝ := fun u =>\n      if 0 < u ∧ u < 1 then Real.exp (-1 / (u * (1 - u))) else 0\n    let theta : ℕ → ℝ := fun p => if p.Prime then Real.log p else 0\n    let b : ℝ → ℝ := fun u => rho (64 * u - 1)\n    let mixed : ℕ → ℝ := fun N =>\n      (∑ m ∈ (Finset.Ico 1 N).filter (fun m => Nat.Coprime m N),\n        b ((m : ℝ) / N) * theta m * (theta (N - m) - theta (N + m))) / N\n    Multipliable twin ∧ ∃ c : ℝ, 0 < c ∧\n      ∀ K : ℕ, ∃ N : ℕ, K ≤ N ∧ Even N ∧ Real.exp 10 < (N : ℝ) ∧\n        localGRH N ∧ 0 < sigma N ∧ c * sigma N ≤ |mixed N|",
+      "plain_statement": {
+        "zh": "红队 I。证明固定宏观光滑权下，真素数的 N−m 与 N+m 混合差在无界多个合格偶数上至少为 c𝔖(N)。",
+        "en": "Red team I. Show a mixed true-prime imbalance of at least c𝔖(N) for arbitrarily large eligible even N, with a fixed weight."
+      },
+      "brief": {
+        "zh": "原红队 I 的独立探索题。Liu 引理 2.1 给 |B_N(b)|/N ≤ C_b‖T_N‖。从左侧下界可推范数下界；要取得左侧下界须另证该固定宏观权的有符号算术估计。令 ρ(t)=exp(−1/[t(1−t)])（0<t<1），其余取 0。固定 b(u)=ρ(64u−1)。权只读真素数。对标 Yilin Liu v1 引理 2.1、定理 1.1(2) 的无界模数结论，以及 Fu 的 norm_lower_on_original。用加权高次素数幂计数替换 θ 为 Λ，误差 O(log²N/√N)。取第二个 Hardy 权在 1±supp b 上等于 1，连续模型精确相消。两个向量的范数一致有界，故得到 ‖T_N‖≥c′𝔖(N)，排除任意合格 h 的 S(h)。尝试在两条加法直线共用同一主弧后，寻找仍保持符号的余项。已知 Maier 短窗的归一化下界为对数幂除以 √N，该尺度还不能排除慢速 h。 可使用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 核对模块名，在 Lean 文件顶部单独导入。gap.imports 给出本题推荐项，社区模块的直接和间接依赖合计最多 16 个。 生产的 grh_show_term 可用 import Main。LFunction_eq_zero_re_of_isPrimitive 兑现局部 GRH，LFunction_ne_zero_of_half_lt_re 兑现奇特征的移线无零条件。",
+        "en": "This is an independent fixed-weight question. Liu’s Lemma 2.1 bounds |B_N(b)|/N above by C_b‖T_N‖. A lower bound for the left side requires a separate signed arithmetic estimate for this weight. Put ρ(t)=exp(−1/[t(1−t)]) for 0<t<1, and zero elsewhere. Fix b(u)=ρ(64u−1). Use prime-only weights. Compare Liu v1, Lemma 2.1 and the cofinal norm conclusion of Theorem 1.1(2). Fu records that norm conclusion in norm_lower_on_original. The prime-power error is O(log²N/√N). Choose a second Hardy weight equal to one on 1±supp b. The continuous model cancels. Both Hardy norms have constant bounds. The result gives ‖T_N‖≥c′𝔖(N) and rules out S(h) for every admissible h. Look for a signed remainder after sharing the major arcs of the two shifts. The short-window lower bound leaves slow h open. Use verified modules from any desk. Find each module at https://jenkins-hook.goldbach.tech/verified-imports.json and import it on a separate line. See gap.imports for suggested modules. The limit is 16 transitive community imports, including direct imports. Import Main from grh_show_term. Use LFunction_eq_zero_re_of_isPrimitive for local GRH. Use LFunction_ne_zero_of_half_lt_re to shift the odd-character contours."
+      },
+      "depends_on": [],
+      "source": "https://hexagonmath.org/pdf/2611.00788v1#page=2",
+      "program": "grh",
+      "imports": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuMacroscopicMixedObstruction.lean",
+      "module": "Conjectures.Goldbach.LiLiuMacroscopicMixedObstruction",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-miss-erh-split-pair",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let spectrum : (N : ℕ) → [NeZero N] → (HilbertBasis ℕ ℂ (H N)) → (ℕ → ℝ) → Prop :=\n      fun N _ basis mu => ∃ T : H N →L[ℂ] H N,\n        realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          Summable (fun j => mu j ^ 2) ∧\n          (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j)\n    let rho : ℝ → ℝ := fun u =>\n      if 0 < u ∧ u < 1 then Real.exp (-1 / (u * (1 - u))) else 0\n    let theta : ℕ → ℝ := fun p => if p.Prime then Real.log p else 0\n    let k : ℕ → ℕ := fun N => max 1 ⌊(Real.log N) ^ 2⌋₊\n    let mass : ℝ := ∫ u : ℝ, rho u ^ 2\n    let energy : ℝ := ∫ u : ℝ, deriv rho u ^ 2\n    let U : ℕ → ℝ := fun l =>\n      Real.exp 2 / (2 * Real.pi) * (1 + 256 * (l : ℝ) ^ 2 * energy / mass)\n    let rankAtLeast : (ℕ → ℝ) → ℕ → ℝ → Prop := fun mu l t =>\n      ∃ ix : Fin l → ℕ, Function.Injective ix ∧ ∀ i, t < mu (ix i)\n    let rootCount : ℕ → ℕ := fun p =>\n      ((Finset.range p).filter (fun a => (a ^ 3 + 1) % p = (4 * a) % p)).card\n    let normTwistError : Prop :=\n      ∃ C : ℝ, 0 < C ∧ ∀ (q : ℕ) [NeZero q] (chi : DirichletCharacter ℂ q)\n        (X : ℕ), 2 ≤ X → (q : ℝ) ≤ (Real.log X) ^ 8 →\n        ‖∑ p ∈ (Finset.Icc 2 X).filter (fun p => p.Prime ∧ p ≠ 229),\n          (↑(((rootCount p : ℝ) - 1) * Real.log p) : ℂ) * chi p‖ ≤\n            C * Real.rpow (X : ℝ) (3 / 4) * Real.log (2 * (q : ℝ) * X) ^ 4\n    let f : ℝ → ℝ := fun u => rho (4 * u - 3 / 2) / Real.sqrt (mass / 4)\n    let splitMass : ℕ → ℝ := fun N =>\n      (∑ p ∈ (Finset.Ico 1 N).filter (fun p =>\n        Nat.Coprime p N ∧ p ≠ 229 ∧ rootCount p = 3),\n        f ((p : ℝ) / N) ^ 2 * theta p * theta (N - p)) / N\n    normTwistError → Multipliable twin ∧ 0 < mass ∧ ∃ N₀ : ℕ,\n      ∀ (N : ℕ) [NeZero N], N₀ ≤ N → Even N → Real.exp 10 < (N : ℝ) →\n        localGRH N → ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ),\n          spectrum N basis mu ∧\n          (rankAtLeast mu (k N) (sigma N / (4 * Real.sqrt (U (k N)))) →\n            sigma N / 12 ≤ splitMass N)",
+      "plain_statement": {
+        "zh": "红队 II。在全实三次域范数扭曲的单素数误差下，对较高阈值仍有 k 个正谱模态的大偶数，给出第一个素数完全分裂的哥德巴赫质量下界 𝔖(N)/12。",
+        "en": "Red team II. Given the cubic norm-twist prime bound, prove split-prime Goldbach mass at least 𝔖(N)/12 on the high-cutoff rank branch."
+      },
+      "brief": {
+        "zh": "第一个素数在 x³−4x+1 的全实三次域完全分裂。冻结题面用未分歧 p 的模 p 根数 r(p)=3。对标 Chebotarev 单素数定理及 Li–Liu 定理 6.2 的逐点误差。用 lean/Migrated/erh-totally-real 的 LiteratureERH.totallyReal_normTwist 和 New.LSeriesHasSum_mul_vonMangoldtK 兑现显式的 r(p)−1 扭曲误差。先补素理想到有理素数的桥，再剔除高次幂和 229。外部 ERH 工程依赖具名文献公理，故平台题面明确保留单素数误差前提。结合 Dirichlet GRH 与分裂指示 (2r−1+χ₂₂₉)/6，主项局部因子为 1/6 或 (1−χ₂₂₉(N)/227)/6。固定 L² 归一的中央权后，真正缺的是较高谱重数模数上的二点下界。该下界与本组较高阈值重数结论合用可排除充分大漏点。 可使用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 核对模块名，在 Lean 文件顶部单独导入。gap.imports 给出本题推荐项，社区模块的直接和间接依赖合计最多 16 个。 生产的 grh_show_term 可用 import Main。LFunction_eq_zero_re_of_isPrimitive 兑现局部 GRH，LFunction_ne_zero_of_half_lt_re 兑现奇特征的移线无零条件。",
+        "en": "The first prime must split completely in the totally real cubic field of x³−4x+1. The frozen test counts three roots modulo unramified p. Compare the one-prime Chebotarev theorem and Li–Liu, Theorem 6.2. Kane’s Chebotarev asymptotic uses at least three prime variables. Use LiteratureERH.totallyReal_normTwist and New.LSeriesHasSum_mul_vonMangoldtK from the migrated ERH project. Transfer prime ideals to rational primes and remove prime powers and 229. The frozen statement assumes the resulting twisted prime bound. The external ERH project has named literature axioms. Use Dirichlet GRH and the splitting indicator (2r−1+χ₂₂₉)/6. The local factor is 1/6 or (1−χ₂₂₉(N)/227)/6. Prove a two-prime lower bound at moduli with high rank above the higher cutoff. The lower bound excludes a miss on that branch. Use verified modules from any desk. Find each module at https://jenkins-hook.goldbach.tech/verified-imports.json and import it on a separate line. See gap.imports for suggested modules. The limit is 16 transitive community imports, including direct imports. Import Main from grh_show_term. Use LFunction_eq_zero_re_of_isPrimitive for local GRH. Use LFunction_ne_zero_of_half_lt_re to shift the odd-character contours."
+      },
+      "depends_on": [],
+      "source": "https://mrc.sdu.edu.cn/__local/6/14/8E/28753731EE31D7635BAF60732C2_0C644604_2CE958.pdf#page=36",
+      "program": "grh",
+      "imports": [],
+      "role": "target",
+      "parallel": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuMissErhSplitPair.lean",
+      "module": "Conjectures.Goldbach.LiLiuMissErhSplitPair",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-miss-positive-rank",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let spectrum : (N : ℕ) → [NeZero N] → (HilbertBasis ℕ ℂ (H N)) → (ℕ → ℝ) → Prop :=\n      fun N _ basis mu => ∃ T : H N →L[ℂ] H N,\n        realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          Summable (fun j => mu j ^ 2) ∧\n          (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j)\n    let rho : ℝ → ℝ := fun u =>\n      if 0 < u ∧ u < 1 then Real.exp (-1 / (u * (1 - u))) else 0\n    let theta : ℕ → ℝ := fun p => if p.Prime then Real.log p else 0\n    let k : ℕ → ℕ := fun N => max 1 ⌊(Real.log N) ^ 2⌋₊\n    let mass : ℝ := ∫ u : ℝ, rho u ^ 2\n    let energy : ℝ := ∫ u : ℝ, deriv rho u ^ 2\n    let U : ℕ → ℝ := fun l =>\n      Real.exp 2 / (2 * Real.pi) * (1 + 256 * (l : ℝ) ^ 2 * energy / mass)\n    let rankAtLeast : (ℕ → ℝ) → ℕ → ℝ → Prop := fun mu l t =>\n      ∃ ix : Fin l → ℕ, Function.Injective ix ∧ ∀ i, t < mu (ix i)\n    let centralMass : ℕ → ℝ := fun N =>\n      (∑ m ∈ (Finset.Ico 1 N).filter (fun m : ℕ =>\n        (m : ℝ) / N ∈ Set.Icc (3 / 8 : ℝ) (5 / 8)),\n        theta m * theta (N - m)) / N\n    Multipliable twin ∧ 0 < mass ∧ ∃ N₀ : ℕ,\n      ∀ (N : ℕ) [NeZero N], N₀ ≤ N → Even N → Real.exp 10 < (N : ℝ) →\n        localGRH N → centralMass N ≤ mass * sigma N / (32 * (k N : ℝ)) →\n        ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ), spectrum N basis mu ∧\n          rankAtLeast mu (k N) (sigma N / (4 * Real.sqrt (U (k N))))",
+      "plain_statement": {
+        "zh": "红队 II。若中段真素数质量很小，证明真实 Hardy 算子至少有 k=⌊log²N⌋ 个正特征值超过 𝔖(N)/(4√U_k)。",
+        "en": "Red team II. If central true-prime mass is small, show that at least k=⌊log²N⌋ positive Hardy eigenvalues exceed 𝔖(N)/(4√U_k)."
+      },
+      "brief": {
+        "zh": "取 k=max(1,⌊log²N⌋)。U_k=e²(1+256k²∫ρ′²/∫ρ²)/(2π)。中央质量在 [3/8,5/8] 上用真素数权计，漏点满足题设小质量。造 2k 个互不重叠的镜像权族。李–刘恒等式和高次素数幂的 O(k log²N/√N) 误差在每个实单位方向给残差 ≥𝔖(N)/2。消去不到 k 个复模式只花不到 2k 个实维度，给出基准门槛 𝔖(N)/(4U_k)。本题在相同漏点前提把门槛提高到 𝔖(N)/(4√U_k)，即从 k⁻² 到 k⁻¹。对标定理 6.2 的 Hilbert–Schmidt 界及 Fu 的单特征值零点。尝试用算子有限逼近的非对角块加强半正定方向的谱量。单独用 (2.39) 与 Sobolev 范数只能交付 k⁻² 的基准。证明缺少这批较大的正特征值可排除真漏点，或与分裂素数题联用。 可使用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 核对模块名，在 Lean 文件顶部单独导入。gap.imports 给出本题推荐项，社区模块的直接和间接依赖合计最多 16 个。 生产的 grh_show_term 可用 import Main。LFunction_eq_zero_re_of_isPrimitive 兑现局部 GRH，LFunction_ne_zero_of_half_lt_re 兑现奇特征的移线无零条件。",
+        "en": "Put k=max(1,⌊log²N⌋) and U_k=e²(1+256k²∫ρ′²/∫ρ²)/(2π). A genuine Goldbach miss meets the small-mass premise. Use 2k disjoint pairs of reflected bumps. Prime powers cost O(k log²N/√N). The Li–Liu identity gives residual at least 𝔖(N)/2 in each unit real direction. Fewer than k complex modes impose fewer than 2k real conditions. This gives the baseline cutoff 𝔖(N)/(4U_k). This task raises the cutoff from order k⁻² to k⁻¹ under the same premise. Compare Theorem 6.2 and Fu’s single-eigenvalue zero. Try to use off-diagonal blocks of the finite operator approximation. An upper bound below this rank would exclude a miss. The split-prime task gives a second use. Use verified modules from any desk. Find each module at https://jenkins-hook.goldbach.tech/verified-imports.json and import it on a separate line. See gap.imports for suggested modules. The limit is 16 transitive community imports, including direct imports. Import Main from grh_show_term. Use LFunction_eq_zero_re_of_isPrimitive for local GRH. Use LFunction_ne_zero_of_half_lt_re to shift the odd-character contours."
+      },
+      "depends_on": [],
+      "source": "https://mrc.sdu.edu.cn/__local/6/14/8E/28753731EE31D7635BAF60732C2_0C644604_2CE958.pdf#page=36",
+      "program": "grh",
+      "imports": [],
+      "role": "target",
+      "parallel": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuMissPositiveRank.lean",
+      "module": "Conjectures.Goldbach.LiLiuMissPositiveRank",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-miss-signed-tail",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let spectrum : (N : ℕ) → [NeZero N] → (HilbertBasis ℕ ℂ (H N)) → (ℕ → ℝ) → Prop :=\n      fun N _ basis mu => ∃ T : H N →L[ℂ] H N,\n        realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          Summable (fun j => mu j ^ 2) ∧\n          (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j)\n    let D : (ℝ → ℝ) → ℝ → ℝ := fun f u => f u / 2 - u * deriv f u\n    let riesz : (N : ℕ) → (ℝ → ℝ) → H N → Prop := fun N f v =>\n      Filter.EventuallyEq (MeasureTheory.ae (measure N)) (fun τ : ℝ => v τ)\n        (fun τ : ℝ =>\n          let u := Real.exp (-τ) / N\n          (↑(Real.sqrt u * D f u / (Real.sqrt (2 * Real.pi) * hardyWeight N τ)) : ℂ))\n    let spectralSum : (N : ℕ) → HilbertBasis ℕ ℂ (H N) → (ℕ → ℝ) →\n        H N → (ℝ → ℝ) → ℝ → Prop :=\n      fun N basis mu v g z => HasSum (fun j => g (mu j) * ‖inner ℂ (basis j) v‖ ^ 2) z\n    let rho : ℝ → ℝ := fun u =>\n      if 0 < u ∧ u < 1 then Real.exp (-1 / (u * (1 - u))) else 0\n    let k : ℕ → ℕ := fun N => max 1 ⌊(Real.log N) ^ 2⌋₊\n    let mass : ℝ := ∫ u : ℝ, rho u ^ 2\n    let energy : ℝ := ∫ u : ℝ, deriv rho u ^ 2\n    let U : ℕ → ℝ := fun l =>\n      Real.exp 2 / (2 * Real.pi) * (1 + 256 * (l : ℝ) ^ 2 * energy / mass)\n    let rankAtLeast : (ℕ → ℝ) → ℕ → ℝ → Prop := fun mu l t =>\n      ∃ ix : Fin l → ℕ, Function.Injective ix ∧ ∀ i, t < mu (ix i)\n    let width : ℕ → ℝ := fun l => 1 / (16 * (l : ℝ))\n    let bump : (l : ℕ) → Fin (2 * l) → ℝ → ℝ := fun l i u =>\n      let w := width l\n      let a : ℝ := 3 / 8 + (i.val : ℝ) * w\n      (rho ((u - a) / w) + rho ((1 - u - a) / w)) / Real.sqrt (2 * w * mass)\n    let test : (l : ℕ) → (Fin (2 * l) → ℝ) → ℝ → ℝ := fun l a u =>\n      ∑ i : Fin (2 * l), a i * bump l i u\n    Multipliable twin ∧ 0 < mass ∧ ∃ N₀ : ℕ,\n      ∀ (N : ℕ) [NeZero N], N₀ ≤ N → Even N → Real.exp 10 < (N : ℝ) →\n        localGRH N → ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ),\n          spectrum N basis mu ∧\n          let l := k N\n          let t : ℝ := sigma N / (4 * U l)\n          rankAtLeast mu l t →\n            ∃ (a : Fin (2 * l) → ℝ) (v : H N) (z : ℝ),\n              (∑ i, a i ^ 2) = 1 ∧ riesz N (test l a) v ∧\n              spectralSum N basis mu v (fun x => max (x - t) 0 - max (-x) 0) z ∧\n              z ≤ sigma N / 8",
+      "plain_statement": {
+        "zh": "红队 II。只在出现漏点必有的低阈值正谱重数时，在随 N 增长的中央权族中找一方向，让截断正谱扣除负谱后的质量至多为 𝔖(N)/8。",
+        "en": "Red team II. On moduli with the low-cutoff positive rank forced by a miss, find a central direction with signed spectral tail at most 𝔖(N)/8."
+      },
+      "brief": {
+        "zh": "沿用红队 II 第一题的 2k 个镜像权，k=max(1,⌊log²N⌋)。这里取已推导的较低阈值 t=𝔖(N)/(4U_k)。只需处理已有至少 k 个 μ>t 的合格模数。在一个实单位方向令 ⟨(T−t)_+v,v⟩−⟨(−T)_+v,v⟩≤𝔖(N)/8。由 x≤t+(x−t)_+−(−x)_+ 得签名残差 ≤3𝔖(N)/8，击破漏点的 ≥𝔖(N)/2。对标定理 6.2 的范数上界和 Fu 的 primeResidual 误差。先把标量函数写为 x−min(max(x,0),t)。有符号线性项可直接替换算子，误差 O(log⁻¹²N)。有界截断单独作多项式包络并记入替换误差。小重数的模数由基准归约覆盖。该题只需一个方向和一侧预算，允许大负谱抵消大正谱。 可使用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 核对模块名，在 Lean 文件顶部单独导入。gap.imports 给出本题推荐项，社区模块的直接和间接依赖合计最多 16 个。 生产的 grh_show_term 可用 import Main。LFunction_eq_zero_re_of_isPrimitive 兑现局部 GRH，LFunction_ne_zero_of_half_lt_re 兑现奇特征的移线无零条件。",
+        "en": "Use the 2k reflected bumps and k=max(1,⌊log²N⌋). Set t=𝔖(N)/(4U_k), the derived lower cutoff. Handle only moduli with at least k eigenvalues above t. Give one real unit direction with tail (T−t)_+ minus (−T)_+ at most 𝔖(N)/8. The signed residual is then at most 3𝔖(N)/8. A miss requires at least 𝔖(N)/2. Compare Theorem 6.2 and Fu’s primeResidual estimate. Write the scalar function as x−min(max(x,0),t). The linear term has substitution error O(log⁻¹²N). Use polynomial bounds for the bounded part and control their operator errors. The baseline rank bound handles the other moduli. Use verified modules from any desk. Find each module at https://jenkins-hook.goldbach.tech/verified-imports.json and import it on a separate line. See gap.imports for suggested modules. The limit is 16 transitive community imports, including direct imports. Import Main from grh_show_term. Use LFunction_eq_zero_re_of_isPrimitive for local GRH. Use LFunction_ne_zero_of_half_lt_re to shift the odd-character contours."
+      },
+      "depends_on": [],
+      "source": "https://github.com/RaymondVoldemortFu/li-liu-spectral-hypotheses-lean/blob/56090686f4dcc16147ea74548d52184b2cfa89cb/Analytic435/PrimeResidual.lean#L21",
+      "program": "grh",
+      "imports": [],
+      "role": "target",
+      "parallel": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuMissSignedTail.lean",
+      "module": "Conjectures.Goldbach.LiLiuMissSignedTail",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
       "id": "L-goldbach-li-liu-odd-character-projection",
       "statement": "by\n  classical\n  exact ∀ (N : ℕ) [NeZero N] (w : ℕ → ℝ), Even N → 4 ≤ N →\n    (∀ n : ℕ, w n ≠ 0 → 3 * n ≥ N ∧ 3 * n ≤ 2 * N) →\n    (1 / (N : ℝ)) * ∑ n ∈ Finset.Icc 1 N, (if Nat.Coprime (n * (N - n)) N then\n        (ArithmeticFunction.vonMangoldt n : ℝ) * (ArithmeticFunction.vonMangoldt (N - n) : ℝ) *\n          w n * w (N - n) else 0) =\n      (1 / (N : ℝ)) * ∑ n ∈ Finset.Icc 1 N, (if Nat.Coprime n N then\n          (ArithmeticFunction.vonMangoldt n : ℝ) ^ 2 * (w n) ^ 2 else 0) -\n      (2 / (N.totient : ℝ)) * ∑ χ : DirichletCharacter ℂ N, (if χ (-1 : ZMod N) = -1 then\n          ‖(1 / Real.sqrt (N : ℝ)) * ∑ n ∈ Finset.Icc 1 N,\n            (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod N) * (w n : ℂ)‖ ^ 2 else 0)",
       "plain_statement": {
@@ -20935,6 +21091,28 @@
       "parallel": true,
       "file": "lean/Conjectures/Goldbach/LiLiuPrimePowerRemoval.lean",
       "module": "Conjectures.Goldbach.LiLiuPrimePowerRemoval",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-relative-sample-obstruction",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let z : ℕ → ℂ := fun j => (1 / 9 : ℂ) + Complex.I / ((j : ℂ) + 1)\n    let gram : ℕ → ℂ → ℂ → ℂ := fun N s w =>\n      (4 * ((beta - alpha N : ℝ) : ℂ))⁻¹ /\n        Complex.sin ((Real.pi : ℂ) * (s + star w - 2 * alpha N) / (2 * (beta - alpha N : ℝ)))\n    let form := fun (m : ℕ) (A : ℂ → ℂ → ℂ) (c : Fin m → ℂ) =>\n      ∑ i : Fin m, ∑ j : Fin m, star (c i) * c j * A (z i.val) (z j.val)\n    Multipliable twin ∧ ∃ ε : ℝ, 0 < ε ∧ ∃ A : ℕ, 0 < A ∧\n      ∀ K : ℕ, ∃ (N : ℕ) (_ : NeZero N), K ≤ N ∧ Even N ∧\n        Real.exp 10 < (N : ℝ) ∧ localGRH N ∧ 1 ≤ sigma N ∧\n        (∃ T : H N →L[ℂ] H N, realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T) ∧\n        ∃ (m : ℕ) (c : Fin m → ℂ), (m : ℝ) ≤ (Real.log N) ^ A ∧\n          0 < (form m (gram N) c).re ∧\n          ε * sigma N * (form m (gram N) c).re < ‖form m (kernel N) c‖",
+      "plain_statement": {
+        "zh": "在任意大合格偶数上，用至多对数幂个 Hardy 核采样点，使归一化 Rayleigh 商越过同一正比例的奇异级数。",
+        "en": "Find arbitrarily large eligible even moduli with a Rayleigh quotient above a fixed fraction of the singular series using a polylogarithmic sample prefix."
+      },
+      "brief": {
+        "zh": "固定 ε>0 和指数 A，再选 N、前 m 个采样点 zⱼ=1/9+i/(j+1) 及系数 c。以真实条带 Gram 形式 c*Gc>0 归一，证明 |c*Kc|>ε𝔖(N)c*Gc。可在 Fu 的两个核上求广义特征值，按实际 Gram 长度支付截断或区间误差。Fu 的有限采样等价允许任意长的向量；这里须在无界模数上交付见证。Cauchy–Schwarz 从这个矩阵元给出 ‖T_N‖>ε𝔖(N)，与每个合格 h→∞ 的范数上界冲突。Liu 的短窗范数下界给出了不同的尺度。 可跨题引用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，在文件顶部逐行导入。gap.imports 列出推荐项。社区模块的直接与间接依赖合计最多 16 个。",
+        "en": "Fix ε>0 and A before choosing each modulus. Use the first m sample points and the actual strip Gram matrix. Bound a generalized eigenvalue with truncation errors relative to the Gram norm. Fu gives a finite test for existence. Construct witnesses at a fixed relative level with m≤(log N)^A. The matrix entry gives ‖T_N‖>ε𝔖(N), which rules out S(h) for every admissible h. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json and import each module on a separate line. See gap.imports for suggested modules. The limit is 16 community modules including transitive dependencies."
+      },
+      "depends_on": [],
+      "imports": [],
+      "source": "https://github.com/RaymondVoldemortFu/li-liu-spectral-hypotheses-lean/blob/56090686f4dcc16147ea74548d52184b2cfa89cb/Analytic435/FiniteSamples.lean#L154",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "module": "Conjectures.Goldbach.LiLiuRelativeSampleObstruction",
+      "file": "lean/Conjectures/Goldbach/LiLiuRelativeSampleObstruction.lean",
       "track": "li-liu-spectral",
       "route_source": "li-liu-spectral"
     },
@@ -20984,6 +21162,273 @@
       "route_source": "li-liu-spectral"
     },
     {
+      "id": "L-goldbach-li-liu-window-sieve-obstruction",
+      "statement": "by\n  classical\n  exact\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let primes := fun (N j : ℕ) => (Finset.range N).filter (fun p =>\n      Nat.Prime p ∧ N ≤ j * p ∧ j * p ≤ (j - 1) * N)\n    let semis := fun (N j : ℕ) => (primes N j).filter (fun p =>\n      ∃ r s : ℕ, r.Prime ∧ s.Prime ∧ r ≤ s ∧ N < r ^ 3 ∧ r * s = N - p)\n    let upper := fun (N j : ℕ) (w : ℕ →₀ ℚ) =>\n      ∑ p ∈ primes N j, (∑ d ∈ (N - p).divisors, w d) ^ 2\n    ∀ j : ℕ, 3 ≤ j → ∀ K : ℕ, ∃ (N : ℕ) (_ : NeZero N),\n      K ≤ N ∧ j ^ 3 < N ∧ 4 ∣ N ∧ Real.exp 10 < (N : ℝ) ∧ localGRH N ∧\n      ∃ w : ℕ →₀ ℚ, w 1 = 1 ∧\n        (∀ d ∈ w.support, d ^ 2 ≤ N ∧ Squarefree d ∧ ∀ r ∈ d.primeFactors, r ^ 3 ≤ N) ∧\n        upper N j w < (↑(semis N j).card : ℚ) + 2",
+      "plain_statement": {
+        "zh": "对每个固定内部窗口，在无界多个 4 的倍数上，用平方筛权上界减去同窗粗半素数的实际个数，将剩余预算压到两个有序表示以下。",
+        "en": "For each fixed interior window, bound a squared sieve sum minus its rough semiprime count strictly below two on arbitrarily large multiples of four."
+      },
+      "brief": {
+        "zh": "对窗口中每个真素数 p，把 N−p 的小因子筛权和平方。权支撑在 d≤√N 的平方自由数，素因子至多 N^(1/3)，且 w₁=1。若 N−p 是素数或两个大于立方根的素数之积，该平方恰为 1。实际扣除后一类，每个 p 只计一次，包含平方。展开上界得到模 [d,e] 的素数计数，按较小因子 r 分段统计 N−rs 为素数的实际个数。在同一 N 上证明严格小于 2。4∣N 时一对真素数给出两个不同有序表示，遂排除整个窗口。一般渐近筛误差尚达不到这个整数门槛。 可跨题引用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，在文件顶部逐行导入。gap.imports 列出推荐项。社区模块的直接与间接依赖合计最多 16 个。",
+        "en": "Square each divisor sum over the prime inputs in the window. Expand the upper estimate into prime counts modulo lcm(d,e). Count the rough semiprime complements by their smaller factor on the same modulus. Include squares. Every rough semiprime and every prime complement contributes one to the upper estimate. For 4∣N each genuine pair contributes two distinct ordered representations. A remainder below two rules out the entire window. The proof needs accuracy at the scale of one pair. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json and import each module on a separate line. See gap.imports for suggested modules. The limit is 16 community modules including transitive dependencies."
+      },
+      "depends_on": [],
+      "imports": [],
+      "source": "https://github.com/RaymondVoldemortFu/li-liu-spectral-hypotheses-lean/blob/56090686f4dcc16147ea74548d52184b2cfa89cb/Analytic435/GoldbachPrimeCounts.lean#L96",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "module": "Conjectures.Goldbach.LiLiuWindowSieveObstruction",
+      "file": "lean/Conjectures/Goldbach/LiLiuWindowSieveObstruction.lean",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-li-liu-window-signed-obstruction",
+      "statement": "by\n  classical\n  exact\n    let alpha : ℕ → ℝ := fun N => 1 / Real.log N\n    let beta : ℝ := 1 / 8\n    let strip : ℕ → Set ℂ := fun N => {s | alpha N < s.re ∧ s.re < beta}\n    let hardyWeight : ℕ → ℝ → ℝ := fun N τ =>\n      Real.exp (2 * alpha N * τ) + Real.exp (2 * beta * τ)\n    let measure : ℕ → MeasureTheory.Measure ℝ := fun N =>\n      MeasureTheory.Measure.withDensity MeasureTheory.volume\n        (fun τ => ENNReal.ofReal (hardyWeight N τ))\n    let H : ℕ → Type := fun N => MeasureTheory.Lp ℂ 2 (measure N)\n    let evalIntegrand : (N : ℕ) → H N → ℂ → ℝ → ℂ :=\n      fun N v s τ => v τ * Complex.exp (s * τ)\n    let eval : (N : ℕ) → H N → ℂ → ℂ := fun N v s =>\n      (↑(Real.sqrt (2 * Real.pi)) : ℂ)⁻¹ * ∫ τ : ℝ, evalIntegrand N v s τ\n    let twin : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 - 1 / ((p : ℝ) - 1) ^ 2 else 1\n    let sigma : ℕ → ℝ := fun N => 2 * (∏' p : ℕ, twin p) *\n      ∏ p ∈ N.primeFactors.filter (2 < ·), (((p : ℝ) - 1) / ((p : ℝ) - 2))\n    let localGRH : ℕ → Prop := fun N =>\n      ∀ (d : ℕ) (_ : NeZero d), d ∣ N → ∀ χ : DirichletCharacter ℂ d, χ.IsPrimitive →\n        ∀ s : ℂ, 0 < s.re → s.re < 1 → χ.LFunction s = 0 → s.re = 1 / 2\n    let diagonal : ℕ → ℂ → ℕ → ℂ := fun N w n =>\n      if 0 < n ∧ Nat.Coprime n N then\n        (↑(ArithmeticFunction.vonMangoldt n) : ℂ) ^ 2 / (n : ℂ) ^ (1 + w) else 0\n    let euler : ℕ → ℂ → ℕ → ℂ := fun N w p =>\n      if p.Prime ∧ 2 < p ∧ ¬ p ∣ N then 1 + (p : ℂ) ^ (-w) / ((p : ℂ) - 2) else 1\n    let gammaRatio : ℂ → ℂ := fun s =>\n      Complex.Gamma ((3 / 2 - s) / 2) / Complex.Gamma ((3 / 2 + s) / 2)\n    let logDeriv : (N : ℕ) → [NeZero N] → DirichletCharacter ℂ N → ℂ → ℂ :=\n      fun _ _ χ s => deriv χ.LFunction (1 / 2 + s) / χ.LFunction (1 / 2 + s)\n    let kernel : (N : ℕ) → [NeZero N] → ℂ → ℂ → ℂ := fun N _ s z =>\n      let w := s + star z\n      let P := (2 / (N.totient : ℂ)) *\n        ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ N => χ (-1) = -1),\n          logDeriv N χ s * star (logDeriv N χ z)\n      let M := (↑(sigma N) : ℂ) * ((Real.pi : ℂ) / N) ^ w *\n        (∏' p : ℕ, euler N w p) * riemannZeta (1 - w) * gammaRatio s * gammaRatio (star z)\n      (P - (∑' n : ℕ, diagonal N w n) - M) / ((1 + s) * (1 + star z))\n    let realizes : (N : ℕ) → [NeZero N] → (H N →L[ℂ] H N) → Prop :=\n      fun N _ T => ∀ s z : ℂ, s ∈ strip N → z ∈ strip N →\n        Summable (fun n => ‖diagonal N (s + star z) n‖) ∧\n        Multipliable (euler N (s + star z)) ∧\n        (∀ χ : DirichletCharacter ℂ N, χ (-1) = -1 →\n          χ.LFunction (1 / 2 + s) ≠ 0 ∧ χ.LFunction (1 / 2 + z) ≠ 0) ∧\n        (∀ v : H N, MeasureTheory.Integrable (evalIntegrand N v s) ∧\n          MeasureTheory.Integrable (evalIntegrand N v z)) ∧\n        ∃ k : H N, (∀ v : H N, eval N v z = inner ℂ k v) ∧ eval N (T k) s = kernel N s z\n    let spectrum : (N : ℕ) → [NeZero N] → (HilbertBasis ℕ ℂ (H N)) → (ℕ → ℝ) → Prop :=\n      fun N _ basis mu => ∃ T : H N →L[ℂ] H N,\n        realizes N T ∧ IsCompactOperator T ∧ IsSelfAdjoint T ∧\n          Summable (fun j => mu j ^ 2) ∧\n          (∀ j, T (basis j) = (↑(mu j) : ℂ) • basis j)\n    let D : (ℝ → ℝ) → ℝ → ℝ := fun f u => f u / 2 - u * deriv f u\n    let riesz : (N : ℕ) → (ℝ → ℝ) → H N → Prop := fun N f v =>\n      Filter.EventuallyEq (MeasureTheory.ae (measure N)) (fun τ : ℝ => v τ)\n        (fun τ : ℝ =>\n          let u := Real.exp (-τ) / N\n          (↑(Real.sqrt u * D f u / (Real.sqrt (2 * Real.pi) * hardyWeight N τ)) : ℂ))\n    let spectralSum : (N : ℕ) → HilbertBasis ℕ ℂ (H N) → (ℕ → ℝ) →\n        H N → (ℝ → ℝ) → ℝ → Prop :=\n      fun N basis mu v g z => HasSum (fun j => g (mu j) * ‖inner ℂ (basis j) v‖ ^ 2) z\n    let ramp : ℝ → ℝ := fun u => if 0 < u then Real.exp (-1 / u) else 0\n    let step : ℝ → ℝ := fun u => ramp u / (ramp u + ramp (1 - u))\n    let cutoff : ℕ → ℝ → ℝ := fun j u =>\n      let a : ℝ := 1 / ((j : ℝ) + 1)\n      let b : ℝ := 1 / (j : ℝ)\n      step ((u - a) / (b - a)) * step ((1 - u - a) / (b - a))\n    let highPowerMass : ℕ → (ℝ → ℝ) → ℝ := fun N f =>\n      (∑ m ∈ (Finset.Ico 1 N).filter (fun m =>\n        Nat.Coprime m N ∧ ¬ (m.Prime ∧ (N - m).Prime)),\n        ArithmeticFunction.vonMangoldt m * ArithmeticFunction.vonMangoldt (N - m) *\n          f ((m : ℝ) / N) ^ 2) / N\n    Multipliable twin ∧ ∀ j : ℕ, 3 ≤ j → ∀ K : ℕ,\n      ∃ N : ℕ, K ≤ N ∧ 4 ∣ N ∧ Real.exp 10 < (N : ℝ) ∧\n        localGRH N ∧ 0 < sigma N ∧ ∃ inst : NeZero N,\n        ∃ (basis : HilbertBasis ℕ ℂ (H N)) (mu : ℕ → ℝ),\n          @spectrum N inst basis mu ∧\n          let f := cutoff j\n          let main : ℝ := sigma N * ∫ u : ℝ, f u ^ 2\n          let gap : ℝ := Real.log 2 ^ 2 / (2 * (N : ℝ))\n          let U : ℝ := Real.exp 2 / (2 * Real.pi) * ∫ u : ℝ, D f u ^ 2\n          let t : ℝ := sigma N / (8 * U)\n          0 < U ∧ ∃ (v : H N) (pos neg negativeTail : ℝ), riesz N f v ∧\n            spectralSum N basis mu v (fun x => max x 0) pos ∧\n            spectralSum N basis mu v (fun x => max (-x) 0) neg ∧\n            spectralSum N basis mu v (fun x => max (-x - t) 0) negativeTail ∧\n            main / 4 ≤ negativeTail ∧ main + neg - highPowerMass N f - gap ≤ pos",
+      "plain_statement": {
+        "zh": "红队 I。对每个固定 j≥3，找无界多个 4∣N，使覆盖 [1/j,1−1/j] 的 Hardy 权满足两条正、负谱预算，排除整个窗口内的真素数对。",
+        "en": "Red team I. For each fixed j≥3, find arbitrarily large multiples of four with signed spectral bounds that exclude prime pairs in [1/j,1−1/j]."
+      },
+      "brief": {
+        "zh": "用固定光滑平台权 f_j。它在 [1/j,1−1/j] 上处处为 1，支撑于 [1/(j+1),1−1/(j+1)]。令 M=𝔖(N)∫f_j²，P 是含高次素数幂项的精确质量，g=(log 2)²/(2N)。完整正、负谱质量须满足 Q⁺≥M+Q⁻−P−g。还要求负谱在阈值 t=𝔖(N)/(8U) 外的超额质量至少 M/4，U 取 Hardy 范数平方上界。Fu 第一物理尺度恒等式给真素数质量 M−Q⁺+Q⁻−P≤g。对大 N 且 4∣N，两个素数若表示 N 就互异，从而与 N 互素。窗口内任意一对至少贡献 (log 2)²/N。取 j=3 封住原论文中央窗口，量词覆盖所有固定内部窗口。对标 Fu 第一物理尺度和李–刘定理 6.2。切入口是用不同的标量多项式分别从下、上夹住正负谱，核对解析余项是否到单对尺度。Fu 现有对数级截断误差本身尚达不到该尺度。 可使用全站已核验的模块。到 https://jenkins-hook.goldbach.tech/verified-imports.json 核对模块名，在 Lean 文件顶部单独导入。gap.imports 给出本题推荐项，社区模块的直接和间接依赖合计最多 16 个。 生产的 grh_show_term 可用 import Main。LFunction_eq_zero_re_of_isPrimitive 兑现局部 GRH，LFunction_ne_zero_of_half_lt_re 兑现奇特征的移线无零条件。",
+        "en": "Use the fixed smooth plateau f_j. It equals one on [1/j,1−1/j] and has support in [1/(j+1),1−1/(j+1)]. Let M=𝔖(N)∫f_j². Let P be the exact mass from terms with a proper prime power. Put g=(log 2)²/(2N). Require Q⁺≥M+Q⁻−P−g and a negative-tail excess of at least M/4 above t=𝔖(N)/(8U). The Hardy norm bound is U. Fu’s first physical scale identity bounds true-prime mass by g. At a large multiple of four each representing pair has distinct primes, both coprime to N. One in-window term contributes at least (log 2)²/N. The case j=3 rules out the paper’s full central window. Each other fixed interior window has the same test. Use separate polynomial bounds for the two spectral parts. Compare against Li–Liu, Theorem 6.2, and Fu’s first physical scale identity. The approximation error must fit the one-pair scale. Use verified modules from any desk. Find each module at https://jenkins-hook.goldbach.tech/verified-imports.json and import it on a separate line. See gap.imports for suggested modules. The limit is 16 transitive community imports, including direct imports. Import Main from grh_show_term. Use LFunction_eq_zero_re_of_isPrimitive for local GRH. Use LFunction_ne_zero_of_half_lt_re to shift the odd-character contours."
+      },
+      "depends_on": [],
+      "source": "https://github.com/RaymondVoldemortFu/li-liu-spectral-hypotheses-lean/blob/56090686f4dcc16147ea74548d52184b2cfa89cb/paper/S/hypothesis-S.tex#L211",
+      "program": "grh",
+      "imports": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "file": "lean/Conjectures/Goldbach/LiLiuWindowSignedObstruction.lean",
+      "module": "Conjectures.Goldbach.LiLiuWindowSignedObstruction",
+      "track": "li-liu-spectral",
+      "route_source": "li-liu-spectral"
+    },
+    {
+      "id": "L-goldbach-linnik-asymmetric-support-surplus",
+      "statement": "by\n  classical\n  exact let W := fun (k n : ℕ) => ∃ (p : ℕ) (e : Fin k → ℕ), Nat.Prime p ∧ n = p + ∑ i, 2^(e i+1); ∃ c : ℝ, 0 < c ∧ ∃ T : ℕ, ∀ N ≥ T, Even N → let U := (Finset.Ioo 0 N).filter Odd; (1+c)*(U.card:ℝ) ≤ ((U.filter (W 2)).card:ℝ)+((U.filter (W 3)).card:ℝ)",
+      "plain_statement": {
+        "zh": "无条件证明一个素数加两个或三个二幂的两类奇目标，其支撑大小之和超过奇目标总数一个固定比例。",
+        "en": "Uniform support surplus for the two-power and three-power one-prime sets."
+      },
+      "brief": {
+        "zh": "讨论 #4314 的困难在解析正性。这里提出可以直接推出五幂结论的较强中间猜想：反射 m↦N−m 保持奇目标集不变，固定盈余给出至少 c|U| 个不同的相遇点。Li–Liu 第 7 节用加权混合矩处理 GRH 情形；这里需要无条件的支撑估计。",
+        "en": "Reflection yields at least c|U| distinct intersections and hence a five-power two-prime representation for each large even target. Li–Liu Section 7 uses weighted mixed moments under GRH. This asks for unconditional support surplus, providing an analytic objective beyond witness extraction."
+      },
+      "depends_on": [],
+      "imports": [],
+      "source": "https://arxiv.org/html/2610.15784v1#S2",
+      "program": "exceptions",
+      "track": "linnik-all-range",
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "file": "lean/Conjectures/Goldbach/LinnikAsymmetricSupportSurplus.lean",
+      "module": "Conjectures.Goldbach.LinnikAsymmetricSupportSurplus",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-all-even-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 Dirichlet L 函数的 GRH 与 4·10¹⁸ 以内二元哥德巴赫验证下，每个偶数 N ≥ 26 都可写成 N = p + q + 2^{k₁} + … + 2^{k₁₁}，p、q 为素数，k_i ≥ 1（允许重复）。",
+        "en": "Assuming GRH for Dirichlet L-functions and binary Goldbach for even n ≤ 4·10¹⁸, every even N ≥ 26 equals p + q + 2^{k₁} + … + 2^{k₁₁} with primes p, q and k_i ≥ 1 (repetitions allowed)."
+      },
+      "brief": {
+        "zh": "比 L-goldbach-linnik-twelve-all-even-grh 少一个二幂。L-goldbach-linnik-eleven-all-range-reduction 把它拆成二进制桥 L-goldbach-linnik-eleven-binary-bridge（N ≤ 9.44·10²¹）和高区 L-goldbach-linnik-eleven-high-range-grh。N = 26 是最小的偶数 2 + 2 + 11·2。",
+        "en": "One power fewer than L-goldbach-linnik-twelve-all-even-grh. L-goldbach-linnik-eleven-all-range-reduction splits it into the binary bridge L-goldbach-linnik-eleven-binary-bridge (N ≤ 9.44·10²¹) and the high range L-goldbach-linnik-eleven-high-range-grh. N = 26 = 2 + 2 + 11·2 is the smallest admissible even number."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/manuscript/linnik_goldbach_all_range.pdf",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenAllEvenGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenAllEvenGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-all-range-reduction",
+      "statement": "((∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → N ≤ (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)))",
+      "plain_statement": {
+        "zh": "组合引理：K = 11 二进制桥与 GRH 高区合起来推出 L-goldbach-linnik-eleven-all-even-grh。",
+        "en": "Composition: the K = 11 binary bridge and the GRH high range together imply L-goldbach-linnik-eleven-all-even-grh."
+      },
+      "brief": {
+        "zh": "对偶数 N ≥ 26 按 N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸ 与否分两种情形。",
+        "en": "Split even N ≥ 26 according to whether N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenAllRangeReduction.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenAllRangeReduction",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-binary-bridge",
+      "statement": "(∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → N ≤ (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "若每个偶数 4 ≤ n ≤ 4·10¹⁸ 都是两个素数之和，则每个偶数 26 ≤ N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸（约 9.44·10²¹）都是两个素数加恰好 11 个二的正整数次幂之和。",
+        "en": "If every even 4 ≤ n ≤ 4·10¹⁸ is a sum of two primes, then every even 26 ≤ N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸ (about 9.44·10²¹) is two primes plus exactly 11 positive powers of two."
+      },
+      "brief": {
+        "zh": "与 L-goldbach-linnik-twelve-binary-bridge 相同的二进制展开论证，取 K = 11。上游 binary_goldbach_bridge_of_K（1+1/OnePlusOne/Linnik/Reduction.lean）对 1 ≤ K ≤ 61 一般地证明了这一点。",
+        "en": "The binary-expansion argument of L-goldbach-linnik-twelve-binary-bridge with K = 11. Upstream binary_goldbach_bridge_of_K (1+1/OnePlusOne/Linnik/Reduction.lean) proves it for all 1 ≤ K ≤ 61."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenBinaryBridge.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenBinaryBridge",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-high-range-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 GRH 下，每个偶数 N > (2¹² − 2)·2⁶¹ + 4·10¹⁸（约 9.44·10²¹）都是两个素数加恰好 11 个二的正整数次幂之和。",
+        "en": "Under GRH, every even N > (2¹² − 2)·2⁶¹ + 4·10¹⁸ (about 9.44·10²¹) is two primes plus exactly 11 positive powers of two."
+      },
+      "brief": {
+        "zh": "解析核心，由 L-goldbach-linnik-eleven-high-range-reduction 拆成上下界两题。按 L = ⌊log₂(101N/800)⌋ 分块，从 L = 70 开始。数值证据见 L-goldbach-linnik-eleven-weighted-lower-grh。",
+        "en": "The analytic core; L-goldbach-linnik-eleven-high-range-reduction splits it into an upper and a lower bound. Slabs are indexed by L = ⌊log₂(101N/800)⌋ starting at L = 70; see L-goldbach-linnik-eleven-weighted-lower-grh for the numerical evidence."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenHighRangeGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenHighRangeGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-high-range-reduction",
+      "statement": "(∀ (N : ℕ) (c : ℕ → ℝ), (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → ¬ (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)) → let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; |W| ≤ U) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → ∃ c : ℕ → ℝ, (let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; U < W)) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)))",
+      "plain_statement": {
+        "zh": "组合引理：K = 11 的不可拆分上界与 GRH 加权下界合起来推出 L-goldbach-linnik-eleven-high-range-grh。",
+        "en": "Composition: the K = 11 unsplittable upper bound and GRH weighted lower bound together imply L-goldbach-linnik-eleven-high-range-grh."
+      },
+      "brief": {
+        "zh": "反证：若 N 无表示，下界给出系数 c 使 U < W，上界对同一个 c 给出 W ≤ |W| ≤ U，矛盾。",
+        "en": "By contradiction: if N has no representation, the lower bound supplies coefficients c with U < W, while the upper bound for the same c gives W ≤ |W| ≤ U."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/notes/LINNIK_GOLDBACH_SPEC.md",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenHighRangeReduction.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenHighRangeReduction",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-unsplit-upper",
+      "statement": "∀ (N : ℕ) (c : ℕ → ℝ), (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → ¬ (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)) → let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; |W| ≤ U",
+      "plain_statement": {
+        "zh": "对任意实系数 c₂, …, c₁₁，令 P(z) = ∑ c_j z^j，W 为 P 在 Fejér-3 二幂和上展开后的素数加权表示数，U 为只计不可拆分元组（∑ 2^{m_i−1} < 11）的平凡上界。若 N > 9.44·10²¹ 不是两个素数加 11 个正二幂之和，则 |W| ≤ U。",
+        "en": "For any real coefficients c₂, …, c₁₁ let P(z) = ∑ c_j z^j, let W be the prime-weighted representation count obtained by expanding P over the Fejér-3 sum of powers of two, and let U be the trivial bound counting only unsplittable tuples (∑ 2^{m_i−1} < 11). If N > 9.44·10²¹ is not two primes plus 11 positive powers of two, then |W| ≤ U."
+      },
+      "brief": {
+        "zh": "完全初等，是 L-goldbach-linnik-twelve-unsplit-upper 的推广：那里的 P(z) = z^{K−d}((z − 1/5)/(4/5))^d 只是一个特例。论证不依赖系数：长度为 11 的元组若有素数权重，就直接给出表示；长度 j < 11 的元组若可拆分（∑ 2^{m_i−1} ≥ 11），用 2^e = 2^{e−1} + 2^{e−1} 补足为恰好 11 个正二幂。所以在 N 无表示时，只剩不可拆分元组，其分量至多为 4（2⁴ > 11），每个的素数权重平凡地不超过 N(log N)²。",
+        "en": "Elementary; a generalisation of L-goldbach-linnik-twelve-unsplit-upper, whose P(z) = z^{K−d}((z − 1/5)/(4/5))^d is a special case. The argument does not depend on the coefficients: a length-11 tuple with nonzero prime weight is itself a representation, and a length-j tuple with j < 11 that is splittable (∑ 2^{m_i−1} ≥ 11) is completed to exactly 11 positive powers using 2^e = 2^{e−1} + 2^{e−1}. So when N has no representation only unsplittable tuples remain; their entries are at most 4 (2⁴ > 11) and each prime weight is trivially at most N(log N)²."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenUnsplitUpper.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenUnsplitUpper",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-eleven-weighted-lower-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → ∃ c : ℕ → ℝ, (let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; U < W)",
+      "plain_statement": {
+        "zh": "在 GRH 下，对每个偶数 N > 9.44·10²¹，存在实系数 c₂, …, c₁₁ 使 K = 11 的加权表示数 W 严格大于不可拆分上界 U（W、U 的定义与 L-goldbach-linnik-eleven-unsplit-upper 相同）。",
+        "en": "Under GRH, for every even N > 9.44·10²¹ there are real coefficients c₂, …, c₁₁ for which the K = 11 weighted representation count W strictly exceeds the unsplittable bound U (W and U as in L-goldbach-linnik-eleven-unsplit-upper)."
+      },
+      "brief": {
+        "zh": "圆法下界，沿用 L-goldbach-linnik-twelve-weighted-lower-grh 的全部解析输入，有三处改动。(1) 多项式：在 L = 70–77 与 L = 87 的块上，用线性规划在证书的大值多边形与主弧有理点上最小化 H_mult·H0 + vA，约束 P(1) = 1 且在 D(1/5, 4/5) 上 |P(z)/z²| ≤ 1；其余块仍用 z^{11−d}((z − 1/5)/(4/5))^d。次数 > 11 且系数 ≤ 0 的项在上界一侧免费，但实测对 H0 没有帮助。(2) Selberg 余项：用 L-goldbach-selberg-lambda-abs-sum-identity 得到的精确 ∑|λ_d| 代替 cnt(z)，C_Sel 从约 4.82 降到约 4.21，z 网格到 4·10⁶。(3) 尾部 L ≥ 140：用 L-goldbach-selberg-twin-g1-lower 与 ∑|λ_d| ≤ A_S·z/G1(z)（A_S = ∏_{p>2}(1 + 2/(p(p − 2))) ≤ 2.1408），尾部 margin 0.2143。数值证据（探索性重跑，不是零浮点证书）：每块 margin 都为正，L = 70–77 依次约为 0.025、0.033、0.046、0.057、0.053、0.059、0.039、0.053，L = 87 为 0.062，L = 78–139 的其余块用原多项式族即通过。",
+        "en": "Circle-method lower bound, reusing every analytic input of L-goldbach-linnik-twelve-weighted-lower-grh with three changes. (1) Polynomial: on the slabs L = 70–77 and L = 87 a linear program over the certificate's large-value polygons and the major-arc rational points minimises H_mult·H0 + vA subject to P(1) = 1 and |P(z)/z²| ≤ 1 on D(1/5, 4/5); the other slabs keep z^{11−d}((z − 1/5)/(4/5))^d. Terms of degree > 11 with coefficients ≤ 0 would be free on the upper-bound side, but they do not lower H0 in practice. (2) Selberg remainder: cnt(z) is replaced by the exact ∑|λ_d| from L-goldbach-selberg-lambda-abs-sum-identity, which lowers C_Sel from about 4.82 to about 4.21, with the z grid up to 4·10⁶. (3) Tail L ≥ 140: L-goldbach-selberg-twin-g1-lower together with ∑|λ_d| ≤ A_S·z/G1(z) (A_S = ∏_{p>2}(1 + 2/(p(p − 2))) ≤ 2.1408) gives tail margin 0.2143. Numerical evidence (exploratory reruns, not a zero-float certificate): every slab has positive margin; L = 70–77 give about 0.025, 0.033, 0.046, 0.057, 0.053, 0.059, 0.039, 0.053, L = 87 gives 0.062, and the remaining slabs L = 78–139 pass with the original polynomial family."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikElevenWeightedLowerGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikElevenWeightedLowerGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-five-unconditional",
+      "statement": "∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 5 → ℕ, N = p + q + ∑ i : Fin 5, 2 ^ (a i + 1)",
+      "plain_statement": {
+        "zh": "无条件把每个充分大偶数表示为两个素数与恰好五个正指数二幂之和。",
+        "en": "Represent every sufficiently large even integer by two primes and five positive powers of two unconditionally."
+      },
+      "brief": {
+        "zh": "Li–Liu 定理 1.2 在 GRH 下达到五幂，定理 1.1 无条件达到六幂。尝试找出五幂反射积分的无条件主弧下界，并与次弧损失作定量比较。#4232 控制的是模 30 模型修正项，替换成真正素数后的误差仍需证明。",
+        "en": "Li–Liu Theorem 1.2 reaches five under GRH and Theorem 1.1 reaches six unconditionally. Seek a positive unconditional margin between the five-power major and minor arcs. PR #4232 only treats a wheel-model correction; the prime-weighted transfer needs its own bound."
+      },
+      "source": "https://arxiv.org/html/2610.15784v1#S1",
+      "program": "correlation",
+      "track": "linnik-all-range",
+      "depends_on": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikFiveUnconditional.lean",
+      "module": "Conjectures.Goldbach.LinnikFiveUnconditional",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-short-interval-bridge-wide",
+      "statement": "∀ (K : ℕ) (C X₀ X₁ : ℝ), 0 < C → 1 ≤ X₀ → (∀ X : ℝ, X₀ ≤ X → X ≤ X₁ → ∃ n : ℕ, X ≤ (n : ℝ) ∧ (n : ℝ) ≤ X + C * Real.log X ^ 2 ∧ Even n ∧ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, Even N → X₀ ≤ (N : ℝ) - (2 ^ (K + 2) - 4) → (N : ℝ) - (2 ^ (K + 2) - 4) ≤ X₁ → C * Real.log (N : ℝ) ^ 2 ≤ 2 ^ (K + 2) - 4 - 2 * (K : ℝ) → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin K → ℕ, N = p + q + ∑ i : Fin K, 2 ^ (a i + 1)",
+      "plain_statement": {
+        "zh": "设对 X₀ ≤ X ≤ X₁ 的每个实数 X，区间 [X, X + C(log X)²] 内都有一个偶数 n = p + q（p、q 为素数），其中 C > 0、X₀ ≥ 1。则每个偶数 N，只要 X₀ ≤ N − (2^{K+2} − 4) ≤ X₁ 且 C(ln N)² ≤ 2^{K+2} − 4 − 2K，就是两个素数加恰好 K 个二的正整数次幂之和。",
+        "en": "Suppose C > 0, X₀ ≥ 1, and for every real X₀ ≤ X ≤ X₁ the interval [X, X + C(log X)²] contains an even n = p + q with p, q prime. Then every even N with X₀ ≤ N − (2^{K+2} − 4) ≤ X₁ and C(ln N)² ≤ 2^{K+2} − 4 − 2K is two primes plus exactly K positive powers of two."
+      },
+      "brief": {
+        "zh": "已证的 L-goldbach-linnik-short-interval-bridge 的加倍窗口版，完全初等。取 X = N − (2^{K+2} − 4)，得到 n，令 m = N − n。由 1 ≤ X ≤ N 有 C(log X)² ≤ C(ln N)²，所以 m 是 [2K, 2^{K+2} − 4] 中的偶数。t = m/2 ∈ [K, 2^{K+1} − 2]：t < 2^{K+1} 至多有 K + 1 个二进制 1，而恰有 K + 1 个 1 的只有 2^{K+1} − 1，所以 t 的 1 的个数 ≤ K ≤ t。反复用 2^e = 2^{e−1} + 2^{e−1} 拆分，得到恰好 K 个 2 的幂，于是 m = ∑ 2^{b_i + 1}。取 K = 10、C = 4/5 时覆盖到 N ≤ 9.6·10³⁰（旧窗口只到约 7·10²¹）。",
+        "en": "Doubled-window version of the proven L-goldbach-linnik-short-interval-bridge; elementary. Put X = N − (2^{K+2} − 4), take the n it provides and set m = N − n. Since 1 ≤ X ≤ N, C(log X)² ≤ C(ln N)², so m is even and lies in [2K, 2^{K+2} − 4]. Then t = m/2 ∈ [K, 2^{K+1} − 2]; t < 2^{K+1} has at most K + 1 binary ones and only 2^{K+1} − 1 has exactly K + 1, so t has at most K ≤ t ones. Splitting 2^e = 2^{e−1} + 2^{e−1} repeatedly writes t as exactly K powers of two, and m = ∑ 2^{b_i + 1}. With K = 10, C = 4/5 it covers N ≤ 9.6·10³⁰ (the old window reaches only about 7·10²¹)."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikShortIntervalBridgeWide.lean",
+      "module": "Conjectures.Goldbach.LinnikShortIntervalBridgeWide",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
       "id": "L-goldbach-linnik-short-interval-bridge",
       "statement": "∀ (K : ℕ) (C X₀ X₁ : ℝ), 0 < C → 1 ≤ X₀ → (∀ X : ℝ, X₀ ≤ X → X ≤ X₁ → ∃ n : ℕ, X ≤ (n : ℝ) ∧ (n : ℝ) ≤ X + C * Real.log X ^ 2 ∧ Even n ∧ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, Even N → X₀ ≤ (N : ℝ) - (2 ^ (K + 1) - 2) → (N : ℝ) - (2 ^ (K + 1) - 2) ≤ X₁ → C * Real.log (N : ℝ) ^ 2 ≤ 2 ^ (K + 1) - 2 - 2 * (K : ℝ) → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin K → ℕ, N = p + q + ∑ i : Fin K, 2 ^ (a i + 1)",
       "plain_statement": {
@@ -21003,6 +21448,256 @@
       "file": "lean/Conjectures/Goldbach/LinnikShortIntervalBridge.lean",
       "module": "Conjectures.Goldbach.LinnikShortIntervalBridge",
       "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-six-forbidden-exponents",
+      "statement": "by\n  classical\n  exact let L := fun N : ℕ => Nat.log 2 N / 2\n    let W := fun (N : ℕ) (F : Finset ℕ) =>\n      ∑ t ∈ Fintype.piFinset (fun _ : Fin 6 => Finset.Icc 1 (L N) \\ F),\n        let s : ℕ := ∑ i : Fin 6, (2 : ℕ) ^ (t i)\n        ∑ p ∈ (Finset.Icc 2 (N - s)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - s - p)),\n          Real.log (p : ℝ) * Real.log ((N - s - p : ℕ) : ℝ)\n    (∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q) (z : ℂ),\n      0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re = 1 / 2) →\n    ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →\n      ∀ F : Finset ℕ, F ⊆ Finset.Icc 1 (L N) →\n        (N : ℝ) * (L N : ℝ) ^ 6 / 500 - C * (F.card : ℝ) * (N : ℝ) * (L N : ℝ) ^ 5 ≤ W N F",
+      "plain_statement": {
+        "zh": "在 Dirichlet GRH 下，六个二幂的指数取自半个二进对数窗口。对任意禁用指数集 F，两素数表示的对数权重至少为 NL⁶/500 减去常数倍的 |F|NL⁵。",
+        "en": "Under Dirichlet GRH, allow six powers with exponents in the half-logarithmic window. For every set F of forbidden exponents, the log-weighted prime-pair count is at least NL⁶/500 minus C|F|NL⁵."
+      },
+      "brief": {
+        "zh": "设 L=⌊log₂N⌋ div 2。六个正指数有序且允许重复，两个素数也按顺序计数。常数 C 和充分大阈值均独立于偶数 N 及禁用集 F。F 为空时得到半窗口的 NL⁶/500 下界，从而恢复 Johnston–Trudgian 定理 1 的六幂表示结论。允许 F 随 N 任意变化是新增情形。Li–Liu 定理 1.1 的定量结果使用更长的指数窗口与大素数截断。研究入口是 Task0a91116ada5cb3f110a24b13 证明中的半窗口下界、其五坐标奇异因子均值，以及 CentralSieveUpper 证明中的全域素数对筛界。固定一个禁用坐标后，需要对全部剩余五坐标一致控制损失。若成立，删去顶端小比例指数可将 L-goldbach-linnik-six-subpower-shift 的位移幂次降至 1/2 以下某个固定值。任意正幂次的范围仍待证明。",
+        "en": "Write L = floor(log₂ N) div 2. The six positive exponents are ordered and may repeat. Prime pairs are ordered. Both C and the threshold are uniform in the even target N and in the deleted set F. With F empty the half-window mass is at least NL⁶/500, recovering the six-power representation in Johnston–Trudgian, Theorem 1. The additional quantifier allows adversarial F depending on N. Li–Liu, Theorem 1.1, uses a longer exponent window and a large-prime cutoff for its quantitative conclusion. Inputs to investigate include the half-window lower bound inside Task0a91116ada5cb3f110a24b13, its five-coordinate singular-factor average, and the full-range sieve estimate inside CentralSieveUpper. A bound uniform in the fixed forbidden coordinate is needed. Deleting a small top band would yield a fixed exponent below 1/2 for L-goldbach-linnik-six-subpower-shift. The parent asks for every positive exponent."
+      },
+      "source": "https://arxiv.org/html/2605.17825v1#S1.SS1",
+      "program": "correlation",
+      "parallel": true,
+      "depends_on": [
+        "L-goldbach-central-sieve-upper"
+      ],
+      "track": "linnik-all-range",
+      "role": "conditional",
+      "imports": [
+        "Conjectures.Goldbach.CentralSieveUpper",
+        "Conjectures.Cuts.Task0a91116ada5cb3f110a24b13"
+      ],
+      "file": "lean/Conjectures/Goldbach/LinnikSixForbiddenExponents.lean",
+      "module": "Conjectures.Goldbach.LinnikSixForbiddenExponents",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-six-subpower-shift",
+      "statement": "∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 6 → ℕ, N = p + q + ∑ i : Fin 6, 2 ^ (a i + 1) ∧ ((∑ i : Fin 6, (2 : ℕ) ^ (a i + 1) : ℕ) : ℝ) ≤ (N : ℝ) ^ ε",
+      "plain_statement": {
+        "zh": "把六幂偏移的总和压进任意固定的 N^ε 窗口，对每个充分大偶数成立。",
+        "en": "Place the entire six-power correction inside N^ε for every fixed positive ε and every sufficiently large even N."
+      },
+      "brief": {
+        "zh": "本题保留定理 1.1 的六项并限制总偏移。因此每个大偶数 N 左侧的短区间内都要有一个二素数和，而且其距离具有六幂结构。应先将二幂和截到 ε log₂ N 的长度，在这个新长度下分别重算大值集和反射积分的损失。阈值可依赖 ε。",
+        "en": "Retain six terms but constrain their sum. A Goldbach number must lie just below every even N at a distance with six-term binary structure. Truncate the lacunary sum at a length proportional to ε log₂ N and reassess the large-value and reflection losses. The threshold may depend on ε."
+      },
+      "source": "https://arxiv.org/html/2610.15784v1#S1",
+      "program": "correlation",
+      "track": "linnik-all-range",
+      "depends_on": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikSixSubpowerShift.lean",
+      "module": "Conjectures.Goldbach.LinnikSixSubpowerShift",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-six-unconditional",
+      "statement": "∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 6 → ℕ, N = p + q + ∑ i : Fin 6, 2 ^ (a i + 1)",
+      "plain_statement": {
+        "zh": "无条件证明每个充分大的偶数都是两个素数与恰好六个二的正整数次幂之和；允许幂重复。",
+        "en": "Unconditionally represent every sufficiently large even integer as two primes and exactly six positive powers of two (repetitions allowed)."
+      },
+      "brief": {
+        "zh": "Li–Liu 预印本定理 1.1 的加权六幂表示数给出了无条件基线。本题保留原冻结命题，供形式化。可沿论文的主弧下界、次弧大值估计和反射不等式逐段实现。",
+        "en": "Li and Liu's preprint, Theorem 1.1, gives the unconditional six-power baseline via a weighted count. Formalize the frozen target using the major-arc lower bound, minor-arc large values and reflection inequality."
+      },
+      "source": "https://arxiv.org/html/2610.15784v1#S1",
+      "program": "correlation",
+      "track": "linnik-all-range",
+      "depends_on": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikSixUnconditional.lean",
+      "module": "Conjectures.Goldbach.LinnikSixUnconditional",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-all-even-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 24 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 Dirichlet L 函数的 GRH 与 4·10¹⁸ 以内二元哥德巴赫验证下，每个偶数 N ≥ 24 都可写成 N = p + q + 2^{k₁} + … + 2^{k₁₀}，p、q 为素数，k_i ≥ 1（允许重复）。",
+        "en": "Assuming GRH for Dirichlet L-functions and binary Goldbach for even n ≤ 4·10¹⁸, every even N ≥ 24 equals p + q + 2^{k₁} + … + 2^{k₁₀} with primes p, q and k_i ≥ 1 (repetitions allowed)."
+      },
+      "brief": {
+        "zh": "比已验证的 L-goldbach-linnik-eleven-all-even-grh 少一个二幂。N = 24 = 2 + 2 + 10·2 是最小可行偶数。由 L-goldbach-linnik-ten-all-range-reduction 拆为二进制桥与高区；真正的难点是高区 L-goldbach-linnik-ten-high-range-grh。",
+        "en": "One power fewer than the verified L-goldbach-linnik-eleven-all-even-grh. N = 24 = 2 + 2 + 10·2 is the smallest admissible even number. L-goldbach-linnik-ten-all-range-reduction splits it into the binary bridge and the high range; the real difficulty is L-goldbach-linnik-ten-high-range-grh."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "grh",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenAllEvenGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikTenAllEvenGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-all-range-reduction",
+      "statement": "((∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 24 ≤ N → N ≤ (2 ^ 11 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 11 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 24 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1)))",
+      "plain_statement": {
+        "zh": "组合引理：K = 10 二进制桥与 GRH 高区合起来推出 L-goldbach-linnik-ten-all-even-grh。",
+        "en": "Composition: the K = 10 binary bridge and the GRH high range together imply L-goldbach-linnik-ten-all-even-grh."
+      },
+      "brief": {
+        "zh": "对偶数 N ≥ 24 按 N ≤ (2¹¹ − 2)·2⁶¹ + 4·10¹⁸ 与否分两种情形。",
+        "en": "Split even N ≥ 24 according to whether N ≤ (2¹¹ − 2)·2⁶¹ + 4·10¹⁸."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenAllRangeReduction.lean",
+      "module": "Conjectures.Goldbach.LinnikTenAllRangeReduction",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-binary-bridge",
+      "statement": "(∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 24 ≤ N → N ≤ (2 ^ 11 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "若每个偶数 4 ≤ n ≤ 4·10¹⁸ 都是两个素数之和，则每个偶数 24 ≤ N ≤ (2¹¹ − 2)·2⁶¹ + 4·10¹⁸（约 4.72·10²¹）都是两个素数加恰好 10 个二的正整数次幂之和。",
+        "en": "If every even 4 ≤ n ≤ 4·10¹⁸ is a sum of two primes, then every even 24 ≤ N ≤ (2¹¹ − 2)·2⁶¹ + 4·10¹⁸ (about 4.72·10²¹) is two primes plus exactly 10 positive powers of two."
+      },
+      "brief": {
+        "zh": "与 L-goldbach-linnik-eleven-binary-bridge 相同的二进制展开论证，取 K = 10；上游 binary_goldbach_bridge_of_K 对 1 ≤ K ≤ 61 一般地证明了这一点。",
+        "en": "The binary-expansion argument of L-goldbach-linnik-eleven-binary-bridge with K = 10; upstream binary_goldbach_bridge_of_K proves it for all 1 ≤ K ≤ 61."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenBinaryBridge.lean",
+      "module": "Conjectures.Goldbach.LinnikTenBinaryBridge",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-high-range-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 11 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 GRH 下，每个偶数 N > (2¹¹ − 2)·2⁶¹ + 4·10¹⁸（约 4.72·10²¹）都是两个素数加恰好 10 个二的正整数次幂之和。",
+        "en": "Under GRH, every even N > (2¹¹ − 2)·2⁶¹ + 4·10¹⁸ (about 4.72·10²¹) is two primes plus exactly 10 positive powers of two."
+      },
+      "brief": {
+        "zh": "解析核心，由 L-goldbach-linnik-ten-high-range-reduction 拆成短区间段（窗口加倍的桥加已证的 4/5 短区间结果，到 9.5·10³⁰）、有限块段 L-goldbach-linnik-ten-slab-range-grh 和尾部 L-goldbach-linnik-ten-tail-range-grh。不拆分时两种现有工具都不够：(1) K = 12/11 用的 RH 窗口论证对 K = 10 只覆盖到 N ≈ 10^20.1（最优 m 上限约 15825，C = 246，W = 31630）；(2) Fejér-3 圆法从 L = 69 起，即使用精确 ∑|λ_d|，L = 69..72 的余量仍为 −0.229, −0.212, −0.197, −0.189，大值自动机位数 B = 12/13/14 也只改到 −0.227。拆分后圆法只需从 L = 99 做起。",
+        "en": "The analytic core, split by L-goldbach-linnik-ten-high-range-reduction into the short-interval range (doubled-window bridge plus the proven 4/5 short-interval result, up to 9.5·10³⁰), the slab range L-goldbach-linnik-ten-slab-range-grh and the tail L-goldbach-linnik-ten-tail-range-grh. Without the split both current tools fall short: (1) the RH window argument used for K = 12/11 reaches only N ≈ 10^20.1 for K = 10 (best cutoff on m about 15825, C = 246, W = 31630); (2) the Fejér-3 circle method started at L = 69 has margins −0.229, −0.212, −0.197, −0.189 on L = 69..72 even with the exact Σ|λ_d|, and automaton depth B = 12/13/14 only moves this to −0.227. After the split the circle method only has to start at L = 99."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenHighRangeGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikTenHighRangeGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-high-range-reduction",
+      "statement": "(∀ (K : ℕ) (C X₀ X₁ : ℝ), 0 < C → 1 ≤ X₀ → (∀ X : ℝ, X₀ ≤ X → X ≤ X₁ → ∃ n : ℕ, X ≤ (n : ℝ) ∧ (n : ℝ) ≤ X + C * Real.log X ^ 2 ∧ Even n ∧ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, Even N → X₀ ≤ (N : ℝ) - (2 ^ (K + 2) - 4) → (N : ℝ) - (2 ^ (K + 2) - 4) ≤ X₁ → C * Real.log (N : ℝ) ^ 2 ≤ 2 ^ (K + 2) - 4 - 2 * (K : ℝ) → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin K → ℕ, N = p + q + ∑ i : Fin K, 2 ^ (a i + 1)) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ X : ℝ, 4 * 10 ^ 18 ≤ X → X ≤ 10 ^ 44 → ∃ n : ℕ, X ≤ (n : ℝ) ∧ (n : ℝ) ≤ X + 4 / 5 * Real.log X ^ 2 ∧ Even n ∧ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, 95 * 10 ^ 29 < N → N < 2 ^ 143 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, 2 ^ 143 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 11 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1)))",
+      "plain_statement": {
+        "zh": "组合引理：窗口加倍的短区间桥、GRH 下的 4/5 短区间结果、9.5·10³⁰ < N < 2¹⁴³ 的有限块段与 N ≥ 2¹⁴³ 的尾部合起来推出 L-goldbach-linnik-ten-high-range-grh。",
+        "en": "Composition: the doubled-window short-interval bridge, the GRH 4/5 short-interval result, the slab range 9.5·10³⁰ < N < 2¹⁴³ and the tail N ≥ 2¹⁴³ together imply L-goldbach-linnik-ten-high-range-grh."
+      },
+      "brief": {
+        "zh": "按 N 分三段。4.72·10²¹ < N ≤ 9.5·10³⁰ 时，取 K = 10、C = 4/5、X₀ = 4·10¹⁸、X₁ = 10⁴⁴ 代入短区间桥，需要验证 N − 4092 ≥ 4·10¹⁸，以及 (4/5)(ln N)² ≤ (4/5)(71.329)² < 4071 ≤ 4072 = 2¹² − 4 − 20。其余两段直接引用。4/5 短区间结果已在上游证完（Conjectures.Goldbach.ShortIntervalFourFifthsGrh）。",
+        "en": "Split by N into three cases. For 4.72·10²¹ < N ≤ 9.5·10³⁰ apply the short-interval bridge with K = 10, C = 4/5, X₀ = 4·10¹⁸, X₁ = 10⁴⁴, checking N − 4092 ≥ 4·10¹⁸ and (4/5)(ln N)² ≤ (4/5)(71.329)² < 4071 ≤ 4072 = 2¹² − 4 − 20. The other two cases are cited directly. The 4/5 short-interval result is already proven upstream (Conjectures.Goldbach.ShortIntervalFourFifthsGrh)."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenHighRangeReduction.lean",
+      "module": "Conjectures.Goldbach.LinnikTenHighRangeReduction",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-slab-range-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, 95 * 10 ^ 29 < N → N < 2 ^ 143 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 GRH 下，每个偶数 9.5·10³⁰ < N < 2¹⁴³ 都是两个素数加恰好 10 个二的正整数次幂之和。",
+        "en": "Under GRH, every even 9.5·10³⁰ < N < 2¹⁴³ is two primes plus exactly 10 positive powers of two."
+      },
+      "brief": {
+        "zh": "解析核心，也是本路线最难的一题。按 L = ⌊log₂(101N/800)⌋ 分块，L 从 99 到 140（N < 2¹⁴³ 时 L ≤ 140，L = 140 的一小段也可以交给尾部论证）。数值依据是在上游 1+1/scripts/certify_linnik_r.py 外面打补丁的探索性浮点重跑，不是零浮点证书，改了三处。(1) Selberg 余项用已证的 ∑|λ_d| = S(z)/G1(z)（L-goldbach-selberg-lambda-abs-sum-identity）代替 |λ_d| ≤ 1，z 取到约 2·10⁷，实际 C_Sel ≈ 4.16–4.23。(2) L = 99–102 换成按块用线性规划优化的 10 次多项式（最低次数 4，P(1) = 1，在 D(1/5, 4/5) 上 |P/z²| ≤ 1），余量依次约 +0.033、+0.025、+0.038、+0.050；原多项式族在这四块分别为 −0.018、−0.027、−0.013、−0.001。(3) L = 103–139 用原多项式族即为正：103 为 +0.011，104 为 +0.023，110 为 +0.084，120 为 +0.163，139 为 +0.216。K = 11 的 L ≤ 139 是用 RH 窗口能量论证证的，那个方法对 K = 10 连二进制桥的上端都到不了，这里用不上。",
+        "en": "The analytic core and the hardest task of this route. Split by L = ⌊log₂(101N/800)⌋ from 99 to 140 (N < 2¹⁴³ gives L ≤ 140, and the small part of L = 140 can go to the tail argument). The numerical evidence is an exploratory floating-point rerun patched around upstream 1+1/scripts/certify_linnik_r.py, not a zero-float certificate, with three changes. (1) The Selberg remainder uses the proven ∑|λ_d| = S(z)/G1(z) (L-goldbach-selberg-lambda-abs-sum-identity) instead of |λ_d| ≤ 1, with z up to about 2·10⁷ and actual C_Sel ≈ 4.16–4.23. (2) At L = 99–102 the weight is a per-slab LP-optimised degree-10 polynomial (lowest degree 4, P(1) = 1, |P/z²| ≤ 1 on D(1/5, 4/5)), giving margins about +0.033, +0.025, +0.038, +0.050, where the original family gives −0.018, −0.027, −0.013, −0.001. (3) For L = 103–139 the original family is already positive: +0.011 at 103, +0.023 at 104, +0.084 at 110, +0.163 at 120, +0.216 at 139. K = 11 settled L ≤ 139 with an RH energy-window argument, which for K = 10 does not even reach the top of the binary bridge and does not apply here."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenSlabRangeGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikTenSlabRangeGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-ten-tail-range-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, 2 ^ 143 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 10 → ℕ, N = p + q + ∑ i : Fin 10, 2 ^ (a i + 1))",
+      "plain_statement": {
+        "zh": "在 GRH 下，每个偶数 N ≥ 2¹⁴³ 都是两个素数加恰好 10 个二的正整数次幂之和。",
+        "en": "Under GRH, every even N ≥ 2¹⁴³ is two primes plus exactly 10 positive powers of two."
+      },
+      "brief": {
+        "zh": "N ≥ 2¹⁴³ 时 L ≥ 140，只需要统一尾部。数值依据：上游证书的统一尾部取 K = 10，Selberg 常数统一取 C_Sel ≤ 4.56，余量 +0.115。C_Sel 的来源：z = N^{0.22}，主项 ≤ 1.3204/(1.3197·0.22) ≈ 4.548，用到已证的 L-goldbach-selberg-twin-g1-lower；余项用 ∑|λ_d| ≤ S(z)/G1(z) 与 L-goldbach-selberg-twin-s-upper，在 ln N ≥ 98.9 时 ≤ 1.2·10⁻³ 且随 N 单调下降。若只用 z = N^{1/5}（C_Sel ≈ 5），余量只有约 +0.048。K = 11 的 L ≥ 140 证明（LinnikElevenHighRangeGrh 中的 linnik_eleven_high_range）可作参考。",
+        "en": "For N ≥ 2¹⁴³ one has L ≥ 140, so only the uniform tail is needed. Numerical evidence: the upstream certificate's uniform tail with K = 10 and a uniform Selberg constant C_Sel ≤ 4.56 has margin +0.115. The constant comes from z = N^{0.22}: the main factor is ≤ 1.3204/(1.3197·0.22) ≈ 4.548 by the proven L-goldbach-selberg-twin-g1-lower, and the remainder, via ∑|λ_d| ≤ S(z)/G1(z) and L-goldbach-selberg-twin-s-upper, is ≤ 1.2·10⁻³ for ln N ≥ 98.9 and decreasing in N. With only z = N^{1/5} (C_Sel ≈ 5) the margin drops to about +0.048. The K = 11 proof for L ≥ 140 (linnik_eleven_high_range inside LinnikElevenHighRangeGrh) is a useful template."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTenTailRangeGrh.lean",
+      "module": "Conjectures.Goldbach.LinnikTenTailRangeGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-linnik-triple-centered-energy",
+      "statement": "let L := fun N : ℕ => Nat.log 2 N; let r := fun N m : ℕ => ∑ a ∈ Finset.Icc 1 (L N), ∑ b ∈ Finset.Icc 1 (L N), ∑ c ∈ Finset.Icc 1 (L N), let p := m - (2^a + 2^b + 2^c); if Nat.Prime p then Real.log (p : ℝ) else 0; ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → (∑ m ∈ (Finset.range (N+1)).filter (fun m => Odd m), (r N m - 2*(L N : ℝ)^3)^2) ≤ (1-δ)*2*(N : ℝ)*(L N : ℝ)^6",
+      "plain_statement": {
+        "zh": "无条件证明：一个素数加三个二幂的对数加权表示函数，在奇数上的中心二阶矩，比临界值 2N⌊log₂N⌋⁶ 至少小一个固定比例。",
+        "en": "Unconditionally bound the centered second moment of the log-weighted prime plus three powers representation function on odd targets by a fixed factor below 2N floor(log₂N)^6."
+      },
+      "brief": {
+        "zh": "对照 (13)、(24)–(26)，每个三元组有序，减法下溢时 p=0 自动不计。保留倍频核与大素数和在次弧上的联合分布，避免把两个最坏值直接相乘。严格余量配合已知一阶矩和 Cauchy–Schwarz 可令反射卷积为正。这里的改进是无条件跨过 1 的临界系数，不声称改进 GRH 下的数值。",
+        "en": "Track the joint large values of the dyadic kernel and the prime sum rather than multiplying their separate maxima. Tuples are ordered. A fixed margin below the critical coefficient absorbs the first-moment error and proves positivity of (24) by reflected Cauchy–Schwarz. Compare the unconditional specialization of (26)."
+      },
+      "source": "https://arxiv.org/html/2605.17825v2#S3.SS1",
+      "program": "correlation",
+      "track": "linnik-all-range",
+      "depends_on": [],
+      "role": "target",
+      "parallel": true,
+      "challenge_only": true,
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/LinnikTripleCenteredEnergy.lean",
+      "module": "Conjectures.Goldbach.LinnikTripleCenteredEnergy",
       "route_source": "linnik-all-range"
     },
     {
@@ -21204,180 +21899,26 @@
       "route_source": "linnik-all-range"
     },
     {
-      "id": "L-goldbach-short-interval-four-fifths-grh",
-      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ X : ℝ, 4 * 10 ^ 18 ≤ X → X ≤ 10 ^ 44 → ∃ n : ℕ, X ≤ (n : ℝ) ∧ (n : ℝ) ≤ X + 4 / 5 * Real.log X ^ 2 ∧ Even n ∧ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q",
+      "id": "L-goldbach-selberg-lambda-abs-sum-general",
+      "statement": "∀ (P : Finset ℕ), (∀ p ∈ P, p.Prime) → ∀ (g : ℕ → ℝ), (∀ p ∈ P, 0 ≤ g p ∧ g p < 1) → ∀ z : ℕ, ∑ d ∈ (∏ p ∈ P, p).divisors with d < z, |((ArithmeticFunction.moebius d : ℤ) : ℝ) * (∏ p ∈ d.primeFactors, 1 / (1 - g p)) * (∑ k ∈ (∏ p ∈ P, p).divisors with k < z ∧ Nat.Coprime k d ∧ d * k < z, ∏ p ∈ k.primeFactors, g p / (1 - g p)) / (∑ k ∈ (∏ p ∈ P, p).divisors with k < z, ∏ p ∈ k.primeFactors, g p / (1 - g p))| = (∑ n ∈ (∏ p ∈ P, p).divisors with n < z, ∏ p ∈ n.primeFactors, (1 + g p) / (1 - g p)) / (∑ k ∈ (∏ p ∈ P, p).divisors with k < z, ∏ p ∈ k.primeFactors, g p / (1 - g p))",
       "plain_statement": {
-        "zh": "在 GRH 下，对每个 4·10¹⁸ ≤ X ≤ 10⁴⁴，区间 [X, X + (4/5)(log X)²] 内都有一个偶数 n = p + q（p、q 为素数）。",
-        "en": "Under GRH, for every 4·10¹⁸ ≤ X ≤ 10⁴⁴ the interval [X, X + (4/5)(log X)²] contains an even n = p + q with p, q prime."
+        "zh": "设 P 是有限素数集，筛密度 g 在 P 上满足 0 ≤ g(p) < 1，记 h(n) = ∏_{p|n} g(p)/(1 − g(p))，V = ∑_{d | ∏P, d < z} h(d)，Selberg 权 λ_d = μ(d) ∏_{p|d} 1/(1 − g(p)) · V_d / V，其中 V_d = ∑_{k | ∏P, k < z, (k, d) = 1, dk < z} h(k)。则对每个 z，∑_{d | ∏P, d < z} |λ_d| = (∑_{n | ∏P, n < z} ∏_{p|n} (1 + g(p))/(1 − g(p))) / V。",
+        "en": "Let P be a finite set of primes and g a sieve density with 0 ≤ g(p) < 1 on P. Put h(n) = ∏_{p|n} g(p)/(1 − g(p)), V = ∑_{d | ∏P, d < z} h(d), and the Selberg weights λ_d = μ(d) ∏_{p|d} 1/(1 − g(p)) · V_d / V with V_d = ∑_{k | ∏P, k < z, (k, d) = 1, dk < z} h(k). Then for every z, ∑_{d | ∏P, d < z} |λ_d| = (∑_{n | ∏P, n < z} ∏_{p|n} (1 + g(p))/(1 − g(p))) / V."
       },
       "brief": {
-        "zh": "实际只需要 RH。上游 Theorem 1B 在 C = 1 下对所有 X ≥ 4·10¹⁸ 成立。其零浮点证书 scripts/certify_exceptional_short.py 按单元给出所需常数：[4·10¹⁸, 10²²] 上 C1_req ≤ 0.7188，[10²², 10³⁰] 上 ≤ 0.7391，[10³⁰, 10¹⁰⁰] 上 ≤ 0.7868，都小于 4/5。所以只要把同一个 Fejér 加权正性论证在 C = 4/5 下重做一遍，限制在有界区间上即可。上游前提是 1+1/OnePlusOne/External/Premises.lean 中的 FejerShortIntervalPositivityPremise。",
-        "en": "Only RH is needed. Upstream Theorem 1B holds with C = 1 for all X ≥ 4·10¹⁸, and its zero-float certificate scripts/certify_exceptional_short.py reports the required constant per cell: C1_req ≤ 0.7188 on [4·10¹⁸, 10²²], ≤ 0.7391 on [10²², 10³⁰] and ≤ 0.7868 on [10³⁰, 10¹⁰⁰], all below 4/5. So the same Fejér-weighted positivity argument is to be rerun at C = 4/5 on the bounded range. Upstream premise: FejerShortIntervalPositivityPremise in 1+1/OnePlusOne/External/Premises.lean."
+        "zh": "L-goldbach-selberg-lambda-abs-sum-identity 的一般形式：允许任意素数集与任意筛密度，例如哥德巴赫型筛法中跳过整除 2N 的素数，或其他维数的筛法。证明：|μ(d)| = 1 且其余因子非负，所以 |λ_d| 去掉 μ(d) 即可；令 n = dk 按 n 重排，对 n 的每个因子 d 求和 ∏_{p|d} 1/(1 − g) · ∏_{p|n/d} g/(1 − g) = ∏_{p|n} (1 + g)/(1 − g)（Finset.prod_add）。取 g(p) = 1/(p − 1) 即得孪生/哥德巴赫情形 ∑|λ_d| = S(z)/V(z)，S(z) = ∑ ∏ p/(p − 2)。",
+        "en": "General form of L-goldbach-selberg-lambda-abs-sum-identity: any finite set of primes and any sieve density, e.g. Goldbach-type sieves that skip the primes dividing 2N, or sieves of other dimension. Proof: |μ(d)| = 1 and the other factors are non-negative, so |λ_d| just drops μ(d); put n = dk, regroup by n, and sum ∏_{p|d} 1/(1 − g) · ∏_{p|n/d} g/(1 − g) over the divisors d of n, which gives ∏_{p|n} (1 + g)/(1 − g) (Finset.prod_add). Taking g(p) = 1/(p − 1) recovers the twin/Goldbach case ∑|λ_d| = S(z)/V(z) with S(z) = ∑ ∏ p/(p − 2)."
       },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_exceptional_short.py",
-      "program": "grh",
-      "role": "conditional",
+      "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/5b597c0562d4ec314a97874b0b8ba328294aac34/research/problems/goldbach/routes/linnik-eleven-all-range/tasks/L-goldbach-selberg-lambda-abs-sum-identity.json",
+      "program": "foundation",
+      "role": "lemma",
       "parallel": true,
       "depends_on": [],
       "imports": [],
-      "file": "lean/Conjectures/Goldbach/ShortIntervalFourFifthsGrh.lean",
-      "module": "Conjectures.Goldbach.ShortIntervalFourFifthsGrh",
+      "file": "lean/Conjectures/Goldbach/SelbergLambdaAbsSumGeneral.lean",
+      "module": "Conjectures.Goldbach.SelbergLambdaAbsSumGeneral",
       "track": "linnik-all-range",
       "route_source": "linnik-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-all-even-grh",
-      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))",
-      "plain_statement": {
-        "zh": "在 Dirichlet L 函数的 GRH 与 4·10¹⁸ 以内二元哥德巴赫验证下，每个偶数 N ≥ 26 都可写成 N = p + q + 2^{k₁} + … + 2^{k₁₁}，p、q 为素数，k_i ≥ 1（允许重复）。",
-        "en": "Assuming GRH for Dirichlet L-functions and binary Goldbach for even n ≤ 4·10¹⁸, every even N ≥ 26 equals p + q + 2^{k₁} + … + 2^{k₁₁} with primes p, q and k_i ≥ 1 (repetitions allowed)."
-      },
-      "brief": {
-        "zh": "比 L-goldbach-linnik-twelve-all-even-grh 少一个二幂。L-goldbach-linnik-eleven-all-range-reduction 把它拆成二进制桥 L-goldbach-linnik-eleven-binary-bridge（N ≤ 9.44·10²¹）和高区 L-goldbach-linnik-eleven-high-range-grh。N = 26 是最小的偶数 2 + 2 + 11·2。",
-        "en": "One power fewer than L-goldbach-linnik-twelve-all-even-grh. L-goldbach-linnik-eleven-all-range-reduction splits it into the binary bridge L-goldbach-linnik-eleven-binary-bridge (N ≤ 9.44·10²¹) and the high range L-goldbach-linnik-eleven-high-range-grh. N = 26 = 2 + 2 + 11·2 is the smallest admissible even number."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/manuscript/linnik_goldbach_all_range.pdf",
-      "program": "grh",
-      "role": "target",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenAllEvenGrh.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenAllEvenGrh",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-all-range-reduction",
-      "statement": "((∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → N ≤ (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → (∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)))",
-      "plain_statement": {
-        "zh": "组合引理：K = 11 二进制桥与 GRH 高区合起来推出 L-goldbach-linnik-eleven-all-even-grh。",
-        "en": "Composition: the K = 11 binary bridge and the GRH high range together imply L-goldbach-linnik-eleven-all-even-grh."
-      },
-      "brief": {
-        "zh": "对偶数 N ≥ 26 按 N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸ 与否分两种情形。",
-        "en": "Split even N ≥ 26 according to whether N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
-      "program": "grh",
-      "role": "conditional",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenAllRangeReduction.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenAllRangeReduction",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-binary-bridge",
-      "statement": "(∀ n : ℕ, 4 ≤ n → n ≤ 4 * 10 ^ 18 → Even n → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q) → ∀ N : ℕ, 26 ≤ N → N ≤ (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))",
-      "plain_statement": {
-        "zh": "若每个偶数 4 ≤ n ≤ 4·10¹⁸ 都是两个素数之和，则每个偶数 26 ≤ N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸（约 9.44·10²¹）都是两个素数加恰好 11 个二的正整数次幂之和。",
-        "en": "If every even 4 ≤ n ≤ 4·10¹⁸ is a sum of two primes, then every even 26 ≤ N ≤ (2¹² − 2)·2⁶¹ + 4·10¹⁸ (about 9.44·10²¹) is two primes plus exactly 11 positive powers of two."
-      },
-      "brief": {
-        "zh": "与 L-goldbach-linnik-twelve-binary-bridge 相同的二进制展开论证，取 K = 11。上游 binary_goldbach_bridge_of_K（1+1/OnePlusOne/Linnik/Reduction.lean）对 1 ≤ K ≤ 61 一般地证明了这一点。",
-        "en": "The binary-expansion argument of L-goldbach-linnik-twelve-binary-bridge with K = 11. Upstream binary_goldbach_bridge_of_K (1+1/OnePlusOne/Linnik/Reduction.lean) proves it for all 1 ≤ K ≤ 61."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/OnePlusOne/Linnik/Reduction.lean",
-      "program": "foundation",
-      "role": "lemma",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenBinaryBridge.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenBinaryBridge",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-high-range-grh",
-      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1))",
-      "plain_statement": {
-        "zh": "在 GRH 下，每个偶数 N > (2¹² − 2)·2⁶¹ + 4·10¹⁸（约 9.44·10²¹）都是两个素数加恰好 11 个二的正整数次幂之和。",
-        "en": "Under GRH, every even N > (2¹² − 2)·2⁶¹ + 4·10¹⁸ (about 9.44·10²¹) is two primes plus exactly 11 positive powers of two."
-      },
-      "brief": {
-        "zh": "解析核心，由 L-goldbach-linnik-eleven-high-range-reduction 拆成上下界两题。按 L = ⌊log₂(101N/800)⌋ 分块，从 L = 70 开始。数值证据见 L-goldbach-linnik-eleven-weighted-lower-grh。",
-        "en": "The analytic core; L-goldbach-linnik-eleven-high-range-reduction splits it into an upper and a lower bound. Slabs are indexed by L = ⌊log₂(101N/800)⌋ starting at L = 70; see L-goldbach-linnik-eleven-weighted-lower-grh for the numerical evidence."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
-      "program": "grh",
-      "role": "conditional",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenHighRangeGrh.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenHighRangeGrh",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-high-range-reduction",
-      "statement": "(∀ (N : ℕ) (c : ℕ → ℝ), (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → ¬ (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)) → let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; |W| ≤ U) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → ∃ c : ℕ → ℝ, (let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; U < W)) → ((∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)))",
-      "plain_statement": {
-        "zh": "组合引理：K = 11 的不可拆分上界与 GRH 加权下界合起来推出 L-goldbach-linnik-eleven-high-range-grh。",
-        "en": "Composition: the K = 11 unsplittable upper bound and GRH weighted lower bound together imply L-goldbach-linnik-eleven-high-range-grh."
-      },
-      "brief": {
-        "zh": "反证：若 N 无表示，下界给出系数 c 使 U < W，上界对同一个 c 给出 W ≤ |W| ≤ U，矛盾。",
-        "en": "By contradiction: if N has no representation, the lower bound supplies coefficients c with U < W, while the upper bound for the same c gives W ≤ |W| ≤ U."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/notes/LINNIK_GOLDBACH_SPEC.md",
-      "program": "grh",
-      "role": "conditional",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenHighRangeReduction.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenHighRangeReduction",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-unsplit-upper",
-      "statement": "∀ (N : ℕ) (c : ℕ → ℝ), (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → ¬ (∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 11 → ℕ, N = p + q + ∑ i : Fin 11, 2 ^ (a i + 1)) → let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; |W| ≤ U",
-      "plain_statement": {
-        "zh": "对任意实系数 c₂, …, c₁₁，令 P(z) = ∑ c_j z^j，W 为 P 在 Fejér-3 二幂和上展开后的素数加权表示数，U 为只计不可拆分元组（∑ 2^{m_i−1} < 11）的平凡上界。若 N > 9.44·10²¹ 不是两个素数加 11 个正二幂之和，则 |W| ≤ U。",
-        "en": "For any real coefficients c₂, …, c₁₁ let P(z) = ∑ c_j z^j, let W be the prime-weighted representation count obtained by expanding P over the Fejér-3 sum of powers of two, and let U be the trivial bound counting only unsplittable tuples (∑ 2^{m_i−1} < 11). If N > 9.44·10²¹ is not two primes plus 11 positive powers of two, then |W| ≤ U."
-      },
-      "brief": {
-        "zh": "完全初等，是 L-goldbach-linnik-twelve-unsplit-upper 的推广：那里的 P(z) = z^{K−d}((z − 1/5)/(4/5))^d 只是一个特例。论证不依赖系数：长度为 11 的元组若有素数权重，就直接给出表示；长度 j < 11 的元组若可拆分（∑ 2^{m_i−1} ≥ 11），用 2^e = 2^{e−1} + 2^{e−1} 补足为恰好 11 个正二幂。所以在 N 无表示时，只剩不可拆分元组，其分量至多为 4（2⁴ > 11），每个的素数权重平凡地不超过 N(log N)²。",
-        "en": "Elementary; a generalisation of L-goldbach-linnik-twelve-unsplit-upper, whose P(z) = z^{K−d}((z − 1/5)/(4/5))^d is a special case. The argument does not depend on the coefficients: a length-11 tuple with nonzero prime weight is itself a representation, and a length-j tuple with j < 11 that is splittable (∑ 2^{m_i−1} ≥ 11) is completed to exactly 11 positive powers using 2^e = 2^{e−1} + 2^{e−1}. So when N has no representation only unsplittable tuples remain; their entries are at most 4 (2⁴ > 11) and each prime weight is trivially at most N(log N)²."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
-      "program": "foundation",
-      "role": "lemma",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenUnsplitUpper.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenUnsplitUpper",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
-    },
-    {
-      "id": "L-goldbach-linnik-eleven-weighted-lower-grh",
-      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ N : ℕ, (2 ^ 12 - 2) * 2 ^ 61 + 4 * 10 ^ 18 < N → Even N → ∃ c : ℕ → ℝ, (let L : ℕ := Nat.log 2 (101 * N / 800); let Le : ℝ := ((L - 2 : ℕ) : ℝ); let wf : ℕ → ℝ := fun m => if m = 1 ∨ m = L then 1 / 3 else if m = 2 ∨ m + 1 = L then 2 / 3 else 1; let th : ℕ → ℝ := fun n => if Nat.Prime n then Real.log (n : ℝ) else 0; let w : ℕ → ℝ := fun n => Real.sin (Real.pi * (n : ℝ) / (N : ℝ)) ^ 2; let cnt : ℕ → ℝ := fun M => ∑ n ∈ Finset.Ico 1 M, th n * th (M - n) * w n * w (M - n); let W : ℝ := ∑ j ∈ Finset.Icc 2 11, c j * ∑ m : (Fin j → Fin L), (∏ i, wf ((m i : ℕ) + 1) / Le) * (if ∑ i, 2 ^ ((m i : ℕ) + 1) < N then cnt (N - ∑ i, 2 ^ ((m i : ℕ) + 1)) else 0); let bad : ℕ → ℕ := fun j => ((Finset.univ : Finset (Fin j → Fin 4)).filter (fun f => ∑ i, 2 ^ (f i : ℕ) < 11)).card; let U : ℝ := ∑ j ∈ Finset.Ico 2 11, |c j| * (bad j : ℝ) * (N : ℝ) * Real.log (N : ℝ) ^ 2 / Le ^ j; U < W)",
-      "plain_statement": {
-        "zh": "在 GRH 下，对每个偶数 N > 9.44·10²¹，存在实系数 c₂, …, c₁₁ 使 K = 11 的加权表示数 W 严格大于不可拆分上界 U（W、U 的定义与 L-goldbach-linnik-eleven-unsplit-upper 相同）。",
-        "en": "Under GRH, for every even N > 9.44·10²¹ there are real coefficients c₂, …, c₁₁ for which the K = 11 weighted representation count W strictly exceeds the unsplittable bound U (W and U as in L-goldbach-linnik-eleven-unsplit-upper)."
-      },
-      "brief": {
-        "zh": "圆法下界，沿用 L-goldbach-linnik-twelve-weighted-lower-grh 的全部解析输入，有三处改动。(1) 多项式：在 L = 70–77 与 L = 87 的块上，用线性规划在证书的大值多边形与主弧有理点上最小化 H_mult·H0 + vA，约束 P(1) = 1 且在 D(1/5, 4/5) 上 |P(z)/z²| ≤ 1；其余块仍用 z^{11−d}((z − 1/5)/(4/5))^d。次数 > 11 且系数 ≤ 0 的项在上界一侧免费，但实测对 H0 没有帮助。(2) Selberg 余项：用 L-goldbach-selberg-lambda-abs-sum-identity 得到的精确 ∑|λ_d| 代替 cnt(z)，C_Sel 从约 4.82 降到约 4.21，z 网格到 4·10⁶。(3) 尾部 L ≥ 140：用 L-goldbach-selberg-twin-g1-lower 与 ∑|λ_d| ≤ A_S·z/G1(z)（A_S = ∏_{p>2}(1 + 2/(p(p − 2))) ≤ 2.1408），尾部 margin 0.2143。数值证据（探索性重跑，不是零浮点证书）：每块 margin 都为正，L = 70–77 依次约为 0.025、0.033、0.046、0.057、0.053、0.059、0.039、0.053，L = 87 为 0.062，L = 78–139 的其余块用原多项式族即通过。",
-        "en": "Circle-method lower bound, reusing every analytic input of L-goldbach-linnik-twelve-weighted-lower-grh with three changes. (1) Polynomial: on the slabs L = 70–77 and L = 87 a linear program over the certificate's large-value polygons and the major-arc rational points minimises H_mult·H0 + vA subject to P(1) = 1 and |P(z)/z²| ≤ 1 on D(1/5, 4/5); the other slabs keep z^{11−d}((z − 1/5)/(4/5))^d. Terms of degree > 11 with coefficients ≤ 0 would be free on the upper-bound side, but they do not lower H0 in practice. (2) Selberg remainder: cnt(z) is replaced by the exact ∑|λ_d| from L-goldbach-selberg-lambda-abs-sum-identity, which lowers C_Sel from about 4.82 to about 4.21, with the z grid up to 4·10⁶. (3) Tail L ≥ 140: L-goldbach-selberg-twin-g1-lower together with ∑|λ_d| ≤ A_S·z/G1(z) (A_S = ∏_{p>2}(1 + 2/(p(p − 2))) ≤ 2.1408) gives tail margin 0.2143. Numerical evidence (exploratory reruns, not a zero-float certificate): every slab has positive margin; L = 70–77 give about 0.025, 0.033, 0.046, 0.057, 0.053, 0.059, 0.039, 0.053, L = 87 gives 0.062, and the remaining slabs L = 78–139 pass with the original polynomial family."
-      },
-      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_linnik_r.py",
-      "program": "grh",
-      "role": "conditional",
-      "parallel": true,
-      "depends_on": [],
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikElevenWeightedLowerGrh.lean",
-      "module": "Conjectures.Goldbach.LinnikElevenWeightedLowerGrh",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
     },
     {
       "id": "L-goldbach-selberg-lambda-abs-sum-identity",
@@ -21398,8 +21939,8 @@
       "imports": [],
       "file": "lean/Conjectures/Goldbach/SelbergLambdaAbsSumIdentity.lean",
       "module": "Conjectures.Goldbach.SelbergLambdaAbsSumIdentity",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
     },
     {
       "id": "L-goldbach-selberg-twin-g1-lower",
@@ -21420,8 +21961,52 @@
       "imports": [],
       "file": "lean/Conjectures/Goldbach/SelbergTwinG1Lower.lean",
       "module": "Conjectures.Goldbach.SelbergTwinG1Lower",
-      "track": "linnik-eleven-all-range",
-      "route_source": "linnik-eleven-all-range"
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-selberg-twin-s-upper",
+      "statement": "∀ z : ℕ, 10 ^ 9 ≤ z → ∑ k ∈ (Finset.range z).filter (fun k => Odd k ∧ Squarefree k), ∏ p ∈ k.primeFactors, (p : ℝ) / ((p : ℝ) - 2) ≤ 76 / 100 * (z : ℝ)",
+      "plain_statement": {
+        "zh": "记 S(z) = ∑_{k<z, k 奇, 无平方因子} ∏_{p|k} p/(p − 2)。对每个 z ≥ 10⁹ 有 S(z) ≤ 0.76·z。",
+        "en": "Let S(z) = ∑_{k<z, k odd squarefree} ∏_{p|k} p/(p − 2). Then S(z) ≤ 0.76·z for every z ≥ 10⁹."
+      },
+      "brief": {
+        "zh": "初等解析。S(z)/z 的极限是 1/(2C₂) ≈ 0.75739，其中 C₂ 是孪生素数常数。写 f = 1_{奇} * h，h 积性，h(p) = 2/(p − 2)、h(p²) = −p/(p − 2)、h(p^k) = 0（k ≥ 3），于是 S(z) = ∑_d h(d)·#{m < z/d, m 奇}，误差 ≤ ∑_{d<z} |h(d)| + z·∑_{d≥z} |h(d)|/d，量级约 √z·polylog。精确计算：z 在 10⁴ 到 10⁹ 的几何网格上 S(z)/z 介于 0.7570 与 0.7583 之间。用于 L-goldbach-linnik-ten-tail-range-grh 的 Selberg 余项。",
+        "en": "Elementary analytic. S(z)/z tends to 1/(2C₂) ≈ 0.75739 with C₂ the twin-prime constant. Write f = 1_{odd} * h with h multiplicative, h(p) = 2/(p − 2), h(p²) = −p/(p − 2), h(p^k) = 0 for k ≥ 3; then S(z) = ∑_d h(d)·#{m < z/d, m odd}, with error ≤ ∑_{d<z} |h(d)| + z·∑_{d≥z} |h(d)|/d, of size about √z·polylog. Exact computation on a geometric grid of z from 10⁴ to 10⁹ gives 0.7570 ≤ S(z)/z ≤ 0.7583. Used for the Selberg remainder in L-goldbach-linnik-ten-tail-range-grh."
+      },
+      "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/SelbergLambdaAbsSumIdentity.lean",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/SelbergTwinSUpper.lean",
+      "module": "Conjectures.Goldbach.SelbergTwinSUpper",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
+    },
+    {
+      "id": "L-goldbach-short-interval-four-fifths-grh",
+      "statement": "(∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0) → ∀ X : ℝ, 4 * 10 ^ 18 ≤ X → X ≤ 10 ^ 44 → ∃ n : ℕ, X ≤ (n : ℝ) ∧ (n : ℝ) ≤ X + 4 / 5 * Real.log X ^ 2 ∧ Even n ∧ ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ n = p + q",
+      "plain_statement": {
+        "zh": "在 GRH 下，对每个 4·10¹⁸ ≤ X ≤ 10⁴⁴，区间 [X, X + (4/5)(log X)²] 内都有一个偶数 n = p + q（p、q 为素数）。",
+        "en": "Under GRH, for every 4·10¹⁸ ≤ X ≤ 10⁴⁴ the interval [X, X + (4/5)(log X)²] contains an even n = p + q with p, q prime."
+      },
+      "brief": {
+        "zh": "实际只需要 RH。上游 Theorem 1B 在 C = 1 下对所有 X ≥ 4·10¹⁸ 成立。其零浮点证书 scripts/certify_exceptional_short.py 按单元给出所需常数：[4·10¹⁸, 10²²] 上 C1_req ≤ 0.7188，[10²², 10³⁰] 上 ≤ 0.7391，[10³⁰, 10¹⁰⁰] 上 ≤ 0.7868，都小于 4/5。所以只要把同一个 Fejér 加权正性论证在 C = 4/5 下重做一遍，限制在有界区间上即可。上游前提是 1+1/OnePlusOne/External/Premises.lean 中的 FejerShortIntervalPositivityPremise。",
+        "en": "Only RH is needed. Upstream Theorem 1B holds with C = 1 for all X ≥ 4·10¹⁸, and its zero-float certificate scripts/certify_exceptional_short.py reports the required constant per cell: C1_req ≤ 0.7188 on [4·10¹⁸, 10²²], ≤ 0.7391 on [10²², 10³⁰] and ≤ 0.7868 on [10³⁰, 10¹⁰⁰], all below 4/5. So the same Fejér-weighted positivity argument is to be rerun at C = 4/5 on the bounded range. Upstream premise: FejerShortIntervalPositivityPremise in 1+1/OnePlusOne/External/Premises.lean."
+      },
+      "source": "https://github.com/Visio-Vanitas/buchstab-switching/blob/00452dcaecaf65745301ae0013a5e173d2c97699/1%2B1/scripts/certify_exceptional_short.py",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/ShortIntervalFourFifthsGrh.lean",
+      "module": "Conjectures.Goldbach.ShortIntervalFourFifthsGrh",
+      "track": "linnik-all-range",
+      "route_source": "linnik-all-range"
     },
     {
       "id": "L-goldbach-divisor-indicator-covariance",
@@ -22024,125 +22609,6 @@
       "depends_on": [],
       "module": "Conjectures.Goldbach.FullPrimeCutoffLoss",
       "file": "lean/Conjectures/Goldbach/FullPrimeCutoffLoss.lean",
-      "route_source": "minor-truncation"
-    },
-    {
-      "id": "L-goldbach-linnik-five-unconditional",
-      "statement": "∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 5 → ℕ, N = p + q + ∑ i : Fin 5, 2 ^ (a i + 1)",
-      "plain_statement": {
-        "zh": "无条件把每个充分大偶数表示为两个素数与恰好五个正指数二幂之和。",
-        "en": "Represent every sufficiently large even integer by two primes and five positive powers of two unconditionally."
-      },
-      "brief": {
-        "zh": "Li–Liu 定理 1.2 在 GRH 下达到五幂，定理 1.1 无条件达到六幂。尝试找出五幂反射积分的无条件主弧下界，并与次弧损失作定量比较。#4232 控制的是模 30 模型修正项，替换成真正素数后的误差仍需证明。",
-        "en": "Li–Liu Theorem 1.2 reaches five under GRH and Theorem 1.1 reaches six unconditionally. Seek a positive unconditional margin between the five-power major and minor arcs. PR #4232 only treats a wheel-model correction; the prime-weighted transfer needs its own bound."
-      },
-      "source": "https://arxiv.org/html/2610.15784v1#S1",
-      "program": "correlation",
-      "track": "minor-truncation",
-      "depends_on": [],
-      "role": "target",
-      "parallel": true,
-      "challenge_only": true,
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikFiveUnconditional.lean",
-      "module": "Conjectures.Goldbach.LinnikFiveUnconditional",
-      "route_source": "minor-truncation"
-    },
-    {
-      "id": "L-goldbach-linnik-six-forbidden-exponents",
-      "statement": "by\n  classical\n  exact let L := fun N : ℕ => Nat.log 2 N / 2\n    let W := fun (N : ℕ) (F : Finset ℕ) =>\n      ∑ t ∈ Fintype.piFinset (fun _ : Fin 6 => Finset.Icc 1 (L N) \\ F),\n        let s : ℕ := ∑ i : Fin 6, (2 : ℕ) ^ (t i)\n        ∑ p ∈ (Finset.Icc 2 (N - s)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - s - p)),\n          Real.log (p : ℝ) * Real.log ((N - s - p : ℕ) : ℝ)\n    (∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q) (z : ℂ),\n      0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re = 1 / 2) →\n    ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →\n      ∀ F : Finset ℕ, F ⊆ Finset.Icc 1 (L N) →\n        (N : ℝ) * (L N : ℝ) ^ 6 / 500 - C * (F.card : ℝ) * (N : ℝ) * (L N : ℝ) ^ 5 ≤ W N F",
-      "plain_statement": {
-        "zh": "在 Dirichlet GRH 下，六个二幂的指数取自半个二进对数窗口。对任意禁用指数集 F，两素数表示的对数权重至少为 NL⁶/500 减去常数倍的 |F|NL⁵。",
-        "en": "Under Dirichlet GRH, allow six powers with exponents in the half-logarithmic window. For every set F of forbidden exponents, the log-weighted prime-pair count is at least NL⁶/500 minus C|F|NL⁵."
-      },
-      "brief": {
-        "zh": "设 L=⌊log₂N⌋ div 2。六个正指数有序且允许重复，两个素数也按顺序计数。常数 C 和充分大阈值均独立于偶数 N 及禁用集 F。F 为空时得到半窗口的 NL⁶/500 下界，从而恢复 Johnston–Trudgian 定理 1 的六幂表示结论。允许 F 随 N 任意变化是新增情形。Li–Liu 定理 1.1 的定量结果使用更长的指数窗口与大素数截断。研究入口是 Task0a91116ada5cb3f110a24b13 证明中的半窗口下界、其五坐标奇异因子均值，以及 CentralSieveUpper 证明中的全域素数对筛界。固定一个禁用坐标后，需要对全部剩余五坐标一致控制损失。若成立，删去顶端小比例指数可将 L-goldbach-linnik-six-subpower-shift 的位移幂次降至 1/2 以下某个固定值。任意正幂次的范围仍待证明。",
-        "en": "Write L = floor(log₂ N) div 2. The six positive exponents are ordered and may repeat. Prime pairs are ordered. Both C and the threshold are uniform in the even target N and in the deleted set F. With F empty the half-window mass is at least NL⁶/500, recovering the six-power representation in Johnston–Trudgian, Theorem 1. The additional quantifier allows adversarial F depending on N. Li–Liu, Theorem 1.1, uses a longer exponent window and a large-prime cutoff for its quantitative conclusion. Inputs to investigate include the half-window lower bound inside Task0a91116ada5cb3f110a24b13, its five-coordinate singular-factor average, and the full-range sieve estimate inside CentralSieveUpper. A bound uniform in the fixed forbidden coordinate is needed. Deleting a small top band would yield a fixed exponent below 1/2 for L-goldbach-linnik-six-subpower-shift. The parent asks for every positive exponent."
-      },
-      "source": "https://arxiv.org/html/2605.17825v1#S1.SS1",
-      "program": "correlation",
-      "parallel": true,
-      "depends_on": [
-        "L-goldbach-central-sieve-upper"
-      ],
-      "track": "minor-truncation",
-      "role": "conditional",
-      "imports": [
-        "Conjectures.Goldbach.CentralSieveUpper",
-        "Conjectures.Cuts.Task0a91116ada5cb3f110a24b13"
-      ],
-      "file": "lean/Conjectures/Goldbach/LinnikSixForbiddenExponents.lean",
-      "module": "Conjectures.Goldbach.LinnikSixForbiddenExponents",
-      "route_source": "minor-truncation"
-    },
-    {
-      "id": "L-goldbach-linnik-six-subpower-shift",
-      "statement": "∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 6 → ℕ, N = p + q + ∑ i : Fin 6, 2 ^ (a i + 1) ∧ ((∑ i : Fin 6, (2 : ℕ) ^ (a i + 1) : ℕ) : ℝ) ≤ (N : ℝ) ^ ε",
-      "plain_statement": {
-        "zh": "把六幂偏移的总和压进任意固定的 N^ε 窗口，对每个充分大偶数成立。",
-        "en": "Place the entire six-power correction inside N^ε for every fixed positive ε and every sufficiently large even N."
-      },
-      "brief": {
-        "zh": "本题保留定理 1.1 的六项并限制总偏移。因此每个大偶数 N 左侧的短区间内都要有一个二素数和，而且其距离具有六幂结构。应先将二幂和截到 ε log₂ N 的长度，在这个新长度下分别重算大值集和反射积分的损失。阈值可依赖 ε。",
-        "en": "Retain six terms but constrain their sum. A Goldbach number must lie just below every even N at a distance with six-term binary structure. Truncate the lacunary sum at a length proportional to ε log₂ N and reassess the large-value and reflection losses. The threshold may depend on ε."
-      },
-      "source": "https://arxiv.org/html/2610.15784v1#S1",
-      "program": "correlation",
-      "track": "minor-truncation",
-      "depends_on": [],
-      "role": "target",
-      "parallel": true,
-      "challenge_only": true,
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikSixSubpowerShift.lean",
-      "module": "Conjectures.Goldbach.LinnikSixSubpowerShift",
-      "route_source": "minor-truncation"
-    },
-    {
-      "id": "L-goldbach-linnik-six-unconditional",
-      "statement": "∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ ∃ a : Fin 6 → ℕ, N = p + q + ∑ i : Fin 6, 2 ^ (a i + 1)",
-      "plain_statement": {
-        "zh": "无条件证明每个充分大的偶数都是两个素数与恰好六个二的正整数次幂之和；允许幂重复。",
-        "en": "Unconditionally represent every sufficiently large even integer as two primes and exactly six positive powers of two (repetitions allowed)."
-      },
-      "brief": {
-        "zh": "Li–Liu 预印本定理 1.1 的加权六幂表示数给出了无条件基线。本题保留原冻结命题，供形式化。可沿论文的主弧下界、次弧大值估计和反射不等式逐段实现。",
-        "en": "Li and Liu's preprint, Theorem 1.1, gives the unconditional six-power baseline via a weighted count. Formalize the frozen target using the major-arc lower bound, minor-arc large values and reflection inequality."
-      },
-      "source": "https://arxiv.org/html/2610.15784v1#S1",
-      "program": "correlation",
-      "track": "minor-truncation",
-      "depends_on": [],
-      "role": "target",
-      "parallel": true,
-      "challenge_only": true,
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikSixUnconditional.lean",
-      "module": "Conjectures.Goldbach.LinnikSixUnconditional",
-      "route_source": "minor-truncation"
-    },
-    {
-      "id": "L-goldbach-linnik-triple-centered-energy",
-      "statement": "let L := fun N : ℕ => Nat.log 2 N; let r := fun N m : ℕ => ∑ a ∈ Finset.Icc 1 (L N), ∑ b ∈ Finset.Icc 1 (L N), ∑ c ∈ Finset.Icc 1 (L N), let p := m - (2^a + 2^b + 2^c); if Nat.Prime p then Real.log (p : ℝ) else 0; ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → (∑ m ∈ (Finset.range (N+1)).filter (fun m => Odd m), (r N m - 2*(L N : ℝ)^3)^2) ≤ (1-δ)*2*(N : ℝ)*(L N : ℝ)^6",
-      "plain_statement": {
-        "zh": "无条件证明：一个素数加三个二幂的对数加权表示函数，在奇数上的中心二阶矩，比临界值 2N⌊log₂N⌋⁶ 至少小一个固定比例。",
-        "en": "Unconditionally bound the centered second moment of the log-weighted prime plus three powers representation function on odd targets by a fixed factor below 2N floor(log₂N)^6."
-      },
-      "brief": {
-        "zh": "对照 (13)、(24)–(26)，每个三元组有序，减法下溢时 p=0 自动不计。保留倍频核与大素数和在次弧上的联合分布，避免把两个最坏值直接相乘。严格余量配合已知一阶矩和 Cauchy–Schwarz 可令反射卷积为正。这里的改进是无条件跨过 1 的临界系数，不声称改进 GRH 下的数值。",
-        "en": "Track the joint large values of the dyadic kernel and the prime sum rather than multiplying their separate maxima. Tuples are ordered. A fixed margin below the critical coefficient absorbs the first-moment error and proves positivity of (24) by reflected Cauchy–Schwarz. Compare the unconditional specialization of (26)."
-      },
-      "source": "https://arxiv.org/html/2605.17825v2#S3.SS1",
-      "program": "correlation",
-      "track": "minor-truncation",
-      "depends_on": [],
-      "role": "target",
-      "parallel": true,
-      "challenge_only": true,
-      "imports": [],
-      "file": "lean/Conjectures/Goldbach/LinnikTripleCenteredEnergy.lean",
-      "module": "Conjectures.Goldbach.LinnikTripleCenteredEnergy",
       "route_source": "minor-truncation"
     },
     {
@@ -23716,8 +24182,8 @@
       "depends_on": [],
       "role": "lemma",
       "track": "odd-character-interference",
-      "module": "Conjectures.Goldbach.Cut4a1bf10b303b2a5ecf1207fd",
       "file": "lean/Conjectures/Goldbach/Cut4a1bf10b303b2a5ecf1207fd.lean",
+      "module": "Conjectures.Goldbach.Cut4a1bf10b303b2a5ecf1207fd",
       "route_source": "odd-character-interference"
     },
     {
@@ -24057,7 +24523,8 @@
       "depends_on": [],
       "file": "lean/Conjectures/Goldbach/RatiosConditionalPointwise.lean",
       "module": "Conjectures.Goldbach.RatiosConditionalPointwise",
-      "route_source": "ratios-conditional"
+      "route_source": "ratios-conditional",
+      "claims_closed": true
     },
     {
       "id": "L-goldbach-ratios-prime-conductor-pointwise",
@@ -24079,7 +24546,8 @@
       "depends_on": [],
       "file": "lean/Conjectures/Goldbach/RatiosPrimeConductorPointwise.lean",
       "module": "Conjectures.Goldbach.RatiosPrimeConductorPointwise",
-      "route_source": "ratios-conditional"
+      "route_source": "ratios-conditional",
+      "claims_closed": true
     },
     {
       "id": "L-goldbach-ratios-uniform-prime-pairs",
@@ -24101,7 +24569,8 @@
       "depends_on": [],
       "file": "lean/Conjectures/Goldbach/RatiosUniformPrimePairs.lean",
       "module": "Conjectures.Goldbach.RatiosUniformPrimePairs",
-      "route_source": "ratios-conditional"
+      "route_source": "ratios-conditional",
+      "claims_closed": true
     },
     {
       "id": "L-goldbach-almost-prime-parity-detector",
@@ -25660,6 +26129,28 @@
       "route_source": "rough-fifth-parity"
     },
     {
+      "id": "L-goldbach-moebius-goldbach-complement",
+      "statement": "by\n  classical\n  exact ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →\n    |∑ p ∈ (Finset.range N).filter Nat.Prime, (ArithmeticFunction.moebius (N - p) : ℝ)| ≤ ε * (((Finset.range N).filter Nat.Prime).card : ℝ)",
+      "plain_statement": {
+        "zh": "对每个充分大的偶数 N，∑_{p<N} μ(N − p) = o(π(N))：哥德巴赫补数上的 Möbius 抵消。",
+        "en": "For every sufficiently large even N, ∑_{p<N} μ(N − p) = o(π(N)): Möbius cancellation on Goldbach complements."
+      },
+      "brief": {
+        "zh": "Lü–Wang–Wu（arXiv 2610.20242）的 μ(p+2) 结果的哥德巴赫类比，对单个 N 成立。与 L-goldbach-moebius-shifted-primes-large-shift 的区别是：这里不假设准 GRH，且是负向平移 N − p、对每个 N 单独成立。在 Lichtman（arXiv 2611.28392）的行列式框架中，平移 N ≍ x 使 det(v, v′) 只能取 N 的倍数，对固定 v 的解形如 v′₀ + Zv，位置条件化为 (x̄₀/x, N·x̄₀/x mod 1) 的等分布，即 Kloosterman 和问题（Weil、Kuznetsov 及谱方法）；还需替换在 h ≍ x 时损失 (RNS)^{1/2R} 的 Hölder 端点计数。注意：这一抵消主要来自有很多小素因子的补数，并不直接给出粗糙补数上的奇偶信息（对比 L-goldbach-rough-fifth-liouville）。",
+        "en": "The Goldbach analogue, for each individual N, of Lü–Wang–Wu's result on μ(p+2) (arXiv 2610.20242). Unlike L-goldbach-moebius-shifted-primes-large-shift, it assumes no quasi-GRH and concerns the negative shift N − p for each N separately. In Lichtman's determinant framework (arXiv 2611.28392) a shift N ≍ x forces det(v, v′) to be a multiple of N; for fixed v the solutions are v′₀ + Zv and the position condition becomes equidistribution of (x̄₀/x, N·x̄₀/x mod 1), a Kloosterman-sum problem (Weil, Kuznetsov, spectral methods). The Hölder endpoint count, which loses (RNS)^{1/2R} when h ≍ x, must also be replaced. Note that such cancellation comes mainly from complements with many small prime factors and does not by itself give parity information on rough complements (compare L-goldbach-rough-fifth-liouville)."
+      },
+      "source": "https://arxiv.org/abs/2610.20242",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/MoebiusGoldbachComplement.lean",
+      "module": "Conjectures.Goldbach.MoebiusGoldbachComplement",
+      "track": "rough-fifth-parity",
+      "route_source": "rough-fifth-parity"
+    },
+    {
       "id": "L-goldbach-moebius-shifted-primes-large-shift",
       "statement": "by\n  classical\n  exact ∀ Θ : ℝ, 1 / 2 ≤ Θ → Θ < 1 →\n    (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (z : ℂ), χ.IsPrimitive → 0 < z.re → z.re < 1 → DirichletCharacter.LFunction χ z = 0 → z.re ≤ Θ) →\n    ∀ ε : ℝ, 0 < ε → ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x → ∀ h : ℕ, x ≤ h → h ≤ 2 * x →\n      |∑ p ∈ (Finset.Icc 1 x).filter Nat.Prime, (ArithmeticFunction.moebius (p + h) : ℝ)| ≤ ε * (((Finset.Icc 1 x).filter Nat.Prime).card : ℝ)",
       "plain_statement": {
@@ -25679,6 +26170,28 @@
       "depends_on": [],
       "file": "lean/Conjectures/Goldbach/MoebiusShiftedPrimesLargeShift.lean",
       "module": "Conjectures.Goldbach.MoebiusShiftedPrimesLargeShift",
+      "route_source": "rough-fifth-parity"
+    },
+    {
+      "id": "L-goldbach-moebius-shifted-primes-subexp-shift",
+      "statement": "by\n  classical\n  exact ∀ ε : ℝ, 0 < ε → ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x → ∀ h : ℕ, 1 ≤ h → Even h → (h : ℝ) ≤ Real.exp (Real.log x ^ ((1 : ℝ) / 3)) →\n    |∑ p ∈ (Finset.Icc 1 x).filter Nat.Prime, (ArithmeticFunction.moebius (p + h) : ℝ)| ≤ ε * (((Finset.Icc 1 x).filter Nat.Prime).card : ℝ)",
+      "plain_statement": {
+        "zh": "无条件证明：对所有偶数 1 ≤ h ≤ exp((log x)^{1/3}) 一致地有 ∑_{p≤x} μ(p+h) = o(π(x))。",
+        "en": "Prove unconditionally that ∑_{p≤x} μ(p+h) = o(π(x)) uniformly for even 1 ≤ h ≤ exp((log x)^{1/3})."
+      },
+      "brief": {
+        "zh": "Lü–Wang–Wu（arXiv 2610.20242）对固定 h = 2 证明了 o(π(x))，Lichtman（arXiv 2611.28392）给出 (log x)^{−1/2+ε} 节省。在 Lichtman 的次弧论证中，平移 h 进入行列式方程 bmn − ars = h(a − b)：Hölder 端点计数多出 h，路径向量增长 ≈ R log h，需要 R log h = o(log x)、log h ≪ R。参数约束 β + ȷ < ϱ < 1 − β − ȷ 给出 R = (log x)^{ϱ}，ϱ < 1/2，所以方法应能做到 log h ≪ (log x)^{1/2−ε}；这里取 1/3 留出余量。还需处理 p ∤ h 与活跃素数避开 h 的整除条件。这是第一个超越固定平移的单个平移结果（Lichtman–Teräväinen 已覆盖几乎所有 h ≤ x）。",
+        "en": "Lü–Wang–Wu (arXiv 2610.20242) prove o(π(x)) for fixed h = 2 and Lichtman (arXiv 2611.28392) gets a (log x)^{−1/2+ε} saving. In Lichtman's minor-arc argument the shift enters the determinant equation bmn − ars = h(a − b): the Hölder endpoint count gains a factor h and path vectors grow like R log h, so one needs R log h = o(log x) and log h ≪ R. The parameter constraint β + ȷ < ϱ < 1 − β − ȷ gives R = (log x)^ϱ with ϱ < 1/2, so the method should allow log h ≪ (log x)^{1/2−ε}; the exponent 1/3 leaves room. The divisibility conditions p ∤ h and active primes avoiding h must also be handled. This would be the first individual-shift result beyond fixed h (Lichtman–Teräväinen cover almost all h ≤ x)."
+      },
+      "source": "https://arxiv.org/abs/2610.20242",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "file": "lean/Conjectures/Goldbach/MoebiusShiftedPrimesSubexpShift.lean",
+      "module": "Conjectures.Goldbach.MoebiusShiftedPrimesSubexpShift",
+      "track": "rough-fifth-parity",
       "route_source": "rough-fifth-parity"
     },
     {
@@ -25787,6 +26300,28 @@
       "route_source": "rough-fifth-parity"
     },
     {
+      "id": "L-goldbach-shifted-prime-square-layers",
+      "statement": "by\n  classical\n  exact ∀ d : ℕ, Odd d → ∀ ε : ℝ, 0 < ε → ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x →\n    let P := (Finset.Icc 1 x).filter Nat.Prime\n    |∑ p ∈ P.filter (fun p => d ^ 2 ∣ p + 2), (ArithmeticFunction.moebius ((p + 2) / d ^ 2) : ℝ)| ≤ ε * (P.card : ℝ)",
+      "plain_statement": {
+        "zh": "对每个固定奇数 d，在 d² 整除 p+2 的素数上证明商的 Möbius 符号和为 o(π(x))。",
+        "en": "For each fixed odd d, prove Möbius cancellation of the quotient on primes with d² dividing p+2, at scale o(π(x))."
+      },
+      "brief": {
+        "zh": "待证。d=1 恢复 Lü–Wang–Wu v2 定理 1。d>1 时原权 μ(p+2) 在整层为零，换元后要估计 d²m−2 为素数时的 μ(m)。先固定 d，把素数指标换成 Λ(d²m−2)，去掉素数幂并用部分求和，检查双线性估计中依赖 d 的局部余类。阈值可依赖 d。利用 λ(n)=Σ_{d²∣n} μ(n/d²)，固定截断以内只需有限多个此类估计。父题为固定差 2 的模型，反射和粗筛权仍需独立估计。",
+        "en": "Pending. At d=1 this recovers Theorem 1 of Lü–Wang–Wu v2. For d>1 their weight vanishes on the entire layer. Substitute p=d²m−2 and study μ(m) against Λ(d²m−2), allowing d-dependent local factors in the bilinear estimates. Remove higher prime powers and use partial summation. The threshold may depend on d. The square-divisor expansion of λ uses only finitely many such estimates below a fixed cutoff. The parent models shift 2. Reflection and the rough support require separate estimates."
+      },
+      "source": "https://arxiv.org/html/2610.20242v2",
+      "track": "rough-fifth-parity",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "imports": [],
+      "depends_on": [],
+      "module": "Conjectures.Goldbach.ShiftedPrimeSquareLayers",
+      "file": "lean/Conjectures/Goldbach/ShiftedPrimeSquareLayers.lean",
+      "route_source": "rough-fifth-parity"
+    },
+    {
       "id": "L-goldbach-unitary-moebius-sign-patterns",
       "statement": "by\n  classical\n  exact ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∀ s t : ℤ, (s = 1 ∨ s = -1) → (t = 1 ∨ t = -1) →\n    (N : ℝ) ≤ 128 * (Real.log (N : ℝ)) ^ 3 * (((Finset.Icc 1 (N - 1)).filter (fun a : ℕ => (-1 : ℤ) ^ ((a.primeFactors).card) = s ∧ (-1 : ℤ) ^ (((N - a).primeFactors).card) = t)).card : ℝ)",
       "plain_statement": {
@@ -25806,6 +26341,28 @@
       "depends_on": [],
       "file": "lean/Conjectures/Goldbach/UnitaryMoebiusSignPatterns.lean",
       "module": "Conjectures.Goldbach.UnitaryMoebiusSignPatterns",
+      "route_source": "rough-fifth-parity"
+    },
+    {
+      "id": "L-goldbach-wheel-local-parity-countermodel",
+      "statement": "by\n  classical\n  exact ∃ a : ℕ → ℝ, (∀ n, 0 ≤ a n ∧ a n ≤ 2) ∧ (∀ p, Nat.Prime p → a p = 0) ∧\n    ∀ θ : ℝ, 0 < θ → θ < 1 → ∀ K B : ℕ, ∃ X₀ : ℕ, ∀ X : ℕ, X₀ ≤ X →\n      ∀ q : ℕ, 0 < q → (q : ℝ) ≤ (Real.log X)^K → ∀ r : ℕ, r < q →\n        let S := (Finset.Icc 1 X).filter (fun n => n % q = r)\n        let E := (X : ℝ) / (Real.log X)^B\n        (∑ d ∈ Finset.Icc 1 ⌊(X : ℝ)^θ⌋₊,\n          |∑ n ∈ S.filter (fun n => d ∣ n), (a n - 1)|) ≤ E ∧\n        |∑ n ∈ S, a n * (ArithmeticFunction.moebius n : ℝ)| ≤ E ∧\n        |∑ n ∈ S, a n * (ArithmeticFunction.liouville n : ℝ)| ≤ E",
+      "plain_statement": {
+        "zh": "构造处处避开素数的有界权重，使每个对数级余类内的整除检验和两种奇偶检验同时通过。",
+        "en": "Construct a prime-free bounded weight passing divisibility tests and both parity tests in every polylogarithmic residue class."
+      },
+      "brief": {
+        "zh": "待证的反例构造。同一序列须在每个素数上取零。对每个固定 θ<1（θ>0），在每个对数幂模数的每个余类内，要求至 X^θ 的整除误差绝对和及 μ、λ 两种加权和均任意次节省对数。q=1 且只取整除检验，恢复 Selberg 无素数模型的结论。Selberg 权 1+λ 在平方自由数上留下整体 μ 偏差。构造入口：分段取 a=1+λh。选择一组大于待测模数的辅助素数，使 h 在没有这些素因子时等于 1，在碰到它们的平方时为 0，在其余情形取负常数，同时配平普通和平方自由密度。难点是移动辅助集合后对 d 与短余类保持同一序列、同一阈值及全部误差。若成立，反射补数路线须利用这些边缘检验之外的结构，例如两因子的联合权；实际反射序列仍需单独研究。",
+        "en": "Construct one bounded prime-free weight with Type I discrepancy through X^θ for every fixed 0<θ<1 and both Möbius and Liouville balance in every residue class to every fixed polylogarithmic level. Taking q=1 and retaining Type I recovers the Selberg prime-free conclusion. Its weight 1+λ has a squarefree Möbius bias. Try a blockwise weight 1+λh using auxiliary primes above the tested moduli. Set h=1 off their multiples, zero on multiples of their squares and a negative constant elsewhere to balance ordinary and squarefree density. The analytic task is simultaneous uniformity in d and the tested residue classes for one global sequence. A construction rules out these marginal tests as a universal prime detector. The specific reflected sequence may have additional joint factor information."
+      },
+      "source": "https://ford126.web.illinois.edu/wwwpapers/asymsieve.pdf",
+      "program": "correlation",
+      "role": "target",
+      "parallel": true,
+      "depends_on": [],
+      "imports": [],
+      "track": "rough-fifth-parity",
+      "file": "lean/Conjectures/Goldbach/WheelLocalParityCountermodel.lean",
+      "module": "Conjectures.Goldbach.WheelLocalParityCountermodel",
       "route_source": "rough-fifth-parity"
     },
     {
@@ -27630,8 +28187,8 @@
         "en": "Li–Liu spectral route: zero-free region and operator norm"
       },
       "description": {
-        "zh": "按李–刘《A Conditional Proof of the Goldbach Conjecture》（山东大学数学研究中心预印本，2026）的五步框架推进：奇特征投影、Beta 模型与残差、Hardy 空间上的自伴算子 T_N、四元数谱函数 X_N 的零点、Hardy 二次型。论文的假设 S 要求预先选定正函数 h(N)→∞，使 η_N=h(N)²(log N)³/[N·𝔖(N)] 最终不超过 1/4，并且对每个充分大的、满足 GRH(N) 的偶数 N，X_N 在 Re q>1−η_N 内没有零点；论文定理 1.1 由此给出 G(N)=c_φ𝔖(N)+O_φ(𝔖(N)/h(N))，§2.5.3 给出 [N/3,2N/3] 内的素数对表示。X_N 由 T_N 的非零实特征值定义，而 T_N 是 Hardy 空间 H²(S_N) 上的积分算子，这一接口尚未形式化，所以本路线先发布可自包含陈述的环节：奇特征投影（引理 3.1）、单因子零点–范数字典（§2.4.2）、素数幂扣除（§2.5.3），以及在 L²(Γ_N) 上对论文核算子的范数界（它蕴含假设 S）。假设 S 的原样冻结命题待谱接口模块出现后再登记。",
-        "en": "Follows the five-step framework of Li–Liu, A Conditional Proof of the Goldbach Conjecture (Shandong University MRC preprint, 2026): odd-character projection, Beta model and residual, the self-adjoint operator T_N on a Hardy space, the zeros of the quaternionic spectral function X_N, and the Hardy quadratic form. Hypothesis S fixes in advance a positive h(N)→∞ with η_N=h(N)²(log N)³/[N·𝔖(N)] eventually at most 1/4 and asks that, for every sufficiently large even N satisfying GRH(N), X_N has no zeros in Re q>1−η_N; Theorem 1.1 then gives G(N)=c_φ𝔖(N)+O_φ(𝔖(N)/h(N)) and §2.5.3 gives prime-pair representations in [N/3,2N/3]. X_N is defined from the nonzero real eigenvalues of T_N, an integral operator on the Hardy space H²(S_N); that interface is not formalized yet, so this route first publishes the self-contained steps: the odd-character projection (Lemma 3.1), the single-factor zero–norm dictionary (§2.4.2), the prime-power removal (§2.5.3), and an L²(Γ_N) norm bound for the paper's kernel operator, which implies Hypothesis S. The verbatim frozen statement of Hypothesis S will be registered once a spectral interface module exists."
+        "zh": "李–刘《A Conditional Proof of the Goldbach Conjecture》的 Hardy 算子路线。奇特征投影、单因子零点–范数字典和高次素数幂剔除已有核验。对非收敛积分和级数的旧范数题已有本站反证。独立核查在论文实际 Hardy 算子上给出了开半空间宽度为 1/(4 log N) 的无界实零点，否定对每个合格增长函数的全称断言。较慢增长函数的存在问题仍开放。新的候选谱假设 C 固定两个中央光滑权，寻找一个实系数方向来控制完整算子上超出阈值的正谱总量。若逐个大偶数的估计成立，可用二次型恒等式和已证的高次素数幂剔除得到中央素数对。 更正后的红队 I 分别寻找真实核的有限采样范数下界、假设 C 两支中央权上的正谱越界、以及排除整个固定内部窗口素数对的平方筛证书。红队 II 从真实漏点倒推带重数的谱约束。全实 ERH 分支把单素数范数扭曲误差与待证的双素数分裂相关分开。",
+        "en": "The Hardy operator route from Li–Liu, A Conditional Proof of the Goldbach Conjecture. The odd-character projection, the single-factor zero–norm identity and the prime-power removal have verified proofs. The platform has a refutation of the earlier norm task with its frozen integrals and series. The independent audit gives real zeros in the open strip of width 1/(4 log N) for arbitrarily large even moduli on the paper’s actual Hardy operator. This refutes the universal version over all admissible growth functions. Existence for a slower function remains open. The new candidate C fixes two central smooth weights and asks for a real direction with small positive spectral excess of the full operator. A pointwise bound for all large even moduli would give central prime pairs by the quadratic form identity and the verified prime-power removal. The corrected red-team tasks seek finite kernel samples for the full norm, a positive spectral bound on the central plane of C, and a sieve certificate for an empty interior window. A genuine miss gives a positive spectral rank test. The totally real ERH branch uses a one-prime twist bound to study the two-prime correlation."
       },
       "feeds": [],
       "route_source": "li-liu-spectral"
@@ -27639,32 +28196,17 @@
     {
       "id": "linnik-all-range",
       "title": {
-        "zh": "全范围显式 Linnik–Goldbach",
-        "en": "All-range explicit Linnik–Goldbach"
+        "zh": "Linnik–Goldbach：素数加二的幂",
+        "en": "Linnik–Goldbach: primes plus powers of two"
       },
       "description": {
-        "zh": "在 GRH 与已发表的 4·10¹⁸ 以内二元哥德巴赫验证下，证明每个偶数 N ≥ 28 都是两个素数加恰好 12 个二的正整数次幂之和。父题按 4·10¹⁸ 二进制桥梁与高区圆法输入拆分；高区再拆为初等的不可拆分元组上界与 GRH 下的加权表示数下界。解析部分复用 explicit-sieve-analytic-inputs 路线中的显式公式、零点计数与算术级数素数题。",
-        "en": "Under GRH and the published binary Goldbach verification up to 4·10¹⁸, show that every even N ≥ 28 is two primes plus exactly 12 positive powers of two. The target splits into a binary-expansion bridge below about 1.89·10²² and a high-range circle-method input; the high range splits further into an elementary unsplittable-tuple upper bound and a GRH lower bound for a weighted representation count. The analytic side reuses the explicit-formula, zero-counting and primes-in-progressions tasks of explicit-sieve-analytic-inputs."
+        "zh": "在 GRH 与已发表的 4·10¹⁸ 以内二元哥德巴赫验证下，证明每个足够大的偶数（K = 12 时 N ≥ 28，K = 11 时 N ≥ 26，K = 10 时 N ≥ 24）都是两个素数加恰好 K 个二的正整数次幂之和，并逐步降低 K。三个父题共用同一套拆法：较小的 N 用 4·10¹⁸ 二进制桥，必要时再接短区间桥（窗口条件 C(ln N)² ≤ 2^{K+2} − 4 − 2K，配合已证的 4/5 短区间结果）；其余交给高区圆法，高区再拆成初等的不可拆分元组上界与 GRH 下的加权表示数下界，有限块与尾部分开处理。K = 12、K = 11 已证完；K = 10 的高区拆为短区间段、有限块段（L = 99–140）与尾部，其中有限块段最难。各 K 共用的筛法引理（精确的 ∑|λ_d| 恒等式及其一般形式、G1 下界、S(z) 上界）也放在本路线。解析部分复用 explicit-sieve-analytic-inputs 路线中的显式公式、零点计数与算术级数素数题。本路线也收录充分大偶数的渐近版本（无条件 K = 5、K = 6 及其禁用指数、亚幂偏移变体）以及素数加少量二幂的表示函数题（中心二阶矩、两类奇目标的支撑盈余）。",
+        "en": "Under GRH and the published binary Goldbach verification up to 4·10¹⁸, show that every large enough even N (N ≥ 28 for K = 12, N ≥ 26 for K = 11, N ≥ 24 for K = 10) is two primes plus exactly K positive powers of two, lowering K step by step. The three targets share one split: small N use the 4·10¹⁸ binary-expansion bridge, extended where needed by a short-interval bridge (window condition C(ln N)² ≤ 2^{K+2} − 4 − 2K, combined with the proven 4/5 short-interval result); the rest goes to a high-range circle-method input, split further into an elementary unsplittable-tuple upper bound and a GRH lower bound for a weighted representation count, with finite slabs and the tail handled separately. K = 12 and K = 11 are proven. For K = 10 the high range splits into a short-interval piece, a slab piece (L = 99–140) and a tail, the slab piece being the hardest. Sieve lemmas shared across K (the exact ∑|λ_d| identity and its general form, the G1 lower bound, the S(z) upper bound) also live in this route. The analytic side reuses the explicit-formula, zero-counting and primes-in-progressions tasks of explicit-sieve-analytic-inputs. The route also holds the asymptotic versions for sufficiently large even numbers (unconditional K = 5 and K = 6, with the forbidden-exponent and sub-power-shift variants) and representation-function tasks for a prime plus a few powers of two (centred second moment, support surplus of the two odd-target classes)."
       },
       "feeds": [
         "minor-truncation"
       ],
       "route_source": "linnik-all-range"
-    },
-    {
-      "id": "linnik-eleven-all-range",
-      "title": {
-        "zh": "全范围显式 Linnik–Goldbach（K = 11）",
-        "en": "All-range explicit Linnik–Goldbach (K = 11)"
-      },
-      "description": {
-        "zh": "在 GRH 与已发表的 4·10¹⁸ 以内二元哥德巴赫验证下，证明每个偶数 N ≥ 26 都是两个素数加恰好 11 个二的正整数次幂之和，比 linnik-all-range 少一个二幂。拆法与 linnik-all-range 相同：N ≤ 9.44·10²¹ 用二进制桥，其余交给高区圆法，高区再拆成初等的不可拆分上界和 GRH 下的加权下界。和 K = 12 相比，圆法输入有三处变化：多项式权重放开为一般系数（按块优化）；Selberg 余项用精确的 ∑|λ_d| 恒等式代替 |λ_d| ≤ 1，筛法水平 z 取到 4·10⁶；尾部用显式的 G1 下界。",
-        "en": "Under GRH and the published binary Goldbach verification up to 4·10¹⁸, show that every even N ≥ 26 is two primes plus exactly 11 positive powers of two, one power fewer than linnik-all-range. The split is the same as in linnik-all-range: a binary-expansion bridge for N ≤ 9.44·10²¹ and a high-range circle-method input, split further into an elementary unsplittable-tuple upper bound and a GRH lower bound for a weighted count. Compared with K = 12 the circle-method inputs change in three places: the polynomial weight has general (per-slab optimised) coefficients, the Selberg remainder uses an exact identity for ∑|λ_d| instead of |λ_d| ≤ 1 with sieve level z up to 4·10⁶, and the tail uses an explicit lower bound for G1."
-      },
-      "feeds": [
-        "minor-truncation"
-      ],
-      "route_source": "linnik-eleven-all-range"
     },
     {
       "id": "liouville-dilation",
@@ -27718,8 +28260,8 @@
         "en": "Distinguish primes from triple products at a fixed even target"
       },
       "description": {
-        "zh": "在同一粗筛候选集上估计三因子项数和反射的刘维尔函数和，以恢复中央素数对的下界。",
-        "en": "Control triple products and the reflected Liouville sum on the same sifted support to recover central prime pairs."
+        "zh": "中央粗筛候选数已有下界，逐点目标仍缺三因子比例和同支撑的 Liouville 单侧界。固定差模型先按 p+2 的平方因子分层检验真实 Möbius 权。 用无素数权重检验局部符号统计的辨别力。",
+        "en": "The central rough count has a lower bound. The pointwise route still needs the triple-product proportion and a one-sided Liouville bound on the same support. In the fixed-shift model, test the actual Möbius weight on square-divisor layers of p+2. Test local sign statistics against prime-free weights."
       },
       "feeds": [
         "representations",

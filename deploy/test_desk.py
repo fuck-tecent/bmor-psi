@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from deploy import github_identity, reductions
-from deploy.desk import Desk, NO_RESEARCH_DEADLINE, RECOVER_FAILURE_IP_LIMIT, _RECOVER_FAILURES, fleet_pass
+from deploy.desk import Desk, erdos_tasks, NO_RESEARCH_DEADLINE, RECOVER_FAILURE_IP_LIMIT, _RECOVER_FAILURES, fleet_pass
 from tools import goldbach as cli
 
 GAPS = [
@@ -32,6 +32,30 @@ class DeskTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"XDG_STATE_HOME": folder, "GOLDBACH_CUTS_ENABLED": "1"}))
         self.db = Path(folder) / "verdicts.sqlite3"
         self.desk = Desk(self.db, GAPS, SECRET)
+
+    def test_original_question_claim_and_freeze(self):
+        ident = "L-erdos-p33"
+        problem = {"gaps": [], "original_questions": {ident: {"question": "Determine the infimum."}}}
+        self.desk = Desk(self.db, erdos_tasks(problem), SECRET, slug="erdos")
+        claim = {"gap": ident, "handle": "Alice"}
+        code, receipt = self.request("claim", claim)
+        self.assertEqual(code, 201)
+        self.assertIn(ident, receipt["answer_review"]["proposal_url"])
+        token = receipt["lease"]["token"]
+        self.assertEqual(self.request("claim", {**claim, "kind": "refute"})[1]["error"], "answer_review_required")
+        self.assertEqual(self.submit(token)[1]["error"], "answer_review_required")
+        self.assertEqual(self.request("submit", {"source_sha256": "a" * 64}, token=token)[1]["error"], "answer_review_required")
+
+        problem["gaps"].append({"id": ident, "statement": "(3 : Nat) = 3", "module": "Conjectures.Erdos.P33"})
+        tasks = erdos_tasks(problem)
+        self.assertEqual(tasks, problem["gaps"])
+        self.desk = Desk(self.db, tasks, SECRET, slug="erdos")
+        self.assertEqual(self.submit(token)[1]["error"], "reclaim_frozen_target")
+        self.assertEqual(self.request("release", {}, token=token)[0], 200)
+        code, receipt = self.request("claim", claim)
+        self.assertEqual(code, 201)
+        self.assertNotIn("answer_review", receipt)
+        self.assertEqual(self.submit(receipt["lease"]["token"])[0], 200)
 
     def test_parallel_shortlists_distribute_and_count_other_attempts(self):
         ids = [gap["id"] for gap in GAPS]
@@ -518,6 +542,82 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(self.status(START+1)["active"], 1)
         self.assertEqual(self.request("pending", {}, sign=True)[1]["pending"], [])
         self.assertEqual(self.request("claim", {"handle": "Dave", "gap": GAPS[0]["id"]})[0], 409)
+
+    def test_claim_receipt_reports_other_parallel_leases(self):
+        gap = GAPS[0] | {"parallel": True}
+        self.desk = Desk(self.db, [gap], SECRET)
+        first = self.request("claim", {"handle": "alice", "gap": gap["id"]})[1]
+        self.assertEqual(first["arbitration"]["other_active_leases"], 0)
+        self.assertTrue(first["arbitration"]["first_accepted_proof_wins"])
+        second = self.request("claim", {"handle": "bob", "gap": gap["id"]}, ip="192.0.2.9")[1]
+        self.assertEqual(second["arbitration"]["other_active_leases"], 1)
+        self.assertIn("already hold a lease", second["arbitration"]["note"])
+
+    def test_accepted_parallel_proof_records_who_superseded_the_lease(self):
+        gap = GAPS[0] | {"parallel": True}
+        self.desk = Desk(self.db, [gap], SECRET)
+        alice = self.request("claim", {"handle": "alice", "gap": gap["id"]})[1]["lease"]["token"]
+        bob = self.request("claim", {"handle": "bob", "gap": gap["id"]}, ip="192.0.2.9")[1]["lease"]["token"]
+        self.assertEqual(self.submit(bob, pr=9)[0], 200)
+        body = self.authorization(pr=9, handle="bob", run_id=202)
+        self.assertEqual(self.request("authorize", body, sign=True)[0], 200)
+        with patch("deploy.desk.time.time", return_value=START + 60):
+            self.record(202, gap["id"], "ACCEPTED")
+        code, payload = self.request("status", {}, token=alice, now=START + 60)
+        self.assertEqual(code, 200, payload)
+        self.assertEqual(payload["state"], "released")
+        self.assertEqual(payload["release_reason"], "superseded")
+        self.assertEqual(payload["superseded_by"], "bob")
+        self.assertEqual(payload["superseded_run_id"], 202)
+        self.assertEqual(payload["held_seconds"], 60)
+
+    def test_lease_arbiter_audits_and_credits_displaced_attempts(self):
+        from deploy import lease_arbiter
+        gap = GAPS[0] | {"parallel": True}
+        self.desk = Desk(self.db, [gap], SECRET)
+        alice = self.request("claim", {"handle": "alice", "gap": gap["id"]})[1]["lease"]["token"]
+        bob = self.request("claim", {"handle": "bob", "gap": gap["id"]}, ip="192.0.2.9")[1]["lease"]["token"]
+        self.assertEqual(self.submit(bob, pr=9)[0], 200)
+        body = self.authorization(pr=9, handle="bob", run_id=202)
+        self.assertEqual(self.request("authorize", body, sign=True)[0], 200)
+        with patch("deploy.desk.time.time", return_value=START + 3600):
+            self.record(202, gap["id"], "ACCEPTED")
+        with closing(lease_arbiter.open_desk(self.db)) as conn:
+            rows = lease_arbiter.displaced_leases(conn)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["handle"], "alice")
+            self.assertEqual(rows[0]["superseded_by"], "bob")
+            self.assertEqual(rows[0]["superseded_run_id"], 202)
+            self.assertEqual(rows[0]["held_minutes"], 60)
+            self.assertEqual(rows[0]["credited_points"], 0)
+            credited = lease_arbiter.credit_displaced(conn, rows, 0.25, 0, "superseded_by_parallel_proof", START)
+            self.assertEqual(len(credited), 1)
+            self.assertEqual(credited[0]["handle"], "alice")
+            self.assertGreater(credited[0]["points"], 0)
+            # Crediting twice must not pay the displaced holder twice.
+            self.assertEqual(
+                lease_arbiter.credit_displaced(conn, rows, 0.25, 0, "superseded_by_parallel_proof", START), []
+            )
+            adjustments = conn.execute(
+                "SELECT handle, points, reason, gap FROM point_adjustments"
+            ).fetchall()
+            self.assertEqual(len(adjustments), 1)
+            self.assertEqual(adjustments[0]["handle"], "alice")
+            self.assertEqual(adjustments[0]["reason"], "superseded_by_parallel_proof")
+        self.assertEqual(self.request("status", {}, token=alice, now=START + 3600)[1]["state"], "released")
+
+    def test_status_output_names_the_account_that_superseded_the_lease(self):
+        info = {
+            "gap": GAPS[0]["id"], "kind": "prove", "handle": "alice", "state": "released",
+            "release_reason": "superseded", "superseded_by": "bob", "superseded_run_id": 202,
+            "superseded_head": "b" * 40, "held_seconds": 3600,
+        }
+        with patch.object(cli, "poll_status", return_value=info), redirect_stdout(io.StringIO()) as out:
+            cli.show_status({"token": "x", "problem": "goldbach"})
+        printed = out.getvalue()
+        self.assertIn("Released:   superseded by @bob", printed)
+        self.assertIn("Superseded: @bob (run 202)", printed)
+        self.assertIn("do not resubmit it here", printed)
 
     def test_statement_changed_after_claim_cannot_authorize(self):
         self.assertEqual(self.submit(self.claim())[0], 200)

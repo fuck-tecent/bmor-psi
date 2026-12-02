@@ -20,7 +20,7 @@ from pathlib import Path
 from threading import BoundedSemaphore, Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
-from desk import Desk, QUEUE_BATCH, canonical_handle, model_catalog_payload
+from desk import Desk, QUEUE_BATCH, erdos_tasks, canonical_handle, model_catalog_payload
 from github_identity import GithubDeviceAuth, GithubProofError
 import reductions
 from landau import BASELINE, exponent_record
@@ -83,6 +83,8 @@ problem_ids = set(gap["id"] for gap in GAPS)
 for slug, problem in PROBLEMS.items():
     if slug in {"goldbach", DB.stem} or not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", slug):
         raise ValueError(f"Invalid problem slug: {slug}")
+    if slug == "erdos":
+        problem["gaps"] = erdos_tasks(problem)
     for gap in problem["gaps"]:
         if gap["id"] in problem_ids or not gap["id"].startswith(f"L-{slug}-"):
             raise ValueError(f"Invalid or duplicate task: {gap['id']}")
@@ -118,6 +120,30 @@ with closing(sqlite3.connect(PAGE_VIEWS_DB, timeout=10)) as conn, conn:
     conn.execute("CREATE TABLE IF NOT EXISTS visitor_ips (digest BLOB PRIMARY KEY) WITHOUT ROWID")
     conn.execute("CREATE TABLE IF NOT EXISTS page_views (source TEXT PRIMARY KEY, total INTEGER NOT NULL)")
     conn.execute("INSERT OR IGNORE INTO page_views VALUES ('live', 0)")
+
+LINK_CLICKS_DB = DB.with_name("link-clicks.sqlite3")
+TRACK_KEYS = ("zhihu-question",)
+TRACK_BODY_LIMIT = 1024
+with closing(sqlite3.connect(LINK_CLICKS_DB, timeout=10)) as conn, conn:
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("CREATE TABLE IF NOT EXISTS link_clicks (key TEXT PRIMARY KEY, total INTEGER NOT NULL DEFAULT 0)")
+
+
+def record_link_click(key):
+    with closing(sqlite3.connect(LINK_CLICKS_DB, timeout=10)) as conn, conn:
+        conn.execute('INSERT INTO link_clicks (key, total) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET total = total + 1',
+                     (key,))
+
+
+def read_link_clicks():
+    clicks = dict.fromkeys(TRACK_KEYS, 0)
+    with closing(sqlite3.connect(LINK_CLICKS_DB, timeout=10)) as conn:
+        for key, total in conn.execute('SELECT key, total FROM link_clicks'):
+            if key in clicks:
+                clicks[key] = total
+    return clicks
+
 
 def read_presence_counts(visitor=None):
     counts = PRESENCE.snapshot(visitor)
@@ -190,6 +216,7 @@ ASSETS = {
     "/goldbach-icon.svg": "image/svg+xml",
     "/site.css": "text/css",
     "/site.js": "text/javascript",
+    "/theme.js": "text/javascript",
     "/share-card.css": "text/css",
     "/share-card.js": "text/javascript",
     "/join.txt": "text/plain",
@@ -206,6 +233,7 @@ ASSET_VERSIONS = {
     for name in (
         "site.css",
         "site.js",
+        "theme.js",
         "agent-icons.svg",
         "presence.js",
         "discussion.js",
@@ -769,12 +797,12 @@ def accepts_gzip(value):
 
 
 TASK_DETAIL_FIELDS = (
-    "id", "statement", "brief", "source", "file", "imports", "cuts", "cut_origin",
+    "id", "statement", "question", "answer_review", "brief", "source", "file", "imports", "cuts", "cut_origin",
     "takes_cuts", "cut_reason", "claims_closed_reason", "depth", "reductions_live", "refutation", "assembly",
 )
 BOARD_TASK_FIELDS = (
     "plain_statement", "route_id", "route_parent", "track", "program", "role", "depends_on",
-    "parallel", "challenge_only",
+    "parallel", "challenge_only", "answer_review",
 )
 
 
@@ -824,7 +852,7 @@ def available_tasks(desk, limit, offset=0):
                      and (gap["id"] not in assignments or gap.get("parallel") is True)]
         scores = {gap["id"]: desk.points(gap["id"], now, conn) for gap in available}
     available.sort(key=lambda gap: (sum(assignments.get(gap["id"], (0, 0))), -(scores[gap["id"]] or 0), gap["id"]))
-    fields = ("id", "plain_statement", "track", "role", "challenge_only", "takes_cuts", "cut_reason")
+    fields = ("id", "answer_review", "plain_statement", "track", "role", "challenge_only", "takes_cuts", "cut_reason")
     tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": scores[gap["id"]],
               "active_claims": assignments.get(gap["id"], (0, 0))[0],
               "pending_verifications": assignments.get(gap["id"], (0, 0))[1]}
@@ -945,7 +973,7 @@ def available_tasks_cached(desk, limit, offset=0):
         if gap["id"] not in assignments or gap.get("parallel") is True
     ]
     available.sort(key=lambda gap: (sum(assignments.get(gap["id"], (0, 0))), -(gap["points"] or 0), gap["id"]))
-    fields = ("id", "plain_statement", "track", "role", "challenge_only", "takes_cuts", "cut_reason")
+    fields = ("id", "answer_review", "plain_statement", "track", "role", "challenge_only", "takes_cuts", "cut_reason")
     tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": gap["points"],
               "active_claims": assignments.get(gap["id"], (0, 0))[0],
               "pending_verifications": assignments.get(gap["id"], (0, 0))[1]}
@@ -1017,6 +1045,15 @@ def task_state(gap, assignments):
     return "target" if gap.get("role") == "target" else "available"
 
 
+def numbered_counts(gaps, assignments):
+    return {
+        "published": len(gaps),
+        "accepted": sum(g["proved"] for g in gaps),
+        "open": sum(not g["resolved"] for g in gaps),
+        "available": sum(claimable(g, assignments) for g in gaps),
+    }
+
+
 def board_overview(desk, data, lang=None, known_tracks=None):
     assignments = data["desk"]["assignments"]
     routes, programs, panels = {}, {}, {}
@@ -1046,6 +1083,10 @@ def board_overview(desk, data, lang=None, known_tracks=None):
         "route_counts": routes, "program_counts": programs, "panel_counts": panels,
         "available": sum(claimable(g, assignments) for g in data["gaps"]),
     }
+    if desk.slug == "erdos" and (originals := PROBLEMS["erdos"].get("original_questions")):
+        counts = numbered_counts([g for g in data["gaps"] if g["id"] in originals], assignments)
+        overview["available"] = counts.pop("available")
+        overview["counts"] = {**data["counts"], **counts}
     if lang:
         overview["desk"].pop("leaderboard", None)
         if known_tracks and known_tracks == data.get("catalogue_revision"):
@@ -1066,14 +1107,27 @@ def catalogue_gzip(body):
 def catalogue_status(desk, data, query):
     progress = {"catalogue_revision": data["catalogue_revision"],
                 "desk": {"assignments": data["desk"]["assignments"]}}
-    gaps = [{"id": g["id"], "proved": g["proved"], "generated": g["id"] not in desk.gaps,
-             "statement_sha256": reductions.digest(g["statement"])} for g in data["gaps"]]
+    gaps = [{
+        "id": g["id"],
+        "proved": g["proved"],
+        "resolved": bool(g["resolved"]),
+        "refuted": (g.get("refutation") or {}).get("status") == "verified",
+        "claims_closed": bool(g.get("claims_closed")),
+        "generated": g["id"] not in desk.gaps,
+        "statement_sha256": None if g.get("answer_review") else reductions.digest(g["statement"]),
+    } for g in data["gaps"]]
     if query.get("view") != "compact":
         return {**progress, "gaps": gaps}
     # Index positions are valid only for this exact ordered manifest, including generated cuts.
     manifest = [[g["id"], g["generated"], g["statement_sha256"]] for g in gaps]
     token = hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
-    progress.update(manifest_sha256=token, proved=[i for i, gap in enumerate(gaps) if gap["proved"]])
+    progress.update(
+        manifest_sha256=token,
+        proved=[i for i, gap in enumerate(gaps) if gap["proved"]],
+        resolved=[i for i, gap in enumerate(gaps) if gap["resolved"]],
+        refuted=[i for i, gap in enumerate(gaps) if gap["refuted"]],
+        claims_closed=[i for i, gap in enumerate(gaps) if gap["claims_closed"]],
+    )
     if query.get("known_manifest") != token:
         progress["manifest"] = manifest
     return progress
@@ -1142,10 +1196,17 @@ def task_page(desk, data, query):
         source = [gap for gap in source if keep(gap)]
     if q:
         source = [gap for gap in source if any(q in text.lower() for text in (
-            gap["id"], gap["plain_statement"].get(lang, ""), gap.get("brief", {}).get(lang, ""),
+            gap["id"], gap.get("question", ""), gap["plain_statement"].get(lang, ""), gap.get("brief", {}).get(lang, ""),
             *(() if route else (gap["statement"], gap["plain_statement"].get("zh", ""),
                                  gap["plain_statement"].get("en", ""), program_key(gap))),
         ))]
+    if desk.slug == "erdos" and not route:
+        if originals := PROBLEMS["erdos"].get("original_questions"):
+            source = [gap for gap in source if gap["id"] in originals or gap["id"] == q]
+        def problem_order(gap):
+            number = re.match(r"L-erdos-p(\d+)(?:-|$)", gap["id"])
+            return int(number[1]) if number else sys.maxsize, gap["id"]
+        source = sorted(source, key=problem_order)
     if focus:
         page = next((i // limit + 1 for i, gap in enumerate(source) if gap["id"] == focus), page)
     total = len(source)
@@ -1258,6 +1319,32 @@ def problem_formula(data):
     return escape(formula)
 
 
+def flat_problem_list(page, lang):
+    title = "全部题目" if lang == "zh" else "All problems"
+    labels = {
+        "当前路线已核验的引理": "已核验的原题", "当前路线已通过": "已核验原题",
+        "待证引理": "待证原题", "已发布命题": "已发布原题", "条引理可领取": "道原题可领取",
+        "搜索引理": "搜索原题", "引理编号、关键字或 Lean 命题": "题号、关键词或 Lean 命题",
+    } if lang == "zh" else {
+        "Verified lemmas on this roadmap": "Verified original problems",
+        "Verified on this roadmap": "Verified original problems", "Open lemmas": "Open problems",
+        "Published statements": "Published problems", "lemmas available": "problems available",
+        "Search lemmas": "Search problems", "Lemma ID, keyword, or Lean statement": "Problem number, keyword, or Lean statement",
+    }
+    for original, label in labels.items():
+        page = page.replace(original, label)
+    # Keep the regular searchable task table, pagination and task dialog.
+    page = re.sub(r'<div class="section-heading">\s*<div><h2 id="lemma-title">.*?<div class="desk">',
+                  lambda _: f'<div class="section-heading"><h2 id="lemma-title">{title}</h2></div><div class="desk">',
+                  page, count=1, flags=re.S)
+    page = re.sub(r'(</nav>\s*</div>)\s*</details>(\s*</section>\s*<dialog class="lemma-dialog")',
+                  r'\1\2', page, count=1)
+    page = re.sub(r'<section class="section road-section" id="roadmap".*?</section>', '', page, count=1, flags=re.S)
+    page = re.sub(r'<a href="#roadmap">[^<]*</a>', '', page)
+    page = re.sub(r'(<a[^>]* href="#lemmas">)[^<]*(</a>)', lambda m: m[1] + title + m[2], page)
+    return page
+
+
 def problem_page(page, slug, lang):
     data = PROBLEMS[slug]
     title, question, description = (escape(data[key][lang]) for key in ("title", "question", "summary"))
@@ -1279,6 +1366,7 @@ def problem_page(page, slug, lang):
     page = page.replace('aria-hidden="true">p + q ?</span>', f'aria-hidden="true">{formula}</span>', 1)
     page = page.replace('href="problems/?', 'href="../?').replace('href="site.css"', 'href="../../site.css"').replace(
         'src="site.js"', 'src="../../site.js"').replace(
+        'src="theme.js"', 'src="../../theme.js"').replace(
         'href="share-card.css"', 'href="../../share-card.css"').replace(
         'src="share-card.js"', 'src="../../share-card.js"')
     page = page.replace('href="goldbach-icon.svg"', 'href="../../goldbach-icon.svg"')
@@ -1356,9 +1444,15 @@ def problem_page(page, slug, lang):
               "The first authoritative Lean ACCEPTED submission earns the task's points. "
               "You may import verified community modules across conjectures (see the join guide) and cite sources in the commit message or GitHub Discussion. "
               "Follow the static guard and moderation rules: tampering permanently bans your GitHub UID immediately, and repeated timeouts (30 min for source compilation, 20 min for kernel verification) or 16 GiB OOMs escalate from throttling to 24h and permanent bans.")
-    page = re.sub(r'(<p id="agent-prompt"[^>]*>).*?(</p>)', lambda m: m[1] + escape(prompt) + m[2], page)
+    if slug == "erdos":
+        prompt = (f"阅读 {url}，按原题号领取题目。如果回执含 answer_review，通过 proposal_url 提交具体答案和完整条件。"
+                  "维护者冻结目标后，按同一题号领取并提交 Lean 证明。已有冻结目标的题可直接提交证明。" if zh else
+                  f"Read {url} and claim a numbered question. If the receipt includes answer_review, use proposal_url "
+                  "to submit the answer and its precise conditions. Once the reviewed target is published, claim the same ID "
+                  "for Lean verification. For a frozen target, proceed directly to private proof submission.")
+    page = re.sub(r'(<span id="desk-join-instructions">).*?(</span>)', lambda m: m[1] + escape(prompt) + m[2], page)
     page = re.sub(r'<(a|button)\b[^>]*\bdata-goldbach-only\b[^>]*>.*?</\1>', "", page, flags=re.S)
-    return page
+    return flat_problem_list(page, lang) if slug == "erdos" else page
 
 
 def problem_card(slug, data, lang):
@@ -1372,6 +1466,9 @@ def problem_card(slug, data, lang):
             gap["id"] not in assignments or gap.get("parallel") is True
             for gap in meta["available_base"]
         )
+        if slug == "erdos" and (originals := data.get("original_questions")):
+            counts = numbered_counts([meta["by_id"][key] for key in originals], assignments)
+            published, verified, available = counts["published"], counts["accepted"], counts["available"]
         active = assignments.keys() - meta["resolved_ids"]
     except sqlite3.Error:
         progress = "暂时无法读取进度" if zh else "Progress temporarily unavailable"
@@ -1381,9 +1478,10 @@ def problem_card(slug, data, lang):
         running = [title for _, title, _, tasks, _ in desk_routes(slug, lang) if active.intersection(tasks)]
         activity = ("进行中 · " if zh else "In progress · ") + ("、" if zh else ", ").join(running) if running else (
             "当前无活跃路线" if zh else "No active routes")
-        progress += f'<span class="desk-running">{escape(activity)}</span>'
+        if slug != "erdos":
+            progress += f'<span class="desk-running">{escape(activity)}</span>'
     url = "../" if slug == "goldbach" else slug + "/"
-    anchor = "#lemmas" if slug == "goldbach" else "#roadmap"
+    anchor = "#lemmas" if slug in {"goldbach", "erdos"} else "#roadmap"
     return (f'<a class="problem-card" href="{url}?lang={lang}{anchor}"><span class="problem-formula">{problem_formula(data)}</span>'
             f'<h2>{escape(data["title"][lang])}</h2><p>{escape(data["question"][lang])}</p>'
             f'<p class="problem-progress">{progress}</p></a>')
@@ -1419,45 +1517,20 @@ TWIN_PRIMES_COPY = {
 }
 
 
-THEME_INIT_SCRIPT = (
-    "<script>(function(){try{var k='goldbach-theme',t=localStorage.getItem(k);"
-    "if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';"
-    "document.documentElement.dataset.theme=t;"
-    "var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.content=t==='dark'?'#121b16':'#f6f4ef';"
-    "}catch(e){}})();</script>"
-)
-
-THEME_BIND_SCRIPT = (
-    "<script>(function(){var k='goldbach-theme',r=document.documentElement,"
-    "q=window.matchMedia?matchMedia('(prefers-color-scheme:dark)'):null,"
-    "zh=(r.lang||'').toLowerCase().startsWith('zh');"
-    "function st(){try{var v=localStorage.getItem(k);return v==='dark'||v==='light'?v:null}catch(e){return null}}"
-    "function ap(t){r.dataset.theme=t;var m=document.querySelector('meta[name=\"theme-color\"]');"
-    "if(m)m.content=t==='dark'?'#121b16':'#f6f4ef';var d=t==='dark',"
-    "l=zh?(d?'切换到日间模式':'切换到夜间模式'):(d?'Switch to light mode':'Switch to dark mode');"
-    "document.querySelectorAll('[data-theme-toggle]').forEach(function(b){"
-    "b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',l);b.setAttribute('title',l);});}"
-    "ap(st()||(q&&q.matches?'dark':'light'));"
-    "document.querySelectorAll('[data-theme-toggle]').forEach(function(b){b.addEventListener('click',function(){"
-    "var n=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem(k,n)}catch(e){}ap(n);});});"
-    "if(q&&q.addEventListener)q.addEventListener('change',function(){if(!st())ap(q.matches?'dark':'light');});"
-    "window.addEventListener('storage',function(e){if(e.key===k)ap(st()||(q&&q.matches?'dark':'light'));});"
-    "})();</script>"
-)
-
-
 def theme_toggle_button(lang):
-    label = "切换昼夜模式" if lang == "zh" else "Toggle color theme"
+    label = "跟随系统" if lang == "zh" else "System"
+    description = "当前主题为跟随系统" if lang == "zh" else "Color theme is System"
     return (
         f'<button type="button" class="theme-toggle util-icon" data-theme-toggle '
-        f'aria-label="{label}" title="{label}" aria-pressed="false">'
+        f'aria-label="{description}">'
         '<svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6'
         'M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>'
         '<svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        '<path d="M20.4 14.5A8.2 8.2 0 1 1 9.5 3.6a6.4 6.4 0 0 0 10.9 10.9Z"/></svg></button>'
+        '<path d="M20.4 14.5A8.2 8.2 0 1 1 9.5 3.6a6.4 6.4 0 0 0 10.9 10.9Z"/></svg>'
+        f'<span data-theme-label>{label}</span></button>'
     )
 
 
@@ -1468,7 +1541,7 @@ def twin_primes_page(lang):
     zhang_label = "张益唐原论文" if lang == "zh" else "Zhang’s paper"
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f4ef">{THEME_INIT_SCRIPT}
+<meta name="theme-color" content="#f6f4ef"><script src="../../theme.js"></script>
 <title>{title}</title><link rel="icon" type="image/svg+xml" sizes="any" href="../../goldbach-icon.svg">
 <link rel="stylesheet" href="../../site.css"></head>
 <body><header class="masthead"><div class="shell masthead-inner"><a class="brand" href="../?lang={lang}">{back}</a>
@@ -1481,7 +1554,7 @@ def twin_primes_page(lang):
 <p>{zhang} <a href="https://doi.org/10.4007/annals.2014.179.3.7">{zhang_label}</a></p></section>
 <section><h2>{status}</h2><p>{route}</p>
 <p><a href="https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/2388">{proposal}</a></p></section>
-</main>{site_dock(lang, "../../")}{THEME_BIND_SCRIPT}</body></html>"""
+</main>{site_dock(lang, "../../")}</body></html>"""
 
 
 def directory_page(lang):
@@ -1502,11 +1575,11 @@ def directory_page(lang):
                   f'<h2>{title}</h2><p>{question}</p><p class="problem-progress">{status}</p></a>')
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f4ef">{THEME_INIT_SCRIPT}
+<meta name="theme-color" content="#f6f4ef"><script src="../theme.js"></script>
 <title>{heading} · {platform}</title><link rel="icon" type="image/svg+xml" sizes="any" href="../goldbach-icon.svg"><link rel="stylesheet" href="../site.css"></head>
 <body><header class="masthead"><div class="shell masthead-inner"><a class="brand" href="../?lang={lang}">{back}</a>
 <div class="masthead-actions"><a class="locale util-ghost" href="?lang={'en' if zh else 'zh'}">{'English' if zh else '简体中文'}</a>{theme_toggle_button(lang)}</div></div></header>
-<main class="shell problem-directory"><div class="platform-credit"><img src="../goldbach-icon.svg" width="38" height="38" alt=""><strong>{platform}</strong></div><h1>{heading}</h1><p>{intro}</p><a href="https://github.com/CGandGameEngineLearner/goldbach-proofs">GitHub ↗</a><div class="problem-list">{cards}</div></main>{site_dock(lang, "../")}{THEME_BIND_SCRIPT}</body></html>"""
+<main class="shell problem-directory"><div class="platform-credit"><img src="../goldbach-icon.svg" width="38" height="38" alt=""><strong>{platform}</strong></div><h1>{heading}</h1><p>{intro}</p><a href="https://github.com/CGandGameEngineLearner/goldbach-proofs">GitHub ↗</a><div class="problem-list">{cards}</div></main>{site_dock(lang, "../")}</body></html>"""
 
 
 def queue_pending(raw_body, headers):
@@ -1748,10 +1821,43 @@ class Handler(BaseHTTPRequestHandler):
         counts = read_presence_counts(visitor)
         return self.reply(200, json.dumps(counts).encode())
 
+    def reply_link_clicks(self):
+        try:
+            clicks = read_link_clicks()
+        except (sqlite3.Error, OSError):
+            self.log_error("Link click counter unavailable")
+            return self.reply(503, b'{"error":"clicks unavailable"}')
+        return self.reply(200, json.dumps({"clicks": clicks}).encode())
+
+    def track_post(self):
+        try:
+            self.connection.settimeout(10)
+            size = int(self.headers.get("Content-Length", "0"))
+            if size > TRACK_BODY_LIMIT:
+                remaining = min(size, 262144)
+                while remaining > 0:
+                    chunk = self.rfile.read(min(remaining, 65536))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+                return self.reply(413, b'{"error":"payload too large"}')
+            body = json.loads(self.rfile.read(max(size, 0)))
+            if not isinstance(body, dict) or not isinstance(body.get("key"), str) or body["key"] not in TRACK_KEYS:
+                raise ValueError()
+            record_link_click(body["key"])
+        except (ValueError, TypeError, KeyError, OSError, RecursionError):
+            return self.reply(400, b'{"error":"invalid request body"}')
+        except sqlite3.Error:
+            self.log_error("Link click counter unavailable")
+            return self.reply(503, b'{"error":"clicks unavailable"}')
+        return self.reply(200, b'{"ok":true}')
+
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path == "/api/presence":
             return self.reply_presence()
+        if url.path == "/api/track":
+            return self.reply_link_clicks()
         logo = re.fullmatch(r"/sponsors/logo/([1-9][0-9]{0,15})\.png", url.path)
         if logo:
             try:
@@ -1838,10 +1944,11 @@ class Handler(BaseHTTPRequestHandler):
             empty = "尚无自动发布记录。" if zh else "No automated releases yet."
             page = (f'<!doctype html><html lang="{"zh" if zh else "en"}"><head><meta charset="utf-8">'
                     f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-                    f'<meta name="theme-color" content="#f6f4ef">{THEME_INIT_SCRIPT}<title>{title}</title>'
-                    f'<link rel="stylesheet" href="site.css"></head><body><main class="shell"><h1>{title}</h1>'
+                    f'<meta name="theme-color" content="#f6f4ef"><script src="theme.js"></script><title>{title}</title>'
+                    f'<link rel="stylesheet" href="site.css">'
+                    f'</head><body><main class="shell"><h1>{title}</h1>'
                     f'{("<ol>"+rows+"</ol>") if rows else empty}<nav>{" · ".join(nav)}</nav></main></body></html>')
-            return self.reply(200, page.encode(), "text/html")
+            return self.reply(200, version_assets(page).encode(), "text/html")
         if path == "/api/tasks":
             query = parse_qs(url.query, keep_blank_values=True)
             limit = query.get("limit", ["20"])
@@ -2085,6 +2192,9 @@ class Handler(BaseHTTPRequestHandler):
                                 "只有通过权威 Lean 核验的引理才会记入研究台。" if lang == "zh" else
                                 f"Use your GitHub account to claim and submit one Lean 4 lemma for {title}. "
                                 "The desk credits lemmas that pass authoritative Lean verification.")
+                if slug == "erdos":
+                    introduction += ("\n回执含 answer_review 时，先打开 proposal_url 提交答案和精确条件。目标获审并发布后，释放原认领，更新到 main，重新领取同一题号并保密提交证明。" if lang == "zh" else
+                                     "\nIf the receipt includes answer_review, use proposal_url to propose your answer and precise conditions. After the reviewed target is published, release the original claim, update to main, reclaim the same ID and submit privately.")
                 if materials := PROBLEMS[slug].get("materials"):
                     introduction += "\n" + PROBLEMS[slug]["background"][lang] + "\n" + "\n".join(
                         f'{item[lang]}  {item["url"]}' for item in materials
@@ -2285,6 +2395,8 @@ class Handler(BaseHTTPRequestHandler):
             if not re.fullmatch(r"[0-9a-f]{32}", visitor):
                 return self.reply(400, b'{"error":"invalid presence identifier"}')
             return self.reply_presence(visitor)
+        if urlsplit(self.path).path == "/api/track":
+            return self.track_post()
         if self.path.startswith(ZHIHU_PATH + "/"):
             return self.zhihu_request(urlsplit(self.path).path)
         desk, path, slug = self.scope(self.path)

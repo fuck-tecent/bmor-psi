@@ -49,8 +49,7 @@ KINDS = {
 # Sign-in round trips that come back to this desk: step name -> (state prefix, desk URL).
 SIGNIN_STEPS = {meta["step"]: (meta["state"], DESK + ("?kind=sponsor&lang={lang}" if kind == "sponsor" else "?lang={lang}"))
                 for kind, meta in KINDS.items()}
-BILIBILI_URL = ("https://www.bilibili.com/video/BV1wW1QzmE9x/"
-                "?spm_id_from=333.1387.upload.video_card.click&vd_source=d19f9eb8487289d500442719091db657")
+AFDIAN_URL = "https://ifdian.net/a/lifesize/plan"
 ZHIHU_PROFILE_URL = re.compile(r"https://www\.zhihu\.com/people/[\w-]{1,120}")
 ZHIHU_AVATAR_URL = re.compile(r"https://(?:[a-zA-Z0-9-]+\.)*zhimg\.com/[^\s\\]{1,1900}")
 
@@ -343,50 +342,27 @@ def public_logo_record(path, ident):
 
 def settings_page(status, lang, title, content):
     back = "返回研究台" if lang == "zh" else "Research desk"
-    toggle_label = "切换昼夜模式" if lang == "zh" else "Toggle color theme"
-    theme_init = (
-        "<script>(function(){try{var k='goldbach-theme',t=localStorage.getItem(k);"
-        "if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';"
-        "document.documentElement.dataset.theme=t;"
-        "var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.content=t==='dark'?'#121b16':'#f5f2e9';"
-        "}catch(e){}})();</script>"
-    )
-    theme_bind = (
-        "<script>(function(){var k='goldbach-theme',r=document.documentElement,"
-        "q=window.matchMedia?matchMedia('(prefers-color-scheme:dark)'):null,"
-        "zh=(r.lang||'').toLowerCase().startsWith('zh');"
-        "function st(){try{var v=localStorage.getItem(k);return v==='dark'||v==='light'?v:null}catch(e){return null}}"
-        "function ap(t){r.dataset.theme=t;var m=document.querySelector('meta[name=\"theme-color\"]');"
-        "if(m)m.content=t==='dark'?'#121b16':'#f5f2e9';var d=t==='dark',"
-        "l=zh?(d?'切换到日间模式':'切换到夜间模式'):(d?'Switch to light mode':'Switch to dark mode');"
-        "document.querySelectorAll('[data-theme-toggle]').forEach(function(b){"
-        "b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',l);b.setAttribute('title',l);});}"
-        "ap(st()||(q&&q.matches?'dark':'light'));"
-        "document.querySelectorAll('[data-theme-toggle]').forEach(function(b){b.addEventListener('click',function(){"
-        "var n=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem(k,n)}catch(e){}ap(n);});});"
-        "if(q&&q.addEventListener)q.addEventListener('change',function(){if(!st())ap(q.matches?'dark':'light');});"
-        "window.addEventListener('storage',function(e){if(e.key===k)ap(st()||(q&&q.matches?'dark':'light'));});"
-        "})();</script>"
-    )
+    toggle_label = "跟随系统" if lang == "zh" else "System"
+    toggle_description = "当前主题为跟随系统" if lang == "zh" else "Color theme is System"
     toggle_btn = (
-        f'<button type="button" class="theme-toggle" data-theme-toggle aria-label="{toggle_label}" '
-        f'title="{toggle_label}" aria-pressed="false">'
+        f'<button type="button" class="theme-toggle" data-theme-toggle aria-label="{toggle_description}">'
         '<svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6'
         'M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>'
         '<svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        '<path d="M20.4 14.5A8.2 8.2 0 1 1 9.5 3.6a6.4 6.4 0 0 0 10.9 10.9Z"/></svg></button>'
+        '<path d="M20.4 14.5A8.2 8.2 0 1 1 9.5 3.6a6.4 6.4 0 0 0 10.9 10.9Z"/></svg>'
+        f'<span data-theme-label>{toggle_label}</span></button>'
     )
     html = f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f5f2e9">{theme_init}
+<meta name="theme-color" content="#f5f2e9"><script src="/theme.js"></script>
 <title>{title} · {back}</title><link rel="stylesheet" href="{STYLE}"><script src="{SCRIPT}" defer></script>
 <link rel="icon" href="/goldbach-icon.svg"></head><body>
 <header><div class="shell masthead"><a href="/?lang={lang}">
 <img src="/goldbach-icon.svg" width="40" height="40" alt=""><span>{back}</span></a>{toggle_btn}</div></header>
-<main class="shell"><h1>{title}</h1>{content}</main>{theme_bind}</body></html>"""
+<main class="shell"><h1>{title}</h1>{content}</main></body></html>"""
     return status, {"Content-Type": "text/html; charset=utf-8"}, html.encode()
 
 
@@ -406,14 +382,14 @@ def upload_notice(status, lang, text, kind="participant"):
 
 
 def tip_notice(lang):
-    """Bilibili charge jar shown inside the submission form, just above the submit button."""
-    heading = ("Support on Bilibili" if lang == "en"
-               else "B站 UP 充电")
+    """Afdian tip shown just above the logo submission button."""
+    heading = ("Support on Afdian (for server operating costs)" if lang == "en"
+               else "爱发电赞助（用于服务器运营成本）")
     pitch = ("Could you buy the night-shift server maintainers a Luckin coffee? Thanks, meow! (Please add your organization name when sponsoring — review speed +10)" if lang == "en"
              else "可以请小站熬夜维护服务器的同学喝一杯瑞幸咖啡吗 谢谢喵！（赞助时请备注好单位名称，审核通过速度+10）")
-    action = "Charge the maintainer on Bilibili" if lang == "en" else "前去给站长 UP 主充电"
+    action = "Go to Afdian" if lang == "en" else "前往赞助"
     return (f'<div class="tip"><div><strong>{heading}</strong><p>{pitch}</p>'
-            f'<p><a class="tip-button" href="{BILIBILI_URL}" target="_blank" rel="noopener noreferrer">{action}</a></p></div></div>')
+            f'<p><a class="tip-button" href="{AFDIAN_URL}" target="_blank" rel="noopener noreferrer">{action}</a></p></div></div>')
 
 
 def session_profile(row):
