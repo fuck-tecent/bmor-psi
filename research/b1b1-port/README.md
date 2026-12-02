@@ -5619,3 +5619,108 @@ The remaining task is to control the sinc-weighted harmonic prefix/suffix and th
 components over the atom quadruple.  No such global estimate is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M141, with no `sorry`.
+
+## Milestone 142: real sinc kernels and real coprime prefix/suffix sums
+
+The archimedean transform is real, so M142 removes the unnecessary complex analytic degree of
+freedom.  `wideArcModeRealKernel` is the real zero-mode/sine formula, and
+`wideArcModeKernel_eq_real` proves that its coercion is exactly the original complex kernel.  The
+real and imaginary projections are identified by `wideArcModeKernel_re` and
+`wideArcModeKernel_im`.
+
+The existing two quantitative caps are transported to the real formula:
+
+```lean
+wideArcModeRealKernel_abs_le_two_radius
+wideArcModeRealKernel_abs_le_inv
+```
+
+Thus nonzero modes retain both the zero-mode-height cap and the oscillatory `1/(π|m|)` cap.
+
+Using the harmonic formulas from M141,
+`dilatedModelCoprimeSquarefreePrefixKernel_im` and
+`dilatedModelCoprimeSquarefreeSuffixKernel_im` prove that both moving-cutoff pieces are real.
+Consequently `dilatedModelCoprimeSquarefreeSingularKernel_im_eq_zero` proves reality of the full
+coprime squarefree kernel.  The new real-part formulas
+
+```lean
+dilatedModelCoprimeSquarefreePrefixKernel_re
+dilatedModelCoprimeSquarefreeSuffixKernel_re
+```
+
+leave only a real harmonic coefficient times `wideArcModeRealKernel`, with the fixed Möbius weights
+outside the denominator sum.
+
+This reduces the next analytic task to real signed sinc-weighted harmonic sums; no norm or global
+smallness estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M142, with no `sorry`.
+
+## Milestone 143: logarithmic reciprocal-totient caps for real harmonic sinc sums
+
+M143 supplies the first actual analytic bounds for the M142 real sums.
+`dilatedModelHarmonicCoeff_abs_le` bounds `|BandTail.F n q / q|` by `1/φ(q)`.  A self-contained
+divisor-antidiagonal argument then proves
+
+```lean
+dilatedModelSum_inv_totient_le :
+  ∑ q ≤ Q, 1/φ(q) ≤ (1 + log Q)^2.
+```
+
+Combining this with the two real sinc caps gives, for an arbitrary finite denominator set below
+`B`, both
+
+```lean
+dilatedModelHarmonicSincSum_abs_le_inv
+dilatedModelHarmonicSincSum_abs_le_radius
+```
+
+with respective archimedean factors `1/(π|m|)` and `2H/n`, and common arithmetic factor
+`(1+log B)^2`.
+
+These bounds are specialized to the actual moving-cutoff pieces by
+
+```lean
+dilatedModelCoprimeSquarefreePrefixKernel_re_abs_le_inv
+dilatedModelCoprimeSquarefreeSuffixKernel_re_abs_le_inv
+dilatedModelCoprimeSquarefreePrefixKernel_re_abs_le_radius
+dilatedModelCoprimeSquarefreeSuffixKernel_re_abs_le_radius
+```
+
+with the absolute Möbius-weight product retained outside.  The estimates apply to signed sums;
+they do not replace them by an unrelated energy statement.  They are still only finite caps:
+after quadruple summation the logarithmic and frequency losses must be controlled, and signed
+cancellation may still be necessary.  No `o(n)` conclusion is claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M143, with no `sorry`.
+
+## Milestone 144: exact model numerics reject naive quadruple use of the M143 caps
+
+The new executable diagnostic `dilated_model_numerics.py` evaluates the finite dilated model in
+exact atom arithmetic (apart from floating-point roundoff).  For each denominator it forms the
+dilated atom wave, convolves it once, and applies the signed target Ramanujan phase and real sinc
+kernel.  Repeating the construction with only atom-coprime waves gives the coprime component;
+subtraction preserves the complete exceptional contribution.  A separate direct quadruple-loop
+check at `n = 100` and `n = 200` agrees with both the nonzero and zero convolution totals.
+
+Selected normalized values are:
+
+| n | coprime nonzero/n | exceptional squarefree/n | exceptional higher-power/n | M143 oscillatory quadruple cap/n |
+|---:|---:|---:|---:|---:|
+| 1000 | 0.411 | 0.633 | 0.523 | 70.8 |
+| 5000 | 1.810 | 1.268 | 1.869 | 216 |
+| 10000 | -2.899 | -4.767 | -3.070 | 330 |
+| 20000 | -2.422 | 0.592 | 0.599 | 443 |
+| 50000 | 1.154 | 2.132 | 2.017 | 689 |
+
+The radius cap is vastly larger (already about `7.4*10^6` after division by `n` at `n=1000`).
+Thus summing either M143 cap over the atom quadruple does not approach the required `o(n)` budget.
+The exceptional squarefree and higher-power contributions are also of the same visible order as
+the coprime contribution and change sign; there is no numerical basis for discarding them as
+individually small.
+
+All tested `n` are far inside the pre-asymptotic overlapping-arc regime, and the zero mode is very
+large there.  Consequently these data are not asymptotic evidence about the truth of the main-term
+identity.  They are a negative result about a proof strategy: the next argument must retain joint
+`q,h` convolution or dyadic signed cancellation rather than sum per-atom caps.  No Lean theorem or
+asymptotic estimate is asserted on the basis of these numerics.

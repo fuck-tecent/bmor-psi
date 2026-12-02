@@ -14453,5 +14453,295 @@ theorem dilatedModelSingularKernel_eq_coprimePrefix_add_coprimeSuffix_add_except
   rw [dilatedModelSingularKernel_eq_coprimeSquarefree_add_exceptional,
     dilatedModelCoprimeSquarefreeKernel_eq_prefix_add_suffix]
 
+/-! ### Milestone 142: the sinc kernel is real; coprime prefix and suffix have no imaginary part -/
+
+/-- Real-valued symmetric sinc transform before coercion to `ℂ`. -/
+def wideArcModeRealKernel (n q : ℕ) (m : ℤ) : ℝ :=
+  let ρ : ℝ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  if m = 0 then 2 * ρ
+  else Real.sin (2 * Real.pi * (m : ℝ) * ρ) / (Real.pi * (m : ℝ))
+
+/-- The complex archimedean kernel is exactly the coercion of its real sinc formula. -/
+theorem wideArcModeKernel_eq_real (n q : ℕ) (m : ℤ) :
+    wideArcModeKernel n q m = (wideArcModeRealKernel n q m : ℂ) := by
+  unfold wideArcModeKernel wideArcModeRealKernel
+  by_cases hm : m = 0 <;> simp [hm]
+
+/-- Real part of the archimedean kernel. -/
+theorem wideArcModeKernel_re (n q : ℕ) (m : ℤ) :
+    (wideArcModeKernel n q m).re = wideArcModeRealKernel n q m := by
+  rw [wideArcModeKernel_eq_real]
+  exact Complex.ofReal_re _
+
+/-- The archimedean kernel has no imaginary part. -/
+theorem wideArcModeKernel_im (n q : ℕ) (m : ℤ) :
+    (wideArcModeKernel n q m).im = 0 := by
+  rw [wideArcModeKernel_eq_real]
+  exact Complex.ofReal_im _
+
+/-- Real zero-mode-height cap for the sinc kernel. -/
+theorem wideArcModeRealKernel_abs_le_two_radius (n q : ℕ) (m : ℤ) :
+    |wideArcModeRealKernel n q m| ≤
+      2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+  have h := wideArcModeKernel_norm_le_two_radius n q m
+  rw [wideArcModeKernel_eq_real, Complex.norm_real, Real.norm_eq_abs] at h
+  exact h
+
+/-- Real oscillatory cap for every nonzero sinc mode. -/
+theorem wideArcModeRealKernel_abs_le_inv (n q : ℕ) {m : ℤ} (hm : m ≠ 0) :
+    |wideArcModeRealKernel n q m| ≤ 1 / (Real.pi * |(m : ℝ)|) := by
+  have h := wideArcModeKernel_norm_le_inv n q hm
+  rw [wideArcModeKernel_eq_real, Complex.norm_real, Real.norm_eq_abs] at h
+  exact h
+
+/-- The coprime moving-cutoff prefix is real. -/
+theorem dilatedModelCoprimeSquarefreePrefixKernel_im
+    (n R K a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k).im = 0 := by
+  rw [dilatedModelCoprimeSquarefreePrefixKernel_eq_harmonic, Complex.im_sum]
+  apply Finset.sum_eq_zero
+  intro q _hq
+  rw [wideArcModeKernel_eq_real]
+  simp
+
+/-- The coprime moving-cutoff suffix is real. -/
+theorem dilatedModelCoprimeSquarefreeSuffixKernel_im
+    (n R K a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k).im = 0 := by
+  rw [dilatedModelCoprimeSquarefreeSuffixKernel_eq_harmonic, Complex.im_sum]
+  apply Finset.sum_eq_zero
+  intro q _hq
+  rw [wideArcModeKernel_eq_real]
+  simp
+
+/-- Consequently the complete coprime squarefree kernel is real. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_im_eq_zero
+    (n R a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k).im = 0 := by
+  rw [dilatedModelCoprimeSquarefreeKernel_eq_prefix_add_suffix (K := 0),
+    Complex.add_im, dilatedModelCoprimeSquarefreePrefixKernel_im,
+    dilatedModelCoprimeSquarefreeSuffixKernel_im, add_zero]
+
+/-- Real harmonic formula for a coprime prefix, with no complex sinc remaining. -/
+theorem dilatedModelCoprimeSquarefreePrefixKernel_re
+    (n R K a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k).re =
+      lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+        ∑ q ∈ ((Finset.Icc 1 (cutoffB n)).filter
+            (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => q ≤ K),
+          (BandTail.F n q / (q : ℝ)) *
+            wideArcModeRealKernel n q
+              (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  rw [dilatedModelCoprimeSquarefreePrefixKernel_eq_harmonic, Complex.re_sum,
+    Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  rw [wideArcModeKernel_re]
+  ring
+
+/-- Real harmonic formula for a coprime suffix, with no complex sinc remaining. -/
+theorem dilatedModelCoprimeSquarefreeSuffixKernel_re
+    (n R K a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k).re =
+      lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+        ∑ q ∈ ((Finset.Icc 1 (cutoffB n)).filter
+            (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => K < q),
+          (BandTail.F n q / (q : ℝ)) *
+            wideArcModeRealKernel n q
+              (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  rw [dilatedModelCoprimeSquarefreeSuffixKernel_eq_harmonic, Complex.re_sum,
+    Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  rw [wideArcModeKernel_re]
+  ring
+
+/-! ### Milestone 143: logarithmic reciprocal-totient caps for real harmonic sinc sums -/
+
+/-- The absolute classical harmonic coefficient is bounded by the reciprocal totient. -/
+theorem dilatedModelHarmonicCoeff_abs_le (n q : ℕ) (hq : 0 < q) :
+    |BandTail.F n q / (q : ℝ)| ≤ 1 / (q.totient : ℝ) := by
+  have hre : |(GoldbachExplicitModeledMajor.coefficient q n).re| ≤
+      ‖GoldbachExplicitModeledMajor.coefficient q n‖ := Complex.abs_re_le_norm _
+  rw [GoldbachGRHSignedModel.coefficient_re_eq n q hq] at hre
+  exact hre.trans (BandTail.coeff_norm_le q n hq)
+
+/-- Divisor-pair majorant for a reciprocal totient. -/
+private theorem dilatedModelInvTotient_le_pairs (q : ℕ) (hq : 0 < q) :
+    1 / (q.totient : ℝ) ≤
+      ∑ ab ∈ q.divisorsAntidiagonal, ((ab.1 : ℝ)⁻¹ * (ab.2 : ℝ)⁻¹) := by
+  have hφ := Nat.totient_pos.mpr hq
+  have hcount : q ≤ q.divisors.card * q.totient := by
+    calc
+      _ = ∑ d ∈ q.divisors, d.totient := (Nat.sum_totient q).symm
+      _ ≤ ∑ _ ∈ q.divisors, q.totient := Finset.sum_le_sum (fun d hd =>
+        Nat.le_of_dvd hφ (Nat.totient_dvd_of_dvd (Nat.dvd_of_mem_divisors hd)))
+      _ = _ := by simp
+  calc
+    _ ≤ (q.divisors.card : ℝ) / q :=
+      (div_le_div_iff₀ (by exact_mod_cast hφ) (by exact_mod_cast hq)).mpr
+        (by rw [one_mul]; exact_mod_cast hcount)
+    _ = ∑ _ ∈ q.divisorsAntidiagonal, (q : ℝ)⁻¹ := by
+      rw [Nat.sum_divisorsAntidiagonal (fun _ _ => (q : ℝ)⁻¹)]
+      simp [div_eq_mul_inv]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro ab hab
+      rw [← (Nat.mem_divisorsAntidiagonal.mp hab).1, Nat.cast_mul, mul_inv]
+
+/-- Self-contained finite reciprocal-totient bound with the explicit logarithmic square cap. -/
+theorem dilatedModelSum_inv_totient_le (Q : ℕ) :
+    (∑ q ∈ Finset.Icc 1 Q, 1 / (q.totient : ℝ)) ≤ (1 + Real.log Q) ^ 2 := by
+  let S := Finset.Icc 1 Q
+  let w := fun ab : ℕ × ℕ => (ab.1 : ℝ)⁻¹ * (ab.2 : ℝ)⁻¹
+  have hf (q : ℕ) (hq : q ∈ S) :
+      q.divisorsAntidiagonal = (S ×ˢ S).filter (fun ab : ℕ × ℕ => ab.1 * ab.2 = q) := by
+    obtain ⟨hq0, hqQ⟩ := Finset.mem_Icc.mp hq
+    ext ab
+    constructor
+    · intro hab
+      have hf := Nat.fst_mem_divisors_of_mem_antidiagonal hab
+      have hs := Nat.snd_mem_divisors_of_mem_antidiagonal hab
+      have hm (a : ℕ) (ha : a ∈ q.divisors) : a ∈ S :=
+        Finset.mem_Icc.mpr ⟨Nat.pos_of_mem_divisors ha,
+          (Nat.le_of_dvd hq0 (Nat.dvd_of_mem_divisors ha)).trans hqQ⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hm _ hf, hm _ hs⟩,
+        (Nat.mem_divisorsAntidiagonal.mp hab).1⟩
+    · intro h
+      exact Nat.mem_divisorsAntidiagonal.mpr ⟨(Finset.mem_filter.mp h).2, by omega⟩
+  have hsum : (∑ i ∈ S, (i : ℝ)⁻¹) ≤ 1 + Real.log Q := by
+    simpa only [S, harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] using
+      harmonic_le_one_add_log Q
+  calc
+    _ ≤ ∑ q ∈ S, ∑ ab ∈ q.divisorsAntidiagonal, w ab :=
+      Finset.sum_le_sum (fun q hq => dilatedModelInvTotient_le_pairs q (Finset.mem_Icc.mp hq).1)
+    _ = ∑ q ∈ S, ∑ ab ∈ (S ×ˢ S).filter (fun ab : ℕ × ℕ => ab.1 * ab.2 = q), w ab :=
+      Finset.sum_congr rfl (fun q hq => by rw [hf q hq])
+    _ = ∑ ab ∈ (S ×ˢ S).filter (fun ab : ℕ × ℕ => ab.1 * ab.2 ∈ S), w ab :=
+      Finset.sum_fiberwise_eq_sum_filter _ _ _ _
+    _ ≤ ∑ ab ∈ S ×ˢ S, w ab := Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.filter_subset _ _) (fun _ _ _ => by dsimp [w]; positivity)
+    _ = (∑ i ∈ S, (i : ℝ)⁻¹) ^ 2 := by rw [sq, Finset.sum_product, Finset.sum_mul_sum]
+    _ ≤ _ := pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ => by positivity) hsum 2
+
+/-- Absolute oscillatory cap for any finite real harmonic sinc sum below `B`. -/
+theorem dilatedModelHarmonicSincSum_abs_le_inv (n B : ℕ) (S : Finset ℕ)
+    (hS : S ⊆ Finset.Icc 1 B) (m : ℤ) (hm : m ≠ 0) :
+    |∑ q ∈ S, (BandTail.F n q / (q : ℝ)) * wideArcModeRealKernel n q m| ≤
+      (1 + Real.log B) ^ 2 * (1 / (Real.pi * |(m : ℝ)|)) := by
+  calc
+    _ ≤ ∑ q ∈ S, |(BandTail.F n q / (q : ℝ)) * wideArcModeRealKernel n q m| :=
+      Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ q ∈ S, (1 / (q.totient : ℝ)) * (1 / (Real.pi * |(m : ℝ)|)) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hq0 : 0 < q := (Finset.mem_Icc.mp (hS hq)).1
+      rw [abs_mul]
+      exact mul_le_mul (dilatedModelHarmonicCoeff_abs_le n q hq0)
+        (wideArcModeRealKernel_abs_le_inv n q hm) (abs_nonneg _) (by positivity)
+    _ = (∑ q ∈ S, 1 / (q.totient : ℝ)) * (1 / (Real.pi * |(m : ℝ)|)) := by
+      rw [Finset.sum_mul]
+    _ ≤ (∑ q ∈ Finset.Icc 1 B, 1 / (q.totient : ℝ)) *
+        (1 / (Real.pi * |(m : ℝ)|)) := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact Finset.sum_le_sum_of_subset_of_nonneg hS (fun _ _ _ => by positivity)
+    _ ≤ _ := mul_le_mul_of_nonneg_right (dilatedModelSum_inv_totient_le B) (by positivity)
+
+/-- Absolute zero-mode-height cap for any finite real harmonic sinc sum below `B`. -/
+theorem dilatedModelHarmonicSincSum_abs_le_radius (n B : ℕ) (hn : 0 < n)
+    (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 B) (m : ℤ) :
+    |∑ q ∈ S, (BandTail.F n q / (q : ℝ)) * wideArcModeRealKernel n q m| ≤
+      (1 + Real.log B) ^ 2 * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  calc
+    _ ≤ ∑ q ∈ S, |(BandTail.F n q / (q : ℝ)) * wideArcModeRealKernel n q m| :=
+      Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ q ∈ S, (1 / (q.totient : ℝ)) *
+        (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hq0 : 0 < q := (Finset.mem_Icc.mp (hS hq)).1
+      have hqR : (1 : ℝ) ≤ q := by exact_mod_cast hq0
+      have hden : (n : ℝ) ≤ (q : ℝ) * (n : ℝ) := by nlinarith
+      have hk : |wideArcModeRealKernel n q m| ≤
+          2 * ((cutoffH n : ℝ) / (n : ℝ)) := by
+        apply (wideArcModeRealKernel_abs_le_two_radius n q m).trans
+        apply mul_le_mul_of_nonneg_left _ (by norm_num)
+        exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) hnR hden
+      rw [abs_mul]
+      exact mul_le_mul (dilatedModelHarmonicCoeff_abs_le n q hq0) hk
+        (abs_nonneg _) (by positivity)
+    _ = (∑ q ∈ S, 1 / (q.totient : ℝ)) *
+        (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by rw [Finset.sum_mul]
+    _ ≤ (∑ q ∈ Finset.Icc 1 B, 1 / (q.totient : ℝ)) *
+        (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact Finset.sum_le_sum_of_subset_of_nonneg hS (fun _ _ _ => by positivity)
+    _ ≤ _ := mul_le_mul_of_nonneg_right (dilatedModelSum_inv_totient_le B) (by positivity)
+
+/-- Oscillatory logarithmic cap for the real coprime prefix. -/
+theorem dilatedModelCoprimeSquarefreePrefixKernel_re_abs_le_inv
+    (n R K a a' : ℕ) (j k : ℕ)
+    (hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) ≠ 0) :
+    |(dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k).re| ≤
+      |lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a'| *
+        ((1 + Real.log (cutoffB n)) ^ 2 *
+          (1 / (Real.pi * |((((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) : ℝ)|))) := by
+  rw [dilatedModelCoprimeSquarefreePrefixKernel_re, abs_mul]
+  apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+  have hS : ((Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => q ≤ K) ⊆
+      Finset.Icc 1 (cutoffB n) := by
+    intro q hq
+    exact (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+  have h := dilatedModelHarmonicSincSum_abs_le_inv n (cutoffB n) _ hS _ hz
+  simpa only [Int.cast_add, Int.cast_sub, Int.cast_natCast] using h
+
+/-- Oscillatory logarithmic cap for the real coprime suffix. -/
+theorem dilatedModelCoprimeSquarefreeSuffixKernel_re_abs_le_inv
+    (n R K a a' : ℕ) (j k : ℕ)
+    (hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) ≠ 0) :
+    |(dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k).re| ≤
+      |lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a'| *
+        ((1 + Real.log (cutoffB n)) ^ 2 *
+          (1 / (Real.pi * |((((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) : ℝ)|))) := by
+  rw [dilatedModelCoprimeSquarefreeSuffixKernel_re, abs_mul]
+  apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+  have hS : ((Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => K < q) ⊆
+      Finset.Icc 1 (cutoffB n) := by
+    intro q hq
+    exact (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+  have h := dilatedModelHarmonicSincSum_abs_le_inv n (cutoffB n) _ hS _ hz
+  simpa only [Int.cast_add, Int.cast_sub, Int.cast_natCast] using h
+
+/-- Zero-mode-height logarithmic cap for the real coprime prefix. -/
+theorem dilatedModelCoprimeSquarefreePrefixKernel_re_abs_le_radius
+    (n R K a a' : ℕ) (hn : 0 < n) (j k : ℕ) :
+    |(dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k).re| ≤
+      |lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a'| *
+        ((1 + Real.log (cutoffB n)) ^ 2 *
+          (2 * ((cutoffH n : ℝ) / (n : ℝ)))) := by
+  rw [dilatedModelCoprimeSquarefreePrefixKernel_re, abs_mul]
+  apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+  apply dilatedModelHarmonicSincSum_abs_le_radius n (cutoffB n) hn _ _
+  intro q hq
+  exact (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+
+/-- Zero-mode-height logarithmic cap for the real coprime suffix. -/
+theorem dilatedModelCoprimeSquarefreeSuffixKernel_re_abs_le_radius
+    (n R K a a' : ℕ) (hn : 0 < n) (j k : ℕ) :
+    |(dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k).re| ≤
+      |lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a'| *
+        ((1 + Real.log (cutoffB n)) ^ 2 *
+          (2 * ((cutoffH n : ℝ) / (n : ℝ)))) := by
+  rw [dilatedModelCoprimeSquarefreeSuffixKernel_re, abs_mul]
+  apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+  apply dilatedModelHarmonicSincSum_abs_le_radius n (cutoffB n) hn _ _
+  intro q hq
+  exact (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
+
 end B1B1Port
 
