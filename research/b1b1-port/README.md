@@ -5840,3 +5840,33 @@ classical coefficient structure; merely taking absolute values inside the atom q
 return to the loss already rejected by M144.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M148, with no `sorry`.
+
+## Milestone 149: numerical audit rejects the absolute joint-mass route
+
+The diagnostic now computes the exact M148 quantities as well as signed model contributions.
+For each denominator, `totalJointMass` is the absolute target phase times the sum of absolute joint
+convolution coefficients at nonzero frequencies.  The M147 weighted mass applies the factor
+`1/(π*2^ℓ)` in each shell.  Independent direct quadruple checks at `n=100,200` confirm both
+masses: frequencies are grouped **before** taking absolute values, exactly as in Lean.
+
+| n | signed nonzero model/n | totalJointMass/n | M147 weighted mass/n |
+|---:|---:|---:|---:|
+| 1000 | -0.066 | 3771 | 19.1 |
+| 5000 | 1.363 | 30998 | 40.4 |
+| 10000 | -4.301 | 77363 | 55.5 |
+| 20000 | -1.762 | 163086 | 63.8 |
+| 50000 | -0.481 | 501330 | 86.8 |
+
+The total mass grows far faster than `n`, while the signed nonzero model remains comparatively
+small.  Thus there is very strong cancellation **inside** the joint convolutions before absolute
+values are taken.  The M147 geometrically weighted mass also increases through this range rather
+than approaching an `o(n)` budget, and its largest shell masses remain spread over many dyadic
+scales.
+
+Consequently the M148 absolute-mass cap is not a viable route to `NonzeroModelMainTerm`.  This is
+not evidence against the signed identity itself, especially since all samples are pre-asymptotic.
+It is a precise negative result about absolute-value estimation.  The next formal step is an exact
+comparison of the diagonal and model in the same joint frequency coordinates, not another bound
+on total joint mass.
+
+`dilated_model_numerics.py` compiles under Python 3 and all signed and mass quadruple checks pass.

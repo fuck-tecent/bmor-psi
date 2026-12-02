@@ -40,6 +40,9 @@ class ModelData:
     nonzero: dict[str, float]
     zero: dict[str, float]
     absolute_nonzero: dict[str, float]
+    joint_mass: float
+    weighted_joint_mass: float
+    shell_mass: dict[int, float]
     cap_inv: float
     cap_radius: float
 
@@ -104,7 +107,11 @@ def compute(n: int) -> ModelData:
     nonzero = {key: 0.0 for key in categories}
     zero = {key: 0.0 for key in categories}
     absolute_nonzero = {key: 0.0 for key in categories}
+    joint_mass = 0.0
+    weighted_joint_mass = 0.0
+    shell_mass: dict[int, float] = {}
     h = np.arange(-n, n + 1, dtype=np.int64)
+    absolute_h = np.abs(h)
     nonzero_mask = h != 0
 
     for q in range(1, q_cut + 1):
@@ -117,6 +124,15 @@ def compute(n: int) -> ModelData:
         full_values = target_phase * full_conv * kernel
         cop_values = target_phase * cop_conv * kernel
         exceptional_values = full_values - cop_values
+
+        absolute_conv = np.abs(full_conv)
+        joint_mass += abs(target_phase) * float(absolute_conv[nonzero_mask].sum())
+        shell = np.floor(np.log2(absolute_h[nonzero_mask])).astype(np.int64)
+        geometric = 1.0 / (math.pi * np.power(2.0, shell))
+        shell_values = abs(target_phase) * absolute_conv[nonzero_mask]
+        weighted_joint_mass += float(np.dot(shell_values, geometric))
+        for ell, mass in zip(shell.tolist(), (shell_values * geometric).tolist()):
+            shell_mass[ell] = shell_mass.get(ell, 0.0) + mass
 
         if mu[q] != 0:
             cop_contribution = float(cop_values[nonzero_mask].sum())
@@ -136,14 +152,14 @@ def compute(n: int) -> ModelData:
             absolute_nonzero["exceptionalHigherPower"] += abs(contribution)
 
     unit_conv = self_convolution(unit_mass)
-    absolute_h = np.abs(h)
     cap_inv = ((1 + math.log(q_cut)) ** 2 / math.pi) * float(
         np.sum(unit_conv[nonzero_mask] / absolute_h[nonzero_mask])
     )
     cap_radius = ((1 + math.log(q_cut)) ** 2 * 2 * height / n) * float(unit_conv.sum())
     diagonal = float(np.dot(tau, tau[::-1]))
     return ModelData(n, q_cut, height, diagonal, nonzero, zero,
-                     absolute_nonzero, cap_inv, cap_radius)
+                     absolute_nonzero, joint_mass, weighted_joint_mass,
+                     shell_mass, cap_inv, cap_radius)
 
 
 def report(data: ModelData) -> None:
@@ -153,6 +169,12 @@ def report(data: ModelData) -> None:
           f"(D-modeledWide)/n={data.main_residual/n:.9g}")
     print(f"zeroMode/n={data.full_zero/n:.9g}  "
           f"(D-nonzeroModel)/n={(data.diagonal-data.full_nonzero)/n:.9g}")
+    print(f"signed nonzero/n={data.full_nonzero/n:.9g}  "
+          f"totalJointMass/n={data.joint_mass/n:.9g}  "
+          f"M147 weightedMass/n={data.weighted_joint_mass/n:.9g}")
+    largest = sorted(data.shell_mass.items(), key=lambda item: item[1], reverse=True)[:4]
+    print("largest M147 shell masses/n: " + ", ".join(
+        f"2^{ell}: {mass/n:.6g}" for ell, mass in largest))
     for key in ("coprime", "exceptionalSquarefree", "exceptionalHigherPower"):
         print(f"{key:24s} nonzero/n={data.nonzero[key]/n:17.9g}  "
               f"zero/n={data.zero[key]/n:13.9g}  "
