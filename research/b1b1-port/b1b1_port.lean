@@ -15696,5 +15696,151 @@ theorem dilatedModelCoprimeJointMode_mul_phase_eq_targetFactors
         dilatedModelCoprimeUnitJointMode n q m := by
   rw [dilatedModelCoprimeJointMode_mul_phase, dilatedModelCoefficient_eq_targetFactors hsq hn]
 
+/-! ### Milestone 156: global singular series as a target/non-target double sum -/
+
+/-- Target factors are stable under multiplying by a coprime non-target factor. -/
+theorem dilatedModelTargetPart_mul_of_coprime {n d m : ℕ} (hd : 0 < d) (hm : 0 < m)
+    (hdn : d ∣ n) (hmn : m.Coprime n) (hsd : Squarefree d) :
+    dilatedModelTargetPart (d * m) n = d := by
+  unfold dilatedModelTargetPart
+  rw [Nat.primeFactors_mul hd.ne' hm.ne']
+  have hfilter : (d.primeFactors ∪ m.primeFactors).filter (fun p => p ∣ n) =
+      d.primeFactors := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_union]
+    constructor
+    · rintro ⟨hp | hp, hpn⟩
+      · exact hp
+      · have hpc : p.Coprime n := Nat.Coprime.coprime_dvd_left
+          (Nat.dvd_of_mem_primeFactors hp) hmn
+        exfalso
+        exact ((Nat.prime_of_mem_primeFactors hp).coprime_iff_not_dvd.mp hpc) hpn
+    · intro hp
+      exact ⟨Or.inl hp, (Nat.dvd_of_mem_primeFactors hp).trans hdn⟩
+  rw [hfilter, Nat.prod_primeFactors_of_squarefree hsd]
+
+/-- Non-target factors are stable under multiplying by a coprime target factor. -/
+theorem dilatedModelNonTargetPart_mul_of_coprime {n d m : ℕ} (hd : 0 < d) (hm : 0 < m)
+    (hdn : d ∣ n) (hmn : m.Coprime n) (hsm : Squarefree m) :
+    dilatedModelNonTargetPart (d * m) n = m := by
+  unfold dilatedModelNonTargetPart
+  rw [Nat.primeFactors_mul hd.ne' hm.ne']
+  have hfilter : (d.primeFactors ∪ m.primeFactors).filter (fun p => ¬p ∣ n) =
+      m.primeFactors := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_union]
+    constructor
+    · rintro ⟨hp | hp, hpn⟩
+      · exfalso
+        exact hpn ((Nat.dvd_of_mem_primeFactors hp).trans hdn)
+      · exact hp
+    · intro hp
+      refine ⟨Or.inr hp, ?_⟩
+      intro hpn
+      have hpc : p.Coprime n := Nat.Coprime.coprime_dvd_left
+        (Nat.dvd_of_mem_primeFactors hp) hmn
+      exact ((Nat.prime_of_mem_primeFactors hp).coprime_iff_not_dvd.mp hpc) hpn
+  rw [hfilter, Nat.prod_primeFactors_of_squarefree hsm]
+
+/-- The complete coprime squarefree singular kernel as an explicit target/non-target double sum. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_eq_targetDoubleSum
+    (n R a a' : ℕ) (hn : 0 < n) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k =
+      ∑ d ∈ n.divisors, ∑ m ∈ (Finset.Icc 1 (cutoffB n)).filter (fun m =>
+        R < d * m ∧ d * m ≤ cutoffB n ∧ a.Coprime (d * m) ∧ a'.Coprime (d * m) ∧
+          Squarefree d ∧ Squarefree m ∧ m.Coprime n),
+        ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+          (((ArithmeticFunction.moebius m : ℝ) /
+          ((d.totient : ℝ) * (m.totient : ℝ) ^ 2)) : ℂ) *
+          wideArcModeKernel n (d * m)
+            (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  let Q := (Finset.Icc 1 (cutoffB n)).filter
+    (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)
+  let D := n.divisors.sigma (fun d => (Finset.Icc 1 (cutoffB n)).filter (fun m =>
+    R < d * m ∧ d * m ≤ cutoffB n ∧ a.Coprime (d * m) ∧ a'.Coprime (d * m) ∧
+      Squarefree d ∧ Squarefree m ∧ m.Coprime n))
+  let f : ℕ → ℂ := fun q =>
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+  let g : (Σ _d : ℕ, ℕ) → ℂ := fun v =>
+    ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+      (((ArithmeticFunction.moebius v.2 : ℝ) /
+      ((v.1.totient : ℝ) * (v.2.totient : ℝ) ^ 2)) : ℂ) *
+      wideArcModeKernel n (v.1 * v.2)
+        (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+  unfold dilatedModelCoprimeSquarefreeSingularKernel
+  have hD : (∑ d ∈ n.divisors, ∑ m ∈ (Finset.Icc 1 (cutoffB n)).filter (fun m =>
+      R < d * m ∧ d * m ≤ cutoffB n ∧ a.Coprime (d * m) ∧ a'.Coprime (d * m) ∧
+        Squarefree d ∧ Squarefree m ∧ m.Coprime n),
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        (((ArithmeticFunction.moebius m : ℝ) /
+        ((d.totient : ℝ) * (m.totient : ℝ) ^ 2)) : ℂ) *
+        wideArcModeKernel n (d * m)
+          (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))) = ∑ v ∈ D, g v := by
+    rw [Finset.sum_sigma']
+  rw [hD]
+  change (∑ q ∈ Q, f q) = ∑ v ∈ D, g v
+  refine Finset.sum_bij' (fun q _ => ⟨dilatedModelTargetPart q n, dilatedModelNonTargetPart q n⟩)
+    (fun v _ => v.1 * v.2) ?_ ?_ ?_ ?_ ?_
+  · intro q hq
+    obtain ⟨hqIcc, ⟨hqR, hac, hac'⟩, hsq⟩ := Finset.mem_filter.mp hq
+    have hq0 : 0 < q := (Finset.mem_Icc.mp hqIcc).1
+    let d := dilatedModelTargetPart q n
+    let m := dilatedModelNonTargetPart q n
+    have hd : 0 < d := dilatedModelTargetPart_pos q n
+    have hm : 0 < m := dilatedModelNonTargetPart_pos q n
+    have hdm : d * m = q := dilatedModelTargetPart_mul_nonTargetPart hsq
+    have hdvd : d ∣ n := dilatedModelTargetPart_dvd q n hn
+    have hmn : m.Coprime n := dilatedModelNonTargetPart_coprime q n
+    apply Finset.mem_sigma.mpr
+    refine ⟨Nat.mem_divisors.mpr ⟨hdvd, hn.ne'⟩, ?_⟩
+    apply Finset.mem_filter.mpr
+    refine ⟨?_, ?_⟩
+    · apply Finset.mem_Icc.mpr
+      refine ⟨hm, ?_⟩
+      change m ≤ cutoffB n
+      exact (Nat.le_of_dvd hq0 ⟨d, by rw [← hdm, Nat.mul_comm]⟩).trans
+        (Finset.mem_Icc.mp hqIcc).2
+    · have hsd : Squarefree d := hsq.squarefree_of_dvd ⟨m, hdm.symm⟩
+      have hsm : Squarefree m := hsq.squarefree_of_dvd ⟨d, by rw [Nat.mul_comm]; exact hdm.symm⟩
+      rw [hdm]
+      exact ⟨hqR, (Finset.mem_Icc.mp hqIcc).2, hac, hac', hsd, hsm, hmn⟩
+  · intro v hv
+    obtain ⟨d, m⟩ := v
+    dsimp only at *
+    obtain ⟨hd, hm⟩ := Finset.mem_sigma.mp hv
+    obtain ⟨hmIcc, hqR, hqB, hac, hac', hsd, hsm, hmn⟩ := Finset.mem_filter.mp hm
+    have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
+    have hm0 : 0 < m := (Finset.mem_Icc.mp hmIcc).1
+    have hdn : d ∣ n := (Nat.mem_divisors.mp hd).1
+    have hdm : d.Coprime m := ((hmn.coprime_dvd_right hdn)).symm
+    apply Finset.mem_filter.mpr
+    refine ⟨?_, ?_⟩
+    · exact Finset.mem_Icc.mpr ⟨Nat.mul_pos hd0 hm0, hqB⟩
+    · exact ⟨⟨hqR, hac, hac'⟩, (Nat.squarefree_mul hdm).mpr ⟨hsd, hsm⟩⟩
+  · intro q hq
+    exact dilatedModelTargetPart_mul_nonTargetPart (Finset.mem_filter.mp hq).2.2
+  · intro v hv
+    obtain ⟨d, m⟩ := v
+    dsimp only at *
+    obtain ⟨hd, hm⟩ := Finset.mem_sigma.mp hv
+    obtain ⟨hmIcc, hqR, hqB, hac, hac', hsd, hsm, hmn⟩ := Finset.mem_filter.mp hm
+    have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
+    have hm0 : 0 < m := (Finset.mem_Icc.mp hmIcc).1
+    have hdn : d ∣ n := (Nat.mem_divisors.mp hd).1
+    apply Sigma.ext
+    · exact dilatedModelTargetPart_mul_of_coprime hd0 hm0 hdn hmn hsd
+    · exact heq_of_eq (dilatedModelNonTargetPart_mul_of_coprime hd0 hm0 hdn hmn hsm)
+  · intro q hq
+    obtain ⟨hqIcc, ⟨hqR, hac, hac'⟩, hsq⟩ := Finset.mem_filter.mp hq
+    dsimp only [f, g]
+    rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n q a a' hac hac',
+      dilatedModelCoefficient_eq_targetFactors hsq hn]
+    rw [dilatedModelTargetPart_mul_nonTargetPart hsq]
+
 end B1B1Port
 

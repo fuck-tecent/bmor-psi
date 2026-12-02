@@ -5964,6 +5964,34 @@ separate, and no global asymptotic is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M155, with no `sorry`.
 
+## Milestone 156: global singular series as a target/non-target double sum
+
+M156 reindexes the entire atom-coprime squarefree singular kernel, rather than only evaluating one
+coefficient.  Stability lemmas prove that multiplying by a coprime non-target factor leaves the
+target part unchanged, and vice versa.
+
+The main identity
+
+```lean
+dilatedModelCoprimeSquarefreeSingularKernel_eq_targetDoubleSum
+```
+
+writes the complete kernel as a finite sum first over `d ∣ n`, then over positive non-target `m`
+coprime to `n`, subject to the original denominator bounds, atom-coprimality, and squarefree
+conditions.  Every summand is
+
+```text
+weight(a)*weight(a') * μ(m)/(φ(d)φ(m)^2) * wideArcModeKernel(d*m,h).
+```
+
+The proof constructs the inverse bijection `q ↔ (targetPart q n, nonTargetPart q n)` and retains
+every original modulus and signed sinc factor.  Thus the global singular-series sum is now in the
+coordinates needed for a target-factor/denominator-tail analysis.  The exceptional squarefree and
+higher-power corrections remain outside this identity, and no comparison with the zero actual
+diagonal mode is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M156, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the
