@@ -15,11 +15,22 @@ from pathlib import Path
 from threading import Lock
 from types import SimpleNamespace
 
+from artifact_digests import file_digest
 from kernel_replay_cache import prepare_grh, prepare_imports, prepare_kproof, snapshot_generation
-from lean_dep_cache import OUTSIDE_IMPORT, PinnedInputs, compile_cached, key as cache_key, store_cached
+from lean_dep_cache import (
+    OUTSIDE_IMPORT, PinnedInputs, cached_export, compile_cached, compile_context, export_key, key as cache_key,
+    kproof_suffix, migrated_export_key, pinned_scopes, store_cached,
+)
 from verdict_manifest import GRH_MODULE, MODULE, PROOF_MODULE, build_manifest, module_path, trusted_source
 
 PROOF_CPUS = 6
+LEAN_TSTACK_KB = 65536
+COMPILER_SIGNAL_EXITS = {
+    134: "SIGABRT",
+    135: "SIGBUS",
+    136: "SIGFPE",
+    139: "SIGSEGV",
+}
 DEPENDENCY_COMPILE_SECONDS = 30 * 60
 # The longest compile the judging machine allows: one hour for the submitted file.
 SUBMISSION_COMPILE_SECONDS = 60 * 60
@@ -48,10 +59,20 @@ TAMPER_KPROOF_REJECTIONS = (
     "REJECTED (reserved-name):",
     "REJECTED (not-a-project-module):",
 )
+MALFORMED_KPROOF_PREFIX = "REJECTED (kproof): malformed kproof artifact:"
+
+
+def is_kproof_limit_fallback(reason):
+    text = str(reason or "").strip()
+    return text.startswith(MALFORMED_KPROOF_PREFIX) and (
+        "exceeds byte limit in kproof" in text or "exceeds limit" in text
+    )
 
 
 def classify_kproof_rejection(reason):
     text = str(reason or "").strip()
+    if text.startswith(MALFORMED_KPROOF_PREFIX):
+        return "ordinary"
     if any(text.startswith(prefix) for prefix in TAMPER_KPROOF_REJECTIONS):
         return "tamper"
     return "ordinary"
@@ -122,6 +143,16 @@ def limits(work):
                            export_seconds=KPROOF_EXPORT_SECONDS)
 
 
+def module_threads(scope, job_threads):
+    if scope is None:
+        return job_threads
+    return GRH_PROOF_CPUS if any(GRH_MODULE.fullmatch(n) for n in scope) else PROOF_CPUS
+
+
+def compiled_key(pinned, scope, name, source, parents):
+    return cache_key(compile_context(pinned, scope), name, source, parents)
+
+
 def replay_signature(result):
     """Compare public decisions, including axiom/manifest/child records, across replay paths."""
     lines = (result.stdout or "").splitlines()
@@ -131,14 +162,12 @@ def replay_signature(result):
 
 
 def stage_source_replay(store, staging, work, project, toolchain, compiled, dependencies, pinned_inputs, lim, certify,
-                        *, wait=False):
+                        *, wait=False, compiled_digests=None):
     pinned = pinned_inputs.modules.keys()
     grh = {n for n in pinned if GRH_MODULE.fullmatch(n)}
-    build_id = f"goldbach-source-replay-v2:{IMAGE}".encode()
 
     def stage_grh(inputs, names, seconds):
-        ctx = pinned_inputs.digest(build_id, names)
-        return prepare_grh(store, inputs, project, toolchain, names, ctx,
+        return prepare_grh(store, inputs, project, toolchain, names, pinned_inputs,
                            lambda out: certify(inputs, out, seconds, "--certify-grh"), wait=wait)
 
     fallback = (None, 0)
@@ -160,13 +189,10 @@ def stage_source_replay(store, staging, work, project, toolchain, compiled, depe
     else:
         scopes = dict.fromkeys(dependencies, sorted(pinned))
 
-    keys = {}
     for name in dependencies:
         names = scopes[name]
         if not isinstance(names, list) or any(not isinstance(n, str) or n not in pinned for n in names):
             raise ValueError(f"Invalid pinned imports for {name}")
-        ctx = pinned_inputs.digest(build_id, names)
-        keys[name] = cache_key(ctx, name, (project / module_path(name)).read_bytes(), keys)
 
     def certify_import(name, inputs, output, seconds):
         own_grh = grh.intersection(scopes[name])
@@ -185,10 +211,17 @@ def stage_source_replay(store, staging, work, project, toolchain, compiled, depe
             return certify(inputs, output, seconds, "--certify-mixed-import", name)
         return certify(inputs, output, seconds, "--certify-import", name)
 
-    if prepare_imports(store, staging, project, toolchain, compiled, dependencies, keys,
-                       certify_import, lim.dependency_seconds, wait=wait):
+    mixed_modules = {name for name in dependencies if grh.intersection(scopes[name])}
+    if prepare_imports(store, staging, project, toolchain, compiled, dependencies, pinned_inputs, scopes,
+                       certify_import, lim.dependency_seconds, wait=wait, mixed_modules=mixed_modules,
+                       compiled_digests=compiled_digests):
         return ("--check-with-mixed" if grh else "--check-with-imports"), len(grh) + len(dependencies)
     return (None, 0) if wait else fallback
+
+
+def _sanitize_tail(text, limit=500):
+    cleaned = " ".join("".join(c if c.isprintable() else " " for c in (text or "")).split())
+    return cleaned[-limit:] if len(cleaned) > limit else cleaned
 
 
 def verify(file, work, project, toolchain, ownership_check, *, on_container=None, cancelled=None):
@@ -258,22 +291,46 @@ def verify(file, work, project, toolchain, ownership_check, *, on_container=None
             raise ProofCancelled("Proof verification cancelled by a newer pull request revision")
         return result
 
-    def compile_module(source, seconds, *, submission=False):
+    scopes = pinned_scopes(work)
+
+    def compile_module(source, seconds, threads, *, submission=False):
         artifact = Path(source).with_suffix(".olean").name
         result = run_sandbox([
             "--mount", f"type=bind,source={out},target=/output",
             "--entrypoint", "/usr/bin/timeout", IMAGE, "--kill-after=10", str(seconds),
-            "/toolchain/bin/lean", f"--threads={lim.cpus}", "--root=/input", "-o", f"/output/{artifact}", f"/input/{source}",
+            "/toolchain/bin/lean", f"--threads={threads}", f"--tstack={LEAN_TSTACK_KB}",
+            "--root=/input", "-o", f"/output/{artifact}", f"/input/{source}",
         ], capture=submission)
-        if submission:
+        if submission and result.returncode != 0:
+            logging.warning("Submission compilation exited %s for %s: %s",
+                            result.returncode, source, _sanitize_tail(result.stdout, 800))
             if result.returncode == 124:
                 raise ProofRejected(f"REJECTED (timeout): Lean compilation exceeded the {seconds // 60}-minute time limit")
             if result.returncode == 137:
                 raise ProofRejected(f"REJECTED (memory): Lean compilation exceeded the {lim.memory} memory or time limit")
+            if result.returncode == 153:
+                raise ProofRejected("REJECTED (fsize): Lean compilation exceeded the 512 MiB output file limit")
+            out_stripped = (result.stdout or "").lstrip()
+            is_docker_err = out_stripped.startswith(("docker:", "Error response from daemon:", "Unable to find image"))
             if result.returncode == 1 and re.search(
                     rf"^/input/{re.escape(source)}:[0-9]+:[0-9]+: error(?:\[[^]]+\])?:",
                     result.stdout or "", re.MULTILINE):
                 raise ProofRejected("Lean reported a compilation error in the submitted file")
+            if result.returncode == 1 and not is_docker_err:
+                short = _sanitize_tail(result.stdout, 400)
+                detail = f": {short}" if short else ""
+                raise ProofRejected(f"REJECTED (compile): Lean exited with status 1{detail}")
+            if result.returncode == 2 and not is_docker_err:
+                short = _sanitize_tail(result.stdout, 400)
+                detail = f": {short}" if short else ""
+                raise ProofRejected(f"REJECTED (compiler-abort): Lean exited with status 2{detail}")
+            if result.returncode in COMPILER_SIGNAL_EXITS and not is_docker_err:
+                sig_name = COMPILER_SIGNAL_EXITS[result.returncode]
+                short = _sanitize_tail(result.stdout, 400)
+                detail = f": {short}" if short else ""
+                raise ProofRejected(
+                    f"REJECTED (compiler-abort): Lean terminated by {sig_name} (exit {result.returncode}){detail}"
+                )
         result.check_returncode()
         subprocess.run([
             "bash", str(ownership_check), str(out), str(marker), str(out / artifact), "0", "1000",
@@ -284,25 +341,29 @@ def verify(file, work, project, toolchain, ownership_check, *, on_container=None
 
     cache_dir = os.environ.get("GOLDBACH_LEAN_DEP_CACHE")
     cache = Path(cache_dir) if cache_dir else None
-    pinned_inputs = PinnedInputs.read(project, work) if cache else None
-    context = pinned_inputs.digest(f"goldbach-olean-v2:{IMAGE}:{lim.cpus}".encode()) if cache else None
+    pinned_inputs = PinnedInputs.read(project, work, cache) if cache else None
     keys = {}
+    compiled_digests = {}
     for name in dependencies:
         source = module_path(name)
         content = (project / source).read_bytes()
         (proof / source).parent.mkdir(parents=True, exist_ok=True)
         (proof / source).write_bytes(content)
+        scope = scopes.get(name)
+        threads = module_threads(scope, lim.cpus)
         if cache is None:
-            compile_module(source, lim.dependency_seconds)
+            compile_module(source, lim.dependency_seconds, threads)
             continue
-        keys[name] = cache_key(context, name, content, keys)
+        keys[name] = compiled_key(pinned_inputs, scope, name, content, keys)
         artifact = compiled / Path(source).with_suffix(".olean")
         artifact.parent.mkdir(parents=True, exist_ok=True)
-        compile_cached(cache, name, keys[name], artifact,
-                       lambda: compile_module(source, lim.dependency_seconds))
+        compiled_digests[name] = compile_cached(cache, name, keys[name], artifact,
+                                              lambda: compile_module(source, lim.dependency_seconds, threads))
     # Reject a source error before filling the cache. Publish the leaf into the read-only
     # module tree only after the certifier has finished with the guarded dependencies.
-    compile_module(leaf, lim.submission_seconds, submission=True)
+    leaf_scope = scopes.get(module)
+    leaf_threads = module_threads(leaf_scope, lim.cpus)
+    compile_module(leaf, lim.submission_seconds, leaf_threads, submission=True)
     leaf_artifact = compiled / Path(leaf).with_suffix(".olean")
     checker = "/project/.lake/build/bin/checklemma"
     entry = ["--entrypoint", "/usr/bin/timeout", IMAGE, "--kill-after=10"]
@@ -325,9 +386,19 @@ def verify(file, work, project, toolchain, ownership_check, *, on_container=None
         grh = grh_reached(work)
         if cache and (dependencies or grh) and replay_mode in {"on", "shadow"}:
             try:
+                replay_inputs = pinned_inputs
+                replay_dependencies = dependencies
+                actual = work / "submission-outside-imports.json"
+                if leaf_scope is not None and actual.is_file():
+                    used = set(json.loads(actual.read_bytes()))
+                    if not used.issubset(dependencies):
+                        raise ValueError("Unlisted community module in submission closure")
+                    replay_dependencies = [n for n in dependencies if n in used]
+                    replay_inputs = PinnedInputs(pinned_inputs.locks, {n: pinned_inputs.modules[n] for n in leaf_scope})
                 staging = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=cache))) / "imports"
                 option, count = stage_source_replay(cache / "kernel-v1", staging, work, project, toolchain,
-                                                    compiled, dependencies, pinned_inputs, lim, certify)
+                                                    compiled, replay_dependencies, replay_inputs, lim, certify,
+                                                    compiled_digests=compiled_digests)
                 if option:
                     mounts = ["--mount", f"type=bind,source={staging},target=/replay-in,readonly"]
                     cached_args = [option]
@@ -346,13 +417,23 @@ def verify(file, work, project, toolchain, ownership_check, *, on_container=None
         verification = check(cached_args)
         if cached_args == ["--check-with-mixed"] and verification.returncode == 4:
             # A community delta may be unusable while the GRH-only path still works.
+            logging.warning(
+                "Kernel cache --check-with-mixed returned 4 for %s (%.1fs), retrying --check-with-grh: %s",
+                module, time.monotonic() - started, _sanitize_tail(verification.stdout, 400),
+            )
             cached_args = ["--check-with-grh"]
-            count = sum(bool(GRH_MODULE.fullmatch(n)) for n in pinned_inputs.modules)
+            count = sum(bool(GRH_MODULE.fullmatch(n)) for n in replay_inputs.modules)
             started = time.monotonic()
             verification = check(cached_args)
         if cached_args:
             cached_seconds = time.monotonic() - started
             if replay_mode == "shadow" or verification.returncode not in {0, 1, 124, 137}:
+                if replay_mode != "shadow":
+                    logging.warning(
+                        "Kernel cache %s unavailable for %s (rc=%s, %.1fs), falling back to full replay: %s",
+                        cached_args, module, verification.returncode, cached_seconds,
+                        _sanitize_tail(verification.stdout, 500),
+                    )
                 cached = verification
                 started = time.monotonic()
                 verification = check([])
@@ -375,24 +456,30 @@ def verify(file, work, project, toolchain, ownership_check, *, on_container=None
             and all(name.decode("ascii") in keys for name in OUTSIDE_IMPORT.findall(proof_bytes))):
         leaf_kproof = out / Path(leaf).with_suffix(".kproof").name
         if leaf_artifact.is_file():
+            build_key = compiled_key(pinned_inputs, leaf_scope, module, proof_bytes, keys)
+            # A previous submission may have won the same build key with different
+            # compiler output. Bind this export to the exact leaf we just checked.
+            leaf_digest = file_digest(leaf_artifact)
+            store_cached(cache, module, build_key, leaf_artifact, digest=leaf_digest)
+            exports = {}
+            for name in dependencies:
+                path = Path(module_path(name))
+                exports[name] = export_key(pinned_inputs, scopes.get(name), name,
+                                           (project / path).read_bytes(), compiled_digests[name], exports)
+            exact_key = export_key(pinned_inputs, leaf_scope, module, proof_bytes, leaf_digest, exports)
+            suffix = kproof_suffix(project)
+            if any((cache / (k + suffix)).is_file() for k in (exact_key, migrated_export_key(build_key, exact_key))):
+                return manifest
             export = run_sandbox([
                 "--mount", f"type=bind,source={out},target=/output",
                 "--entrypoint", "/usr/bin/timeout", IMAGE, "--kill-after=10", str(lim.export_seconds),
                 "/project/.lake/build/bin/checklemma", "--export-kproof", module, f"/output/{leaf_kproof.name}",
             ], capture=True)
-            kproof_ready = None
             if export.returncode == 0 and leaf_kproof.is_file():
                 subprocess.run([
                     "bash", str(ownership_check), str(out), str(marker), str(leaf_kproof), "0", "1000",
                 ], check=True, timeout=30)
-                kproof_ready = leaf_kproof
-            store_cached(
-                cache,
-                module,
-                cache_key(context, module, proof_bytes, keys),
-                leaf_artifact,
-                kproof_artifact=kproof_ready,
-            )
+                store_cached(cache, module, exact_key, leaf_kproof, suffix=suffix)
             leaf_kproof.unlink(missing_ok=True)
     return manifest
 
@@ -565,11 +652,15 @@ class KProofWorker:
 
         cache_dir = os.environ.get("GOLDBACH_LEAN_DEP_CACHE")
         cache = Path(cache_dir) if cache_dir else None
-        pinned_inputs = PinnedInputs.read(project, work) if cache else None
-        context = pinned_inputs.digest(f"goldbach-olean-v2:{IMAGE}:{lim.cpus}".encode()) if cache else None
+        pinned_inputs = PinnedInputs.read(project, work, cache) if cache else None
+        scopes = pinned_scopes(work)
         keys = {}
+        compiled_digests = {}
+        kproof_digests = {}
         staged_deps = []
         missing_exports = []
+        exports = {}
+        export_suffix = kproof_suffix(project) if cache else ".kproof"
         for idx, name in enumerate(dependencies):
             source = module_path(name)
             content = (project / source).read_bytes()
@@ -578,13 +669,15 @@ class KProofWorker:
             olean_dest = compiled / Path(source).with_suffix(".olean")
             olean_dest.parent.mkdir(parents=True, exist_ok=True)
             kproof_dest = req_dir / f"dep_{idx}.kproof"
+            scope = scopes.get(name)
+            threads = module_threads(scope, lim.cpus)
 
             def build_olean(src=source, dest=olean_dest):
                 art_name = Path(src).with_suffix(".olean").name
                 subprocess.run([
                     *flags, "--entrypoint", "/usr/bin/timeout", IMAGE, "--kill-after=10",
                     str(lim.dependency_seconds),
-                    "/toolchain/bin/lean", f"--threads={lim.cpus}", "--root=/input",
+                    "/toolchain/bin/lean", f"--threads={threads}", f"--tstack={LEAN_TSTACK_KB}", "--root=/input",
                     "-o", f"/output/{art_name}", f"/input/{src}",
                 ], check=True)
                 subprocess.run([
@@ -610,12 +703,12 @@ class KProofWorker:
                 build_olean()
                 build_kproof()
             else:
-                keys[name] = cache_key(context, name, content, keys)
+                keys[name] = compiled_key(pinned_inputs, scope, name, content, keys)
+                compiled_digests[name] = compile_cached(cache, name, keys[name], olean_dest, build_olean)
+                exports[name] = export_key(pinned_inputs, scope, name, content, compiled_digests[name], exports)
                 try:
-                    compile_cached(
-                        cache, name, keys[name], olean_dest, build_olean,
-                        kproof_artifact=kproof_dest, build_kproof=build_kproof,
-                    )
+                    kproof_digests[kproof_dest] = cached_export(cache, name, exports[name], keys[name], kproof_dest,
+                                                              build_kproof, export_suffix)
                 except subprocess.CalledProcessError:
                     if not warm or not olean_dest.is_file():
                         raise
@@ -636,7 +729,7 @@ class KProofWorker:
 
             option, _ = stage_source_replay(cache / "kernel-v1", work / "imports", work, project,
                                            toolchain, compiled, dependencies, pinned_inputs, lim, certify_source,
-                                           wait=True)
+                                           wait=True, compiled_digests=compiled_digests)
             source_ready = bool(option)
             if missing_exports:
                 raise RuntimeError("KProof export unavailable: " + ", ".join(missing_exports))
@@ -657,7 +750,7 @@ class KProofWorker:
             def certify_bundle(paths):
                 return prepare_kproof(cache / "kernel-v1", project, toolchain,
                                       [req_dir / Path(p).name for p in paths],
-                                      lambda output: certify(output, paths), wait=warm)
+                                      lambda output: certify(output, paths), wait=warm, digests=kproof_digests)
 
             try:
                 record = certify_bundle(staged_deps)

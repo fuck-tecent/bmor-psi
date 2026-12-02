@@ -391,16 +391,18 @@ def merge(app, number, head, record, base, *, dry_run=False, view=None, prepared
 
 
 @contextmanager
-def snapshot_for(store, base, revision, *, proof_only=False):
+def snapshot_for(store, base, revision, *, proof_only=False, catalogue_only=False):
     with tempfile.TemporaryDirectory(prefix="stage-", dir=store) as folder:
         snapshot = Path(folder) / "base"
         subprocess.run(["cp", "-al", base, snapshot], check=True, timeout=90)
         yield snapshot
         target = store / f"{revision}-{Path(folder).name}"
-        if proof_only:
+        if proof_only or catalogue_only:
             try:
                 inherit_proof_generation(base, snapshot, target)
             except OSError as exc:
+                if catalogue_only:
+                    raise  # Retry on the next poll with the old catalogue still active.
                 logging.warning("New snapshot will start with a cold kernel cache: %s", exc)
         link = Path(folder) / "current"
         link.symlink_to(target)
@@ -483,8 +485,12 @@ def catalogue_sources(store, revision):
                            ("remote.origin.promisor", "true"),
                            ("remote.origin.partialclonefilter", "blob:none")):
             subprocess.run(["git", "-C", str(mirror), "config", key, value], check=True, timeout=60)
-    subprocess.run(["git", "-C", str(mirror), "fetch", "--quiet", "--depth=1", "--filter=blob:none",
-                    "origin", revision], check=True, timeout=600)
+    if subprocess.run(["git", "-C", str(mirror), "cat-file", "-e", f"{revision}^{{commit}}"],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode != 0:
+        subprocess.run(["git", "-C", str(mirror), "fetch", "--quiet", "--no-tags", "--depth=1",
+                        "--filter=blob:none", "origin", revision], check=True, timeout=600)
+    subprocess.run(["git", "-C", str(mirror), "update-ref", "refs/catalogue/last", revision],
+                   check=True, timeout=30)
     sources = {}
     for path in ["lean/" + name for name in TRUST_FILES] + list(CATALOGUES):
         result = subprocess.run(["git", "-C", str(mirror), "cat-file", "blob", f"{revision}:{path}"],
@@ -512,7 +518,7 @@ def sync_published_catalogue(app, store):
                and check["app"]["id"] == APP_ID for check in checks["check_runs"]):
         raise ValueError("The published catalogue has no successful release check for its exact commit")
     sources = catalogue_sources(store, revision)
-    with snapshot_for(store, base, revision) as snapshot:
+    with snapshot_for(store, base, revision, catalogue_only=True) as snapshot:
         for name in TRUST_FILES:
             if sources["lean/" + name] != (base / "lean" / name).read_bytes():
                 raise ValueError(f"The published catalogue requires a new Lean baseline: {name}")
