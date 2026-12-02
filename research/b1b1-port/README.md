@@ -5933,3 +5933,32 @@ signed interface for subsequent singular-series comparison; no smallness of eith
 asserted.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M151, with no `sorry`.
+
+## Milestone 152: the proper-prime-power correction in coefficient form
+
+Rather than add another wrapper around the unresolved main-term residual, M152 starts the
+independent proper-power skirt component identified by the fallback plan.
+
+The exact identity
+
+```lean
+dilatedPrimePowerPart_eq_topProper
+```
+
+writes `dilatedPrimePowerPart` as the polynomial whose coefficients are
+`lowBandCoefficientTopProper n (cutoffU n)`.  The proof gives the explicit bijection between the
+atom/cofactor indices `(a,r)` and the coefficient/divisor indices `(m,a)`, preserving the full
+prime-power correction and its signed Möbius weights.
+
+This connects the correction directly to the previously proved sparse-support `L²` estimate.  The
+new `dilatedPrimePowerPart_fullCircle_cap` bounds its full-circle energy by
+
+```text
+max(N,B₁^ε)^2 * log²n * ((Nat.log 2 n+1)*(B₁+1)*(sqrt n+1)).
+```
+
+For fixed small `ε`, this has the expected sublinear `n^(3/4+o(1))` scale.  The remaining formal
+work is the eventual asymptotic estimate and transport from the full circle to the actual skirt;
+neither is asserted by the finite cap alone.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M152, with no `sorry`.

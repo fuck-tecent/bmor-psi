@@ -15225,5 +15225,122 @@ theorem dilatedModelJointResidual_eq_coprime_exceptional (n R : ℕ) :
   simp_rw [dilatedModelJointMode_eq_coprime_add_exceptional, add_mul,
     dilatedModelCoprimeJointMode_mul_phase]
 
+/-! ### Milestone 152: the proper-prime-power correction in coefficient form -/
+
+/-- The proper-prime-power correction is the polynomial of its sparse top-cofactor coefficients. -/
+theorem dilatedPrimePowerPart_eq_topProper (n : ℕ) (t : ℝ) :
+    dilatedPrimePowerPart n t =
+      plainPolynomial n (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) t := by
+  classical
+  let A : ℕ → Finset ℕ := fun m => (Nat.divisors m).filter
+    (fun a => cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a ∧ cutoffU n < m / a)
+  let R : ℕ → Finset ℕ := fun a => Finset.Icc (cutoffU n + 1) (n / a)
+  let w : ℕ → ℝ := fun r => if r.Prime then 0 else ArithmeticFunction.vonMangoldt r
+  let fL : ℕ → ℕ → ℂ := fun m a =>
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * (w (m / a) : ℂ) * phase ((m : ℝ) * t)
+  let fR : ℕ → ℕ → ℂ := fun a r =>
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * (w r : ℂ) * phase (((a * r : ℕ) : ℝ) * t)
+  have hsL0 : plainPolynomial n
+      (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) t =
+      ∑ m ∈ Finset.range (n + 1), ∑ a ∈ A m, fL m a := by
+    dsimp only [plainPolynomial, lowBandCoefficientTopProper, A, fL]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Complex.ofReal_sum, Finset.sum_mul]
+    refine Finset.sum_congr (M := ℂ) rfl fun a _ => ?_
+    rw [Complex.ofReal_mul]
+  have hsR0 : dilatedPrimePowerPart n t =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), ∑ r ∈ R a, fR a r := by
+    unfold dilatedPrimePowerPart
+    refine Finset.sum_congr rfl fun a _ => ?_
+    unfold primePowerCorrection
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    by_cases hp : r.Prime
+    · simp [w, fR, hp, ArithmeticFunction.vonMangoldt_apply_prime hp]
+    · simp [w, fR, hp] <;> ring
+  have hsL : (∑ m ∈ Finset.range (n + 1), ∑ a ∈ A m, fL m a) =
+      ∑ x ∈ (Finset.range (n + 1)).sigma A, fL x.1 x.2 := by
+    rw [Finset.sum_sigma']
+  have hsR : (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), ∑ r ∈ R a, fR a r) =
+      ∑ y ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).sigma R, fR y.1 y.2 := by
+    rw [Finset.sum_sigma']
+  have key : (∑ x ∈ (Finset.range (n + 1)).sigma A, fL x.1 x.2) =
+      ∑ y ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).sigma R, fR y.1 y.2 := by
+    refine Finset.sum_bij' (fun p _ => ⟨p.2, p.1 / p.2⟩)
+      (fun q _ => ⟨q.1 * q.2, q.1⟩) ?_ ?_ ?_ ?_ ?_
+    · intro p hp
+      obtain ⟨m, a⟩ := p
+      obtain ⟨hmrange, hmA⟩ := Finset.mem_sigma.mp hp
+      dsimp only at *
+      obtain ⟨had, hUa, haB, hUcof, _⟩ := Finset.mem_filter.mp hmA
+      have haI : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n) :=
+        Finset.mem_Icc.mpr ⟨by omega, haB⟩
+      have hrI : m / a ∈ Finset.Icc (cutoffU n + 1) (n / a) := by
+        apply Finset.mem_Icc.mpr
+        exact ⟨by omega,
+          Nat.div_le_div_right (Nat.lt_succ_iff.mp (Finset.mem_range.mp hmrange))⟩
+      exact Finset.mem_sigma.mpr ⟨haI, hrI⟩
+    · intro q hq
+      obtain ⟨a, r⟩ := q
+      obtain ⟨haIcc, hrR⟩ := Finset.mem_sigma.mp hq
+      dsimp only at *
+      obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp haIcc
+      obtain ⟨hrU, hrN⟩ := Finset.mem_Icc.mp hrR
+      have ha0 : 0 < a := by omega
+      have hr0 : 0 < r := by omega
+      have hmul : a * r ≤ n := by
+        rw [mul_comm]
+        exact (Nat.le_div_iff_mul_le ha0).mp hrN
+      apply Finset.mem_sigma.mpr
+      refine ⟨Finset.mem_range.mpr (Nat.lt_succ_iff.mpr hmul), ?_⟩
+      apply Finset.mem_filter.mpr
+      have hm0 : a * r ≠ 0 := (Nat.mul_pos ha0 hr0).ne'
+      refine ⟨Nat.mem_divisors.mpr ⟨dvd_mul_right a r, hm0⟩, ?_⟩
+      dsimp only [A]
+      have hdiv : (a * r) / a = r := by
+        rw [Nat.mul_comm a r, Nat.mul_div_left r ha0]
+      change cutoffU n < a ∧ a ≤ lowCut n ∧
+        cutoffU n < (a * r) / a ∧ cutoffU n < (a * r) / a
+      rw [hdiv]
+      exact ⟨by omega, haB, by omega, by omega⟩
+    · intro p hp
+      obtain ⟨m, a⟩ := p
+      dsimp only at *
+      obtain ⟨_, hmA⟩ := Finset.mem_sigma.mp hp
+      dsimp only at *
+      have had := (Nat.mem_divisors.mp (Finset.mem_filter.mp hmA).1).1
+      simp only [Sigma.mk.injEq, heq_eq_eq]
+      exact ⟨Nat.mul_div_cancel' had, trivial⟩
+    · intro q hq
+      obtain ⟨a, r⟩ := q
+      dsimp only at *
+      obtain ⟨haIcc, _⟩ := Finset.mem_sigma.mp hq
+      dsimp only at *
+      have ha0 : 0 < a := by
+        have haU := (Finset.mem_Icc.mp haIcc).1
+        omega
+      simp only [Sigma.mk.injEq, heq_eq_eq]
+      refine ⟨trivial, ?_⟩
+      rw [Nat.mul_comm a r, Nat.mul_div_left r ha0]
+    · intro p hp
+      obtain ⟨m, a⟩ := p
+      dsimp only at *
+      obtain ⟨_, hmA⟩ := Finset.mem_sigma.mp hp
+      dsimp only at *
+      have had := (Nat.mem_divisors.mp (Finset.mem_filter.mp hmA).1).1
+      dsimp only [fL, fR]
+      rw [Nat.mul_div_cancel' had]
+  rw [hsL0, hsR0, hsL, key, ← hsR]
+
+/-- Finite full-circle cap for the proper-prime-power correction. -/
+theorem dilatedPrimePowerPart_fullCircle_cap (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) ≤
+      (max (N : ℝ) ((lowCut n : ℝ) ^ ε)) ^ 2 * (Real.log n) ^ 2 *
+        (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) := by
+  obtain ⟨N, hbound⟩ := integral_topProper_norm_sq_le_divisor_explicit n (cutoffU n) hε
+  refine ⟨N, ?_⟩
+  simp_rw [dilatedPrimePowerPart_eq_topProper]
+  exact hbound
+
 end B1B1Port
 
