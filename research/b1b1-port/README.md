@@ -5962,3 +5962,36 @@ work is the eventual asymptotic estimate and transport from the full circle to t
 neither is asserted by the finite cap alone.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M152, with no `sorry`.
+
+## Milestones 153–154: full-circle smallness and a finite proper-power skirt cap
+
+M153 strengthens the finite cap to a uniform threshold and proves
+
+```lean
+dilatedPrimePowerPart_fullCircle_small
+```
+
+so the proper-prime-power correction has `o(n)` full-circle energy.  The proof uses the explicit
+support count, divisor-bound domination, and logarithmic power savings.  Its intermediate scale is
+`O(n^(7/8) log²n)` before the final logarithmic saving.
+
+M154 defines `dilatedPrimePowerSkirtEnergy` on the exact two-sided skirt and proves
+
+```lean
+dilatedPrimePowerSkirtEnergy_le_cap
+```
+
+by bounding each integral by the squared pointwise mass cap and summing the resulting arc lengths.
+The explicit bound is
+
+```text
+dilatedDivisorPrimePowerCap(n)^2 * (2H/n) * (R+1).
+```
+
+This is a genuine finite estimate of the actual skirt energy, but it does **not** by itself prove
+`o(n)`: the pointwise mass and total-length losses are too large.  The remaining proper-power task
+therefore requires oscillation or a more global Parseval treatment rather than summing this cap
+naively.  The full-circle result and the finite skirt interface are both unconditional and proved;
+final skirt smallness remains open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M153–M154, with no `sorry`.

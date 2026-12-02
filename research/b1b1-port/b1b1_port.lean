@@ -15332,15 +15332,272 @@ theorem dilatedPrimePowerPart_eq_topProper (n : ℕ) (t : ℝ) :
       rw [Nat.mul_div_cancel' had]
   rw [hsL0, hsR0, hsL, key, ← hsR]
 
-/-- Finite full-circle cap for the proper-prime-power correction. -/
-theorem dilatedPrimePowerPart_fullCircle_cap (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ N : ℕ, (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) ≤
+/-- Uniform finite full-circle cap for the proper-prime-power correction. -/
+theorem dilatedPrimePowerPart_fullCircle_cap {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℕ, ∀ n : ℕ, (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) ≤
       (max (N : ℝ) ((lowCut n : ℝ) ^ ε)) ^ 2 * (Real.log n) ^ 2 *
         (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) := by
-  obtain ⟨N, hbound⟩ := integral_topProper_norm_sq_le_divisor_explicit n (cutoffU n) hε
-  refine ⟨N, ?_⟩
+  obtain ⟨N, hN⟩ := card_divisors_le_rpow_eventually_pow ε hε
+  refine ⟨N, fun n => ?_⟩
+  let T := max (N : ℝ) ((lowCut n : ℝ) ^ ε)
+  have hT : 0 ≤ T := le_trans (Nat.cast_nonneg N) (le_max_left _ _)
+  have hcoef : ∀ a, cutoffU n < a → a ≤ lowCut n →
+      |lowMoebiusWeight (cutoffU n) a| ≤ T := by
+    intro a _ haB
+    have h1 : |lowMoebiusWeight (cutoffU n) a| ≤ (a.divisors.card : ℝ) :=
+      abs_lowMoebiusWeight_le (cutoffU n) a
+    by_cases ha : N ≤ a
+    · have h2 : (a.divisors.card : ℝ) ≤ (a : ℝ) ^ ε := hN a ha
+      have h3 : (a : ℝ) ^ ε ≤ (lowCut n : ℝ) ^ ε :=
+        Real.rpow_le_rpow (by positivity) (by exact_mod_cast haB) hε.le
+      exact h1.trans (h2.trans (h3.trans (le_max_right _ _)))
+    · have h2 : (a.divisors.card : ℝ) ≤ (a : ℝ) :=
+        Nat.cast_le.mpr (Nat.card_divisors_le_self a)
+      have h3 : (a : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : a ≤ N)
+      exact h1.trans (h2.trans (h3.trans (le_max_left _ _)))
+  have hsum := sum_topProper_norm_sq_le (n := n) (V := cutoffU n) (T := T) hT hcoef
   simp_rw [dilatedPrimePowerPart_eq_topProper]
-  exact hbound
+  rw [integral_plainPolynomial_norm_sq]
+  exact hsum.trans (mul_le_mul_of_nonneg_left (by
+    exact_mod_cast card_higherPower_products_le (lowCut n) n) (by positivity))
+
+/-! ### Milestone 153: the proper-prime-power full-circle energy is `o(n)` -/
+
+/-- Eventual sublinear bound for the proper-prime-power correction's full-circle energy. -/
+theorem dilatedPrimePowerPart_fullCircle_small (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) ≤ ε * (n : ℝ) := by
+  obtain ⟨N, hcap⟩ := dilatedPrimePowerPart_fullCircle_cap (ε := 1 / 8) (by norm_num)
+  have htendpow : Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ (1 / 16 : ℝ))
+      Filter.atTop Filter.atTop :=
+    (tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
+  have hNpow : ∀ᶠ n : ℕ in Filter.atTop, (N : ℝ) ^ 2 ≤ (n : ℝ) ^ (1 / 16 : ℝ) :=
+    htendpow.eventually_ge_atTop _
+  have hlog1 : ∀ᶠ n : ℕ in Filter.atTop, Real.log n ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (1 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 16)).def (by norm_num : (0 : ℝ) < 1)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast, pow_one, one_mul,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (Real.log_nonneg hnR)] using hn
+  have hlog2 : ∀ᶠ n : ℕ in Filter.atTop,
+      (Real.log n) ^ 2 ≤ (ε / 96) * (n : ℝ) ^ (1 / 8 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (2 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 8)).def (by positivity : 0 < ε / 96)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (sq_nonneg (Real.log n))] using hn
+  filter_upwards [hNpow, hlog1, hlog2, Filter.eventually_ge_atTop 1]
+    with n hNpow hnlog hnlog2 hn1
+  have hn0 : 0 < n := by omega
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+  have hBr : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    unfold lowCut
+    exact Nat.floor_le (Real.rpow_nonneg (Nat.cast_nonneg n) _)
+  have hBpow : (((lowCut n : ℝ) ^ (1 / 8 : ℝ)) ^ 2) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have hpow : (((lowCut n : ℝ) ^ (1 / 8 : ℝ)) ^ 2) =
+        (lowCut n : ℝ) ^ (1 / 4 : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+      norm_num
+    rw [hpow]
+    calc
+      _ ≤ ((n : ℝ) ^ (1 / 4 : ℝ)) ^ (1 / 4 : ℝ) :=
+        Real.rpow_le_rpow (by positivity) hBr (by norm_num)
+      _ = _ := by rw [← Real.rpow_mul (Nat.cast_nonneg n)]; norm_num
+  have hmax : (max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 ≤
+      (n : ℝ) ^ (1 / 16 : ℝ) := by
+    rcases le_total ((lowCut n : ℝ) ^ (1 / 8 : ℝ)) (N : ℝ) with h | h
+    · rw [max_eq_left h]
+      exact hNpow
+    · rw [max_eq_right h]
+      exact hBpow
+  have hlogtwo : (Nat.log 2 n : ℝ) ≤ 2 * Real.log n := by
+    have hpow : ((2 : ℝ) ^ (Nat.log 2 n)) ≤ (n : ℝ) := by
+      exact_mod_cast Nat.pow_log_le_self 2 hn0.ne'
+    have hlg := Real.log_le_log (by positivity) hpow
+    rw [Real.log_pow] at hlg
+    have h2 : (1 / 2 : ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+    have hk : (0 : ℝ) ≤ Nat.log 2 n := Nat.cast_nonneg _
+    nlinarith
+  have hlogcount : ((Nat.log 2 n + 1 : ℕ) : ℝ) ≤ 3 * (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have hone : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) :=
+      Real.one_le_rpow hnR (by norm_num)
+    push_cast
+    calc
+      (Nat.log 2 n : ℝ) + 1 ≤ 2 * Real.log n + 1 := by linarith
+      _ ≤ 2 * (n : ℝ) ^ (1 / 16 : ℝ) + (n : ℝ) ^ (1 / 16 : ℝ) := by
+        nlinarith [hnlog, hone]
+      _ = 3 * (n : ℝ) ^ (1 / 16 : ℝ) := by ring
+  have hBcount : ((lowCut n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have hone : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Real.one_le_rpow hnR (by norm_num)
+    push_cast
+    calc
+      (lowCut n : ℝ) + 1 ≤ (n : ℝ) ^ (1 / 4 : ℝ) + 1 := add_le_add hBr le_rfl
+      _ ≤ (n : ℝ) ^ (1 / 4 : ℝ) + (n : ℝ) ^ (1 / 4 : ℝ) := by nlinarith [hone]
+      _ = 2 * (n : ℝ) ^ (1 / 4 : ℝ) := by ring
+  have hsqrt : Nat.sqrt n ≤ Real.sqrt n := by
+    apply Real.le_sqrt_of_sq_le
+    have hR : ((Nat.sqrt n : ℝ) * (Nat.sqrt n : ℝ)) ≤ n := by
+      exact_mod_cast Nat.sqrt_le n
+    simpa only [sq] using hR
+  have hsqrtR : (Real.sqrt n : ℝ) = (n : ℝ) ^ (1 / 2 : ℝ) := Real.sqrt_eq_rpow _
+  have hScount : ((Nat.sqrt n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) ^ (1 / 2 : ℝ) := by
+    have hone : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 2 : ℝ) := by
+      rw [← hsqrtR]
+      exact Real.one_le_sqrt.mpr hnR
+    push_cast
+    calc
+      (Nat.sqrt n : ℝ) + 1 ≤ Real.sqrt n + 1 := add_le_add hsqrt le_rfl
+      _ ≤ Real.sqrt n + Real.sqrt n := by nlinarith [hone]
+      _ = 2 * (n : ℝ) ^ (1 / 2 : ℝ) := by rw [hsqrtR]; ring
+  have hcount : (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) ≤
+      12 * (n : ℝ) ^ (13 / 16 : ℝ) := by
+    have hlogcount' : (Nat.log 2 n : ℝ) + 1 ≤ 3 * (n : ℝ) ^ (1 / 16 : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hlogcount
+    have hBcount' : (lowCut n : ℝ) + 1 ≤ 2 * (n : ℝ) ^ (1 / 4 : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hBcount
+    have hScount' : (Nat.sqrt n : ℝ) + 1 ≤ 2 * (n : ℝ) ^ (1 / 2 : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hScount
+    calc
+      _ ≤ (3 * (n : ℝ) ^ (1 / 16 : ℝ)) * (2 * (n : ℝ) ^ (1 / 4 : ℝ)) *
+          (2 * (n : ℝ) ^ (1 / 2 : ℝ)) := by
+        push_cast
+        exact mul_le_mul (mul_le_mul hlogcount' hBcount' (by positivity) (by positivity))
+          hScount' (by positivity) (by positivity)
+      _ = 12 * ((n : ℝ) ^ (1 / 16 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) *
+          (n : ℝ) ^ (1 / 2 : ℝ)) := by ring
+      _ = _ := by
+        rw [← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n), ← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n)]
+        norm_num
+  have hmul : (max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 *
+      (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) ≤
+      (n : ℝ) ^ (1 / 16 : ℝ) * (12 * (n : ℝ) ^ (13 / 16 : ℝ)) :=
+    mul_le_mul hmax hcount (by positivity) (by positivity)
+  calc
+    _ ≤ _ := hcap n
+    _ = ((max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 *
+      (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)) *
+      (Real.log n) ^ 2 := by ring
+    _ ≤ ((n : ℝ) ^ (1 / 16 : ℝ) * (12 * (n : ℝ) ^ (13 / 16 : ℝ))) *
+      (Real.log n) ^ 2 := mul_le_mul_of_nonneg_right hmul (sq_nonneg _)
+    _ = 12 * ((n : ℝ) ^ (1 / 16 : ℝ) * (n : ℝ) ^ (13 / 16 : ℝ)) *
+      (Real.log n) ^ 2 := by ring
+    _ = 12 * (n : ℝ) ^ (7 / 8 : ℝ) * (Real.log n) ^ 2 := by
+      rw [← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n)]
+      norm_num
+    _ ≤ 12 * (n : ℝ) ^ (7 / 8 : ℝ) * ((ε / 96) * (n : ℝ) ^ (1 / 8 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hnlog2 (by positivity)
+    _ = 12 * ((n : ℝ) ^ (7 / 8 : ℝ) * (n : ℝ) ^ (1 / 8 : ℝ)) * (ε / 96) := by ring
+    _ = (ε / 8) * (n : ℝ) := by
+      rw [← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n)]
+      norm_num
+      field_simp
+      ring
+    _ ≤ ε * (n : ℝ) := by
+      apply mul_le_mul_of_nonneg_right _ (Nat.cast_nonneg n)
+      linarith
+
+/-! ### Milestone 154: proper-prime-power skirt energy through total arc length -/
+
+/-- Proper-prime-power energy on the exact two-sided skirt. -/
+def dilatedPrimePowerSkirtEnergy (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2))
+
+/-- Total arc length controls the proper-power skirt energy by its pointwise mass cap. -/
+theorem dilatedPrimePowerSkirtEnergy_le_cap (n R H₀ : ℕ) (hn : 0 < n) :
+    dilatedPrimePowerSkirtEnergy n R H₀ ≤
+      (dilatedDivisorPrimePowerCap n) ^ 2 *
+        (2 * ((cutoffH n : ℝ) / (n : ℝ))) * (R + 1 : ℝ) := by
+  classical
+  let C := dilatedDivisorPrimePowerCap n
+  have hC : 0 ≤ C := by
+    unfold C dilatedDivisorPrimePowerCap
+    exact Finset.sum_nonneg fun _ _ => mul_nonneg (Nat.cast_nonneg _)
+      (Finset.sum_nonneg fun _ _ => by positivity)
+  have hcont (q h : ℕ) : Continuous (fun β : ℝ =>
+      ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) := by
+    unfold dilatedPrimePowerPart primePowerCorrection phase
+    fun_prop
+  have hcell (q h : ℕ) (hq : 0 < q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2)) ≤
+        C ^ 2 * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+    let ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+    let ρ₀ := innerArcRadius n q H₀
+    have hρ : 0 ≤ ρ := by dsimp [ρ]; positivity
+    have hρ₀ : 0 ≤ ρ₀ ∧ ρ₀ ≤ ρ := innerArcRadius_nonneg_le n q H₀
+    have hleft : (∫ β in (-ρ)..(-ρ₀),
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) ≤ C ^ 2 * ρ := by
+      calc
+        _ ≤ ∫ _β in (-ρ)..(-ρ₀), C ^ 2 := by
+          apply intervalIntegral.integral_mono_on (by linarith)
+            ((hcont q h).intervalIntegrable (-ρ) (-ρ₀)) (continuous_const.intervalIntegrable _ _)
+          intro β _hβ
+          exact pow_le_pow_left₀ (norm_nonneg _)
+            (dilatedPrimePowerPart_norm_le_divisorCap n _) 2
+        _ ≤ _ := by rw [intervalIntegral.integral_const]; simp; nlinarith [hρ₀.1, hC]
+    have hright : (∫ β in ρ₀..ρ,
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) ≤ C ^ 2 * ρ := by
+      calc
+        _ ≤ ∫ _β in ρ₀..ρ, C ^ 2 := by
+          apply intervalIntegral.integral_mono_on hρ₀.2
+            ((hcont q h).intervalIntegrable ρ₀ ρ) (continuous_const.intervalIntegrable _ _)
+          intro β _hβ
+          exact pow_le_pow_left₀ (norm_nonneg _)
+            (dilatedPrimePowerPart_norm_le_divisorCap n _) 2
+        _ ≤ _ := by rw [intervalIntegral.integral_const]; simp; nlinarith [hρ₀.1, hC]
+    change _ ≤ C ^ 2 * (2 * ρ)
+    nlinarith [hleft, hright]
+  have hrow (q : ℕ) (hq : 0 < q) :
+      (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+          ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+          (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+            ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2))) ≤
+        C ^ 2 * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+    calc
+      _ ≤ ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          C ^ 2 * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+        exact Finset.sum_le_sum fun h _ => hcell q h hq
+      _ = (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          C ^ 2 * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by simp; ring
+      _ ≤ (q : ℝ) * C ^ 2 * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+        rw [mul_assoc, mul_assoc]
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+      _ = _ := by
+        have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
+        field_simp
+  unfold dilatedPrimePowerSkirtEnergy
+  calc
+    _ ≤ ∑ _q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        C ^ 2 * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      exact hrow q (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    _ = (((Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)).card : ℝ) *
+        C ^ 2 * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by simp; ring
+    _ ≤ (R + 1 : ℝ) * C ^ 2 * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+      rw [mul_assoc, mul_assoc]
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      have hsub : (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R) ⊆ Finset.range (R + 1) := by
+        intro q hq
+        have hqR := (Finset.mem_filter.mp hq).2
+        exact Finset.mem_range.mpr (by omega)
+      exact_mod_cast (Finset.card_le_card hsub).trans_eq (Finset.card_range (R + 1))
+    _ = _ := by ring
 
 end B1B1Port
 
