@@ -15008,5 +15008,64 @@ theorem largeModelNonzeroFourierSum_norm_le_jointDyadicMass (n R : ℕ) :
           dilatedModelJointDyadicBlock n q ℓ‖ := norm_sum_le _ _
     _ ≤ _ := Finset.sum_le_sum fun q _ => dilatedModelJointDyadicSum_norm_le n q
 
+/-! ### Milestone 148: total joint mass and the geometric shell sum -/
+
+/-- Total joint mode mass over the complete nonzero frequency envelope. -/
+def dilatedModelJointTotalMass (n q : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+    ‖dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ))‖
+
+/-- Total joint mass is nonnegative. -/
+theorem dilatedModelJointTotalMass_nonneg (n q : ℕ) :
+    0 ≤ dilatedModelJointTotalMass n q := by
+  unfold dilatedModelJointTotalMass
+  exact Finset.sum_nonneg fun _ _ => norm_nonneg _
+
+/-- A shell has no more mass than the full envelope. -/
+theorem dilatedModelJointDyadicMass_le_total (n q ℓ : ℕ) :
+    dilatedModelJointDyadicMass n q ℓ ≤ dilatedModelJointTotalMass n q := by
+  unfold dilatedModelJointDyadicMass dilatedModelJointTotalMass
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+    (fun _ _ _ => norm_nonneg _)
+
+/-- The geometric discount collapses to twice the total joint mass, without expanding that mass
+into an atom quadruple. -/
+theorem dilatedModelJointDyadicWeightedMass_le (n q : ℕ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        dilatedModelJointDyadicMass n q ℓ / (Real.pi * (2 : ℝ) ^ ℓ)) ≤
+      (2 / Real.pi) * dilatedModelJointTotalMass n q := by
+  have hπ : (0 : ℝ) < Real.pi := Real.pi_pos
+  calc
+    _ = ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (dilatedModelJointDyadicMass n q ℓ / Real.pi) * ((1 : ℝ) / 2) ^ ℓ := by
+      apply Finset.sum_congr rfl
+      intro ℓ _hℓ
+      rw [div_pow]
+      field_simp
+      simp
+    _ ≤ ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (dilatedModelJointTotalMass n q / Real.pi) * ((1 : ℝ) / 2) ^ ℓ := by
+      apply Finset.sum_le_sum
+      intro ℓ _hℓ
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact div_le_div_of_nonneg_right (dilatedModelJointDyadicMass_le_total n q ℓ) hπ.le
+    _ = (dilatedModelJointTotalMass n q / Real.pi) *
+        ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n), ((1 : ℝ) / 2) ^ ℓ := by
+      rw [Finset.mul_sum]
+    _ ≤ (dilatedModelJointTotalMass n q / Real.pi) * 2 := by
+      apply mul_le_mul_of_nonneg_left (sum_geometric_two_le _)
+        (div_nonneg (dilatedModelJointTotalMass_nonneg n q) hπ.le)
+    _ = _ := by ring
+
+/-- The complete nonzero model is capped by `2/π` times the total joint mode mass at each
+modulus. -/
+theorem largeModelNonzeroFourierSum_norm_le_two_div_pi_jointTotalMass (n R : ℕ) :
+    ‖largeModelNonzeroFourierSum n R‖ ≤
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        (2 / Real.pi) * dilatedModelJointTotalMass n q := by
+  calc
+    _ ≤ _ := largeModelNonzeroFourierSum_norm_le_jointDyadicMass n R
+    _ ≤ _ := Finset.sum_le_sum fun q _ => dilatedModelJointDyadicWeightedMass_le n q
+
 end B1B1Port
 

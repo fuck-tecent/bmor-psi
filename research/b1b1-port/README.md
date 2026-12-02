@@ -5812,3 +5812,31 @@ returning to the lossy atomwise quadruple sum.  The exact signed convolution ins
 preserved for that purpose.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M147, with no `sorry`.
+
+## Milestone 148: total joint mass and the geometric shell sum
+
+M148 introduces `dilatedModelJointTotalMass`, the sum of joint mode masses over the entire nonzero
+frequency envelope.  Every shell mass is bounded by this total through
+`dilatedModelJointDyadicMass_le_total`.
+
+The geometric series estimate `∑ 2^(-ℓ) ≤ 2` then proves
+
+```lean
+dilatedModelJointDyadicWeightedMass_le
+```
+
+and consequently
+
+```lean
+largeModelNonzeroFourierSum_norm_le_two_div_pi_jointTotalMass
+```
+
+which bounds the full nonzero model by `(2/π) * totalJointMass` at each denominator.  This closes
+the geometric part of the M147 estimate and makes the remaining analytic quantity completely
+explicit: the total joint mode mass, not an expanded atom quadruple.
+
+No smallness of that total mass is claimed.  It must be estimated by joint dispersion or by the
+classical coefficient structure; merely taking absolute values inside the atom quadruple would
+return to the loss already rejected by M144.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M148, with no `sorry`.
