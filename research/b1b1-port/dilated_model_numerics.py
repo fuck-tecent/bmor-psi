@@ -4,7 +4,7 @@
 The computation uses the atom coordinates from M127--M143.  For each q it forms
 
     M_q(x) = sum_a mu(q/gcd(a,q))/phi(q/gcd(a,q)) * v_a(x),
-    v_a(a*j) = lowMoebiusWeight(a) * Lambda(j)   (U < j <= n/a),
+    v_a(a*j) = lowMoebiusWeight(a)                  (U < j <= n/a),
 
 and evaluates the signed nonzero model by a single convolution per denominator.
 The atom-coprime part uses only gcd(a,q)=1.  Subtracting it from the full model
@@ -26,7 +26,6 @@ import numpy as np
 from arc_numerics import (
     floor_root,
     self_convolution,
-    sieve_lambda,
     sieve_mu_phi,
     tau_coefficients,
 )
@@ -75,7 +74,6 @@ def compute(n: int) -> ModelData:
     log_sq = math.floor(math.log2(n + 2)) ** 2
     height = 256 * q_cut * log_sq
     tau, weights = tau_coefficients(n, u, b1)
-    lam = sieve_lambda(n)
     mu, phi = sieve_mu_phi(max(q_cut, b1))
 
     atoms = []
@@ -87,7 +85,7 @@ def compute(n: int) -> ModelData:
         if len(js) == 0:
             continue
         xs = a * js
-        values = weights[a] * np.asarray(lam, dtype=np.float64)[js]
+        values = np.full(len(js), weights[a], dtype=np.float64)
         atoms.append((a, xs, values))
         unit_mass[xs] += abs(weights[a])
 

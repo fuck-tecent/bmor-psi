@@ -5700,27 +5700,115 @@ The new executable diagnostic `dilated_model_numerics.py` evaluates the finite d
 exact atom arithmetic (apart from floating-point roundoff).  For each denominator it forms the
 dilated atom wave, convolves it once, and applies the signed target Ramanujan phase and real sinc
 kernel.  Repeating the construction with only atom-coprime waves gives the coprime component;
-subtraction preserves the complete exceptional contribution.  A separate direct quadruple-loop
-check at `n = 100` and `n = 200` agrees with both the nonzero and zero convolution totals.
+subtraction preserves the complete exceptional contribution.  The model waves use the same unit
+Dirichlet-kernel coefficients as `dilatedModelAtomScalar`, not the actual `Λ`-weighted atom waves.
+A separate direct unit-kernel quadruple-loop check at `n = 100` and `n = 200` agrees with both the
+nonzero and zero convolution totals.
 
 Selected normalized values are:
 
 | n | coprime nonzero/n | exceptional squarefree/n | exceptional higher-power/n | M143 oscillatory quadruple cap/n |
 |---:|---:|---:|---:|---:|
-| 1000 | 0.411 | 0.633 | 0.523 | 70.8 |
-| 5000 | 1.810 | 1.268 | 1.869 | 216 |
-| 10000 | -2.899 | -4.767 | -3.070 | 330 |
-| 20000 | -2.422 | 0.592 | 0.599 | 443 |
-| 50000 | 1.154 | 2.132 | 2.017 | 689 |
+| 1000 | -0.384 | 0.373 | -0.055 | 70.8 |
+| 5000 | 0.627 | 0.593 | 0.143 | 216 |
+| 10000 | -1.684 | -2.356 | -0.260 | 330 |
+| 20000 | -2.219 | 0.691 | -0.233 | 443 |
+| 50000 | -1.011 | 0.663 | -0.133 | 689 |
 
 The radius cap is vastly larger (already about `7.4*10^6` after division by `n` at `n=1000`).
 Thus summing either M143 cap over the atom quadruple does not approach the required `o(n)` budget.
-The exceptional squarefree and higher-power contributions are also of the same visible order as
-the coprime contribution and change sign; there is no numerical basis for discarding them as
-individually small.
+The exceptional squarefree contribution is of the same visible order as the coprime contribution;
+the higher-power contribution is smaller in these samples but remains signed and nonzero.  There
+is no numerical basis for discarding either as individually small.
 
 All tested `n` are far inside the pre-asymptotic overlapping-arc regime, and the zero mode is very
 large there.  Consequently these data are not asymptotic evidence about the truth of the main-term
 identity.  They are a negative result about a proof strategy: the next argument must retain joint
 `q,h` convolution or dyadic signed cancellation rather than sum per-atom caps.  No Lean theorem or
 asymptotic estimate is asserted on the basis of these numerics.
+
+## Milestone 145: joint denominator-frequency modes
+
+M145 changes the formal organization in the direction indicated by M144.
+`dilatedModelJointMode n q m` collects every atom quadruple with frequency exactly `m`, before any
+norm estimate.  Thus it is the finite arithmetic convolution at one denominator and frequency;
+the target Ramanujan phase and real sinc kernel remain outside this convolution.
+
+The finite envelope `dilatedModelFrequencyEnvelope n = n*(lowCut n+1)` is proved to contain every
+possible quadruple frequency.  The exact identity
+
+```lean
+largeModelNonzeroFourierSum_eq_jointMode
+```
+
+then writes the full nonzero model as a sum first over denominators and then over nonzero integer
+frequencies in that envelope.  Each summand is the joint atom mode times the original Ramanujan
+phase and archimedean kernel.  No atomwise triangle inequality is used, and no exceptional
+contribution is discarded.
+
+This is the required interface for dyadic `|m|` shells and joint signed estimates.  The M143 caps
+remain available locally, but the global problem is now expressed without their lossy quadruple
+summation.  No dyadic smallness estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M145, with no `sorry`.
+
+## Milestone 146: exact dyadic shells for joint nonzero frequencies
+
+M146 partitions the M145 frequency envelope without losing any signed term.
+`dilatedModelNonzeroFrequencySet` is the nonzero integer envelope, and
+`dilatedModelFrequencyShell n ℓ` selects frequencies with `Nat.log 2 |m| = ℓ`.  The characterization
+
+```lean
+mem_dilatedModelFrequencyShell
+```
+
+proves that this is exactly the conventional condition `2^ℓ ≤ |m| < 2^(ℓ+1)` inside the envelope.
+
+`dilatedModelFrequencyShellCount` gives a finite cover by `log₂(2X)+1` shells.  A fiberwise-sum
+argument proves
+
+```lean
+dilatedModelNonzeroFrequencySum_eq_dyadic
+```
+
+for every denominator.  The joint contribution of one shell is packaged as
+`dilatedModelJointDyadicBlock`, and finally
+
+```lean
+largeModelNonzeroFourierSum_eq_dyadic
+```
+
+writes the complete nonzero model as the exact finite sum over denominators and dyadic blocks.
+The Ramanujan phase, joint atom convolution, and sinc kernel all remain intact.  No absolute-value
+or energy substitute is introduced.  The next task is a signed estimate for individual blocks and
+for their sum over `ℓ`; no such estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M146, with no `sorry`.
+
+## Milestone 147: geometrically weighted joint-mode mass bounds
+
+M147 gives the first estimates of the exact M146 blocks.  `dilatedModelJointDyadicMass n q ℓ`
+sums the norms of the joint atom modes times their target Ramanujan phases inside one shell; it
+does not expand the joint mode into an absolute atom quadruple.
+
+The oscillatory sinc bound and the lower endpoint `|m| ≥ 2^ℓ` yield
+
+```lean
+dilatedModelJointDyadicBlock_norm_le_inv
+```
+
+with the explicit factor `1/(π*2^ℓ)`.  Summing over shells gives
+`dilatedModelJointDyadicSum_norm_le`, and one further denominator sum proves
+
+```lean
+largeModelNonzeroFourierSum_norm_le_jointDyadicMass
+```
+
+for the complete nonzero model.  Its right-hand side is the sum of joint shell masses divided by
+`π*2^ℓ`, so high-frequency shells have an explicit geometric discount.
+
+This is still a cap rather than an `o(n)` estimate: the joint masses must now be bounded without
+returning to the lossy atomwise quadruple sum.  The exact signed convolution inside each mass is
+preserved for that purpose.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M147, with no `sorry`.

@@ -14743,5 +14743,270 @@ theorem dilatedModelCoprimeSquarefreeSuffixKernel_re_abs_le_radius
   intro q hq
   exact (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
 
+/-! ### Milestone 145: joint denominator-frequency modes instead of atomwise caps -/
+
+/-- All atom pairs whose signed model frequency is exactly `m`.  This is the finite arithmetic
+convolution at a fixed denominator; the Ramanujan phase and archimedean kernel remain outside. -/
+def dilatedModelJointMode (n q : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          dilatedModelAtomScalar n q a j * dilatedModelAtomScalar n q a' k
+        else 0
+
+/-- A uniform finite frequency envelope for the atom quadruple. -/
+def dilatedModelFrequencyEnvelope (n : ℕ) : ℕ := n * (lowCut n + 1)
+
+/-- The nonzero model is a joint sum over denominator-frequency modes.  No atomwise triangle
+inequality is used, so subsequent dyadic blocks can retain cancellation across all atoms. -/
+theorem largeModelNonzeroFourierSum_eq_jointMode (n R : ℕ) :
+    largeModelNonzeroFourierSum n R =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ m ∈ (Finset.Icc (-(dilatedModelFrequencyEnvelope n : ℤ))
+            (2 * (dilatedModelFrequencyEnvelope n : ℤ))).filter (fun m => m ≠ 0),
+          dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) *
+            wideArcModeKernel n q m := by
+  classical
+  rw [largeModelNonzeroFourierSum_eq_atomQuadruple]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  let A := Finset.Icc (cutoffU n + 1) (lowCut n)
+  let J := Finset.range (n + 1)
+  let X := dilatedModelFrequencyEnvelope n
+  let M := Finset.Icc (-(X : ℤ)) (2 * (X : ℤ))
+  let M₀ := M.filter (fun m => m ≠ 0)
+  have hnX : n ≤ X := by
+    unfold X dilatedModelFrequencyEnvelope
+    simpa using Nat.mul_le_mul_left n (Nat.le_add_left 1 (lowCut n))
+  have hbound (a a' j k : ℕ) (ha : a ∈ A) (ha' : a' ∈ A) (hj : j ∈ J) (hk : k ∈ J) :
+      a * j ≤ X ∧ a' * k ≤ X := by
+    have haj : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have hak : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+    have haL : a ≤ lowCut n := (Finset.mem_Icc.mp ha).2
+    have haL' : a' ≤ lowCut n := (Finset.mem_Icc.mp ha').2
+    constructor
+    · calc
+        a * j ≤ lowCut n * n := Nat.mul_le_mul haL haj
+        _ = n * lowCut n := Nat.mul_comm _ _
+        _ ≤ n * (lowCut n + 1) := Nat.mul_le_mul_left n (Nat.le_add_right _ _)
+        _ = X := rfl
+    · calc
+        a' * k ≤ lowCut n * n := Nat.mul_le_mul haL' hak
+        _ = n * lowCut n := Nat.mul_comm _ _
+        _ ≤ n * (lowCut n + 1) := Nat.mul_le_mul_left n (Nat.le_add_right _ _)
+        _ = X := rfl
+  have hmem (a a' j k : ℕ) (ha : a ∈ A) (ha' : a' ∈ A) (hj : j ∈ J) (hk : k ∈ J) :
+      (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) ∈ M := by
+    obtain ⟨haj, hak⟩ := hbound a a' j k ha ha' hj hk
+    have hajZ : ((a * j : ℕ) : ℤ) ≤ (X : ℤ) := by exact_mod_cast haj
+    have hakZ : ((a' * k : ℕ) : ℤ) ≤ (X : ℤ) := by exact_mod_cast hak
+    have hnXZ : (n : ℤ) ≤ (X : ℤ) := by exact_mod_cast hnX
+    apply Finset.mem_Icc.mpr
+    omega
+  unfold dilatedModelJointMode
+  change _ = (∑ m ∈ M₀,
+      (∑ a ∈ A, ∑ a' ∈ A, ∑ j ∈ J, ∑ k ∈ J,
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          dilatedModelAtomScalar n q a j * dilatedModelAtomScalar n q a' k
+        else 0) * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q m)
+  simp_rw [Finset.sum_mul]
+  conv_rhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro a ha
+  conv_rhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro a' ha'
+  conv_rhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j hj
+  conv_rhs => rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro k hk
+  by_cases hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) = 0
+  · simp only [hz, ne_eq, not_true_eq_false, if_false]
+    symm
+    apply Finset.sum_eq_zero
+    intro m hm
+    have hm0 : m ≠ 0 := (Finset.mem_filter.mp hm).2
+    simp [Ne.symm hm0]
+  · rw [if_pos hz]
+    rw [Finset.sum_eq_single (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))]
+    · simp
+    · intro m _hm hne
+      have hne' : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) ≠ m := by
+        intro heq
+        exact hne heq.symm
+      rw [if_neg hne']
+      simp
+    · intro hnot
+      exfalso
+      apply hnot
+      exact Finset.mem_filter.mpr ⟨hmem a a' j k ha ha' hj hk, hz⟩
+
+/-! ### Milestone 146: exact dyadic shells for the joint nonzero frequencies -/
+
+/-- Nonzero integer frequencies in the uniform quadruple envelope. -/
+def dilatedModelNonzeroFrequencySet (n : ℕ) : Finset ℤ :=
+  (Finset.Icc (-(dilatedModelFrequencyEnvelope n : ℤ))
+    (2 * (dilatedModelFrequencyEnvelope n : ℤ))).filter (fun m => m ≠ 0)
+
+/-- The `ℓ`-th dyadic shell, indexed by the binary logarithm of `|m|`. -/
+def dilatedModelFrequencyShell (n : ℕ) (ℓ : ℕ) : Finset ℤ :=
+  (dilatedModelNonzeroFrequencySet n).filter (fun m => Nat.log 2 m.natAbs = ℓ)
+
+/-- Number of shells needed to cover the finite envelope. -/
+def dilatedModelFrequencyShellCount (n : ℕ) : ℕ :=
+  Nat.log 2 (2 * dilatedModelFrequencyEnvelope n) + 1
+
+/-- Joint signed contribution of one denominator and one dyadic frequency shell. -/
+def dilatedModelJointDyadicBlock (n q : ℕ) (ℓ : ℕ) : ℂ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+    dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q m
+
+/-- Membership in a logarithmically indexed shell is exactly the usual dyadic inequality. -/
+theorem mem_dilatedModelFrequencyShell {n ℓ : ℕ} {m : ℤ} :
+    m ∈ dilatedModelFrequencyShell n ℓ ↔
+      m ∈ dilatedModelNonzeroFrequencySet n ∧
+        2 ^ ℓ ≤ m.natAbs ∧ m.natAbs < 2 ^ (ℓ + 1) := by
+  constructor
+  · intro hm
+    obtain ⟨hmenv, hlog⟩ := Finset.mem_filter.mp hm
+    have hm0 : m ≠ 0 := (Finset.mem_filter.mp hmenv).2
+    have hlow := Nat.pow_log_le_self 2 (Int.natAbs_ne_zero.mpr hm0)
+    have hhigh := Nat.lt_pow_succ_log_self (by decide : 1 < 2) m.natAbs
+    rw [hlog] at hlow hhigh
+    exact ⟨hmenv, hlow, by simpa [Nat.succ_eq_add_one] using hhigh⟩
+  · rintro ⟨hmenv, hlow, hhigh⟩
+    apply Finset.mem_filter.mpr
+    refine ⟨hmenv, ?_⟩
+    have hm0 : m.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (Finset.mem_filter.mp hmenv).2
+    exact (Nat.log_eq_iff (Or.inr ⟨by decide, hm0⟩)).mpr ⟨hlow, hhigh⟩
+
+/-- Exact decomposition of one denominator's nonzero frequencies into finitely many dyadic shells. -/
+theorem dilatedModelNonzeroFrequencySum_eq_dyadic (n q : ℕ) :
+    (∑ m ∈ dilatedModelNonzeroFrequencySet n,
+      dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q m) =
+      ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        dilatedModelJointDyadicBlock n q ℓ := by
+  classical
+  let B := dilatedModelNonzeroFrequencySet n
+  let L := Finset.range (dilatedModelFrequencyShellCount n)
+  let g := fun m : ℤ => Nat.log 2 m.natAbs
+  let f := fun m : ℤ =>
+    dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) * wideArcModeKernel n q m
+  have habs (m : ℤ) (hm : m ∈ B) : m.natAbs ≤ 2 * dilatedModelFrequencyEnvelope n := by
+    have hmIcc := (Finset.mem_filter.mp hm).1
+    obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.mp hmIcc
+    have habsZ : (m.natAbs : ℤ) ≤ (2 * dilatedModelFrequencyEnvelope n : ℕ) := by
+      rcases le_total 0 m with hm0 | hm0
+      · rw [Int.natAbs_of_nonneg hm0]
+        exact hhi
+      · have hneg : 0 ≤ -m := by omega
+        have hcast := Int.natAbs_of_nonneg hneg
+        simp only [Int.natAbs_neg] at hcast
+        rw [hcast]
+        omega
+    exact_mod_cast habsZ
+  have hcover : B.filter (fun m => g m ∈ L) = B := by
+    apply Finset.filter_eq_self.mpr
+    intro m hm
+    apply Finset.mem_range.mpr
+    have hle := Nat.log_mono_right (b := 2) (habs m hm)
+    exact Nat.lt_succ_of_le hle
+  have hfiber := Finset.sum_fiberwise_eq_sum_filter B L g f
+  rw [hcover] at hfiber
+  exact hfiber.symm
+
+/-- The full nonzero model is an exact finite sum of joint denominator-dyadic-frequency blocks. -/
+theorem largeModelNonzeroFourierSum_eq_dyadic (n R : ℕ) :
+    largeModelNonzeroFourierSum n R =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          dilatedModelJointDyadicBlock n q ℓ := by
+  rw [largeModelNonzeroFourierSum_eq_jointMode]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  exact dilatedModelNonzeroFrequencySum_eq_dyadic n q
+
+/-! ### Milestone 147: geometrically weighted joint-mode mass bounds -/
+
+/-- Joint mode mass in one shell, retaining the exact atom convolution before any atomwise bound. -/
+def dilatedModelJointDyadicMass (n q : ℕ) (ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+    ‖dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ))‖
+
+/-- Joint shell mass is nonnegative. -/
+theorem dilatedModelJointDyadicMass_nonneg (n q ℓ : ℕ) :
+    0 ≤ dilatedModelJointDyadicMass n q ℓ := by
+  unfold dilatedModelJointDyadicMass
+  exact Finset.sum_nonneg fun _ _ => norm_nonneg _
+
+/-- Every dyadic block is bounded by its joint mode mass with the geometric oscillatory factor
+`1/(π 2^ℓ)`. -/
+theorem dilatedModelJointDyadicBlock_norm_le_inv (n q ℓ : ℕ) :
+    ‖dilatedModelJointDyadicBlock n q ℓ‖ ≤
+      dilatedModelJointDyadicMass n q ℓ / (Real.pi * (2 : ℝ) ^ ℓ) := by
+  classical
+  calc
+    ‖dilatedModelJointDyadicBlock n q ℓ‖ ≤
+        ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+          ‖dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) *
+            wideArcModeKernel n q m‖ := by
+      unfold dilatedModelJointDyadicBlock
+      exact norm_sum_le _ _
+    _ ≤ ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+        ‖dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ))‖ /
+          (Real.pi * (2 : ℝ) ^ ℓ) := by
+      apply Finset.sum_le_sum
+      intro m hm
+      have hm0 : m ≠ 0 := (Finset.mem_filter.mp (Finset.mem_filter.mp hm).1).2
+      have hlow : 2 ^ ℓ ≤ m.natAbs := ((mem_dilatedModelFrequencyShell.mp hm).2).1
+      have hnatZ : (m.natAbs : ℤ) = |m| := by
+        simpa using Int.natAbs_of_nonneg (abs_nonneg m)
+      have hnatR : (m.natAbs : ℝ) = |(m : ℝ)| := by
+        have h := congrArg (fun z : ℤ => (z : ℝ)) hnatZ
+        simpa only [Int.cast_natCast, Int.cast_abs] using h
+      have hpow : ((2 : ℝ) ^ ℓ) ≤ |(m : ℝ)| := by
+        rw [← hnatR]
+        exact_mod_cast hlow
+      have hinv : 1 / (Real.pi * |(m : ℝ)|) ≤ 1 / (Real.pi * (2 : ℝ) ^ ℓ) := by
+        apply one_div_le_one_div_of_le (by positivity)
+        exact mul_le_mul_of_nonneg_left hpow Real.pi_pos.le
+      rw [norm_mul, wideArcModeKernel_eq_real, Complex.norm_real, Real.norm_eq_abs]
+      calc
+        _ ≤ ‖dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ))‖ *
+            (1 / (Real.pi * |(m : ℝ)|)) :=
+          mul_le_mul_of_nonneg_left (wideArcModeRealKernel_abs_le_inv n q hm0) (norm_nonneg _)
+        _ ≤ ‖dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ))‖ *
+            (1 / (Real.pi * (2 : ℝ) ^ ℓ)) :=
+          mul_le_mul_of_nonneg_left hinv (norm_nonneg _)
+        _ = _ := by ring
+    _ = _ := by rw [← Finset.sum_div]; rfl
+
+/-- Summing the block bounds over shells leaves a geometrically weighted joint-mode mass. -/
+theorem dilatedModelJointDyadicSum_norm_le (n q : ℕ) :
+    ‖∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        dilatedModelJointDyadicBlock n q ℓ‖ ≤
+      ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        dilatedModelJointDyadicMass n q ℓ / (Real.pi * (2 : ℝ) ^ ℓ) := by
+  calc
+    _ ≤ ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        ‖dilatedModelJointDyadicBlock n q ℓ‖ := norm_sum_le _ _
+    _ ≤ _ := Finset.sum_le_sum fun ℓ _ => dilatedModelJointDyadicBlock_norm_le_inv n q ℓ
+
+/-- Global nonzero-model cap with geometric shell decay and joint arithmetic masses still intact. -/
+theorem largeModelNonzeroFourierSum_norm_le_jointDyadicMass (n R : ℕ) :
+    ‖largeModelNonzeroFourierSum n R‖ ≤
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          dilatedModelJointDyadicMass n q ℓ / (Real.pi * (2 : ℝ) ^ ℓ) := by
+  rw [largeModelNonzeroFourierSum_eq_dyadic]
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+        ‖∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          dilatedModelJointDyadicBlock n q ℓ‖ := norm_sum_le _ _
+    _ ≤ _ := Finset.sum_le_sum fun q _ => dilatedModelJointDyadicSum_norm_le n q
+
 end B1B1Port
 
