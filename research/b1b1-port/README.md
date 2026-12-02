@@ -5934,6 +5934,36 @@ asserted.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M151, with no `sorry`.
 
+## Milestone 155: target and non-target factors of the classical singular coefficient
+
+M155 makes the classical singular-series factor explicit.  On squarefree `q`,
+`dilatedModelTargetPart q n` collects primes dividing the target, and
+`dilatedModelNonTargetPart q n` collects the complementary primes.  They are positive, coprime,
+reconstruct `q`, and the target factor divides `n`.
+
+The main identity
+
+```lean
+dilatedModelCoefficient_eq_targetFactors
+```
+
+evaluates the classical coefficient as
+
+```text
+μ(nonTarget) / (φ(target) * φ(nonTarget)^2).
+```
+
+This is the canonical form of the existing `BandTail.good_product` and `bad_product` evaluations.
+It is transported to the joint convolution by
+`dilatedModelCoprimeJointMode_mul_phase_eq_targetFactors`, preserving the unit atom convolution and
+its signed frequency.
+
+The next step is to sum this factor over denominators and compare the resulting singular series
+with the zero actual diagonal mode.  The exceptional squarefree and higher-power corrections remain
+separate, and no global asymptotic is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M155, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the

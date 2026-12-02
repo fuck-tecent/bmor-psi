@@ -15599,5 +15599,102 @@ theorem dilatedPrimePowerSkirtEnergy_le_cap (n R H₀ : ℕ) (hn : 0 < n) :
       exact_mod_cast (Finset.card_le_card hsub).trans_eq (Finset.card_range (R + 1))
     _ = _ := by ring
 
+/-! ### Milestone 155: target and non-target factors of the classical singular coefficient -/
+
+/-- Product of prime powers in `q` supported on primes dividing the target `n`; used on
+squarefree `q`, where every such prime occurs to the first power. -/
+def dilatedModelTargetPart (q n : ℕ) : ℕ :=
+  ∏ p ∈ q.primeFactors.filter (fun p => p ∣ n), p
+
+/-- Complementary squarefree factor supported on primes not dividing `n`. -/
+def dilatedModelNonTargetPart (q n : ℕ) : ℕ :=
+  ∏ p ∈ q.primeFactors.filter (fun p => ¬p ∣ n), p
+
+/-- The target and non-target factors reconstruct a squarefree modulus. -/
+theorem dilatedModelTargetPart_mul_nonTargetPart {q n : ℕ} (hsq : Squarefree q) :
+    dilatedModelTargetPart q n * dilatedModelNonTargetPart q n = q := by
+  unfold dilatedModelTargetPart dilatedModelNonTargetPart
+  rw [Finset.prod_filter_mul_prod_filter_not]
+  exact Nat.prod_primeFactors_of_squarefree hsq
+
+/-- The target factor is positive. -/
+theorem dilatedModelTargetPart_pos (q n : ℕ) : 0 < dilatedModelTargetPart q n := by
+  unfold dilatedModelTargetPart
+  exact Finset.prod_pos fun p hp =>
+    (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
+
+/-- The non-target factor is positive. -/
+theorem dilatedModelNonTargetPart_pos (q n : ℕ) : 0 < dilatedModelNonTargetPart q n := by
+  unfold dilatedModelNonTargetPart
+  exact Finset.prod_pos fun p hp =>
+    (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
+
+/-- The target factor divides `n` when `n` is positive. -/
+theorem dilatedModelTargetPart_dvd (q n : ℕ) (hn : 0 < n) :
+    dilatedModelTargetPart q n ∣ n := by
+  unfold dilatedModelTargetPart
+  apply (Finset.prod_dvd_prod_of_subset _ _ id ?_).trans (Nat.prod_primeFactors_dvd n)
+  intro p hp
+  obtain ⟨hpq, hpn⟩ := Finset.mem_filter.mp hp
+  exact Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hpq, hpn, hn.ne'⟩
+
+/-- The non-target factor is coprime to the target integer. -/
+theorem dilatedModelNonTargetPart_coprime (q n : ℕ) :
+    (dilatedModelNonTargetPart q n).Coprime n := by
+  unfold dilatedModelNonTargetPart
+  apply Nat.Coprime.prod_left
+  intro p hp
+  exact (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).coprime_iff_not_dvd.mpr
+    (Finset.mem_filter.mp hp).2
+
+/-- The two factors are coprime. -/
+theorem dilatedModelTargetPart_coprime_nonTargetPart (q n : ℕ) (hn : 0 < n) :
+    (dilatedModelTargetPart q n).Coprime (dilatedModelNonTargetPart q n) := by
+  exact ((dilatedModelNonTargetPart_coprime q n).coprime_dvd_right
+    (dilatedModelTargetPart_dvd q n hn)).symm
+
+/-- Canonical target/non-target evaluation of the classical singular coefficient on squarefree
+moduli. -/
+theorem dilatedModelCoefficient_eq_targetFactors {q n : ℕ} (hsq : Squarefree q) (hn : 0 < n) :
+    GoldbachExplicitModeledMajor.coefficient q n =
+      (((ArithmeticFunction.moebius (dilatedModelNonTargetPart q n) : ℝ) /
+        (((dilatedModelTargetPart q n).totient : ℝ) *
+          ((dilatedModelNonTargetPart q n).totient : ℝ) ^ 2)) : ℂ) := by
+  let d := dilatedModelTargetPart q n
+  let m := dilatedModelNonTargetPart q n
+  have hd : 0 < d := dilatedModelTargetPart_pos q n
+  have hm : 0 < m := dilatedModelNonTargetPart_pos q n
+  have hdm : d.Coprime m := dilatedModelTargetPart_coprime_nonTargetPart q n hn
+  have hqm : d * m = q := dilatedModelTargetPart_mul_nonTargetPart hsq
+  have hgood : GoldbachExplicitModeledMajor.coefficient d n =
+      (((1 / (d.totient : ℝ)) : ℝ) : ℂ) := by
+    apply BandTail.good_product
+    intro p hp
+    exact ⟨Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1,
+      (Finset.mem_filter.mp hp).2⟩
+  have hbad : GoldbachExplicitModeledMajor.coefficient m n =
+      (((ArithmeticFunction.moebius m : ℝ) / (m.totient : ℝ) ^ 2 : ℝ) : ℂ) := by
+    apply BandTail.bad_product
+    intro p hp
+    exact ⟨Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1,
+      (Finset.mem_filter.mp hp).2⟩
+  calc
+    _ = GoldbachExplicitModeledMajor.coefficient (d * m) n := by rw [hqm]
+    _ = GoldbachExplicitModeledMajor.coefficient d n *
+        GoldbachExplicitModeledMajor.coefficient m n :=
+      GoldbachExplicitModeledMajor.coefficient_mul hd hm hdm n
+    _ = _ := by rw [hgood, hbad]; push_cast; ring
+
+/-- Singular-series factor of the coprime joint convolution, with target and non-target primes
+kept explicit. -/
+theorem dilatedModelCoprimeJointMode_mul_phase_eq_targetFactors
+    {n q : ℕ} (hsq : Squarefree q) (hn : 0 < n) (m : ℤ) :
+    dilatedModelCoprimeJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      (((ArithmeticFunction.moebius (dilatedModelNonTargetPart q n) : ℝ) /
+        (((dilatedModelTargetPart q n).totient : ℝ) *
+          ((dilatedModelNonTargetPart q n).totient : ℝ) ^ 2)) : ℂ) *
+        dilatedModelCoprimeUnitJointMode n q m := by
+  rw [dilatedModelCoprimeJointMode_mul_phase, dilatedModelCoefficient_eq_targetFactors hsq hn]
+
 end B1B1Port
 
