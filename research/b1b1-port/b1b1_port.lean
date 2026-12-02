@@ -15067,5 +15067,163 @@ theorem largeModelNonzeroFourierSum_norm_le_two_div_pi_jointTotalMass (n R : ℕ
     _ ≤ _ := largeModelNonzeroFourierSum_norm_le_jointDyadicMass n R
     _ ≤ _ := Finset.sum_le_sum fun q _ => dilatedModelJointDyadicWeightedMass_le n q
 
+/-! ### Milestone 150: diagonal and model in the same joint frequency coordinates -/
+
+/-- Actual `Λ`-weighted atom convolution at one integer frequency. -/
+def dilatedDiagonalJointMode (n : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        ∑ j ∈ Finset.Ioc (cutoffU n) (n / a),
+          ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              (ArithmeticFunction.vonMangoldt j : ℂ) *
+                (ArithmeticFunction.vonMangoldt k : ℂ)
+            else 0
+
+/-- The zero diagonal mode is exactly the diagonal sum. -/
+theorem dilatedDiagonalJointMode_zero (n : ℕ) :
+    dilatedDiagonalJointMode n 0 = diagonalSum n := by
+  rw [diagonalSum_eq_dilated_quadruple]
+  unfold dilatedDiagonalJointMode
+  apply Finset.sum_congr rfl
+  intro a _ha
+  apply Finset.sum_congr rfl
+  intro a' _ha'
+  apply congrArg (fun z : ℂ =>
+    ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (lowMoebiusWeight (cutoffU n) a' : ℂ)) * z)
+  apply Finset.sum_congr rfl
+  intro j _hj
+  apply Finset.sum_congr rfl
+  intro k _hk
+  by_cases hdiag : a * j + a' * k = n
+  · have hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) = 0 := by omega
+    rw [if_pos hz, if_pos hdiag]
+  · have hz : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) ≠ 0 := by omega
+    rw [if_neg hz, if_neg hdiag]
+
+/-- The signed main-term residual in joint coordinates. -/
+def dilatedModelJointResidual (n R : ℕ) : ℂ :=
+  dilatedDiagonalJointMode n 0 -
+    ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+      ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+        dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q m
+
+/-- The joint residual is exactly `diagonalSum - largeModelNonzeroFourierSum`. -/
+theorem dilatedModelJointResidual_eq (n R : ℕ) :
+    dilatedModelJointResidual n R = diagonalSum n - largeModelNonzeroFourierSum n R := by
+  unfold dilatedModelJointResidual
+  rw [dilatedDiagonalJointMode_zero, largeModelNonzeroFourierSum_eq_jointMode]
+  rfl
+
+/-- Smallness of the joint residual is exactly smallness of the original signed residual. -/
+theorem evenSmall_jointResidual_iff (R : ℕ) :
+    EvenSmall (fun n => dilatedModelJointResidual n R) ↔
+      EvenSmall (fun n => diagonalSum n - largeModelNonzeroFourierSum n R) := by
+  simp_rw [dilatedModelJointResidual_eq]
+
+/-- The remaining model main-term predicate in joint coordinates. -/
+theorem nonzeroModelMainTerm_iff_jointResidual :
+    NonzeroModelMainTerm ↔ EvenSmall (fun n => dilatedModelJointResidual n 0) := by
+  exact (evenSmall_jointResidual_iff 0).symm
+
+/-! ### Milestone 151: coprime and exceptional joint modes against the zero diagonal mode -/
+
+/-- Unit Dirichlet-kernel convolution on atom-coprime moduli, before the classical local factor. -/
+def dilatedModelCoprimeUnitJointMode (n q : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => a.Coprime q),
+    ∑ a' ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a' => a'.Coprime q),
+      ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          ((lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelSupport n a j) *
+            ((lowMoebiusWeight (cutoffU n) a' : ℂ) * dilatedModelSupport n a' k)
+        else 0
+
+/-- Atom-coprime part of the full model joint mode. -/
+def dilatedModelCoprimeJointMode (n q : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => a.Coprime q),
+    ∑ a' ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a' => a'.Coprime q),
+      ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          dilatedModelAtomScalar n q a j * dilatedModelAtomScalar n q a' k
+        else 0
+
+/-- Exact exceptional joint-mode correction. -/
+def dilatedModelExceptionalJointMode (n q : ℕ) (m : ℤ) : ℂ :=
+  dilatedModelJointMode n q m - dilatedModelCoprimeJointMode n q m
+
+/-- On an atom-coprime modulus the reduced local factor is independent of the atom. -/
+theorem dilatedModelLocalFactor_of_coprime {q a : ℕ} (ha : a.Coprime q) :
+    dilatedModelLocalFactor q a =
+      (ArithmeticFunction.moebius q : ℂ) / q.totient := by
+  unfold dilatedModelLocalFactor dilatedModulus
+  rw [ha.gcd_eq_one, Nat.div_one]
+
+/-- The coprime joint mode factors into the common local Möbius/totient factor and the unit
+Dirichlet-kernel convolution. -/
+theorem dilatedModelCoprimeJointMode_eq_local_sq (n q : ℕ) (m : ℤ) :
+    dilatedModelCoprimeJointMode n q m =
+      ((ArithmeticFunction.moebius q : ℂ) / q.totient) ^ 2 *
+        dilatedModelCoprimeUnitJointMode n q m := by
+  classical
+  unfold dilatedModelCoprimeJointMode dilatedModelCoprimeUnitJointMode
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro a ha
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro a' ha'
+  have hac : a.Coprime q := (Finset.mem_filter.mp ha).2
+  have hac' : a'.Coprime q := (Finset.mem_filter.mp ha').2
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _hj
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro k _hk
+  by_cases hm : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) = m
+  · rw [if_pos hm, if_pos hm, dilatedModelAtomScalar_eq_factor,
+      dilatedModelAtomScalar_eq_factor, dilatedModelLocalFactor_of_coprime hac,
+      dilatedModelLocalFactor_of_coprime hac']
+    ring
+  · rw [if_neg hm, if_neg hm]
+    ring
+
+/-- The coprime joint mode times its Ramanujan phase is exactly the classical singular coefficient
+multiplying the unit atom convolution. -/
+theorem dilatedModelCoprimeJointMode_mul_phase (n q : ℕ) (m : ℤ) :
+    dilatedModelCoprimeJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      GoldbachExplicitModeledMajor.coefficient q n *
+        dilatedModelCoprimeUnitJointMode n q m := by
+  rw [dilatedModelCoprimeJointMode_eq_local_sq, ramanujanPhase_neg_nat_eq_conj_ram]
+  unfold GoldbachExplicitModeledMajor.coefficient
+  simp_rw [goldbachExplicit_ram_eq, goldbachRam_one_eq_moebius]
+  ring
+
+/-- Exact coprime/exceptional partition of a joint model mode. -/
+theorem dilatedModelJointMode_eq_coprime_add_exceptional (n q : ℕ) (m : ℤ) :
+    dilatedModelJointMode n q m =
+      dilatedModelCoprimeJointMode n q m + dilatedModelExceptionalJointMode n q m := by
+  unfold dilatedModelExceptionalJointMode
+  ring
+
+/-- The signed main-term residual with the classical coprime coefficient and the exceptional
+correction kept separate at every frequency. -/
+theorem dilatedModelJointResidual_eq_coprime_exceptional (n R : ℕ) :
+    dilatedModelJointResidual n R =
+      dilatedDiagonalJointMode n 0 -
+        (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+          (∑ m ∈ dilatedModelNonzeroFrequencySet n,
+            ((GoldbachExplicitModeledMajor.coefficient q n *
+                dilatedModelCoprimeUnitJointMode n q m * wideArcModeKernel n q m) +
+              dilatedModelExceptionalJointMode n q m * ramanujanPhase q (-(n : ℝ)) *
+                wideArcModeKernel n q m))) := by
+  unfold dilatedModelJointResidual
+  simp_rw [dilatedModelJointMode_eq_coprime_add_exceptional, add_mul,
+    dilatedModelCoprimeJointMode_mul_phase]
+
 end B1B1Port
 

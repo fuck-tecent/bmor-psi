@@ -5870,3 +5870,66 @@ comparison of the diagonal and model in the same joint frequency coordinates, no
 on total joint mass.
 
 `dilated_model_numerics.py` compiles under Python 3 and all signed and mass quadruple checks pass.
+
+## Milestone 150: diagonal and model in the same joint frequency coordinates
+
+M150 introduces `dilatedDiagonalJointMode`, the actual `Λ`-weighted atom convolution at an integer
+frequency.  Its zero mode is proved to be exactly `diagonalSum` by
+`dilatedDiagonalJointMode_zero`.  The off-diagonal actual modes remain available; no false claim
+that they vanish is made.
+
+`dilatedModelJointResidual` is then the zero actual diagonal mode minus the sum of all nonzero
+model joint modes with their Ramanujan phases and real sinc kernels.  The exact identity
+
+```lean
+dilatedModelJointResidual_eq
+```
+
+identifies this expression with `diagonalSum - largeModelNonzeroFourierSum`.  Moreover,
+
+```lean
+evenSmall_jointResidual_iff
+nonzeroModelMainTerm_iff_jointResidual
+```
+
+show that the remaining main-term predicate is exactly `o(n)` smallness of this signed joint
+residual.  Thus the next analysis must match or cancel the joint model coefficients against the
+zero actual diagonal mode; the rejected total-mass bound is no longer part of the interface.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M150, with no `sorry`.
+
+## Milestone 151: coprime and exceptional joint modes against the zero diagonal mode
+
+M151 factors the joint model convolution itself, rather than only a denominator-wise kernel.
+`dilatedModelCoprimeUnitJointMode` is the unit Dirichlet-kernel convolution on atoms coprime to the
+modulus.  `dilatedModelCoprimeJointMode` carries the actual dilated model scalars, and
+`dilatedModelExceptionalJointMode` is the exact remaining correction.
+
+The common reduced factor on atom-coprime moduli gives
+
+```lean
+dilatedModelCoprimeJointMode_eq_local_sq
+```
+
+and absorption of the target Ramanujan phase gives
+
+```lean
+dilatedModelCoprimeJointMode_mul_phase
+```
+
+Thus the coprime joint mode is exactly the classical singular coefficient times the unit atom
+convolution.  The full mode partition is certified by
+`dilatedModelJointMode_eq_coprime_add_exceptional`.
+
+Finally
+
+```lean
+dilatedModelJointResidual_eq_coprime_exceptional
+```
+
+rewrites the signed main-term residual against the zero actual diagonal mode with the classical
+coprime term and the exceptional phase/kernel term separated at every `(q,m)`.  This is the exact
+signed interface for subsequent singular-series comparison; no smallness of either component is
+asserted.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M151, with no `sorry`.
