@@ -14058,5 +14058,400 @@ theorem dilatedModelCoprimeSingularKernel_eq_squarefree (n R a a' : ℕ) (j k : 
   unfold dilatedModelCoprimeSingularKernel
   simpa only [S, f, Finset.filter_filter, and_assoc] using hsplit.symm
 
+/-! ### Milestone 138: coprime and exceptional global singular kernels -/
+
+/-- The atom-coprime kernel, restricted to its surviving squarefree moduli. -/
+def dilatedModelCoprimeSquarefreeSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- Squarefree moduli sharing a prime with at least one of the two atoms. -/
+def dilatedModelExceptionalSquarefreeSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ ¬(a.Coprime q ∧ a'.Coprime q)) ∧ Squarefree q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- Higher-prime-power moduli sharing a prime with at least one of the two atoms. -/
+def dilatedModelExceptionalHigherPowerSingularKernel (n R a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ ¬(a.Coprime q ∧ a'.Coprime q)) ∧ ¬Squarefree q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- On atom-coprime moduli, M137 identifies the complete kernel with its squarefree part. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_eq_coprime
+    (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k =
+      dilatedModelCoprimeSingularKernel n R a a' j k := by
+  unfold dilatedModelCoprimeSquarefreeSingularKernel
+  exact (dilatedModelCoprimeSingularKernel_eq_squarefree n R a a' j k).symm
+
+/-- The exceptional squarefree kernel retains its explicit finite Euler products. -/
+theorem dilatedModelExceptionalSquarefreeSingularKernel_eq_eulerSum
+    (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelExceptionalSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+          (fun q => (R < q ∧ ¬(a.Coprime q ∧ a'.Coprime q)) ∧ Squarefree q),
+        (((lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+          (∏ p ∈ q.primeFactors, (dilatedModelPrimeFactor n p a a' : ℂ))) *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  unfold dilatedModelExceptionalSquarefreeSingularKernel
+  apply Finset.sum_congr rfl
+  intro q hq
+  rw [dilatedModelArithmeticPair_of_squarefree n q a a' (Finset.mem_filter.mp hq).2.2]
+
+/-- Exact global denominator partition.  Atom-coprime moduli contribute only their squarefree
+part; every remaining modulus is either exceptionally squarefree or an exceptional higher power. -/
+theorem dilatedModelSingularKernel_eq_coprimeSquarefree_add_exceptional
+    (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelSingularKernel n R a a' j k =
+      dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k +
+        dilatedModelExceptionalSquarefreeSingularKernel n R a a' j k +
+        dilatedModelExceptionalHigherPowerSingularKernel n R a a' j k := by
+  classical
+  let S := (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q)
+  let C := fun q => a.Coprime q ∧ a'.Coprime q
+  let f : ℕ → ℂ := fun q =>
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+  have hmain : dilatedModelSingularKernel n R a a' j k = ∑ q ∈ S, f q := by
+    rfl
+  have hcop : dilatedModelCoprimeSingularKernel n R a a' j k =
+      ∑ q ∈ S.filter C, f q := by
+    unfold dilatedModelCoprimeSingularKernel S C f
+    apply Finset.sum_congr
+    · ext q
+      simp only [Finset.mem_filter, Finset.mem_Icc]
+      tauto
+    · intro q _hq
+      rfl
+  have hcopSq : dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ (S.filter C).filter (fun q => Squarefree q), f q := by
+    unfold dilatedModelCoprimeSquarefreeSingularKernel S C f
+    apply Finset.sum_congr
+    · ext q
+      simp only [Finset.mem_filter, Finset.mem_Icc]
+      tauto
+    · intro q _hq
+      rfl
+  have hexcSq : dilatedModelExceptionalSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ (S.filter (fun q => ¬C q)).filter (fun q => Squarefree q), f q := by
+    unfold dilatedModelExceptionalSquarefreeSingularKernel S C f
+    apply Finset.sum_congr
+    · ext q
+      simp only [Finset.mem_filter, Finset.mem_Icc]
+      tauto
+    · intro q _hq
+      rfl
+  have hexcHp : dilatedModelExceptionalHigherPowerSingularKernel n R a a' j k =
+      ∑ q ∈ (S.filter (fun q => ¬C q)).filter (fun q => ¬Squarefree q), f q := by
+    unfold dilatedModelExceptionalHigherPowerSingularKernel S C f
+    apply Finset.sum_congr
+    · ext q
+      simp only [Finset.mem_filter, Finset.mem_Icc]
+      tauto
+    · intro q _hq
+      rfl
+  have hsplitC := Finset.sum_filter_add_sum_filter_not S C f
+  have hsplitSq := Finset.sum_filter_add_sum_filter_not
+    (S.filter (fun q => ¬C q)) (fun q => Squarefree q) f
+  have hcopAB : (∑ q ∈ S.filter C, f q) =
+      ∑ q ∈ (S.filter C).filter (fun q => Squarefree q), f q := by
+    calc
+      _ = dilatedModelCoprimeSingularKernel n R a a' j k := hcop.symm
+      _ = dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k :=
+        (dilatedModelCoprimeSquarefreeSingularKernel_eq_coprime n R a a' j k).symm
+      _ = _ := hcopSq
+  rw [hmain, hcopSq, hexcSq, hexcHp, add_assoc, hsplitSq, ← hcopAB]
+  exact hsplitC.symm
+
+/-! ### Milestone 139: exceptional prime support times a classical coprime cofactor -/
+
+/-- The full prime powers of `q` at primes dividing at least one atom. -/
+def dilatedModelExceptionalPart (q a a' : ℕ) : ℕ :=
+  ∏ p ∈ q.primeFactors.filter (fun p => p ∣ a * a'), p ^ q.factorization p
+
+/-- The complementary prime powers of `q`, coprime to both atoms. -/
+def dilatedModelGenericPart (q a a' : ℕ) : ℕ :=
+  ∏ p ∈ q.primeFactors.filter (fun p => ¬p ∣ a * a'), p ^ q.factorization p
+
+/-- The two prime-support factors reconstruct every positive denominator exactly. -/
+theorem dilatedModelExceptionalPart_mul_genericPart {q : ℕ} (hq : 0 < q) (a a' : ℕ) :
+    dilatedModelExceptionalPart q a a' * dilatedModelGenericPart q a a' = q := by
+  rw [dilatedModelExceptionalPart, dilatedModelGenericPart,
+    Finset.prod_filter_mul_prod_filter_not]
+  exact (Nat.prod_primeFactors_pow_factorization hq.ne').symm
+
+/-- The exceptional prime-support factor is positive. -/
+theorem dilatedModelExceptionalPart_pos (q a a' : ℕ) :
+    0 < dilatedModelExceptionalPart q a a' := by
+  unfold dilatedModelExceptionalPart
+  exact Finset.prod_pos fun p hp =>
+    pow_pos (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos _
+
+/-- The generic prime-support factor is positive. -/
+theorem dilatedModelGenericPart_pos (q a a' : ℕ) :
+    0 < dilatedModelGenericPart q a a' := by
+  unfold dilatedModelGenericPart
+  exact Finset.prod_pos fun p hp =>
+    pow_pos (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos _
+
+/-- The generic cofactor is coprime to the product of the two atoms. -/
+theorem dilatedModelGenericPart_coprime_mul (q a a' : ℕ) :
+    (dilatedModelGenericPart q a a').Coprime (a * a') := by
+  unfold dilatedModelGenericPart
+  rw [Nat.coprime_prod_left_iff]
+  intro p hp
+  obtain ⟨hpq, hpa⟩ := Finset.mem_filter.mp hp
+  exact ((Nat.prime_of_mem_primeFactors hpq).coprime_iff_not_dvd.mpr hpa).pow_left _
+
+/-- The generic cofactor is coprime to the first atom. -/
+theorem dilatedModelGenericPart_coprime_left (q a a' : ℕ) :
+    a.Coprime (dilatedModelGenericPart q a a') := by
+  exact (Nat.coprime_mul_iff_right.mp (dilatedModelGenericPart_coprime_mul q a a')).1.symm
+
+/-- The generic cofactor is coprime to the second atom. -/
+theorem dilatedModelGenericPart_coprime_right (q a a' : ℕ) :
+    a'.Coprime (dilatedModelGenericPart q a a') := by
+  exact (Nat.coprime_mul_iff_right.mp (dilatedModelGenericPart_coprime_mul q a a')).2.symm
+
+/-- Every prime divisor of the exceptional part divides one of the atoms. -/
+theorem dilatedModelPrime_dvd_exceptionalPart {q a a' p : ℕ} (hp : p.Prime)
+    (hpd : p ∣ dilatedModelExceptionalPart q a a') : p ∣ a * a' := by
+  unfold dilatedModelExceptionalPart at hpd
+  obtain ⟨r, hr, hpr⟩ := (hp.prime.dvd_finsetProd_iff _).mp hpd
+  obtain ⟨hrq, hra⟩ := Finset.mem_filter.mp hr
+  have heq : p = r := (Nat.prime_dvd_prime_iff_eq hp
+    (Nat.prime_of_mem_primeFactors hrq)).mp (hp.dvd_of_dvd_pow hpr)
+  exact heq ▸ hra
+
+/-- The exceptional and generic prime-support factors are coprime. -/
+theorem dilatedModelExceptionalPart_coprime_genericPart (q a a' : ℕ) :
+    (dilatedModelExceptionalPart q a a').Coprime (dilatedModelGenericPart q a a') := by
+  apply Nat.coprime_of_dvd
+  intro p hp hpd hpg
+  have hpa := dilatedModelPrime_dvd_exceptionalPart hp hpd
+  have hg := Nat.dvd_gcd hpg hpa
+  rw [(dilatedModelGenericPart_coprime_mul q a a').gcd_eq_one] at hg
+  exact hp.ne_one (Nat.dvd_one.mp hg)
+
+/-- On moduli coprime to both atoms, the weight-free pair is exactly the classical coefficient. -/
+theorem dilatedModelReducedPair_eq_coefficient_of_coprime (n q a a' : ℕ)
+    (ha : a.Coprime q) (ha' : a'.Coprime q) :
+    dilatedModelReducedPair n q a a' = GoldbachExplicitModeledMajor.coefficient q n := by
+  unfold dilatedModelReducedPair dilatedModelLocalFactor dilatedModulus
+  rw [ha.gcd_eq_one, ha'.gcd_eq_one]
+  simp only [Nat.div_one]
+  rw [ramanujanPhase_neg_nat_eq_conj_ram]
+  unfold GoldbachExplicitModeledMajor.coefficient
+  simp_rw [goldbachExplicit_ram_eq]
+  rw [goldbachRam_one_eq_moebius]
+  ring
+
+/-- Canonical factorization at every positive modulus: an atom-exceptional reduced pair times
+an entirely classical coefficient on the generic coprime cofactor. -/
+theorem dilatedModelReducedPair_eq_exceptional_mul_classical
+    (n q a a' : ℕ) (hq : 0 < q) :
+    dilatedModelReducedPair n q a a' =
+      dilatedModelReducedPair n (dilatedModelExceptionalPart q a a') a a' *
+        GoldbachExplicitModeledMajor.coefficient (dilatedModelGenericPart q a a') n := by
+  let d := dilatedModelExceptionalPart q a a'
+  let r := dilatedModelGenericPart q a a'
+  have hd : 0 < d := dilatedModelExceptionalPart_pos q a a'
+  have hr : 0 < r := dilatedModelGenericPart_pos q a a'
+  have hdr : d.Coprime r := dilatedModelExceptionalPart_coprime_genericPart q a a'
+  have hqr : d * r = q := dilatedModelExceptionalPart_mul_genericPart hq a a'
+  have har : a.Coprime r := dilatedModelGenericPart_coprime_left q a a'
+  have ha'r : a'.Coprime r := dilatedModelGenericPart_coprime_right q a a'
+  calc
+    dilatedModelReducedPair n q a a' = dilatedModelReducedPair n (d * r) a a' := by rw [hqr]
+    _ = dilatedModelReducedPair n d a a' * dilatedModelReducedPair n r a a' :=
+      dilatedModelReducedPair_mul_of_coprime n a a' hd hr hdr
+    _ = _ := by rw [dilatedModelReducedPair_eq_coefficient_of_coprime n r a a' har ha'r]
+
+/-- The full arithmetic pair keeps the fixed Möbius weights outside the exceptional/classical
+factorization, exactly once. -/
+theorem dilatedModelArithmeticPair_eq_exceptional_mul_classical
+    (n q a a' : ℕ) (hq : 0 < q) :
+    dilatedModelArithmeticPair n q a a' =
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        dilatedModelReducedPair n (dilatedModelExceptionalPart q a a') a a' *
+        GoldbachExplicitModeledMajor.coefficient (dilatedModelGenericPart q a a') n := by
+  rw [dilatedModelArithmeticPair_eq_weights_mul_reducedPair,
+    dilatedModelReducedPair_eq_exceptional_mul_classical n q a a' hq]
+  ring
+
+/-! ### Milestone 140: the coprime singular series in classical harmonic form -/
+
+/-- The atom-coprime squarefree kernel is the fixed weight product times the classical singular
+coefficient and the original signed archimedean kernel. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_eq_classicalCoefficient
+    (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+          (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q),
+        ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+          GoldbachExplicitModeledMajor.coefficient q n *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  unfold dilatedModelCoprimeSquarefreeSingularKernel
+  apply Finset.sum_congr rfl
+  intro q hq
+  obtain ⟨hqIcc, ⟨hqR, hac, hac'⟩, hsq⟩ := Finset.mem_filter.mp hq
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n q a a' hac hac']
+
+/-- The classical coefficient is real and is exactly the harmonic BandTail coefficient. -/
+theorem dilatedModelCoefficient_eq_harmonic (n q : ℕ) (hq : 0 < q) :
+    GoldbachExplicitModeledMajor.coefficient q n =
+      (((BandTail.F n q / (q : ℝ)) : ℝ) : ℂ) := by
+  rw [BandTail.coeff_real hq n, GoldbachGRHSignedModel.coefficient_re_eq n q hq]
+
+/-- Harmonic form of the atom-coprime singular series.  No real-part projection is taken here:
+the complete complex sinc kernel is retained. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_eq_harmonic
+    (n R a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+          (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q),
+        (((lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+          (BandTail.F n q / (q : ℝ))) : ℝ) : ℂ) *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  rw [dilatedModelCoprimeSquarefreeSingularKernel_eq_classicalCoefficient]
+  apply Finset.sum_congr rfl
+  intro q hq
+  have hq0 : 0 < q := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+  rw [dilatedModelCoefficient_eq_harmonic n q hq0]
+  push_cast
+  ring
+
+/-- Real part of the coprime singular series: the harmonic coefficient multiplies exactly the
+real part of the signed sinc kernel. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_re
+    (n R a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k).re =
+      lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+            (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q),
+          (BandTail.F n q / (q : ℝ)) *
+            (wideArcModeKernel n q
+              (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))).re := by
+  rw [dilatedModelCoprimeSquarefreeSingularKernel_eq_harmonic, Complex.re_sum,
+    Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  ring
+
+/-- Imaginary part of the coprime singular series, with the same harmonic arithmetic factor. -/
+theorem dilatedModelCoprimeSquarefreeSingularKernel_im
+    (n R a a' : ℕ) (j k : ℕ) :
+    (dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k).im =
+      lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter
+            (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q),
+          (BandTail.F n q / (q : ℝ)) *
+            (wideArcModeKernel n q
+              (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))).im := by
+  rw [dilatedModelCoprimeSquarefreeSingularKernel_eq_harmonic, Complex.im_sum,
+    Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
+  ring
+
+/-! ### Milestone 141: moving-cutoff prefix and suffix for the coprime kernel -/
+
+/-- Coprime squarefree singular kernel truncated at an arbitrary moving cutoff `K`. -/
+def dilatedModelCoprimeSquarefreePrefixKernel (n R K a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ ((Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => q ≤ K),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- The complementary coprime squarefree singular suffix above `K`. -/
+def dilatedModelCoprimeSquarefreeSuffixKernel (n R K a a' : ℕ) (j k : ℕ) : ℂ :=
+  ∑ q ∈ ((Finset.Icc 1 (cutoffB n)).filter
+      (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => K < q),
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+
+/-- The moving-cutoff prefix and suffix partition the complete coprime squarefree kernel. -/
+theorem dilatedModelCoprimeSquarefreeKernel_eq_prefix_add_suffix
+    (n R K a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreeSingularKernel n R a a' j k =
+      dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k +
+        dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k := by
+  classical
+  let S := (Finset.Icc 1 (cutoffB n)).filter
+    (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)
+  let f : ℕ → ℂ := fun q =>
+    dilatedModelArithmeticPair n q a a' *
+      wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ))
+  have hsplit := Finset.sum_filter_add_sum_filter_not S (fun q => q ≤ K) f
+  change (∑ q ∈ S, f q) =
+    (∑ q ∈ S.filter (fun q => q ≤ K), f q) +
+      ∑ q ∈ S.filter (fun q => K < q), f q
+  simpa only [not_le] using hsplit.symm
+
+/-- Harmonic form of a moving-cutoff coprime prefix. -/
+theorem dilatedModelCoprimeSquarefreePrefixKernel_eq_harmonic
+    (n R K a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k =
+      ∑ q ∈ ((Finset.Icc 1 (cutoffB n)).filter
+          (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => q ≤ K),
+        (((lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+          (BandTail.F n q / (q : ℝ))) : ℝ) : ℂ) *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  unfold dilatedModelCoprimeSquarefreePrefixKernel
+  apply Finset.sum_congr rfl
+  intro q hq
+  obtain ⟨hqS, hqK⟩ := Finset.mem_filter.mp hq
+  obtain ⟨hqIcc, ⟨hqR, hac, hac'⟩, hsq⟩ := Finset.mem_filter.mp hqS
+  have hq0 : 0 < q := (Finset.mem_Icc.mp hqIcc).1
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n q a a' hac hac',
+    dilatedModelCoefficient_eq_harmonic n q hq0]
+  push_cast
+  ring
+
+/-- Harmonic form of the complementary moving-cutoff coprime suffix. -/
+theorem dilatedModelCoprimeSquarefreeSuffixKernel_eq_harmonic
+    (n R K a a' : ℕ) (j k : ℕ) :
+    dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k =
+      ∑ q ∈ ((Finset.Icc 1 (cutoffB n)).filter
+          (fun q => (R < q ∧ a.Coprime q ∧ a'.Coprime q) ∧ Squarefree q)).filter (fun q => K < q),
+        (((lowMoebiusWeight (cutoffU n) a * lowMoebiusWeight (cutoffU n) a' *
+          (BandTail.F n q / (q : ℝ))) : ℝ) : ℂ) *
+          wideArcModeKernel n q (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) := by
+  classical
+  unfold dilatedModelCoprimeSquarefreeSuffixKernel
+  apply Finset.sum_congr rfl
+  intro q hq
+  obtain ⟨hqS, hqK⟩ := Finset.mem_filter.mp hq
+  obtain ⟨hqIcc, ⟨hqR, hac, hac'⟩, hsq⟩ := Finset.mem_filter.mp hqS
+  have hq0 : 0 < q := (Finset.mem_Icc.mp hqIcc).1
+  rw [dilatedModelArithmeticPair_eq_coefficient_of_coprime n q a a' hac hac',
+    dilatedModelCoefficient_eq_harmonic n q hq0]
+  push_cast
+  ring
+
+/-- Combining the moving-cutoff split with M138 keeps the exceptional correction separate. -/
+theorem dilatedModelSingularKernel_eq_coprimePrefix_add_coprimeSuffix_add_exceptional
+    (n R K a a' : ℕ) (j k : ℕ) :
+    dilatedModelSingularKernel n R a a' j k =
+      dilatedModelCoprimeSquarefreePrefixKernel n R K a a' j k +
+        dilatedModelCoprimeSquarefreeSuffixKernel n R K a a' j k +
+        dilatedModelExceptionalSquarefreeSingularKernel n R a a' j k +
+        dilatedModelExceptionalHigherPowerSingularKernel n R a a' j k := by
+  rw [dilatedModelSingularKernel_eq_coprimeSquarefree_add_exceptional,
+    dilatedModelCoprimeSquarefreeKernel_eq_prefix_add_suffix]
+
 end B1B1Port
 

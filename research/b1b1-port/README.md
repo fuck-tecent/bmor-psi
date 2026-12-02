@@ -5470,3 +5470,152 @@ BandTail harmonic suffix machinery.  The genuinely dilated noncoprime contributi
 outside this result.  No estimate of the full nonzero residual or diagonal match is claimed.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M137, with no `sorry`.
+
+## Milestone 138: coprime and exceptional global singular kernels
+
+M138 turns the local arithmetic classification into an exact partition of the complete denominator
+sum.  Three kernel components are now defined separately:
+
+* `dilatedModelCoprimeSquarefreeSingularKernel`, for squarefree moduli coprime to both atoms;
+* `dilatedModelExceptionalSquarefreeSingularKernel`, for squarefree moduli meeting either atom;
+* `dilatedModelExceptionalHigherPowerSingularKernel`, for the remaining non-squarefree moduli.
+
+The M137 vanishing theorem identifies the first component with the complete atom-coprime kernel
+(`dilatedModelCoprimeSquarefreeSingularKernel_eq_coprime`).  The exceptional squarefree component
+retains the explicit finite Euler product from M135 through
+`dilatedModelExceptionalSquarefreeSingularKernel_eq_eulerSum`.
+
+Finally,
+
+```lean
+dilatedModelSingularKernel_eq_coprimeSquarefree_add_exceptional
+```
+
+proves that these three components sum exactly to the original singular kernel.  Thus all
+non-squarefree coprime moduli have been removed, while every genuinely dilated noncoprime
+contribution is preserved without an estimate or a triangle-inequality step.
+
+The next task is to factor the exceptional moduli into their prime part meeting the atoms and a
+coprime classical part, and to evaluate the coprime singular series with its signed sinc kernel.
+No global main-term estimate or diagonal comparison is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M138, with no `sorry`.
+
+## Milestone 139: exceptional prime support times a classical coprime cofactor
+
+M139 gives the canonical factorization for every positive denominator, including higher prime
+powers.  `dilatedModelExceptionalPart q a a'` collects each full prime power in `q` whose prime
+divides `a*a'`; `dilatedModelGenericPart q a a'` collects the complementary prime powers.
+
+The reconstruction identity
+
+```lean
+dilatedModelExceptionalPart_mul_genericPart
+```
+
+proves that their product is exactly `q`.  Both factors are positive and coprime to each other,
+and the generic factor is coprime to each atom.  Every prime divisor of the exceptional factor is
+proved to divide `a*a'`, so no exceptional prime can leak into the generic cofactor.
+
+On a modulus coprime to both atoms, the new
+`dilatedModelReducedPair_eq_coefficient_of_coprime` identifies the weight-free arithmetic pair
+with the classical major-arc coefficient.  Combining this with multiplicativity gives the global
+pointwise formula
+
+```lean
+dilatedModelReducedPair_eq_exceptional_mul_classical
+```
+
+and its weighted companion
+
+```lean
+dilatedModelArithmeticPair_eq_exceptional_mul_classical
+```
+
+Thus every denominator arithmetic pair is exactly:
+
+```text
+fixed Möbius-weight product
+  * reduced pair on the atom-exceptional prime powers
+  * classical coefficient on the generic coprime prime powers.
+```
+
+The fixed weights occur exactly once.  The identity applies both to exceptional squarefree moduli
+and to exceptional higher-power moduli, without a non-squarefree coefficient incorrectly appearing
+on the exceptional factor.  Global reindexing, singular-series tails, and sinc/diagonal estimates
+remain open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M139, with no `sorry`.
+
+## Milestone 140: the coprime singular series in classical harmonic form
+
+M140 evaluates the complete atom-coprime squarefree arithmetic in the standard notation used by
+BandTail.  First,
+
+```lean
+dilatedModelCoprimeSquarefreeSingularKernel_eq_classicalCoefficient
+```
+
+writes every summand as the fixed Möbius-weight product, the classical
+`GoldbachExplicitModeledMajor.coefficient q n`, and the original complex signed sinc kernel.
+
+The new `dilatedModelCoefficient_eq_harmonic` proves that this coefficient is real and equals
+`BandTail.F n q / q`.  Consequently
+`dilatedModelCoprimeSquarefreeSingularKernel_eq_harmonic` gives the full complex identity
+
+```text
+coprime squarefree kernel
+  = ∑q complex(real weight product * F n q / q) * wideArcModeKernel(q,h).
+```
+
+Finally `dilatedModelCoprimeSquarefreeSingularKernel_re` and
+`dilatedModelCoprimeSquarefreeSingularKernel_im` pull the fixed real weights outside the denominator
+sum and identify the real and imaginary parts with `F n q / q` times respectively the real and
+imaginary parts of the signed sinc kernel.  The complete complex kernel is retained throughout;
+no absolute-value replacement or unweighted main-term claim is made.
+
+This is exactly the interface required for the existing harmonic prefix/suffix estimates.  Those
+estimates must still be combined with the exceptional-prime correction from M139 and with the
+quadruple sinc summation.  No full residual estimate or diagonal match is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M140, with no `sorry`.
+
+## Milestone 141: moving-cutoff prefix and suffix for the coprime kernel
+
+M141 introduces `dilatedModelCoprimeSquarefreePrefixKernel` and
+`dilatedModelCoprimeSquarefreeSuffixKernel` at an arbitrary cutoff `K`; specializing `K` to a
+function of `n` therefore gives the required moving-cutoff decomposition without changing the
+interface.
+
+The exact identity
+
+```lean
+dilatedModelCoprimeSquarefreeKernel_eq_prefix_add_suffix
+```
+
+partitions the original denominator set by `q ≤ K` and `K < q`.  Both pieces retain their complete
+complex signed sinc kernels.  The companion results
+
+```lean
+dilatedModelCoprimeSquarefreePrefixKernel_eq_harmonic
+dilatedModelCoprimeSquarefreeSuffixKernel_eq_harmonic
+```
+
+write each piece with the classical real harmonic coefficient `BandTail.F n q / q` and the fixed
+Möbius-weight product.
+
+Finally
+
+```lean
+dilatedModelSingularKernel_eq_coprimePrefix_add_coprimeSuffix_add_exceptional
+```
+
+combines this split with M138, leaving exactly four signed components: coprime prefix, coprime
+suffix, exceptional squarefree, and exceptional higher power.  In particular, applying a harmonic
+prefix or suffix estimate cannot silently discard the atom-coprime restriction or either
+exceptional correction.
+
+The remaining task is to control the sinc-weighted harmonic prefix/suffix and then sum these four
+components over the atom quadruple.  No such global estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M141, with no `sorry`.
