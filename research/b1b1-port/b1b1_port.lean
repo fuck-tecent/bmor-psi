@@ -16595,18 +16595,254 @@ theorem dilatedPrimePowerPart_numerator_offDiagonal_eq_ramanujan (n q : ℕ) :
 /-- Pointwise norm cap for one signed Ramanujan/frequency-difference summand. -/
 theorem plainPolynomialArcOffDiagonalRamanujanTerm_norm_le
     (n q : ℕ) (c : ℕ → ℂ) (m l : ℕ) :
-    ‖c m * (starRingEnd ℂ) (c l) * ramanujanPhase q (((m : ℤ) - (l : ℤ)) : ℝ) *
+    ‖c m * (starRingEnd ℂ) (c l) * ramanujanPhase q (((m : ℤ) - (l : ℤ) : ℤ) : ℝ) *
       (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)‖ ≤
       ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
         |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))| := by
   have hram := ramanujanPhase_int_norm_le_gcd q ((m : ℤ) - (l : ℤ))
-  rw [Int.cast_sub] at hram
   rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
   have hcoef : ‖c m * (starRingEnd ℂ) (c l)‖ = ‖c m * c l‖ := by
     simp [norm_mul]
   rw [hcoef]
   exact mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_left hram (norm_nonneg _)) (abs_nonneg _)
+
+/-! ### Milestone 167: global gcd-weighted Ramanujan cap -/
+
+/-- The absolute real part of a finite complex sum is bounded by its norm sum. -/
+theorem abs_re_sum_le {ι : Type*} (s : Finset ι) (f : ι → ℂ) :
+    |(∑ i ∈ s, f i).re| ≤ ∑ i ∈ s, ‖f i‖ :=
+  (Complex.abs_re_le_norm _).trans (norm_sum_le _ _)
+
+/-- A pointwise cap on the summands gives a cap on a finite nested complex sum. -/
+theorem abs_re_nestedSum_le {ι κ : Type*} (s : Finset ι) (t : ι → Finset κ)
+    (A : ι → κ → ℂ) (B : ι → κ → ℝ)
+    (h : ∀ i ∈ s, ∀ j ∈ t i, ‖A i j‖ ≤ B i j) :
+    |(∑ i ∈ s, ∑ j ∈ t i, A i j).re| ≤ ∑ i ∈ s, ∑ j ∈ t i, B i j := by
+  calc
+    _ ≤ ∑ i ∈ s, ‖∑ j ∈ t i, A i j‖ :=
+      abs_re_sum_le s (fun i => ∑ j ∈ t i, A i j)
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t i, ‖A i j‖ := by
+      apply Finset.sum_le_sum
+      intro i _hi
+      exact norm_sum_le _ _
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro i hi
+      apply Finset.sum_le_sum
+      intro j hj
+      exact h i hi j hj
+
+/-- Finite cap obtained by applying M166 to every signed off-diagonal summand. -/
+def plainPolynomialArcOffDiagonalRamanujanCap (n q : ℕ) (c : ℕ → ℂ) : ℝ :=
+  ∑ m ∈ Finset.range (n + 1),
+    ∑ l ∈ (Finset.range (n + 1)).filter (fun l => l ≠ m),
+      ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+        |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))|
+
+/-- The complete signed off-diagonal Ramanujan energy is bounded by its gcd-weighted finite cap. -/
+theorem plainPolynomialArcOffDiagonalRamanujanEnergy_le_cap (n q : ℕ) (c : ℕ → ℂ) :
+    |plainPolynomialArcOffDiagonalRamanujanEnergy n q c| ≤
+      plainPolynomialArcOffDiagonalRamanujanCap n q c := by
+  unfold plainPolynomialArcOffDiagonalRamanujanEnergy
+  unfold plainPolynomialArcOffDiagonalRamanujanCap
+  refine abs_re_nestedSum_le (ι := ℕ) (κ := ℕ) (Finset.range (n + 1))
+    (fun m => (Finset.range (n + 1)).filter (fun l => l ≠ m))
+    (fun m l => c m * (starRingEnd ℂ) (c l) *
+      ramanujanPhase q (((m : ℤ) - (l : ℤ) : ℤ) : ℝ) *
+        (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ))
+    (fun m l => ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+      |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))|) ?_
+  intro m _hm l _hl
+  exact plainPolynomialArcOffDiagonalRamanujanTerm_norm_le n q c m l
+
+/-- Proper-power off-diagonal Ramanujan energy is bounded by the global gcd-weighted cap. -/
+theorem dilatedPrimePowerPart_offDiagonal_le_cap (n q : ℕ) :
+    |plainPolynomialArcOffDiagonalRamanujanEnergy n q
+      (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))| ≤
+      plainPolynomialArcOffDiagonalRamanujanCap n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) := by
+  exact plainPolynomialArcOffDiagonalRamanujanEnergy_le_cap n q _
+
+/-! ### Milestone 168: proper-power support localization -/
+
+/-- The gcd-weighted cap restricted to an arbitrary finite frequency cover. -/
+def plainPolynomialArcOffDiagonalRamanujanCapOn
+    (n q : ℕ) (c : ℕ → ℂ) (S : Finset ℕ) : ℝ :=
+  ∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m),
+    ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+      |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))|
+
+/-- Frequencies outside a proved support cover can be deleted from both cap sums exactly. -/
+theorem plainPolynomialArcOffDiagonalRamanujanCap_eq_on
+    (n q : ℕ) (c : ℕ → ℂ) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (n + 1))
+    (hc : ∀ m ∈ Finset.range (n + 1), m ∉ S → c m = 0) :
+    plainPolynomialArcOffDiagonalRamanujanCap n q c =
+      plainPolynomialArcOffDiagonalRamanujanCapOn n q c S := by
+  classical
+  have hinner (m : ℕ) :
+      (∑ l ∈ (Finset.range (n + 1)).filter (fun l => l ≠ m),
+        ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+          |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))|) =
+        ∑ l ∈ S.filter (fun l => l ≠ m),
+          ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+            |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))| := by
+    symm
+    apply Finset.sum_subset
+    · intro l hl
+      obtain ⟨hlS, hlm⟩ := Finset.mem_filter.mp hl
+      exact Finset.mem_filter.mpr ⟨hS hlS, hlm⟩
+    · intro l hlrange hnot
+      have hlS : l ∉ S := by
+        intro hl
+        apply hnot
+        exact Finset.mem_filter.mpr ⟨hl, (Finset.mem_filter.mp hlrange).2⟩
+      have hcl : c l = 0 := hc l (Finset.mem_filter.mp hlrange).1 hlS
+      simp [hcl]
+  unfold plainPolynomialArcOffDiagonalRamanujanCap
+    plainPolynomialArcOffDiagonalRamanujanCapOn
+  calc
+    _ = ∑ m ∈ Finset.range (n + 1), ∑ l ∈ S.filter (fun l => l ≠ m),
+        ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+          |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))| := by
+      apply Finset.sum_congr rfl
+      intro m _hm
+      exact hinner m
+    _ = _ := by
+      symm
+      apply Finset.sum_subset hS
+      intro m hmrange hmnot
+      have hcm : c m = 0 := hc m hmrange hmnot
+      simp [hcm]
+
+/-- Frequencies in `[0,n]` belonging to the proved proper-power support cover. -/
+def topProperSupportCover (n : ℕ) : Finset ℕ :=
+  (Finset.range (n + 1)).filter
+    (fun m => m ∈ higherPowerProducts (lowCut n) n)
+
+/-- A proper-power coefficient outside the support cover vanishes. -/
+theorem lowBandCoefficientTopProper_eq_zero_of_not_mem_supportCover
+    (n V m : ℕ) (hm : m ∈ Finset.range (n + 1))
+    (hnot : m ∉ topProperSupportCover n) :
+    lowBandCoefficientTopProper n V m = 0 := by
+  by_contra hne
+  apply hnot
+  apply Finset.mem_filter.mpr
+  refine ⟨hm, ?_⟩
+  exact lowBandCoefficientTopProper_mem_cover n V m
+    (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)) hne
+
+/-- The proper-power gcd-weighted cap localizes exactly to its sparse support cover. -/
+theorem plainPolynomialArcOffDiagonalRamanujanCap_topProper_eq_support
+    (n q : ℕ) :
+    plainPolynomialArcOffDiagonalRamanujanCap n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) =
+      plainPolynomialArcOffDiagonalRamanujanCapOn n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))
+        (topProperSupportCover n) := by
+  apply plainPolynomialArcOffDiagonalRamanujanCap_eq_on
+  · exact Finset.filter_subset _ _
+  · intro m hm hnot
+    have hmzero := lowBandCoefficientTopProper_eq_zero_of_not_mem_supportCover
+      n (cutoffU n) m hm hnot
+    simp [hmzero]
+
+/-- The signed proper-power off-diagonal energy is bounded by its support-localized cap. -/
+theorem dilatedPrimePowerPart_offDiagonal_le_support_cap (n q : ℕ) :
+    |plainPolynomialArcOffDiagonalRamanujanEnergy n q
+      (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))| ≤
+      plainPolynomialArcOffDiagonalRamanujanCapOn n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))
+        (topProperSupportCover n) :=
+  (dilatedPrimePowerPart_offDiagonal_le_cap n q).trans_eq
+    (plainPolynomialArcOffDiagonalRamanujanCap_topProper_eq_support n q)
+
+/-! ### Milestone 169: the direct support-cardinality cap -/
+
+/-- A uniform coefficient bound turns the localized cap into a support-cardinality estimate. -/
+theorem plainPolynomialArcOffDiagonalRamanujanCapOn_le_card
+    (n q : ℕ) (c : ℕ → ℂ) (S : Finset ℕ) {C : ℝ} (hC : 0 ≤ C)
+    (hc : ∀ m ∈ S, ‖c m‖ ≤ C) :
+    plainPolynomialArcOffDiagonalRamanujanCapOn n q c S ≤
+      C ^ 2 * (q : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) *
+        (S.card : ℝ) ^ 2 := by
+  classical
+  have hterm (m l : ℕ) (hm : m ∈ S) (hl : l ∈ S) :
+      ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+          |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))| ≤
+        C ^ 2 * (q : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+    have hprod : ‖c m * c l‖ ≤ C ^ 2 := by
+      rw [norm_mul]
+      calc
+        ‖c m‖ * ‖c l‖ ≤ C * C :=
+          mul_le_mul (hc m hm) (hc l hl) (norm_nonneg _) hC
+        _ = C ^ 2 := by ring
+    have hgcd : (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) ≤ (q : ℝ) := by
+      exact_mod_cast Nat.gcd_le_left q ((m : ℤ) - (l : ℤ)).natAbs
+    have hkernel := wideArcModeRealKernel_abs_le_two_radius n q ((m : ℤ) - (l : ℤ))
+    calc
+      _ = (‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ)) *
+          |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))| := by ring
+      _ ≤ (C ^ 2 * (q : ℝ)) *
+          (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+        apply mul_le_mul _ hkernel (abs_nonneg _) (by positivity)
+        exact mul_le_mul hprod hgcd (Nat.cast_nonneg _) (by positivity)
+      _ = _ := by ring
+  unfold plainPolynomialArcOffDiagonalRamanujanCapOn
+  calc
+    _ ≤ ∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m),
+        C ^ 2 * (q : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+      apply Finset.sum_le_sum
+      intro m hm
+      apply Finset.sum_le_sum
+      intro l hl
+      exact hterm m l hm (Finset.mem_filter.mp hl).1
+    _ ≤ ∑ m ∈ S, ∑ _l ∈ S,
+        C ^ 2 * (q : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+      apply Finset.sum_le_sum
+      intro m _hm
+      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      intro l _hl _hnot
+      positivity
+    _ = _ := by simp; ring
+
+/-- The direct proper-power support cap with a uniform logarithmic coefficient envelope. -/
+theorem topProperSupportCap_le_card (n q : ℕ) {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n →
+      |lowMoebiusWeight (cutoffU n) a| ≤ T) :
+    plainPolynomialArcOffDiagonalRamanujanCapOn n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))
+        (topProperSupportCover n) ≤
+      (T * Real.log n) ^ 2 * (q : ℝ) *
+        (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) *
+          ((topProperSupportCover n).card : ℝ) ^ 2 := by
+  apply plainPolynomialArcOffDiagonalRamanujanCapOn_le_card _ _ _ _ (by positivity)
+  intro m hm
+  have hmrange := (Finset.mem_filter.mp hm).1
+  have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hmrange)
+  have hcoef := lowBandCoefficientTopProper_abs_le n (cutoffU n) m hT hc
+  rcases Nat.eq_zero_or_pos m with hm0 | hm0
+  · subst m
+    simpa using mul_nonneg hT (Real.log_nonneg (Nat.cast_nonneg n))
+  · have hlog : Real.log (m : ℝ) ≤ Real.log (n : ℝ) :=
+      Real.log_le_log (by exact_mod_cast hm0) (by exact_mod_cast hmn)
+    exact hcoef.trans (mul_le_mul_of_nonneg_left hlog hT)
+
+/-- For positive `n,q`, the direct support cap cancels the Ramanujan modulus against arc height. -/
+theorem topProperSupportCap_le_card_simplified (n q : ℕ) {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n →
+      |lowMoebiusWeight (cutoffU n) a| ≤ T) (hn : 0 < n) (hq : 0 < q) :
+    plainPolynomialArcOffDiagonalRamanujanCapOn n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))
+        (topProperSupportCover n) ≤
+      (2 * (cutoffH n : ℝ) / (n : ℝ)) * (T * Real.log n) ^ 2 *
+        ((topProperSupportCover n).card : ℝ) ^ 2 := by
+  apply (topProperSupportCap_le_card n q hT hc).trans_eq
+  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
+  field_simp
+  ring
 
 end B1B1Port
 

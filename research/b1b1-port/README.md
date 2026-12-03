@@ -6297,3 +6297,56 @@ naively.  The full-circle result and the finite skirt interface are both uncondi
 final skirt smallness remains open.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M153–M154, with no `sorry`.
+
+## Milestone 167: the global gcd-weighted Ramanujan cap
+
+M167 adds reusable finite-sum interfaces
+
+```lean
+abs_re_sum_le
+abs_re_nestedSum_le
+```
+
+and defines `plainPolynomialArcOffDiagonalRamanujanCap`.  The global estimate
+
+```lean
+plainPolynomialArcOffDiagonalRamanujanEnergy_le_cap
+dilatedPrimePowerPart_offDiagonal_le_cap
+```
+
+now bounds the exact signed off-diagonal Ramanujan energy by the finite sum of the M166
+gcd/kernel caps.  The proof keeps the original integer-frequency cast in the Ramanujan phase;
+this also removes the elaboration mismatch that caused the earlier monolithic attempt to time out.
+
+This is an exact finite interface, not an asymptotic off-diagonal estimate.  The next step is to
+restrict and regroup the cap using proper-power sparsity and frequency differences, and to reject
+it if the resulting absolute-value loss cannot give `o(n)`.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M167, with no `sorry`.
+
+## Milestone 168: exact localization to the proper-power support cover
+
+M168 defines the cap on an arbitrary frequency cover,
+
+```lean
+plainPolynomialArcOffDiagonalRamanujanCapOn
+```
+
+and proves `plainPolynomialArcOffDiagonalRamanujanCap_eq_on`: if every coefficient outside the
+cover vanishes, both ordered-pair sums can be restricted to that cover without any inequality or
+loss.  For the actual correction, `topProperSupportCover` is the filtered range contained in
+`higherPowerProducts (lowCut n) n`.  The new support vanishing lemma and the identities
+
+```lean
+plainPolynomialArcOffDiagonalRamanujanCap_topProper_eq_support
+dilatedPrimePowerPart_offDiagonal_le_support_cap
+```
+
+therefore retain the signed-energy estimate while localizing its majorant exactly to the proved
+sparse proper-power cover.
+
+This is still a finite majorant, not an off-diagonal `o(n)` theorem.  It is now possible to test
+the support-cardinality bound directly; if squaring the cover cardinality is too expensive, the
+next equality must regroup the localized pairs by signed frequency difference instead.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M168, with no `sorry`.
