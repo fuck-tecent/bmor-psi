@@ -6185,8 +6185,9 @@ on the exact moving small-modulus skirt.  The intermediate scale is
 `O(n^(13/48) log³n)`, followed by logarithmic saving against `n^(35/48)`.
 
 Thus the diagonal proper-prime-power contribution is now proved `o(n)`.  By M162, only the signed
-off-diagonal proper-power frequency-difference contribution remains for the proper-power skirt
-component.  No off-diagonal estimate is claimed yet.
+off-diagonal proper-power frequency-difference contribution remained for the proper-power skirt
+component at this stage.  No off-diagonal estimate was claimed in M164; M171 later closed the full
+proper-power skirt by the independent periodic Parseval transport.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M164, with no `sorry`.
 
@@ -6294,7 +6295,8 @@ This is a genuine finite estimate of the actual skirt energy, but it does **not*
 `o(n)`: the pointwise mass and total-length losses are too large.  The remaining proper-power task
 therefore requires oscillation or a more global Parseval treatment rather than summing this cap
 naively.  The full-circle result and the finite skirt interface are both unconditional and proved;
-final skirt smallness remains open.
+final skirt smallness remained open at M154.  M171 subsequently supplied the periodic full-circle
+transport with only a logarithmic arc-cell loss and closed this exact skirt estimate.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M153–M154, with no `sorry`.
 
@@ -6400,3 +6402,41 @@ Ramanujan off-diagonal smallness theorem is not needed for that conclusion.  It 
 close the prime, model, long-atom, or large-modulus components.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M171, with no `sorry`.
+
+## Milestone 172: M171 is connected to the parent b1-b1 reduction
+
+M172 defines `dilatedLongErrorSkirtEnergy` on the exact same two-sided arcs and proves the finite
+parent inequality
+
+```lean
+skirtErrorEnergy_dilatedPrimeModel_le_three
+```
+
+with right-hand side
+
+```text
+3 * long-error energy + 3 * short-error energy + 3 * proper-power energy.
+```
+
+The proof uses the exact prime/prime-power and long/short decompositions, a three-term squared-norm
+inequality, and explicit interval integration; it does not discard any signed atom error by
+atomwise absolute summation.
+
+The endpoint theorem
+
+```lean
+skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy
+```
+
+now consumes M125 and M171 to discharge the short and proper-power components.  Its only skirt
+inputs are joint long-error energy `o(n)` and dilated model energy `O(n)`.  The further corollary
+
+```lean
+evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy
+```
+
+states the resulting top-level b1-b1 reduction with large-modulus discrepancy and model main term
+still separate.  No unconditional skirt or full b1-b1 claim is made: joint long-error energy,
+model energy, large nonzero modes, and the signed model main term remain open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M172, with no `sorry`.

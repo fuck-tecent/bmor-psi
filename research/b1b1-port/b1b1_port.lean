@@ -17055,5 +17055,222 @@ theorem dilatedPrimePowerSkirtEnergy_small (ε : ℝ) (hε : 0 < ε) :
     _ = ε * ((n : ℝ) ^ (15 / 16 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ)) := by ring
     _ = _ := by rw [← Real.rpow_add hnR]; norm_num
 
+/-! ### Milestone 172: parent skirt split with only long error and model energy left -/
+
+/-- A three-term majorant integrates over an ordered interval. -/
+theorem intervalIntegral_le_three {a b : ℝ} (hab : a ≤ b)
+    (f₀ f₁ f₂ f₃ : ℝ → ℝ) (hf₀ : Continuous f₀) (hf₁ : Continuous f₁)
+    (hf₂ : Continuous f₂) (hf₃ : Continuous f₃)
+    (h : ∀ x, f₀ x ≤ 3 * f₁ x + 3 * f₂ x + 3 * f₃ x) :
+    (∫ x in a..b, f₀ x) ≤
+      3 * (∫ x in a..b, f₁ x) + 3 * (∫ x in a..b, f₂ x) +
+        3 * (∫ x in a..b, f₃ x) := by
+  have hi₁ : IntervalIntegrable (fun x => 3 * f₁ x) volume a b :=
+    (continuous_const.mul hf₁).intervalIntegrable _ _
+  have hi₂ : IntervalIntegrable (fun x => 3 * f₂ x) volume a b :=
+    (continuous_const.mul hf₂).intervalIntegrable _ _
+  have hi₃ : IntervalIntegrable (fun x => 3 * f₃ x) volume a b :=
+    (continuous_const.mul hf₃).intervalIntegrable _ _
+  calc
+    _ ≤ ∫ x in a..b, (3 * f₁ x + 3 * f₂ x + 3 * f₃ x) :=
+      intervalIntegral.integral_mono_on hab (hf₀.intervalIntegrable _ _)
+        ((hi₁.add hi₂).add hi₃) (fun x _ => h x)
+    _ = _ := by
+      rw [intervalIntegral.integral_add (hi₁.add hi₂) hi₃,
+        intervalIntegral.integral_add hi₁ hi₂, intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+
+/-- The same three-term majorant controls the two outer arc intervals. -/
+theorem interval_skirt_energy_le_three {ρ ρ₀ : ℝ} (hρ : ρ₀ ≤ ρ)
+    (f₀ f₁ f₂ f₃ : ℝ → ℝ) (hf₀ : Continuous f₀) (hf₁ : Continuous f₁)
+    (hf₂ : Continuous f₂) (hf₃ : Continuous f₃)
+    (h : ∀ x, f₀ x ≤ 3 * f₁ x + 3 * f₂ x + 3 * f₃ x) :
+    ((∫ x in (-ρ)..(-ρ₀), f₀ x) + (∫ x in ρ₀..ρ, f₀ x)) ≤
+      3 * ((∫ x in (-ρ)..(-ρ₀), f₁ x) + (∫ x in ρ₀..ρ, f₁ x)) +
+      3 * ((∫ x in (-ρ)..(-ρ₀), f₂ x) + (∫ x in ρ₀..ρ, f₂ x)) +
+      3 * ((∫ x in (-ρ)..(-ρ₀), f₃ x) + (∫ x in ρ₀..ρ, f₃ x)) := by
+  have hleft := intervalIntegral_le_three (a := -ρ) (b := -ρ₀) (by linarith)
+    f₀ f₁ f₂ f₃ hf₀ hf₁ hf₂ hf₃ h
+  have hright := intervalIntegral_le_three (a := ρ₀) (b := ρ) hρ
+    f₀ f₁ f₂ f₃ hf₀ hf₁ hf₂ hf₃ h
+  linarith
+
+/-- Pointwise actual-minus-model energy splits into long, short, and proper-power parts. -/
+theorem actual_sub_dilatedPrimeModel_norm_sq_le_three (n q h : ℕ) (β : ℝ)
+    (hUa : ∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a) :
+    ‖plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β) -
+      dilatedPrimeModel n q h β‖ ^ 2 ≤
+      3 * ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedLongPrimeModel n q h β‖ ^ 2 +
+      3 * ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ ^ 2 +
+      3 * ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2 := by
+  have h₁ := actual_sub_dilatedPrimeModel_norm_le n q h β hUa
+  have h₂ := dilatedPrimePart_sub_model_norm_le_long_short n q h β
+  have hnorm : ‖plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β) -
+      dilatedPrimeModel n q h β‖ ≤
+      ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedLongPrimeModel n q h β‖ +
+      ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ +
+      ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ :=
+    h₁.trans (add_le_add h₂ (le_refl _))
+  have hsq := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
+  nlinarith [sq_nonneg (‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+      dilatedLongPrimeModel n q h β‖ -
+    ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+      dilatedShortPrimeModel n q h β‖),
+    sq_nonneg (‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+      dilatedLongPrimeModel n q h β‖ -
+    ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖),
+    sq_nonneg (‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+      dilatedShortPrimeModel n q h β‖ -
+    ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖)]
+
+/-- Continuity of the long-atom error energy on a translated arc. -/
+theorem continuous_dilated_long_error_energy (n q h : ℕ) : Continuous (fun β : ℝ =>
+    ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+      dilatedLongPrimeModel n q h β‖ ^ 2) := by
+  unfold dilatedLongPrimePart dilatedLongPrimeModel primeSum dilatedLocalMean
+    GoldbachMajorArc.unitMean GoldbachMajorArc.kernel GoldbachMajorArc.phase phase
+  fun_prop
+
+/-- Continuity of the short-truncation error energy on a translated arc. -/
+theorem continuous_dilated_short_error_energy (n q h : ℕ) : Continuous (fun β : ℝ =>
+    ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+      dilatedShortPrimeModel n q h β‖ ^ 2) := by
+  unfold dilatedShortPrimePart dilatedShortPrimeModel primeSum dilatedLocalMean
+    GoldbachMajorArc.unitMean GoldbachMajorArc.kernel GoldbachMajorArc.phase phase
+  fun_prop
+
+/-- Long-atom error energy on the exact two-sided skirt. -/
+def dilatedLongErrorSkirtEnergy (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+        ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedLongPrimeModel n q h β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+            dilatedLongPrimeModel n q h β‖ ^ 2))
+
+/-- One actual-model skirt cell is controlled by long, short, and proper-power energies. -/
+theorem dilatedPrimeModel_skirt_cell_le_three (n q h H₀ : ℕ) (hn : 0 < n) :
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β) -
+        dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β) -
+          dilatedPrimeModel n q h β‖ ^ 2)) ≤
+    3 * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedLongPrimeModel n q h β‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedLongPrimeModel n q h β‖ ^ 2)) +
+    3 * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+        dilatedShortPrimeModel n q h β‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedShortPrimeModel n q h β‖ ^ 2)) +
+    3 * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2)) := by
+  have hUa : ∀ a, cutoffU n + 1 ≤ a → a ≤ lowCut n → cutoffU n ≤ n / a := by
+    intro a haU haB
+    exact cutoffU_le_n_div n hn (by omega) haB
+  exact interval_skirt_energy_le_three
+    (ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (ρ₀ := innerArcRadius n q H₀)
+    (innerArcRadius_nonneg_le n q H₀).2 _ _ _ _
+    (((continuous_actualArcAmplitude n q h).sub
+      (continuous_dilatedPrimeModel n q h)).norm.pow 2)
+    (continuous_dilated_long_error_energy n q h)
+    (continuous_dilated_short_error_energy n q h)
+    (continuous_dilated_prime_power_energy n q h)
+    (fun β => actual_sub_dilatedPrimeModel_norm_sq_le_three n q h β hUa)
+
+/-- The parent skirt error is controlled by its long, short, and proper-power components. -/
+theorem skirtErrorEnergy_dilatedPrimeModel_le_three (n R H₀ : ℕ) (hn : 0 < n) :
+    skirtErrorEnergy n R H₀
+        (fun q h β => plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β))
+        (dilatedPrimeModel n) ≤
+      3 * dilatedLongErrorSkirtEnergy n R H₀ +
+      3 * dilatedShortErrorSkirtEnergy n R H₀ +
+      3 * dilatedPrimePowerSkirtEnergy n R H₀ := by
+  classical
+  unfold skirtErrorEnergy dilatedLongErrorSkirtEnergy dilatedShortErrorSkirtEnergy
+    dilatedPrimePowerSkirtEnergy
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          (3 * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+            ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+              dilatedLongPrimeModel n q h β‖ ^ 2) +
+            (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+                dilatedLongPrimeModel n q h β‖ ^ 2)) +
+          3 * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+            ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+              dilatedShortPrimeModel n q h β‖ ^ 2) +
+            (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖dilatedShortPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+                dilatedShortPrimeModel n q h β‖ ^ 2)) +
+          3 * ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+            ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+            (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2))) := by
+      apply Finset.sum_le_sum
+      intro q _hq
+      apply Finset.sum_le_sum
+      intro h _hh
+      exact dilatedPrimeModel_skirt_cell_le_three n q h H₀ hn
+    _ = _ := by
+      simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum]
+
+/-- With only joint long-error energy and model energy left as inputs, the complete signed
+small-modulus skirt discrepancy follows. -/
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy
+    (hlong : ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        δ * (n : ℝ))
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ C * (n : ℝ)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff := by
+  apply skirtMajorArcDiscrepancy_of_energy dilatedPrimeModel longModulusCutoff
+    longModulusCutoff (fun n q h => continuous_dilatedPrimeModel n q h) ?_ hmod
+  intro δ hδ
+  have hδ9 : 0 < δ / 9 := by positivity
+  filter_upwards [hlong (δ / 9) hδ9,
+    dilatedShortErrorSkirtEnergy_small (δ / 9) hδ9,
+    dilatedPrimePowerSkirtEnergy_small (δ / 9) hδ9,
+    Filter.eventually_ge_atTop 1] with n hL hS hP hn1
+  have hn0 : 0 < n := by omega
+  calc
+    _ ≤ 3 * dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) +
+        3 * dilatedShortErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) +
+        3 * dilatedPrimePowerSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) :=
+      skirtErrorEnergy_dilatedPrimeModel_le_three n (longModulusCutoff n)
+        (longModulusCutoff n) hn0
+    _ ≤ 3 * ((δ / 9) * (n : ℝ)) + 3 * ((δ / 9) * (n : ℝ)) +
+        3 * ((δ / 9) * (n : ℝ)) := by gcongr
+    _ = δ * (n : ℝ) := by ring
+
+/-- Top-level b1-b1 reduction retaining only the precise unresolved inputs. -/
+theorem evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy
+    (hlong : ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        δ * (n : ℝ))
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ C * (n : ℝ))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_skirt_large_model_dilatedPrimeModel
+    (skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy hlong hmod) hlarge hmain
+
 end B1B1Port
 
