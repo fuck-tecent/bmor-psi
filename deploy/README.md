@@ -26,7 +26,11 @@
 
 右上角的知乎入口使用已登记的 www.goldbach.tech 回调域名。登录后从头像旁的「设置」投稿，管理员在同页审核或撤展。服务器用 Pillow 解码后重新生成静态 PNG。请在运行服务的 Python 环境安装 Pillow。投稿、审核人和状态保存在现有状态目录的 contributor-links.sqlite3。
 
-首页底部依次展示「参与单位」和「赞助单位」两块 logo 墙。两类投稿共用同一个管理页 `/auth/zhihu/sponsors`：参与单位墙的入口是「登记挂上参与单位logo」，赞助单位墙的入口是「申请成为赞助单位」（`?kind=sponsor`，页面标题随之变为「申请成为赞助单位」）。投稿表单里选分区（参与单位或赞助单位）；管理员在同一个列表里审核、撤展，审核行里可以改分区，列表可按分区筛选，展示排序按分区保存。表单提交到 `/auth/zhihu/sponsors/upload`（nginx 只为这个路径放行 5 MiB 请求体）。`sponsor_logos.kind` 在启动时自动补齐，升级前的 logo 归入参与单位。
+首页底部展示「参与单位」和「赞助单位」两块 Logo 墙。两类投稿共用管理页 `/auth/zhihu/sponsors`，在表单上方切换分区。每个知乎 UID 可申请一个参与单位，之后可修改该单位的名称、官网和 Logo。官网可留空，已有 Logo 时可仅修改文字。修改已展示的参与单位会暂时撤展，重新审核通过后在首页展示。赞助单位可从「申请成为赞助单位」入口（`?kind=sponsor`）提交。管理员可按分区筛选、审核、撤展、调整分区及展示顺序。表单提交到 `/auth/zhihu/sponsors/upload`，nginx 为这个路径放行 5 MiB 请求体。
+
+同一知乎 UID 有多条参与单位记录时，系统选取参与单位 ID 最大的一条供本人编辑。该条记录审核通过后可在首页展示。其余参与单位隐藏保留在库中，即使之前已通过审核也会从首页撤下。早期没有分区字段的记录按参与单位处理。
+
+两个分区独立计数。每次申请赞助单位时，系统统计该账号仍在待审或最近 24 小时内提交的赞助单位申请，每条只计一次。已有三份时暂停新增赞助单位。参与单位使用独立的一个名额，申请和编辑均不占用赞助单位名额。
 
 在 goldbach-web 的 systemd 环境中配置 `GOLDBACH_INITIAL_ADMIN_UID` 为经核实的知乎 OAuth 数字 UID。若尚待首次登录，也可指定 `GOLDBACH_INITIAL_ADMIN_PROFILE` 为已核实的完整知乎个人主页；只有知乎 OAuth 返回匹配主页时才会认领初始席位。首次匹配后权限绑定数据库中的 UID。昵称不参与授权。更多管理员须由运维将经核实的知乎 UID 加入 site_admins（slot 为 NULL），各管理员仍须通过知乎登录。
 
@@ -39,6 +43,8 @@
 检查：`python -B -m unittest deploy.test_share_card deploy.test_zhihu deploy.test_qr deploy.test_rankings`，并对 `deploy/share-card.js` 运行 `node --check`。
 
 ### 在线统计
+
+站点管理员登录主域名后可打开 `/internal/workbench/online` 查看内部 JSON 读数。`online_instances` 按领取账号名和工作实例 ID 跨研究台去重，要求实例在服务端最近 180 秒收到过报到，并且关联的任务仍在研究中。`online_handles` 为去重领取账号名数，`observed_at` 为采样的 Unix 时间。统计只覆盖接入工作台的客户端。客户端接入命令见 `join-zh.txt`。
 
 浮窗中的累计浏览量汇总两个域名下首页、问题目录和各问题页的成功 GET 请求，刷新计一次。服务将计数保存在 `StateDirectory/page-views.sqlite3`，浏览量只保存总数。独立 IP 跨域名去重，包含用时间（精确到秒）、完整请求路径及成功响应的记录数匹配本站服务日志和入口日志后确认的历史来源，统计库仅保存地址的 HMAC 摘要。备份和恢复时须一并保留同一状态目录下的 ip-count.key。健康检查、静态资源、API 和心跳都不会增加浏览量。首次上线时，历史基数按同一口径从本站服务保留的访问日志汇总。
 
@@ -102,3 +108,26 @@ PR 作者在登记提交后用 `/goldbach-check <gap>` 触发 Jenkins 正式裁�
 ## 一次完整的线上核验
 
 2026-11-26，PR #2738 由 Jenkins 完成正式 Lean 核验。生产任务台记录了 `ACCEPTED`，GitHub App 在同一提交上回写了 `success`。可分别核对任务台裁决与 GitHub Check。[PR #2738](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/2738) · [正式裁决 Check](https://github.com/CGandGameEngineLearner/goldbach-proofs/runs/139975214046)
+
+### 请求计数与错误码（/api/metrics）
+
+`GET /api/metrics` 返回到达本服务的请求计数和状态码分布，供监控端计算 QPS 和观察错误码。响应为 `Cache-Control: no-store` 的 JSON，检查：`curl -s https://www.goldbach.tech/api/metrics`。
+
+| 字段 | 含义 |
+| --- | --- |
+| `started_at` | 进程启动的 Unix 时间戳（秒）。变化即表示服务重启过 |
+| `uptime_seconds` | 进程已运行的秒数，单调递增，不受系统时钟调整影响 |
+| `requests.total` | 已计数的请求总数 |
+| `requests.by_status` | 按精确状态码计数，如 `200`、`404`、`501`；无法归类的记为 `unknown` |
+| `requests.by_class` | 按 `1xx`–`5xx` 分类计数，另含 `other`；六个键恒定存在 |
+| `requests.by_method` | 按请求方法计数，未列出的方法记为 `OTHER` |
+| `requests.by_endpoint` | 按 `/api/presence`、`/api/track`、`/health` 计数，其余路径记为 `other` |
+| `errors.total` / `client` / `server` | 4xx 与 5xx 的合计、客户端错误数、服务端错误数 |
+| `excluded.self` | 被排除的 `/api/metrics` 自身请求数 |
+| `excluded.failed` | 计数时发生异常而丢弃的请求数，正常恒为 0 |
+
+统计口径：只统计到达本服务并进入响应流程的请求。**不含** nginx 用 `alias` 直接返回的静态资源，**不含**被 `proxy_cache` 命中而未回源的 `api/task`、`api/tasks`、`api/overview` 和赞助方图标请求，也不含 TLS 握手失败、空连接和响应写出前中断的请求。包含 4xx、5xx 以及由标准库返回的 501、405。`/api/metrics` 自身的 GET 和 HEAD 请求不计入总数，单独记在 `excluded.self`；其他方法访问该路径仍按 4xx 计入。
+
+未捕获异常和读超时导致的断连不会经过响应流程，因此不在统计内，**本指标不能作为可用性判据**。`/api/presence` 和 `/api/track` 是 200 响应，只看总数时心跳和健康检查会抬高读数，可按 `requests.by_endpoint` 扣减。
+
+计数保存在进程内存中，不落盘，**服务重启后清零**。QPS 按两次采样的 `requests.total` 差值除以 `uptime_seconds` 差值计算；采样跨越重启时（`started_at` 变化）应丢弃该次差值。接口只暴露聚合计数，不含访问者标识和原始路径。

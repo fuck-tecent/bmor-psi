@@ -591,7 +591,7 @@ class DeskScaleTest(DeskServerTestCase):
             )
             conn.commit()
         with closing(HTTPSConnection("127.0.0.1", self.port, context=self.context)) as conn:
-            conn.request("GET", "/sponsors/logo/7.png", headers={"Accept": "image/avif,image/webp,image/*,*/*;q=0.8"})
+            conn.request("GET", "/sponsors/logo/7-0.png", headers={"Accept": "image/avif,image/webp,image/*,*/*;q=0.8"})
             response = conn.getresponse()
             webp_body = response.read()
             self.assertEqual(response.status, 200)
@@ -601,7 +601,7 @@ class DeskScaleTest(DeskServerTestCase):
             self.assertEqual(webp_body[:4], b"RIFF")
             webp_etag = response.headers.get("ETag")
         with closing(HTTPSConnection("127.0.0.1", self.port, context=self.context)) as conn:
-            conn.request("GET", "/sponsors/logo/7.png",
+            conn.request("GET", "/sponsors/logo/7-0.png",
                          headers={"Accept": "image/webp", "If-None-Match": webp_etag})
             response = conn.getresponse()
             response.read()
@@ -709,6 +709,14 @@ class RetiredStatusTest(DeskServerTestCase):
         self.assertFalse(detail["takes_cuts"])
         self.assertIn("active_claims", detail)
         self.assertIn("pending_verifications", detail)
+        self.assertEqual(detail["active_claimers"], 0)
+        self.assertIsNone(detail["points"])
+        self.assertIsInstance(detail["settled_points"], int)
+        self.assertGreaterEqual(detail["settled_points"], 1)
+        self.assertEqual(detail["claim_history"]["accepted"], 1)
+        self.assertGreaterEqual(detail["claim_history"]["total_claims"], 1)
+        self.assertGreaterEqual(detail["claim_history"]["unique_claimers"], 1)
+        self.assertNotIn("cachecheck", json.dumps(detail["claim_history"]))
         self.assertIsInstance(detail["dependents"], list)
         after_listing = self.request("/api/tasks?limit=100")
         self.assertNotIn(gap["id"], {task["id"] for task in after_listing["tasks"]})
@@ -716,6 +724,7 @@ class RetiredStatusTest(DeskServerTestCase):
         with closing(sqlite3.connect(self.folder / "verdicts.sqlite3")) as conn:
             indexes = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
             self.assertTrue({
+                "goldbach_leases_gap",
                 "goldbach_leases_active",
                 "goldbach_leases_refutations",
                 "goldbach_leases_accepted",

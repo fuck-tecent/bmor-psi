@@ -6,7 +6,7 @@ python3 -m compileall -q deploy
 for file in deploy/*.js; do
   node --check "$file"
 done
-node --test deploy/tests/theme.test.cjs
+node --test deploy/tests/theme.test.cjs deploy/tests/task-detail.test.cjs
 python3 -B -m unittest \
   deploy.test_zhihu \
   deploy.test_github_identity \
@@ -23,6 +23,7 @@ python3 -B -m unittest \
   deploy.test_task_listing \
   deploy.test_rankings \
   deploy.test_landau \
+  deploy.test_metrics \
   deploy.test_publish_catalogue \
   deploy.test_publish_site \
   research.test_catalogue \

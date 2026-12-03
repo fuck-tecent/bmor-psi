@@ -16,7 +16,8 @@
     "L-goldbach-mertens-tail-js32"
   ],
   "imports": [
-    "Conjectures.Goldbach.MertensSmallRangeCert"
+    "Conjectures.Goldbach.MertensSmallRangeCert",
+    "Conjectures.Goldbach.MertensMidRangeBjv16"
   ],
   "parallel": true,
   "source": "https://arxiv.org/abs/2208.01229",

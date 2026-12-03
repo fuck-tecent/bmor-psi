@@ -22,6 +22,7 @@ else:
     import reductions
 
 NO_RESEARCH_DEADLINE = 253402300799  # Keep the existing integer lease protocol.
+WORKBENCH_WINDOW = 180
 SUBMISSION_SECONDS = 12 * 60 * 60
 CHECK_SECONDS = 3 * 60 * 60
 RECOVER_CHALLENGE_SECONDS = 10 * 60
@@ -1052,30 +1053,51 @@ def error(status, code):
     return status, {"error": code}
 
 
+def erdos_numbered_questions(problem):
+    """Index the flat list by the task that currently represents each original question."""
+    return {
+        (entry.get("statement_revisions") or [ident])[-1]: entry
+        for ident, entry in problem.get("original_questions", {}).items()
+    }
+
+
 def erdos_tasks(problem):
-    """Prefer a reviewed, published Lean target for the same original ID."""
-    tasks = list(problem["gaps"])
-    frozen = {g["id"] for g in tasks}
+    """Keep historical targets addressable while offering the current statement for new claims."""
+    tasks = {g["id"]: g for g in problem["gaps"]}
+    if len(tasks) != len(problem["gaps"]):
+        raise ValueError("Duplicate Erdős task ID")
     for ident, entry in problem.get("original_questions", {}).items():
         match = re.fullmatch(r"L-erdos-p([1-9][0-9]*)", ident)
         if not match or not entry["question"].strip():
             raise ValueError(f"Invalid Erdős question {ident}")
-        if ident in frozen:
+        revisions = entry.get("statement_revisions", [])
+        if not isinstance(revisions, list) or not all(
+                isinstance(rev, str) and re.fullmatch(re.escape(ident) + r"-v[1-9][0-9]*", rev)
+                for rev in revisions):
+            raise ValueError(f"Invalid statement revisions for {ident}")
+        if revisions:
+            chain = [ident, *revisions]
+            if len(set(chain)) != len(chain) or any(not tasks.get(rev, {}).get("statement") for rev in chain):
+                raise ValueError(f"Invalid statement revisions for {ident}")
+            for old in chain[:-1]:
+                tasks[old] = {**tasks[old], "claims_closed": True,
+                              "claims_closed_reason": f"Updated statement: {chain[-1]}"}
+        if ident in tasks:
             continue
         question = entry["question"]
         preview = " ".join(question.split())
         if len(preview) > 120:
             preview = preview[:117].rstrip() + "…"
         title = f"Erdős #{match[1]} · "
-        tasks.append({
+        tasks[ident] = {
             "id": ident, "answer_review": True, "question": question, "statement": "",
             "plain_statement": {"en": title + preview, "zh": title + entry.get("title_zh", preview)},
             "source": f"https://www.erdosproblems.com/{match[1]}",
             "brief": {"zh": "领取后提交具体答案。维护者核对原题并冻结 Lean 命题后，即可提交证明。",
                       "en": "Claim the question and propose a precise answer. Proof submission opens after review and publication of the Lean target."},
             "track": "problems", "parallel": True,
-        })
-    return tasks
+        }
+    return list(tasks.values())
 
 
 class Desk:
@@ -1175,6 +1197,11 @@ class Desk:
             conn.execute("CREATE INDEX IF NOT EXISTS lease_target_module ON goldbach_leases(target_module)")
             conn.execute("CREATE INDEX IF NOT EXISTS lease_pr_head ON goldbach_leases(pr, head) WHERE pr>0")
             conn.execute("CREATE INDEX IF NOT EXISTS lease_gap_proof ON goldbach_leases(gap, statement_sha256, kind) WHERE pr>0")
+            conn.execute("CREATE INDEX IF NOT EXISTS goldbach_leases_gap ON goldbach_leases(gap)")
+            conn.execute("""CREATE TABLE IF NOT EXISTS workbench_sessions (
+                token_hash TEXT PRIMARY KEY, instance TEXT NOT NULL, last_seen INTEGER NOT NULL
+            )""")
+            conn.execute("CREATE INDEX IF NOT EXISTS workbench_seen ON workbench_sessions(last_seen)")
             if "points" not in columns:
                 conn.execute("ALTER TABLE goldbach_leases ADD COLUMN points INTEGER")
             if "github_uid" not in columns:
@@ -2088,6 +2115,15 @@ class Desk:
             "expires_at": now + UPLOAD_TICKET_SECONDS,
         })
 
+    def online_workers(self, now):
+        with self.transaction() as conn:
+            return conn.execute("""
+                SELECT lower(l.handle), s.instance FROM workbench_sessions s
+                JOIN goldbach_leases l ON l.token_hash = s.token_hash
+                WHERE s.last_seen > ? AND l.expires_at > ? AND l.submitted_at IS NULL
+                  AND l.finished_at IS NULL AND l.released_at IS NULL
+            """, (now - WORKBENCH_WINDOW, now)).fetchall()
+
     def update_lease(self, action, body, authorization, now, *, auth=None, fleet=None):
         token = TOKEN.fullmatch(authorization)
         if token is None:
@@ -2106,6 +2142,25 @@ class Desk:
 
             if action == "beat":
                 return 200, self.lease_times(lease)
+            if action in {"workbench-poll", "workbench-close"}:
+                instance = body.get("instance_id")
+                if not isinstance(instance, str) or not re.fullmatch(r"[0-9a-f]{32}", instance):
+                    return error(400, "invalid_instance")
+                if action == "workbench-close":
+                    conn.execute("DELETE FROM workbench_sessions WHERE token_hash=? AND instance=?",
+                                 (digest, instance))
+                    return 200, {"closed": True}
+                if lease["submitted_at"] is not None:
+                    return error(410, "lease_submitted")
+                conn.execute("DELETE FROM workbench_sessions WHERE last_seen<=?", (now - WORKBENCH_WINDOW,))
+                result = conn.execute("""
+                    INSERT INTO workbench_sessions VALUES (?, ?, ?)
+                    ON CONFLICT(token_hash) DO UPDATE SET instance=excluded.instance, last_seen=excluded.last_seen
+                    WHERE instance=excluded.instance
+                """, (digest, instance, now))
+                if not result.rowcount:
+                    return error(409, "lease_has_online_worker")
+                return 200, {"instruction": "continue", "poll_after": 60}
             if action == "release":
                 if lease["run_id"] is not None:
                     return error(409, "check_already_started")
@@ -2630,7 +2685,8 @@ class Desk:
             return self.record_published(body, headers.get("X-Goldbach-Signature", ""), raw_body, now)
         if path == "/api/desk/status":
             return self.lease_status(headers.get("Authorization", ""), now)
-        if path in {"/api/desk/beat", "/api/desk/release", "/api/desk/submit"}:
+        if path in {"/api/desk/beat", "/api/desk/release", "/api/desk/submit",
+                    "/api/desk/workbench-poll", "/api/desk/workbench-close"}:
             return self.update_lease(
                 path.rsplit("/", 1)[1],
                 body,
@@ -2778,6 +2834,88 @@ class Desk:
                 harness["icon"] = h_icon
         return {"models": models, "harnesses": harnesses, "proofs": sum(row["accepted"] for row in winners),
                 "providers": sorted(providers.values(), key=lambda row: (-row["points"], -row["accepted"], row["name"]))}
+
+    def claim_summary_for(self, conn, gap_id, now):
+        rows = conn.execute("""
+            SELECT github_uid, lower(handle) AS handle_key, submitted_at,
+                   released_at, finished_at, verdict, expires_at
+            FROM goldbach_leases
+            WHERE gap = ?
+        """, (gap_id,)).fetchall()
+        uid_by_handle = {
+            row["handle_key"]: int(row["github_uid"])
+            for row in rows
+            if positive_id(row["github_uid"]) and row["handle_key"]
+        }
+
+        def actor_key(row):
+            uid = int(row["github_uid"]) if positive_id(row["github_uid"]) else uid_by_handle.get(row["handle_key"])
+            return f"u:{uid}" if uid is not None else f"h:{row['handle_key']}"
+
+        all_actors = set()
+        active_actors = set()
+        working = 0
+        pending = 0
+        accepted = 0
+        rejected = 0
+        released = 0
+        expired = 0
+        interrupted = 0
+        for row in rows:
+            actor = actor_key(row)
+            all_actors.add(actor)
+            if row["released_at"] is None and row["finished_at"] is None:
+                if row["expires_at"] > now:
+                    active_actors.add(actor)
+                    if row["submitted_at"] is None:
+                        working += 1
+                    else:
+                        pending += 1
+                else:
+                    expired += 1
+            elif row["verdict"] == "ACCEPTED":
+                accepted += 1
+            elif row["verdict"] == "REJECTED":
+                rejected += 1
+            elif row["released_at"] is not None:
+                released += 1
+            else:
+                interrupted += 1
+
+        target = self.refutation_targets.get(gap_id, gap_id)
+        winner = conn.execute("""
+            SELECT COALESCE(points, 1) AS points
+            FROM goldbach_leases LEFT JOIN goldbach_resolution_targets USING (gap)
+            WHERE kind != 'cut' AND verdict = 'ACCEPTED' AND run_id IS NOT NULL
+              AND finished_at <= ? AND COALESCE(target, goldbach_leases.gap) = ?
+            ORDER BY COALESCE(kernel_verified_at, finished_at), finished_at, run_id
+            LIMIT 1
+        """, (now, target)).fetchone()
+        settled_points = int(winner["points"]) if winner is not None else None
+        if settled_points is None:
+            adj = conn.execute("""
+                SELECT points FROM point_adjustments
+                WHERE gap = ? AND points > 0 AND effective_at <= ?
+                ORDER BY effective_at ASC, id ASC LIMIT 1
+            """, (gap_id, now)).fetchone()
+            if adj is not None:
+                settled_points = int(adj["points"])
+
+        return {
+            "active_claims": working,
+            "pending_verifications": pending,
+            "active_claimers": len(active_actors),
+            "settled_points": settled_points,
+            "claim_history": {
+                "total_claims": len(rows),
+                "unique_claimers": len(all_actors),
+                "accepted": accepted,
+                "rejected": rejected,
+                "released": released,
+                "expired": expired,
+                "interrupted": interrupted,
+            },
+        }
 
     @staticmethod
     def additional_proofs_for(conn, gap_id):

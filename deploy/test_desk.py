@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from deploy import github_identity, reductions
-from deploy.desk import Desk, erdos_tasks, NO_RESEARCH_DEADLINE, RECOVER_FAILURE_IP_LIMIT, _RECOVER_FAILURES, fleet_pass
+from deploy.desk import CHECK_SECONDS, Desk, erdos_numbered_questions, erdos_tasks, NO_RESEARCH_DEADLINE, RECOVER_FAILURE_IP_LIMIT, _RECOVER_FAILURES, fleet_pass
 from tools import goldbach as cli
 
 GAPS = [
@@ -56,6 +56,28 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(code, 201)
         self.assertNotIn("answer_review", receipt)
         self.assertEqual(self.submit(receipt["lease"]["token"])[0], 200)
+
+    def test_revised_original_keeps_old_lease_and_has_one_numbered_row(self):
+        ident = "L-erdos-p32"
+        latest = ident + "-v2"
+        first = {"id": ident, "statement": "(3 : Nat) = 3", "module": "Conjectures.Erdos.P32"}
+        problem = {"gaps": [first], "original_questions": {ident: {"question": "Three questions"}}}
+        self.desk = Desk(self.db, erdos_tasks(problem), SECRET, slug="erdos")
+        code, receipt = self.request("claim", {"gap": ident, "handle": "Alice"})
+        self.assertEqual(code, 201)
+        old_hash = self.desk.statement_hashes[ident]
+        problem["original_questions"][ident]["statement_revisions"] = [latest]
+        with self.assertRaises(ValueError):
+            erdos_tasks(problem)
+        problem["gaps"].append({**first, "id": latest, "statement": "(3 : Nat) = 3 ∧ True",
+                                "module": "Conjectures.Erdos.P32V2"})
+        self.desk = Desk(self.db, erdos_tasks(problem), SECRET, slug="erdos")
+        self.assertEqual(list(erdos_numbered_questions(problem)), [latest])
+        self.assertEqual(self.desk.statement_hashes[ident], old_hash)
+        self.assertNotEqual(self.desk.statement_hashes[latest], old_hash)
+        self.assertEqual(self.request("claim", {"gap": ident, "handle": "Bob"})[1]["error"], "claims_closed")
+        self.assertEqual(self.submit(receipt["lease"]["token"])[0], 200)
+        self.assertEqual(self.request("claim", {"gap": latest, "handle": "Bob"})[0], 201)
 
     def test_parallel_shortlists_distribute_and_count_other_attempts(self):
         ids = [gap["id"] for gap in GAPS]
@@ -968,6 +990,101 @@ class DeskTests(unittest.TestCase):
             self.request("authorize", dry_body | {"handle": "Bob", "pr": 9}, sign=True),
             (409, {"error": "no_matching_submission"}),
         )
+
+    def test_claim_summary_anonymizes_claimers_and_tracks_history_and_settled_points(self):
+        gap = GAPS[0]["id"]
+        self.desk = Desk(
+            self.db,
+            [{**g, "parallel": True, "plain_statement": {"zh": "测试", "en": "Test"}} for g in GAPS],
+            SECRET,
+            openings={gap: START},
+        )
+        agent = {"model": "test-model", "harness": "codex"}
+
+        # 1. Alice claims and voluntarily releases.
+        t_alice_1 = self.claim(handle="Alice", now=START + 10)
+        self.assertEqual(self.request("release", {}, token=t_alice_1, now=START + 20)[0], 200)
+
+        # 2. Bob submits and gets REJECTED.
+        t_bob = self.claim(handle="Bob", now=START + 30, ip="198.51.100.2")
+        self.assertEqual(
+            self.request("submit", {"pr": 11, "head": "b" * 40, "agent": agent},
+                         token=t_bob, now=START + 40, ip="198.51.100.2")[0],
+            200,
+        )
+        self.assertEqual(
+            self.request("authorize", self.authorization(pr=11, head="b" * 40, handle="Bob", run_id=201),
+                         sign=True, now=START + 50)[0],
+            200,
+        )
+        self.record(201, gap, "REJECTED")
+
+        # 3. Carol submits, gets authorized, and her check expires without verdict.
+        t_carol = self.claim(handle="Carol", now=START + 60, ip="198.51.100.3")
+        self.assertEqual(
+            self.request("submit", {"pr": 12, "head": "c" * 40, "agent": agent},
+                         token=t_carol, now=START + 70, ip="198.51.100.3")[0],
+            200,
+        )
+        self.assertEqual(
+            self.request("authorize", self.authorization(pr=12, head="c" * 40, handle="Carol", run_id=202),
+                         sign=True, now=START + 80)[0],
+            200,
+        )
+
+        # 4. Later (after Carol's check expires), Alice re-claims (same user!) and submits; Dave claims and is working.
+        later = START + CHECK_SECONDS + 200
+        t_alice_2 = self.claim(handle="alice", now=later, ip="198.51.100.4")
+        self.assertEqual(
+            self.request("submit", {"pr": 13, "head": "d" * 40, "agent": agent},
+                         token=t_alice_2, now=later + 360, ip="198.51.100.4")[0],
+            200,
+        )
+        self.claim(handle="Dave", now=later + 370, ip="198.51.100.5")
+
+        with self.desk.transaction() as conn:
+            summary = self.desk.claim_summary_for(conn, gap, later + 400)
+
+        self.assertEqual(summary["active_claimers"], 2)
+        self.assertEqual(summary["active_claims"], 1)
+        self.assertEqual(summary["pending_verifications"], 1)
+        self.assertIsNone(summary["settled_points"])
+        self.assertEqual(summary["claim_history"], {
+            "total_claims": 5,
+            "unique_claimers": 4,
+            "accepted": 0,
+            "rejected": 1,
+            "released": 1,
+            "expired": 1,
+            "interrupted": 0,
+        })
+        serialized = json.dumps(summary)
+        for handle in ("Alice", "alice", "Bob", "Carol", "Dave"):
+            self.assertNotIn(handle, serialized)
+
+        # 5. Alice's second submission is authorized and ACCEPTED -> settled_points is locked and Dave is superseded.
+        self.assertEqual(
+            self.request("authorize", self.authorization(pr=13, head="d" * 40, handle="alice", run_id=203),
+                         sign=True, now=later + 410)[0],
+            200,
+        )
+        with patch("deploy.desk.time.time", return_value=later + 420):
+            self.record(203, gap, "ACCEPTED")
+        with self.desk.transaction() as conn:
+            settled = self.desk.claim_summary_for(conn, gap, later + 430)
+        self.assertEqual(settled["active_claimers"], 0)
+        self.assertEqual(settled["active_claims"], 0)
+        self.assertEqual(settled["pending_verifications"], 0)
+        self.assertEqual(settled["settled_points"], self.desk.points(gap, later + 360))
+        self.assertEqual(settled["claim_history"], {
+            "total_claims": 5,
+            "unique_claimers": 4,
+            "accepted": 1,
+            "rejected": 1,
+            "released": 2,
+            "expired": 1,
+            "interrupted": 0,
+        })
 
 
 if __name__ == "__main__":
