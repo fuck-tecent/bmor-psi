@@ -6097,6 +6097,99 @@ no absolute quadruple bound or skirt smallness is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M160, with no `sorry`.
 
+## Milestone 161: translated complex arcwise energy and the proper-power interface
+
+M161 generalizes M160 to arbitrary complex coefficients and an arbitrary translated arc center.
+The identity
+
+```lean
+interval_plainPolynomial_norm_sq_expand_complex
+```
+
+retains the coefficient phases `c(m)conj(c(l))`, the translation phase at `m-l`, and the real
+frequency-difference sinc kernel.  The real energy is the real part of this exact double sum.
+
+Specializing through M152 gives
+
+```lean
+dilatedPrimePowerPart_interval_energy_expand
+```
+
+for the actual proper-prime-power correction.  Thus every proper-power arc integral is now expressed
+in its sparse coefficients, translation phases, and frequency differences, rather than by the lossy
+pointwise mass cap from M154.
+
+This is the interface for a diagonal/off-diagonal sparse-support estimate on the skirt.  No such
+estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M161, with no `sorry`.
+
+## Milestone 162: diagonal and off-diagonal arc energy
+
+M162 separates the exact arc energy into its zero-frequency diagonal and genuine frequency
+differences.  The new quantities are `plainPolynomialArcDiagonalEnergy` and
+`plainPolynomialArcOffDiagonalEnergy`; the latter retains only `l ≠ m` terms with their translation
+phases and real sinc kernels.
+
+The generic identity
+
+```lean
+interval_plainPolynomial_norm_sq_eq_diagonal_add_offDiagonal
+```
+
+is specialized by
+
+```lean
+dilatedPrimePowerPart_interval_energy_eq_diagonal_add_offDiagonal
+```
+
+to the proper-prime-power correction.  The diagonal can now be controlled by the sparse `L²` mass
+and arc width, while the off-diagonal part retains the reciprocal-frequency structure needed for a
+separate estimate.  No smallness of either part is asserted yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M162, with no `sorry`.
+
+## Milestone 163: sparse diagonal proper-power energy on the skirt
+
+M163 evaluates the zero mode by `wideArcModeRealKernel_zero` and proves
+`plainPolynomialArcDiagonalEnergy_eq`: diagonal energy is exactly squared coefficient mass times
+the symmetric arc width.
+
+`dilatedPrimePowerDiagonalSkirtEnergy` sums this diagonal contribution over the actual denominators
+and reduced numerators.  Its uniform finite cap is given by
+
+```lean
+dilatedPrimePowerDiagonalSkirtEnergy_le_cap
+```
+
+with the sparse `L²` cap from M152, the common factor `2H/n`, and the denominator-count factor
+`R+1`.  This is substantially sharper than applying the pointwise mass bound to every arc.  It
+isolates the remaining off-diagonal proper-power term as the only non-elementary energy component.
+
+The eventual sublinear diagonal estimate and the off-diagonal estimate are still separate tasks;
+neither is asserted by the finite cap.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M163, with no `sorry`.
+
+## Milestone 164: eventual smallness of the sparse diagonal skirt energy
+
+M164 first proves `dilatedPrimePowerMassCap_eventually_le`, bounding the explicit proper-power mass
+cap by `12*n^(15/16)` eventually.  Combining this with the wide-arc height envelope and the
+logarithmic bound for `longModulusCutoff` yields
+
+```lean
+dilatedPrimePowerDiagonalSkirtEnergy_small
+```
+
+on the exact moving small-modulus skirt.  The intermediate scale is
+`O(n^(13/48) log³n)`, followed by logarithmic saving against `n^(35/48)`.
+
+Thus the diagonal proper-prime-power contribution is now proved `o(n)`.  By M162, only the signed
+off-diagonal proper-power frequency-difference contribution remains for the proper-power skirt
+component.  No off-diagonal estimate is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M164, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the

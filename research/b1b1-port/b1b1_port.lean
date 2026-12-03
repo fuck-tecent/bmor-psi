@@ -16073,5 +16073,462 @@ theorem interval_plainPolynomial_norm_sq_expand (n q : ℕ) (c : ℕ → ℝ) :
   push_cast
   ring
 
+/-! ### Milestone 161: translated complex arcwise energy and the proper-power interface -/
+
+/-- Translated arcwise energy for arbitrary complex coefficients, in signed frequency-difference
+form. -/
+theorem interval_plainPolynomial_norm_sq_expand_complex (n q : ℕ) (c : ℕ → ℂ) (c₀ : ℝ) :
+    (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖plainPolynomial n c (c₀ + β)‖ ^ 2) =
+      (∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        c m * (starRingEnd ℂ) (c l) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)).re := by
+  classical
+  let ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hconj (x : ℝ) : (starRingEnd ℂ) (phase x) = phase (-x) := by
+    unfold phase
+    rw [← Complex.exp_conj]
+    congr 1
+    simp [map_mul, map_ofNat]
+  have hpoint (β : ℝ) :
+      (((‖plainPolynomial n c (c₀ + β)‖ ^ 2 : ℝ) : ℂ)) =
+        ∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+          c m * (starRingEnd ℂ) (c l) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β) := by
+    have hnorm : (((‖plainPolynomial n c (c₀ + β)‖ ^ 2 : ℝ) : ℂ)) =
+        plainPolynomial n c (c₀ + β) * (starRingEnd ℂ) (plainPolynomial n c (c₀ + β)) := by
+      have h := Complex.mul_conj' (plainPolynomial n c (c₀ + β))
+      simpa only [Complex.ofReal_pow] using h.symm
+    rw [hnorm]
+    unfold plainPolynomial
+    rw [map_sum]
+    simp_rw [map_mul, hconj]
+    rw [Finset.sum_mul_sum]
+    apply Finset.sum_congr rfl
+    intro m _hm
+    apply Finset.sum_congr rfl
+    intro l _hl
+    have hph : phase ((m : ℝ) * (c₀ + β)) * phase (-((l : ℝ) * (c₀ + β))) =
+        phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β) := by
+      rw [← phase_add, ← phase_add]
+      congr 1
+      push_cast
+      ring
+    calc
+      _ = c m * (starRingEnd ℂ) (c l) *
+          (phase ((m : ℝ) * (c₀ + β)) * phase (-((l : ℝ) * (c₀ + β)))) := by ring
+      _ = _ := by rw [hph]; ring
+  have hcomplex :
+      (((∫ β in (-ρ)..ρ, ‖plainPolynomial n c (c₀ + β)‖ ^ 2 : ℝ) : ℂ)) =
+        ∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+          c m * (starRingEnd ℂ) (c l) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+            wideArcModeKernel n q ((m : ℤ) - (l : ℤ)) := by
+    rw [← intervalIntegral.integral_ofReal]
+    simp_rw [hpoint]
+    rw [intervalIntegral.integral_finsetSum]
+    swap
+    · intro m _hm
+      exact (by unfold phase; fun_prop : Continuous fun β : ℝ => ∑ l ∈ Finset.range (n + 1),
+        c m * (starRingEnd ℂ) (c l) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+    apply Finset.sum_congr rfl
+    intro m _hm
+    rw [intervalIntegral.integral_finsetSum]
+    swap
+    · intro l _hl
+      exact (by unfold phase; fun_prop : Continuous fun β : ℝ =>
+        c m * (starRingEnd ℂ) (c l) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+    apply Finset.sum_congr rfl
+    intro l _hl
+    rw [intervalIntegral.integral_const_mul]
+    rw [show (∫ β in (-ρ)..ρ, phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)) =
+      wideArcModeKernel n q ((m : ℤ) - (l : ℤ)) from
+        integral_phase_symmetric_eq_wideArcModeKernel n q _]
+  have hre := congrArg Complex.re hcomplex
+  simpa only [Complex.ofReal_re, Complex.re_sum, wideArcModeKernel_eq_real] using hre
+
+/-- Exact translated energy identity for the proper-prime-power correction. -/
+theorem dilatedPrimePowerPart_interval_energy_expand (n q : ℕ) (c₀ : ℝ) :
+    (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimePowerPart n (c₀ + β)‖ ^ 2) =
+      (∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        (lowBandCoefficientTopProper n (cutoffU n) m : ℂ) *
+          (starRingEnd ℂ) (lowBandCoefficientTopProper n (cutoffU n) l : ℂ) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)).re := by
+  simp_rw [dilatedPrimePowerPart_eq_topProper]
+  exact interval_plainPolynomial_norm_sq_expand_complex n q
+    (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) c₀
+
+/-! ### Milestone 162: diagonal and off-diagonal arc energy -/
+
+/-- Diagonal contribution to translated arcwise energy. -/
+def plainPolynomialArcDiagonalEnergy (n q : ℕ) (c : ℕ → ℂ) : ℝ :=
+  ∑ m ∈ Finset.range (n + 1), ‖c m‖ ^ 2 * wideArcModeRealKernel n q 0
+
+/-- Off-diagonal frequency-difference contribution to translated arcwise energy. -/
+def plainPolynomialArcOffDiagonalEnergy (n q : ℕ) (c : ℕ → ℂ) (c₀ : ℝ) : ℝ :=
+  (∑ m ∈ Finset.range (n + 1),
+    ∑ l ∈ (Finset.range (n + 1)).filter (fun l => l ≠ m),
+      c m * (starRingEnd ℂ) (c l) *
+        phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+        (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)).re
+
+/-- Exact diagonal/off-diagonal split of translated arcwise energy. -/
+theorem interval_plainPolynomial_norm_sq_eq_diagonal_add_offDiagonal
+    (n q : ℕ) (c : ℕ → ℂ) (c₀ : ℝ) :
+    (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖plainPolynomial n c (c₀ + β)‖ ^ 2) =
+      plainPolynomialArcDiagonalEnergy n q c + plainPolynomialArcOffDiagonalEnergy n q c c₀ := by
+  classical
+  rw [interval_plainPolynomial_norm_sq_expand_complex]
+  let S := Finset.range (n + 1)
+  let A : ℕ → ℕ → ℂ := fun m l =>
+    c m * (starRingEnd ℂ) (c l) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+      (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)
+  have hdiag (m : ℕ) : (A m m).re = ‖c m‖ ^ 2 * wideArcModeRealKernel n q 0 := by
+    dsimp [A]
+    simp only [sub_self, Int.cast_zero, zero_mul]
+    have hp : phase 0 = 1 := by simp [phase]
+    rw [hp, Complex.mul_conj']
+    norm_cast
+    ring
+  have hsplit (m : ℕ) (hm : m ∈ S) :
+      (∑ l ∈ S, A m l).re = ‖c m‖ ^ 2 * wideArcModeRealKernel n q 0 +
+        (∑ l ∈ S.filter (fun l => l ≠ m), A m l).re := by
+    have hfilter : S.filter (fun l => l = m) = {m} := by
+      ext l
+      simp only [Finset.mem_filter, Finset.mem_singleton]
+      constructor
+      · intro hl
+        exact hl.2
+      · intro hl
+        subst l
+        exact ⟨hm, rfl⟩
+    have h := Finset.sum_filter_add_sum_filter_not S (fun l => l = m) (A m)
+    rw [hfilter, Finset.sum_singleton] at h
+    have heq : (∑ l ∈ S, A m l) = A m m + ∑ l ∈ S.filter (fun l => l ≠ m), A m l := by
+      exact h.symm
+    rw [heq, Complex.add_re, hdiag]
+  change (∑ m ∈ S, ∑ l ∈ S, A m l).re = _
+  simp_rw [Complex.re_sum]
+  calc
+    _ = ∑ m ∈ S, (‖c m‖ ^ 2 * wideArcModeRealKernel n q 0 +
+        (∑ l ∈ S.filter (fun l => l ≠ m), A m l).re) := by
+      apply Finset.sum_congr rfl
+      intro m hm
+      rw [← Complex.re_sum]
+      exact hsplit m hm
+    _ = _ := by
+      rw [Finset.sum_add_distrib]
+      unfold plainPolynomialArcDiagonalEnergy plainPolynomialArcOffDiagonalEnergy
+      change _ = _ + (∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m), A m l).re
+      rw [Complex.re_sum]
+
+/-- Proper-prime-power arc energy split into its sparse diagonal and off-diagonal parts. -/
+theorem dilatedPrimePowerPart_interval_energy_eq_diagonal_add_offDiagonal
+    (n q : ℕ) (c₀ : ℝ) :
+    (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimePowerPart n (c₀ + β)‖ ^ 2) =
+      plainPolynomialArcDiagonalEnergy n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) +
+      plainPolynomialArcOffDiagonalEnergy n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) c₀ := by
+  simp_rw [dilatedPrimePowerPart_eq_topProper]
+  exact interval_plainPolynomial_norm_sq_eq_diagonal_add_offDiagonal n q _ c₀
+
+/-! ### Milestone 163: sparse diagonal proper-power energy on the skirt -/
+
+/-- Zero mode of the real symmetric kernel. -/
+theorem wideArcModeRealKernel_zero (n q : ℕ) :
+    wideArcModeRealKernel n q 0 =
+      2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+  simp [wideArcModeRealKernel]
+
+/-- Diagonal arc energy is the squared coefficient mass times the zero-mode arc width. -/
+theorem plainPolynomialArcDiagonalEnergy_eq (n q : ℕ) (c : ℕ → ℂ) :
+    plainPolynomialArcDiagonalEnergy n q c =
+      (∑ m ∈ Finset.range (n + 1), ‖c m‖ ^ 2) *
+        (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+  unfold plainPolynomialArcDiagonalEnergy
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro m _hm
+  rw [wideArcModeRealKernel_zero]
+
+/-- Total diagonal proper-power energy on the small-modulus skirt. -/
+def dilatedPrimePowerDiagonalSkirtEnergy (n R : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      plainPolynomialArcDiagonalEnergy n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))
+
+/-- Uniform finite cap for the sparse diagonal proper-power skirt energy. -/
+theorem dilatedPrimePowerDiagonalSkirtEnergy_le_cap {δ : ℝ} (hδ : 0 < δ) :
+    ∃ N : ℕ, ∀ n R : ℕ, 0 < n →
+      dilatedPrimePowerDiagonalSkirtEnergy n R ≤
+        ((max (N : ℝ) ((lowCut n : ℝ) ^ δ)) ^ 2 * (Real.log n) ^ 2 *
+          (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)) *
+        (2 * ((cutoffH n : ℝ) / (n : ℝ))) * (R + 1 : ℝ) := by
+  obtain ⟨N, hN⟩ := card_divisors_le_rpow_eventually_pow δ hδ
+  refine ⟨N, fun n R hn => ?_⟩
+  let c := fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)
+  let T := max (N : ℝ) ((lowCut n : ℝ) ^ δ)
+  let C := T ^ 2 * (Real.log n) ^ 2 *
+    (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)
+  have hT : 0 ≤ T := le_trans (Nat.cast_nonneg N) (le_max_left _ _)
+  have hcoef : ∀ a, cutoffU n < a → a ≤ lowCut n →
+      |lowMoebiusWeight (cutoffU n) a| ≤ T := by
+    intro a _ haB
+    have h1 : |lowMoebiusWeight (cutoffU n) a| ≤ (a.divisors.card : ℝ) :=
+      abs_lowMoebiusWeight_le (cutoffU n) a
+    by_cases ha : N ≤ a
+    · have h2 : (a.divisors.card : ℝ) ≤ (a : ℝ) ^ δ := hN a ha
+      have h3 : (a : ℝ) ^ δ ≤ (lowCut n : ℝ) ^ δ :=
+        Real.rpow_le_rpow (by positivity) (by exact_mod_cast haB) hδ.le
+      exact h1.trans (h2.trans (h3.trans (le_max_right _ _)))
+    · have h2 : (a.divisors.card : ℝ) ≤ (a : ℝ) :=
+        Nat.cast_le.mpr (Nat.card_divisors_le_self a)
+      have h3 : (a : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : a ≤ N)
+      exact h1.trans (h2.trans (h3.trans (le_max_left _ _)))
+  have hL2 : (∑ m ∈ Finset.range (n + 1), ‖c m‖ ^ 2) ≤ C := by
+    have h := sum_topProper_norm_sq_le (n := n) (V := cutoffU n) (T := T) hT hcoef
+    exact h.trans (mul_le_mul_of_nonneg_left (by
+      exact_mod_cast card_higherPower_products_le (lowCut n) n) (by positivity))
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hrow (q : ℕ) (hq : 0 < q) :
+      (∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        plainPolynomialArcDiagonalEnergy n q c) ≤
+        C * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+    calc
+      _ = (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ((∑ m ∈ Finset.range (n + 1), ‖c m‖ ^ 2) *
+            (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))) := by
+        simp_rw [plainPolynomialArcDiagonalEnergy_eq]
+        simp
+      _ ≤ (q : ℝ) * (C * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))) := by
+        have hcard : (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) ≤ q := by
+          exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+        have hprod : (∑ m ∈ Finset.range (n + 1), ‖c m‖ ^ 2) *
+            (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) ≤
+            C * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) :=
+          mul_le_mul_of_nonneg_right hL2 (by positivity)
+        exact mul_le_mul hcard hprod (by positivity) (by positivity)
+      _ = _ := by
+        have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
+        field_simp
+  unfold dilatedPrimePowerDiagonalSkirtEnergy
+  calc
+    _ ≤ ∑ _q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        C * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      exact hrow q (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    _ = (((Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)).card : ℝ) *
+        C * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by simp; ring
+    _ ≤ (R + 1 : ℝ) * C * (2 * ((cutoffH n : ℝ) / (n : ℝ))) := by
+      have hcard : (((Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)).card : ℝ) ≤
+          (R + 1 : ℝ) := by
+        have hsub : (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R) ⊆ Finset.range (R + 1) := by
+          intro q hq
+          have hqR := (Finset.mem_filter.mp hq).2
+          exact Finset.mem_range.mpr (by omega)
+        exact_mod_cast (Finset.card_le_card hsub).trans_eq (Finset.card_range (R + 1))
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hcard hC) (by positivity)
+    _ = _ := by ring
+
+/-! ### Milestone 164: eventual smallness of the sparse diagonal skirt energy -/
+
+/-- The explicit proper-power mass cap is eventually at most `12 n^(15/16)`. -/
+theorem dilatedPrimePowerMassCap_eventually_le (N : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      (max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 * (Real.log n) ^ 2 *
+        (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) ≤
+      12 * (n : ℝ) ^ (15 / 16 : ℝ) := by
+  have htendpow : Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ (1 / 16 : ℝ))
+      Filter.atTop Filter.atTop :=
+    (tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
+  have hNpow : ∀ᶠ n : ℕ in Filter.atTop, (N : ℝ) ^ 2 ≤ (n : ℝ) ^ (1 / 16 : ℝ) :=
+    htendpow.eventually_ge_atTop _
+  have hlog1 : ∀ᶠ n : ℕ in Filter.atTop, Real.log n ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (1 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 16)).def (by norm_num : (0 : ℝ) < 1)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast, pow_one, one_mul,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (Real.log_nonneg hnR)] using hn
+  have hlog2 : ∀ᶠ n : ℕ in Filter.atTop, (Real.log n) ^ 2 ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (2 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 16)).def (by norm_num : (0 : ℝ) < 1)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast, one_mul,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (sq_nonneg (Real.log n))] using hn
+  filter_upwards [hNpow, hlog1, hlog2, Filter.eventually_ge_atTop 1]
+    with n hNpow hnlog hnlog2 hn1
+  have hn0 : 0 < n := by omega
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+  have hBr : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) :=
+    Nat.floor_le (Real.rpow_nonneg (Nat.cast_nonneg n) _)
+  have hBpow : (((lowCut n : ℝ) ^ (1 / 8 : ℝ)) ^ 2) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have hpow : (((lowCut n : ℝ) ^ (1 / 8 : ℝ)) ^ 2) =
+        (lowCut n : ℝ) ^ (1 / 4 : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+      norm_num
+    rw [hpow]
+    calc
+      _ ≤ ((n : ℝ) ^ (1 / 4 : ℝ)) ^ (1 / 4 : ℝ) :=
+        Real.rpow_le_rpow (by positivity) hBr (by norm_num)
+      _ = _ := by rw [← Real.rpow_mul (Nat.cast_nonneg n)]; norm_num
+  have hmax : (max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 ≤
+      (n : ℝ) ^ (1 / 16 : ℝ) := by
+    rcases le_total ((lowCut n : ℝ) ^ (1 / 8 : ℝ)) (N : ℝ) with h | h
+    · rw [max_eq_left h]
+      exact hNpow
+    · rw [max_eq_right h]
+      exact hBpow
+  have hlogtwo : (Nat.log 2 n : ℝ) ≤ 2 * Real.log n := by
+    have hpow : ((2 : ℝ) ^ (Nat.log 2 n)) ≤ (n : ℝ) := by
+      exact_mod_cast Nat.pow_log_le_self 2 hn0.ne'
+    have hlg := Real.log_le_log (by positivity) hpow
+    rw [Real.log_pow] at hlg
+    have h2 : (1 / 2 : ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+    have hk : (0 : ℝ) ≤ Nat.log 2 n := Nat.cast_nonneg _
+    nlinarith
+  have hlogcount : ((Nat.log 2 n + 1 : ℕ) : ℝ) ≤ 3 * (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have hone : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := Real.one_le_rpow hnR (by norm_num)
+    push_cast
+    calc
+      (Nat.log 2 n : ℝ) + 1 ≤ 2 * Real.log n + 1 := by linarith
+      _ ≤ 2 * (n : ℝ) ^ (1 / 16 : ℝ) + (n : ℝ) ^ (1 / 16 : ℝ) := by
+        nlinarith [hnlog, hone]
+      _ = 3 * (n : ℝ) ^ (1 / 16 : ℝ) := by ring
+  have hBcount : ((lowCut n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have hone : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Real.one_le_rpow hnR (by norm_num)
+    push_cast
+    nlinarith [hBr, hone]
+  have hsqrt : Nat.sqrt n ≤ Real.sqrt n := by
+    apply Real.le_sqrt_of_sq_le
+    have hR : ((Nat.sqrt n : ℝ) * (Nat.sqrt n : ℝ)) ≤ n := by
+      exact_mod_cast Nat.sqrt_le n
+    simpa only [sq] using hR
+  have hsqrtR : (Real.sqrt n : ℝ) = (n : ℝ) ^ (1 / 2 : ℝ) := Real.sqrt_eq_rpow _
+  have hScount : ((Nat.sqrt n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) ^ (1 / 2 : ℝ) := by
+    have hone : (1 : ℝ) ≤ (n : ℝ) ^ (1 / 2 : ℝ) := by
+      rw [← hsqrtR]
+      exact Real.one_le_sqrt.mpr hnR
+    push_cast
+    nlinarith [hsqrt, hone, hsqrtR]
+  have hcount : (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) ≤
+      12 * (n : ℝ) ^ (13 / 16 : ℝ) := by
+    have hlogcount' : (Nat.log 2 n : ℝ) + 1 ≤ 3 * (n : ℝ) ^ (1 / 16 : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hlogcount
+    have hBcount' : (lowCut n : ℝ) + 1 ≤ 2 * (n : ℝ) ^ (1 / 4 : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hBcount
+    have hScount' : (Nat.sqrt n : ℝ) + 1 ≤ 2 * (n : ℝ) ^ (1 / 2 : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hScount
+    calc
+      _ ≤ (3 * (n : ℝ) ^ (1 / 16 : ℝ)) * (2 * (n : ℝ) ^ (1 / 4 : ℝ)) *
+          (2 * (n : ℝ) ^ (1 / 2 : ℝ)) := by
+        push_cast
+        exact mul_le_mul (mul_le_mul hlogcount' hBcount' (by positivity) (by positivity))
+          hScount' (by positivity) (by positivity)
+      _ = 12 * ((n : ℝ) ^ (1 / 16 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) *
+          (n : ℝ) ^ (1 / 2 : ℝ)) := by ring
+      _ = _ := by
+        rw [← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n),
+          ← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n)]
+        norm_num
+  calc
+    _ = ((max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 *
+      (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)) *
+      (Real.log n) ^ 2 := by ring
+    _ ≤ ((n : ℝ) ^ (1 / 16 : ℝ) * (12 * (n : ℝ) ^ (13 / 16 : ℝ))) *
+      (n : ℝ) ^ (1 / 16 : ℝ) := by
+      have hmul := mul_le_mul hmax hcount (by positivity) (by positivity)
+      exact mul_le_mul hmul hnlog2 (by positivity) (by positivity)
+    _ = 12 * ((n : ℝ) ^ (1 / 16 : ℝ) * (n : ℝ) ^ (13 / 16 : ℝ) *
+      (n : ℝ) ^ (1 / 16 : ℝ)) := by ring
+    _ = _ := by
+      rw [← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n),
+        ← Real.rpow_add (by exact_mod_cast hn0 : (0 : ℝ) < n)]
+      norm_num
+
+/-- The sparse diagonal proper-power skirt energy is eventually `o(n)`. -/
+theorem dilatedPrimePowerDiagonalSkirtEnergy_small (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedPrimePowerDiagonalSkirtEnergy n (longModulusCutoff n) ≤ ε * (n : ℝ) := by
+  obtain ⟨N, hcap⟩ := dilatedPrimePowerDiagonalSkirtEnergy_le_cap
+    (δ := 1 / 8) (by norm_num)
+  have hcapSmall := dilatedPrimePowerMassCap_eventually_le N
+  have hlog3 : ∀ᶠ n : ℕ in Filter.atTop,
+      (Real.log n) ^ 3 ≤ (ε / 294912) * (n : ℝ) ^ (35 / 48 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (3 : ℕ)
+      (by norm_num : (0 : ℝ) < 35 / 48)).def (by positivity : 0 < ε / 294912)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (by positivity : 0 ≤ (Real.log n) ^ 3)] using hn
+  filter_upwards [hcapSmall, hlog3, eventually_n_div_lowCut_ge 1,
+    Filter.eventually_ge_atTop 3] with n hsmall hnlog hNmin hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hnR1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hH := cutoffH_le_power_log n (by omega)
+  have hRle := longModulusCutoff_le_two_log n hNmin
+  have hlog1 : (1 : ℝ) ≤ Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hmono := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hRplus : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := by
+    nlinarith
+  have hHdiv : 2 * ((cutoffH n : ℝ) / (n : ℝ)) ≤
+      2 * (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 / (n : ℝ)) := by
+    gcongr
+  have hpow : (n : ℝ) ^ (15 / 16 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ) / (n : ℝ) =
+      (n : ℝ) ^ (13 / 48 : ℝ) := by
+    rw [← Real.rpow_add hnR, ← Real.rpow_sub_one hnR.ne']
+    norm_num
+  calc
+    _ ≤ ((max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 * (Real.log n) ^ 2 *
+      (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)) *
+      (2 * ((cutoffH n : ℝ) / (n : ℝ))) * ((longModulusCutoff n : ℝ) + 1) :=
+        hcap n (longModulusCutoff n) hn0
+    _ ≤ (12 * (n : ℝ) ^ (15 / 16 : ℝ)) *
+      (2 * ((cutoffH n : ℝ) / (n : ℝ))) * ((longModulusCutoff n : ℝ) + 1) := by
+      gcongr
+    _ ≤ (12 * (n : ℝ) ^ (15 / 16 : ℝ)) *
+      (2 * (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 / (n : ℝ))) *
+      (3 * Real.log n) := by
+      have hRcast : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := hRplus
+      gcongr
+    _ = 294912 * ((n : ℝ) ^ (15 / 16 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ) / (n : ℝ)) *
+      (Real.log n) ^ 3 := by ring
+    _ = 294912 * (n : ℝ) ^ (13 / 48 : ℝ) * (Real.log n) ^ 3 := by rw [hpow]
+    _ ≤ 294912 * (n : ℝ) ^ (13 / 48 : ℝ) *
+      ((ε / 294912) * (n : ℝ) ^ (35 / 48 : ℝ)) :=
+        mul_le_mul_of_nonneg_left hnlog (by positivity)
+    _ = 294912 * ((n : ℝ) ^ (13 / 48 : ℝ) * (n : ℝ) ^ (35 / 48 : ℝ)) *
+      (ε / 294912) := by ring
+    _ = ε * (n : ℝ) := by
+      rw [← Real.rpow_add hnR]
+      norm_num
+      ring
+
 end B1B1Port
 
