@@ -6350,3 +6350,53 @@ the support-cardinality bound directly; if squaring the cover cardinality is too
 next equality must regroup the localized pairs by signed frequency difference instead.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M168, with no `sorry`.
+
+## Milestone 169: the direct support-cardinality estimate
+
+The support-localized cap now has the finite bounds
+
+```lean
+plainPolynomialArcOffDiagonalRamanujanCapOn_le_card
+topProperSupportCap_le_card
+topProperSupportCap_le_card_simplified
+topProperSupportCap_le_explicit
+```
+
+For positive `n,q`, the gcd factor `q` cancels against the zero-mode arc height.  The resulting
+proper-power majorant is bounded by
+
+```text
+(2H/n) * (T log n)^2 * |proper-power cover|^2,
+```
+
+with the explicit `(log n + 1)(B₁+1)(sqrt n+1)` cover bound available in the final theorem.
+This remains a valid standalone route to signed off-diagonal estimates, although it is not used
+in the shorter skirt closure below.
+
+## Milestones 170–171: the exact proper-power skirt is closed by periodic Parseval transport
+
+M170 proves continuity, `1`-periodicity, and arbitrary-translation invariance of the proper-power
+full-circle energy.  The key finite theorem is
+
+```lean
+dilatedPrimePowerSkirtEnergy_le_fullCircle
+```
+
+which bounds the **actual two-sided skirt** by `(R+1)^2` copies of the full-circle integral.  The
+proof uses the M125 interval transport and an explicit full-circle change of variables; the latter
+is needed because a translated full-circle integral is not definitionally the untranslated one.
+
+M171 combines this transport with M153's quantitative Parseval cap.  The full-circle cap is
+eventually at most `12 n^(15/16)`, while the arc-cell factor `(R+1)^2` is only logarithmic.
+Consequently
+
+```lean
+dilatedPrimePowerSkirtEnergy_small
+```
+
+proves that the proper-prime-power correction has `o(n)` energy on the exact small-modulus skirt
+at `R = H₀ = longModulusCutoff n`.  This closes the proper-power skirt blocker directly; the
+Ramanujan off-diagonal smallness theorem is not needed for that conclusion.  It does not by itself
+close the prime, model, long-atom, or large-modulus components.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M171, with no `sorry`.

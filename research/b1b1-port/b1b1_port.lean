@@ -16762,7 +16762,7 @@ theorem dilatedPrimePowerPart_offDiagonal_le_support_cap (n q : ℕ) :
 
 /-- A uniform coefficient bound turns the localized cap into a support-cardinality estimate. -/
 theorem plainPolynomialArcOffDiagonalRamanujanCapOn_le_card
-    (n q : ℕ) (c : ℕ → ℂ) (S : Finset ℕ) {C : ℝ} (hC : 0 ≤ C)
+    (n q : ℕ) (c : ℕ → ℂ) (S : Finset ℕ) (hq : 0 < q) {C : ℝ} (hC : 0 ≤ C)
     (hc : ∀ m ∈ S, ‖c m‖ ≤ C) :
     plainPolynomialArcOffDiagonalRamanujanCapOn n q c S ≤
       C ^ 2 * (q : ℝ) * (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) *
@@ -16779,7 +16779,7 @@ theorem plainPolynomialArcOffDiagonalRamanujanCapOn_le_card
           mul_le_mul (hc m hm) (hc l hl) (norm_nonneg _) hC
         _ = C ^ 2 := by ring
     have hgcd : (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) ≤ (q : ℝ) := by
-      exact_mod_cast Nat.gcd_le_left q ((m : ℤ) - (l : ℤ)).natAbs
+      exact_mod_cast Nat.gcd_le_left ((m : ℤ) - (l : ℤ)).natAbs hq
     have hkernel := wideArcModeRealKernel_abs_le_two_radius n q ((m : ℤ) - (l : ℤ))
     calc
       _ = (‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ)) *
@@ -16808,7 +16808,7 @@ theorem plainPolynomialArcOffDiagonalRamanujanCapOn_le_card
     _ = _ := by simp; ring
 
 /-- The direct proper-power support cap with a uniform logarithmic coefficient envelope. -/
-theorem topProperSupportCap_le_card (n q : ℕ) {T : ℝ} (hT : 0 ≤ T)
+theorem topProperSupportCap_le_card (n q : ℕ) (hq : 0 < q) {T : ℝ} (hT : 0 ≤ T)
     (hc : ∀ a, cutoffU n < a → a ≤ lowCut n →
       |lowMoebiusWeight (cutoffU n) a| ≤ T) :
     plainPolynomialArcOffDiagonalRamanujanCapOn n q
@@ -16817,14 +16817,20 @@ theorem topProperSupportCap_le_card (n q : ℕ) {T : ℝ} (hT : 0 ≤ T)
       (T * Real.log n) ^ 2 * (q : ℝ) *
         (2 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) *
           ((topProperSupportCover n).card : ℝ) ^ 2 := by
-  apply plainPolynomialArcOffDiagonalRamanujanCapOn_le_card _ _ _ _ (by positivity)
+  apply plainPolynomialArcOffDiagonalRamanujanCapOn_le_card _ _ _ _ hq (by positivity)
   intro m hm
   have hmrange := (Finset.mem_filter.mp hm).1
   have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hmrange)
   have hcoef := lowBandCoefficientTopProper_abs_le n (cutoffU n) m hT hc
   rcases Nat.eq_zero_or_pos m with hm0 | hm0
   · subst m
-    simpa using mul_nonneg hT (Real.log_nonneg (Nat.cast_nonneg n))
+    have hnonneg : 0 ≤ T * Real.log (n : ℝ) := by
+      rcases Nat.eq_zero_or_pos n with hn0 | hn0
+      · simp [hn0]
+      · exact mul_nonneg hT (Real.log_nonneg (by exact_mod_cast hn0))
+    have hzero : ‖(lowBandCoefficientTopProper n (cutoffU n) 0 : ℂ)‖ ≤ 0 := by
+      simpa only [Nat.cast_zero, Real.log_zero, mul_zero] using hcoef
+    exact hzero.trans hnonneg
   · have hlog : Real.log (m : ℝ) ≤ Real.log (n : ℝ) :=
       Real.log_le_log (by exact_mod_cast hm0) (by exact_mod_cast hmn)
     exact hcoef.trans (mul_le_mul_of_nonneg_left hlog hT)
@@ -16838,11 +16844,216 @@ theorem topProperSupportCap_le_card_simplified (n q : ℕ) {T : ℝ} (hT : 0 ≤
         (topProperSupportCover n) ≤
       (2 * (cutoffH n : ℝ) / (n : ℝ)) * (T * Real.log n) ^ 2 *
         ((topProperSupportCover n).card : ℝ) ^ 2 := by
-  apply (topProperSupportCap_le_card n q hT hc).trans_eq
+  apply (topProperSupportCap_le_card n q hq hT hc).trans_eq
   have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
   field_simp
-  ring
+
+/-- The direct support cap with the explicit proper-power cover cardinality. -/
+theorem topProperSupportCap_le_explicit (n q : ℕ) {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ a, cutoffU n < a → a ≤ lowCut n →
+      |lowMoebiusWeight (cutoffU n) a| ≤ T) (hn : 0 < n) (hq : 0 < q) :
+    plainPolynomialArcOffDiagonalRamanujanCapOn n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ))
+        (topProperSupportCover n) ≤
+      (2 * (cutoffH n : ℝ) / (n : ℝ)) * (T * Real.log n) ^ 2 *
+        (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) ^ 2 := by
+  apply (topProperSupportCap_le_card_simplified n q hT hc hn hq).trans
+  have hcardNat : (topProperSupportCover n).card ≤
+      (Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) := by
+    apply (Finset.card_le_card (show topProperSupportCover n ⊆
+      higherPowerProducts (lowCut n) n from fun m hm => (Finset.mem_filter.mp hm).2)).trans
+    exact card_higherPower_products_le (lowCut n) n
+  have hcard : ((topProperSupportCover n).card : ℝ) ≤
+      (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ) := by
+    exact_mod_cast hcardNat
+  have hsq := pow_le_pow_left₀ (Nat.cast_nonneg _) hcard 2
+  exact mul_le_mul_of_nonneg_left hsq (by positivity)
+
+/-! ### Milestone 170: periodic transport from Parseval to the proper-power skirt -/
+
+/-- Continuity of the proper-power energy density on a translated arc. -/
+theorem continuous_dilated_prime_power_energy (n q h : ℕ) : Continuous (fun β : ℝ =>
+    ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) := by
+  unfold dilatedPrimePowerPart primePowerCorrection phase
+  fun_prop
+
+/-- The proper-power energy density is `1`-periodic in the archimedean offset. -/
+theorem dilated_prime_power_periodic (n q h : ℕ) :
+    Function.Periodic (fun β : ℝ =>
+      ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) 1 := by
+  intro β
+  apply congrArg (fun z : ℂ => ‖z‖ ^ 2)
+  simp_rw [dilatedPrimePowerPart_eq_topProper]
+  rw [show (h : ℝ) / (q : ℝ) + (β + 1) =
+    ((h : ℝ) / (q : ℝ) + β) + 1 by ring]
+  exact plainPolynomial_add_one n _ _
+
+/-- Full-circle proper-power energy is invariant under an arbitrary real translation. -/
+theorem integral_dilatedPrimePowerPart_add (n : ℕ) (c : ℝ) :
+    (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n (c + t)‖ ^ 2) =
+      ∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2 := by
+  let g : ℝ → ℝ := fun t => ‖dilatedPrimePowerPart n t‖ ^ 2
+  have hper : Function.Periodic g 1 := by
+    simpa [g] using dilated_prime_power_periodic n 0 0
+  calc
+    _ = ∫ t in c..c + 1, g t := by
+      simpa only [g, zero_add, add_zero] using
+        (intervalIntegral.integral_comp_add_left (a := (0 : ℝ)) (b := (1 : ℝ)) g c)
+    _ = _ := by
+      simpa only [g, zero_add] using hper.intervalIntegral_add_eq c 0
+
+/-- One translated proper-power skirt cell is bounded by its full-circle energy. -/
+theorem dilatedPrimePowerPart_skirt_le_fullCircle_cell (n q h H₀ : ℕ) (hn : 0 < n)
+    (hq : 0 < q) (hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2) :
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2)) ≤
+    ∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2 := by
+  have hρhalf : (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤ 1 / 2 := by
+    calc
+      _ ≤ (cutoffH n : ℝ) / (n : ℝ) := by
+        apply div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity)
+        have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+        have hnR : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+        nlinarith
+      _ ≤ _ := hHn
+  calc
+    _ ≤ ∫ t in (0 : ℝ)..1,
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + t)‖ ^ 2 :=
+      interval_skirt_energy_le_period
+        (fun β : ℝ => ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2)
+        (continuous_dilated_prime_power_energy n q h) (fun _ => by positivity)
+        (dilated_prime_power_periodic n q h)
+        (ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))
+        (ρ₀ := innerArcRadius n q H₀) (by positivity) hρhalf
+        (innerArcRadius_nonneg_le n q H₀).1
+    _ = _ := integral_dilatedPrimePowerPart_add n ((h : ℝ) / (q : ℝ))
+
+/-- Periodicity and Parseval bound the exact proper-power skirt by logarithmically many
+copies of its full-circle energy. -/
+theorem dilatedPrimePowerSkirtEnergy_le_fullCircle (n R H₀ : ℕ) (hn : 0 < n)
+    (hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2) :
+    dilatedPrimePowerSkirtEnergy n R H₀ ≤
+      (R + 1 : ℝ) ^ 2 * (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) := by
+  classical
+  let Q := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)
+  let I := ∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2
+  have hI : 0 ≤ I :=
+    intervalIntegral.integral_nonneg (by norm_num) (fun _ _ => by positivity)
+  have hQcard : (Q.card : ℝ) ≤ (R + 1 : ℝ) := by
+    have hsub : Q ⊆ Finset.range (R + 1) := by
+      intro q hq
+      have hqR := (Finset.mem_filter.mp hq).2
+      exact Finset.mem_range.mpr (by omega)
+    exact_mod_cast (Finset.card_le_card hsub).trans_eq (Finset.card_range (R + 1))
+  unfold dilatedPrimePowerSkirtEnergy
+  change (∑ q ∈ Q, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimePowerPart n ((h : ℝ) / (q : ℝ) + β)‖ ^ 2))) ≤
+    (R + 1 : ℝ) ^ 2 * I
+  calc
+    _ ≤ ∑ q ∈ Q, ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q), I := by
+      apply Finset.sum_le_sum
+      intro q hq
+      apply Finset.sum_le_sum
+      intro h _hh
+      exact dilatedPrimePowerPart_skirt_le_fullCircle_cell n q h H₀ hn
+        (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1 hHn
+    _ = ∑ q ∈ Q, (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) * I := by
+      simp
+    _ ≤ ∑ _q ∈ Q, (R + 1 : ℝ) * I := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hqR : q ≤ R := (Finset.mem_filter.mp hq).2
+      have hcard : (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) ≤
+          (R + 1 : ℝ) := by
+        have hc : ((Finset.range q).filter (fun h => h.Coprime q)).card ≤ q :=
+          (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+        exact_mod_cast hc.trans (by omega : q ≤ R + 1)
+      exact mul_le_mul_of_nonneg_right hcard hI
+    _ = (Q.card : ℝ) * ((R + 1 : ℝ) * I) := by simp
+    _ ≤ (R + 1 : ℝ) * ((R + 1 : ℝ) * I) := by
+      exact mul_le_mul_of_nonneg_right hQcard (mul_nonneg (by positivity) hI)
+    _ = _ := by ring
+
+/-! ### Milestone 171: the exact proper-power skirt is small -/
+
+/-- The proper-prime-power correction has `o(n)` energy on the actual two-sided small-modulus skirt. -/
+theorem dilatedPrimePowerSkirtEnergy_small (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedPrimePowerSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        ε * (n : ℝ) := by
+  obtain ⟨N, hcap⟩ := dilatedPrimePowerPart_fullCircle_cap (ε := 1 / 8) (by norm_num)
+  have hmass := dilatedPrimePowerMassCap_eventually_le N
+  have hlog2 : ∀ᶠ n : ℕ in Filter.atTop,
+      (Real.log n) ^ 2 ≤ (ε / 108) * (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (2 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 16)).def (by positivity : 0 < ε / 108)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (sq_nonneg (Real.log n))] using hn
+  filter_upwards [hmass, hlog2, eventually_n_div_lowCut_ge 1,
+    eventually_arc_cutoff_bound, Filter.eventually_ge_atTop 3]
+    with n hmass hnlog hNmin hcut hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hnR1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hB1 : 1 ≤ cutoffB n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow hnR1 (by norm_num)
+  have hmainR : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n := by
+    exact_mod_cast hcut
+  have hHr : (cutoffH n : ℝ) / (n : ℝ) < 1 / (2 * (cutoffB n : ℝ)) := by
+    have hmul : (cutoffH n : ℝ) * (2 * (cutoffB n : ℝ)) < n := by
+      unfold cutoffH
+      unfold logSq at hmainR
+      convert hmainR using 1 <;> push_cast <;> ring
+    have hlt : (cutoffH n : ℝ) < (n : ℝ) / (2 * (cutoffB n : ℝ)) :=
+      (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr hmul
+    calc
+      _ < ((n : ℝ) / (2 * (cutoffB n : ℝ))) / (n : ℝ) :=
+        div_lt_div_of_pos_right hlt hnR
+      _ = _ := by field_simp
+  have hhalf : 1 / (2 * (cutoffB n : ℝ)) ≤ 1 / 2 := by
+    have hB : (1 : ℝ) ≤ cutoffB n := by exact_mod_cast hB1
+    gcongr
+    nlinarith
+  have hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2 := hHr.le.trans hhalf
+  have hRle := longModulusCutoff_le_two_log n hNmin
+  have hlog1 : (1 : ℝ) ≤ Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hmono := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hRplus : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := by
+    nlinarith
+  calc
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 *
+        (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) :=
+      dilatedPrimePowerSkirtEnergy_le_fullCircle n (longModulusCutoff n)
+        (longModulusCutoff n) hn0 hHn
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 *
+        ((max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 * (Real.log n) ^ 2 *
+          (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)) :=
+      mul_le_mul_of_nonneg_left (hcap n) (sq_nonneg _)
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 *
+        (12 * (n : ℝ) ^ (15 / 16 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hmass (sq_nonneg _)
+    _ ≤ (3 * Real.log n) ^ 2 * (12 * (n : ℝ) ^ (15 / 16 : ℝ)) := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact pow_le_pow_left₀ (by positivity) hRplus 2
+    _ = 108 * (n : ℝ) ^ (15 / 16 : ℝ) * (Real.log n) ^ 2 := by ring
+    _ ≤ 108 * (n : ℝ) ^ (15 / 16 : ℝ) *
+        ((ε / 108) * (n : ℝ) ^ (1 / 16 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hnlog (by positivity)
+    _ = ε * ((n : ℝ) ^ (15 / 16 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ)) := by ring
+    _ = _ := by rw [← Real.rpow_add hnR]; norm_num
 
 end B1B1Port
 
