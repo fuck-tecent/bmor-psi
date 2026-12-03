@@ -15842,5 +15842,98 @@ theorem dilatedModelCoprimeSquarefreeSingularKernel_eq_targetDoubleSum
       dilatedModelCoefficient_eq_targetFactors hsq hn]
     rw [dilatedModelTargetPart_mul_nonTargetPart hsq]
 
+/-! ### Milestone 157: separate the prime-correlation and unit singular-series residuals -/
+
+/-- Zero/one diagonal convolution with the same atom and support conditions as the actual diagonal. -/
+def dilatedDiagonalUnitJointMode (n : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        ∑ j ∈ Finset.Ioc (cutoffU n) (n / a),
+          ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then 1 else 0
+
+/-- Actual minus unit diagonal convolution at a fixed frequency. -/
+def dilatedDiagonalPrimeErrorJointMode (n : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+        ∑ j ∈ Finset.Ioc (cutoffU n) (n / a),
+          ∑ k ∈ Finset.Ioc (cutoffU n) (n / a'),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              (ArithmeticFunction.vonMangoldt j : ℂ) *
+                (ArithmeticFunction.vonMangoldt k : ℂ) - 1
+            else 0
+
+/-- Exact split of the actual diagonal mode into a unit combinatorial mode and its prime-correlation
+error. -/
+theorem dilatedDiagonalJointMode_eq_unit_add_primeError (n : ℕ) (m : ℤ) :
+    dilatedDiagonalJointMode n m =
+      dilatedDiagonalUnitJointMode n m + dilatedDiagonalPrimeErrorJointMode n m := by
+  unfold dilatedDiagonalJointMode dilatedDiagonalUnitJointMode dilatedDiagonalPrimeErrorJointMode
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a' _ha'
+  rw [← mul_add]
+  apply congrArg (fun z : ℂ =>
+    ((lowMoebiusWeight (cutoffU n) a : ℂ) *
+      (lowMoebiusWeight (cutoffU n) a' : ℂ)) * z)
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j _hj
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro k _hk
+  by_cases hm : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) = m
+  · rw [if_pos hm, if_pos hm, if_pos hm]
+    ring
+  · rw [if_neg hm, if_neg hm, if_neg hm]
+    ring
+
+/-- The unit singular-series residual: subtract the complete nonzero model from the unit zero
+diagonal mode. -/
+def dilatedModelUnitSingularResidual (n R : ℕ) : ℂ :=
+  dilatedDiagonalUnitJointMode n 0 -
+    ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => R < q),
+      ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+        dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) *
+          wideArcModeKernel n q m
+
+/-- The main-term residual is exactly the prime-correlation error plus the unit singular-series
+residual. -/
+theorem dilatedModelJointResidual_eq_primeError_add_unit (n R : ℕ) :
+    dilatedModelJointResidual n R =
+      dilatedDiagonalPrimeErrorJointMode n 0 + dilatedModelUnitSingularResidual n R := by
+  unfold dilatedModelJointResidual dilatedModelUnitSingularResidual
+  rw [dilatedDiagonalJointMode_eq_unit_add_primeError]
+  ring
+
+/-- Two sufficient independent inputs for the model main term. -/
+theorem nonzeroModelMainTerm_of_primeError_unit
+    (hprime : EvenSmall (fun n => dilatedDiagonalPrimeErrorJointMode n 0))
+    (hunit : EvenSmall (fun n => dilatedModelUnitSingularResidual n 0)) :
+    NonzeroModelMainTerm := by
+  have hadd : EvenSmall (fun n => dilatedDiagonalPrimeErrorJointMode n 0 +
+      dilatedModelUnitSingularResidual n 0) := by
+    intro ε hε
+    obtain ⟨N₁, hN₁⟩ := hprime (ε / 2) (by positivity)
+    obtain ⟨N₂, hN₂⟩ := hunit (ε / 2) (by positivity)
+    refine ⟨max N₁ N₂, ?_⟩
+    intro n hn he
+    have h₁ := hN₁ n ((le_max_left _ _).trans hn) he
+    have h₂ := hN₂ n ((le_max_right _ _).trans hn) he
+    calc
+      _ ≤ ‖dilatedDiagonalPrimeErrorJointMode n 0‖ +
+          ‖dilatedModelUnitSingularResidual n 0‖ := norm_add_le _ _
+      _ ≤ (ε / 2) * (n : ℝ) + (ε / 2) * (n : ℝ) := add_le_add h₁ h₂
+      _ = ε * (n : ℝ) := by ring
+  rw [nonzeroModelMainTerm_iff_jointResidual]
+  simpa only [dilatedModelJointResidual_eq_primeError_add_unit] using hadd
+
 end B1B1Port
 

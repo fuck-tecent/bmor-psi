@@ -5992,6 +5992,34 @@ diagonal mode is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M156, with no `sorry`.
 
+## Milestone 157: separate prime-correlation and unit singular-series residuals
+
+M157 splits the actual zero diagonal mode into a zero/one combinatorial mode and a prime-correlation
+error.  `dilatedDiagonalUnitJointMode` counts the same supported atom solutions with coefficient
+one, while `dilatedDiagonalPrimeErrorJointMode` carries the signed error `Λ(j)Λ(k)-1`.
+
+The exact pointwise identity
+
+```lean
+dilatedDiagonalJointMode_eq_unit_add_primeError
+```
+
+is transported to the main-term residual by defining `dilatedModelUnitSingularResidual`.  Then
+
+```lean
+dilatedModelJointResidual_eq_primeError_add_unit
+```
+
+proves that the full residual is exactly the prime-correlation error plus the unit singular-series
+residual.  Finally `nonzeroModelMainTerm_of_primeError_unit` shows that proving both components
+`o(n)` is sufficient for `NonzeroModelMainTerm`.
+
+This identifies two genuinely different remaining tasks: the `ΛΛ-1` correlation component and the
+unit singular-series comparison.  Neither is claimed small, and the decomposition preserves all
+signs and exceptional model contributions.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M157, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the
