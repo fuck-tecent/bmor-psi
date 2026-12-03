@@ -16530,5 +16530,65 @@ theorem dilatedPrimePowerDiagonalSkirtEnergy_small (ε : ℝ) (hε : 0 < ε) :
       norm_num
       ring
 
+/-! ### Milestone 165: numerator collapse for off-diagonal arc energy -/
+
+/-- Off-diagonal energy after summing all reduced numerators into signed Ramanujan phases. -/
+def plainPolynomialArcOffDiagonalRamanujanEnergy (n q : ℕ) (c : ℕ → ℂ) : ℝ :=
+  (∑ m ∈ Finset.range (n + 1),
+    ∑ l ∈ (Finset.range (n + 1)).filter (fun l => l ≠ m),
+      c m * (starRingEnd ℂ) (c l) *
+        ramanujanPhase q (((m : ℤ) - (l : ℤ) : ℤ) : ℝ) *
+        (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)).re
+
+/-- Summing translated off-diagonal energy over reduced numerators gives the exact Ramanujan form. -/
+theorem sum_plainPolynomialArcOffDiagonalEnergy_eq_ramanujan
+    (n q : ℕ) (c : ℕ → ℂ) :
+    (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      plainPolynomialArcOffDiagonalEnergy n q c ((h : ℝ) / (q : ℝ))) =
+      plainPolynomialArcOffDiagonalRamanujanEnergy n q c := by
+  classical
+  let H := (Finset.range q).filter (fun h => h.Coprime q)
+  let S := Finset.range (n + 1)
+  let A : ℕ → ℕ → ℕ → ℂ := fun h m l =>
+    c m * (starRingEnd ℂ) (c l) *
+      phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * ((h : ℝ) / (q : ℝ))) *
+      (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)
+  let B : ℕ → ℕ → ℂ := fun m l =>
+    c m * (starRingEnd ℂ) (c l) * (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)
+  have hcomplex :
+      (∑ h ∈ H, ∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m), A h m l) =
+        ∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m),
+          c m * (starRingEnd ℂ) (c l) *
+            ramanujanPhase q (((m : ℤ) - (l : ℤ) : ℤ) : ℝ) *
+            (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ) := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro m _hm
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro l _hl
+    have hfactor (h : ℕ) : A h m l =
+        B m l * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * ((h : ℝ) / (q : ℝ))) := by
+      dsimp [A, B]
+      ring
+    simp_rw [hfactor]
+    rw [← Finset.mul_sum]
+    rw [show (∑ h ∈ H, phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * ((h : ℝ) / (q : ℝ)))) =
+      ramanujanPhase q (((m : ℤ) - (l : ℤ) : ℤ) : ℝ) from rfl]
+    dsimp [B]
+    ring
+  have hre := congrArg Complex.re hcomplex
+  unfold plainPolynomialArcOffDiagonalEnergy plainPolynomialArcOffDiagonalRamanujanEnergy
+  simpa only [Complex.re_sum] using hre
+
+/-- Proper-power off-diagonal numerator sums collapse to signed Ramanujan phases. -/
+theorem dilatedPrimePowerPart_numerator_offDiagonal_eq_ramanujan (n q : ℕ) :
+    (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      plainPolynomialArcOffDiagonalEnergy n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) ((h : ℝ) / (q : ℝ))) =
+      plainPolynomialArcOffDiagonalRamanujanEnergy n q
+        (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) := by
+  exact sum_plainPolynomialArcOffDiagonalEnergy_eq_ramanujan n q _
+
 end B1B1Port
 

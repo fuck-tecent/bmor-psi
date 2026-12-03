@@ -6190,6 +6190,31 @@ component.  No off-diagonal estimate is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M164, with no `sorry`.
 
+## Milestone 165: numerator collapse for off-diagonal arc energy
+
+M165 prevents the loss of Ramanujan cancellation when summing off-diagonal energy over reduced
+numerators.  `plainPolynomialArcOffDiagonalRamanujanEnergy` replaces each translation-phase
+numerator sum by the signed `ramanujanPhase q (m-l)` while preserving the coefficient products and
+frequency-difference sinc kernel.
+
+The exact identity
+
+```lean
+sum_plainPolynomialArcOffDiagonalEnergy_eq_ramanujan
+```
+
+proves this collapse, and
+
+```lean
+dilatedPrimePowerPart_numerator_offDiagonal_eq_ramanujan
+```
+
+specializes it to proper prime powers.  Thus no triangle inequality is taken over the reduced
+numerators.  The remaining proper-power task is now a signed Ramanujan/frequency-difference
+estimate, rather than an absolute off-diagonal quadruple sum.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M165, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the
