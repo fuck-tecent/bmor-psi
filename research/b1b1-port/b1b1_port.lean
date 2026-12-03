@@ -17272,5 +17272,575 @@ theorem evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy
   evenSmall_deepIntegral_of_skirt_large_model_dilatedPrimeModel
     (skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy hlong hmod) hlarge hmain
 
+/-! ### Milestone 173: reduced-model Parseval and arc-localized energy -/
+
+/-- Regrouping a natural-frequency exponential polynomial gives an ordinary coefficient polynomial. -/
+theorem exponentialPolynomial_natFrequency_eq_plainPolynomial (n : ℕ) {ι : Type*}
+    (s : Finset ι) (A : ι → ℂ) (f : ι → ℕ) (hf : ∀ i ∈ s, f i ≤ n) (β : ℝ) :
+    exponentialPolynomial s A (fun i => (f i : ℤ)) β =
+      plainPolynomial n (natFrequencyCoeff s A f) β := by
+  classical
+  have hmaps : ∀ i ∈ s, f i ∈ Finset.range (n + 1) := by
+    intro i hi
+    exact Finset.mem_range.mpr (by have := hf i hi; omega)
+  unfold exponentialPolynomial plainPolynomial natFrequencyCoeff
+  simp only [Int.cast_natCast]
+  symm
+  calc
+    _ = ∑ k ∈ Finset.range (n + 1), ∑ i ∈ s.filter (fun i => f i = k),
+        A i * phase ((f i : ℝ) * β) := by
+      apply Finset.sum_congr rfl
+      intro k _hk
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [(Finset.mem_filter.mp hi).2]
+    _ = _ := Finset.sum_fiberwise_of_maps_to hmaps _
+
+/-- On a reduced center, the model is its active natural-frequency exponential polynomial. -/
+theorem dilatedPrimeModel_eq_active_natFrequency (n q h : ℕ) (hn : 0 < n)
+    (hq : 0 < q) (hh : h.Coprime q) (β : ℝ) :
+    dilatedPrimeModel n q h β =
+      exponentialPolynomial (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+        (fun i => (dilatedModelNatFrequency i : ℤ)) β := by
+  classical
+  rw [dilatedPrimeModel_eq_exponentialPolynomial n q h hn]
+  unfold exponentialPolynomial dilatedModelActiveIndexSet
+  have hmain :
+      (∑ i ∈ dilatedModelIndexSet n, dilatedModelCoeff n q h i *
+        phase ((dilatedModelFrequency i : ℝ) * β)) =
+      ∑ i ∈ dilatedModelIndexSet n, dilatedModelScalar n q i *
+        phase (((dilatedModelNatFrequency i : ℤ) : ℝ) * β) := by
+    apply Finset.sum_congr rfl
+    intro i _hi
+    rw [dilatedModelCoeff_eq_scalar hq hh]
+    rfl
+  rw [hmain]
+  symm
+  apply Finset.sum_subset (Finset.filter_subset _ _)
+  intro i hi hnot
+  have hzero : dilatedModelScalar n q i = 0 := by
+    by_contra hne
+    exact hnot (Finset.mem_filter.mpr ⟨hi, hne⟩)
+  simp [hzero, dilatedModelFrequency, dilatedModelNatFrequency]
+
+/-- Exact full-circle Parseval identity for the reduced dilated model. -/
+theorem integral_dilatedPrimeModel_norm_sq_reduced {n q h : ℕ}
+    (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q) :
+    (∫ β in (0 : ℝ)..1, ‖dilatedPrimeModel n q h β‖ ^ 2) =
+      ∑ k ∈ Finset.range (n + 1),
+        ‖natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+          dilatedModelNatFrequency k‖ ^ 2 := by
+  have hpoint (β : ℝ) : dilatedPrimeModel n q h β =
+      plainPolynomial n
+        (natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+          dilatedModelNatFrequency) β := by
+    rw [dilatedPrimeModel_eq_active_natFrequency n q h hn hq hh]
+    exact exponentialPolynomial_natFrequency_eq_plainPolynomial n _ _ _
+      (fun i hi => dilatedModelActive_frequency_le n q hn hi) β
+  simp_rw [hpoint]
+  exact integral_plainPolynomial_norm_sq n _
+
+/-- The full-circle reduced-model energy is independent of the reduced numerator. -/
+theorem integral_dilatedPrimeModel_norm_sq_reduced_independent
+    {n q h k : ℕ} (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q) (hk : k.Coprime q) :
+    (∫ β in (0 : ℝ)..1, ‖dilatedPrimeModel n q h β‖ ^ 2) =
+      ∫ β in (0 : ℝ)..1, ‖dilatedPrimeModel n q k β‖ ^ 2 := by
+  rw [integral_dilatedPrimeModel_norm_sq_reduced hn hq hh,
+    integral_dilatedPrimeModel_norm_sq_reduced hn hq hk]
+
+open scoped ArithmeticFunction.zeta
+open OAI.Problem337.DivisorSquareMean
+
+private theorem model_divisor_power_bound_step (j k : ℕ) {p : ℕ} (hp : p.Prime)
+    (h : ∀ a : ℕ, (a + 1) ^ j ≤ (ζ ^ k) (p ^ a)) (a : ℕ) :
+    (a + 1) ^ (j + 1) ≤ (ζ ^ (2 * k)) (p ^ a) := by
+  rw [Nat.mul_comm 2 k, pow_mul, pow_two, ArithmeticFunction.mul_apply,
+    Nat.sum_divisorsAntidiagonal (fun b c => (ζ ^ k) b * (ζ ^ k) c),
+    Nat.sum_divisors_prime_pow hp]
+  calc
+    _ = ∑ _i ∈ Finset.range (a + 1), (a + 1) ^ j := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, pow_succ, Nat.mul_comm]
+      rfl
+    _ ≤ _ := by
+      apply Finset.sum_le_sum
+      intro i hi
+      have hia : i ≤ a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have hi' : a + 1 ≤ (i + 1) * (a - i + 1) := by
+        have ha := Nat.add_sub_of_le hia
+        nlinarith only [ha, Nat.zero_le (i * (a - i))]
+      rw [Nat.pow_div hia hp.pos]
+      exact ((Nat.pow_le_pow_left hi' j).trans_eq (mul_pow ..)).trans
+        (Nat.mul_le_mul (h i) (h (a - i)))
+
+private theorem model_divisor_fourth_majorant_prime_power {p : ℕ} (hp : p.Prime) (a : ℕ) :
+    (a + 1) ^ 4 ≤ (ζ ^ 16) (p ^ a) := by
+  have h2 (b : ℕ) : (b + 1) ^ 2 ≤ (ζ ^ 4) (p ^ b) := by
+    have hs : ArithmeticFunction.sigma 0 = ζ * ζ := by
+      rw [← ArithmeticFunction.zeta_mul_pow_eq_sigma, ArithmeticFunction.pow_zero_eq_zeta]
+    have he : (ArithmeticFunction.sigma 0) * (ArithmeticFunction.sigma 0) = ζ ^ 4 := by
+      rw [hs]
+      ring
+    exact he ▸ square_le_sigma_convolution_prime_pow hp b
+  exact model_divisor_power_bound_step 3 8 hp
+    (model_divisor_power_bound_step 2 4 hp h2) a
+
+/-- Elementary fourth divisor majorant with sixteen zeta convolutions. -/
+theorem model_card_divisors_fourth_le_zeta_sixteen (n : ℕ) :
+    n.divisors.card ^ 4 ≤ (ζ ^ 16) n := by
+  by_cases hn : n = 0
+  · simp [hn]
+  have hM : ArithmeticFunction.IsMultiplicative (ζ ^ 16 : ArithmeticFunction ℕ) :=
+    ArithmeticFunction.isMultiplicative_zeta.pow
+  rw [Nat.card_divisors hn, ← Finset.prod_pow,
+    hM.multiplicative_factorization (ζ ^ 16) hn]
+  change _ ≤ ∏ p ∈ n.factorization.support, (ζ ^ 16) (p ^ n.factorization p)
+  rw [Nat.support_factorization]
+  exact Finset.prod_le_prod fun _ hp =>
+    model_divisor_fourth_majorant_prime_power (Nat.prime_of_mem_primeFactors hp) _
+
+/-- Elementary fourth divisor moment in harmonic form. -/
+theorem model_sum_divisor_fourth_power_le (N : ℕ) :
+    (∑ n ∈ Finset.Ioc 0 N, (n.divisors.card : ℝ) ^ 4) ≤
+      (N : ℝ) * (harmonic N : ℝ) ^ 15 := by
+  calc
+    _ ≤ ∑ n ∈ Finset.Ioc 0 N, (((ζ ^ 16 : ArithmeticFunction ℕ) n : ℕ) : ℝ) :=
+      Finset.sum_le_sum fun n _ => by exact_mod_cast model_card_divisors_fourth_le_zeta_sixteen n
+    _ ≤ _ := by
+      simpa only [Nat.cast_sum] using sum_zeta_pow_le_harmonic 15 N
+
+/-- The positive frequencies in `range (n+1)` reindex to `Ioc 0 n`. -/
+theorem sum_range_divisor_fourth_eq_Ioc (n : ℕ) :
+    (∑ k ∈ Finset.range n, ((k + 1).divisors.card : ℝ) ^ 4) =
+      ∑ k ∈ Finset.Ioc 0 n, (k.divisors.card : ℝ) ^ 4 := by
+  classical
+  apply Finset.sum_bij (fun k _ => k + 1)
+  · intro k hk
+    exact Finset.mem_Ioc.mpr ⟨by omega, by simpa using Finset.mem_range.mp hk⟩
+  · intro k _hk k' _hk' heq
+    omega
+  · intro k hk
+    obtain ⟨hk0, hkn⟩ := Finset.mem_Ioc.mp hk
+    refine ⟨k - 1, Finset.mem_range.mpr (by omega), by omega⟩
+  · intro _k _hk
+    rfl
+
+/-- Uniform reduced-model full-circle energy cap from the fourth divisor moment. -/
+theorem integral_dilatedPrimeModel_norm_sq_le_divisorFourth {n q h : ℕ}
+    (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q) :
+    (∫ β in (0 : ℝ)..1, ‖dilatedPrimeModel n q h β‖ ^ 2) ≤
+      4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (harmonic n : ℝ) ^ 15 := by
+  let F := natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+    dilatedModelNatFrequency
+  have hpositive (k : ℕ) (hk : 0 < k) :
+      ‖F k‖ ^ 2 ≤ 4 * (k.divisors.card : ℝ) ^ 4 := by
+    have h := dilatedModelNatFrequencyCoeff_norm_le n q k hq hk
+    calc
+      _ ≤ (2 * (k.divisors.card : ℝ) ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = _ := by ring
+  have hzero : ‖F 0‖ ^ 2 ≤ 4 * (lowCut n : ℝ) ^ 4 := by
+    have h := dilatedModelNatFrequencyCoeff_zero_norm_le n q hq
+    calc
+      _ ≤ (2 * (lowCut n : ℝ) ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = _ := by ring
+  rw [integral_dilatedPrimeModel_norm_sq_reduced hn hq hh]
+  change (∑ k ∈ Finset.range (n + 1), ‖F k‖ ^ 2) ≤ _
+  rw [Finset.sum_range_succ']
+  calc
+    _ ≤ (∑ k ∈ Finset.range n, 4 * ((k + 1).divisors.card : ℝ) ^ 4) +
+        4 * (lowCut n : ℝ) ^ 4 := by
+      apply add_le_add _ hzero
+      apply Finset.sum_le_sum
+      intro k _hk
+      exact hpositive (k + 1) (Nat.succ_pos k)
+    _ = 4 * (∑ k ∈ Finset.Ioc 0 n, (k.divisors.card : ℝ) ^ 4) +
+        4 * (lowCut n : ℝ) ^ 4 := by
+      rw [← Finset.mul_sum, sum_range_divisor_fourth_eq_Ioc]
+    _ ≤ 4 * ((n : ℝ) * (harmonic n : ℝ) ^ 15) + 4 * (lowCut n : ℝ) ^ 4 := by
+      have hm : 4 * (∑ k ∈ Finset.Ioc 0 n, (k.divisors.card : ℝ) ^ 4) ≤
+          4 * ((n : ℝ) * (harmonic n : ℝ) ^ 15) :=
+        mul_le_mul_of_nonneg_left (model_sum_divisor_fourth_power_le n)
+          (by norm_num : (0 : ℝ) ≤ 4)
+      exact add_le_add hm (le_refl _)
+    _ = _ := by ring
+
+/-- Logarithmic form of the reduced-model full-circle energy cap. -/
+theorem integral_dilatedPrimeModel_norm_sq_le_log {n q h : ℕ}
+    (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q) :
+    (∫ β in (0 : ℝ)..1, ‖dilatedPrimeModel n q h β‖ ^ 2) ≤
+      4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15 := by
+  apply (integral_dilatedPrimeModel_norm_sq_le_divisorFourth hn hq hh).trans
+  have hH := pow_le_pow_left₀ (real_harmonic_nonneg n) (harmonic_le_one_add_log n) 15
+  have hm : 4 * (n : ℝ) * (harmonic n : ℝ) ^ 15 ≤
+      4 * (n : ℝ) * (1 + Real.log n) ^ 15 :=
+    mul_le_mul_of_nonneg_left hH (by positivity : (0 : ℝ) ≤ 4 * n)
+  exact add_le_add (le_refl _) hm
+
+/-- The dilated model energy density is `1`-periodic in its archimedean offset. -/
+theorem dilated_prime_model_periodic (n q h : ℕ) (hn : 0 < n) :
+    Function.Periodic (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2) 1 := by
+  intro β
+  apply congrArg (fun z : ℂ => ‖z‖ ^ 2)
+  simp_rw [dilatedPrimeModel_eq_exponentialPolynomial n q h hn]
+  unfold exponentialPolynomial
+  apply Finset.sum_congr rfl
+  intro i _hi
+  have hint : phase ((dilatedModelFrequency i : ℤ) : ℝ) = 1 := by
+    simpa using phase_int (dilatedModelFrequency i)
+  rw [show (dilatedModelFrequency i : ℝ) * (β + 1) =
+    (dilatedModelFrequency i : ℝ) * β + (dilatedModelFrequency i : ℝ) by ring,
+    phase_add, hint, mul_one]
+
+/-- One reduced model skirt cell is bounded by its full-circle energy. -/
+theorem dilatedPrimeModel_skirt_le_fullCircle_cell (n q h H₀ : ℕ)
+    (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q)
+    (hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2) :
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimeModel n q h β‖ ^ 2)) ≤
+    ∫ β in (0 : ℝ)..1, ‖dilatedPrimeModel n q h β‖ ^ 2 := by
+  have hρhalf : (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤ 1 / 2 := by
+    calc
+      _ ≤ (cutoffH n : ℝ) / (n : ℝ) := by
+        apply div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity)
+        have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+        have hnR : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+        nlinarith
+      _ ≤ _ := hHn
+  exact interval_skirt_energy_le_period
+    (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2)
+    ((continuous_dilatedPrimeModel n q h).norm.pow 2) (fun _ => by positivity)
+    (dilated_prime_model_periodic n q h hn)
+    (ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))
+    (ρ₀ := innerArcRadius n q H₀) (by positivity) hρhalf
+    (innerArcRadius_nonneg_le n q H₀).1
+
+/-- Explicit finite polylogarithmic cap for the exact dilated-model skirt energy. -/
+theorem skirtModelEnergy_dilatedPrimeModel_le_fullCircle_cap (n R H₀ : ℕ)
+    (hn : 0 < n) (hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2) :
+    skirtModelEnergy n R H₀ (dilatedPrimeModel n) ≤
+      (R + 1 : ℝ) ^ 2 *
+        (4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15) := by
+  classical
+  let Q := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)
+  let C := 4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15
+  have hnR1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hC : 0 ≤ C := by
+    dsimp [C]
+    positivity
+  have hcell (q h : ℕ) (hq : 0 < q) (hh : h.Coprime q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+        ‖dilatedPrimeModel n q h β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedPrimeModel n q h β‖ ^ 2)) ≤ C :=
+    (dilatedPrimeModel_skirt_le_fullCircle_cell n q h H₀ hn hq hh hHn).trans
+      (integral_dilatedPrimeModel_norm_sq_le_log hn hq hh)
+  have hQcard : (Q.card : ℝ) ≤ (R + 1 : ℝ) := by
+    have hsub : Q ⊆ Finset.range (R + 1) := by
+      intro q hq
+      exact Finset.mem_range.mpr (by have := (Finset.mem_filter.mp hq).2; omega)
+    exact_mod_cast (Finset.card_le_card hsub).trans_eq (Finset.card_range (R + 1))
+  unfold skirtModelEnergy
+  change (∑ q ∈ Q, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimeModel n q h β‖ ^ 2))) ≤ (R + 1 : ℝ) ^ 2 * C
+  calc
+    _ ≤ ∑ q ∈ Q, ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q), C := by
+      apply Finset.sum_le_sum
+      intro q hq
+      apply Finset.sum_le_sum
+      intro h hh
+      exact hcell q h (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+        (Finset.mem_filter.mp hh).2
+    _ = ∑ q ∈ Q, (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) * C := by
+      simp
+    _ ≤ ∑ _q ∈ Q, (R + 1 : ℝ) * C := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hqR : q ≤ R := (Finset.mem_filter.mp hq).2
+      have hcard : (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) ≤
+          (R + 1 : ℝ) := by
+        have hc : ((Finset.range q).filter (fun h => h.Coprime q)).card ≤ q :=
+          (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+        exact_mod_cast hc.trans (by omega : q ≤ R + 1)
+      exact mul_le_mul_of_nonneg_right hcard hC
+    _ = (Q.card : ℝ) * ((R + 1 : ℝ) * C) := by simp
+    _ ≤ (R + 1 : ℝ) * ((R + 1 : ℝ) * C) := by
+      exact mul_le_mul_of_nonneg_right hQcard (mul_nonneg (by positivity) hC)
+    _ = _ := by ring
+
+/-- Eventual polylogarithmic model skirt bound.  This is not the constant-`C` premise of M172. -/
+theorem skirtModelEnergy_dilatedPrimeModel_eventually_polylog :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤
+      1200000 * (n : ℝ) * (Real.log n) ^ 17 := by
+  filter_upwards [eventually_arc_cutoff_bound, eventually_n_div_lowCut_ge 1,
+    Filter.eventually_ge_atTop 3] with n hcut hNmin hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hnR1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hB1 : 1 ≤ cutoffB n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow hnR1 (by norm_num)
+  have hmainR : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n := by
+    exact_mod_cast hcut
+  have hHr : (cutoffH n : ℝ) / (n : ℝ) < 1 / (2 * (cutoffB n : ℝ)) := by
+    have hmul : (cutoffH n : ℝ) * (2 * (cutoffB n : ℝ)) < n := by
+      unfold cutoffH
+      unfold logSq at hmainR
+      convert hmainR using 1 <;> push_cast <;> ring
+    have hlt : (cutoffH n : ℝ) < (n : ℝ) / (2 * (cutoffB n : ℝ)) :=
+      (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr hmul
+    calc
+      _ < ((n : ℝ) / (2 * (cutoffB n : ℝ))) / (n : ℝ) :=
+        div_lt_div_of_pos_right hlt hnR
+      _ = _ := by field_simp
+  have hhalf : 1 / (2 * (cutoffB n : ℝ)) ≤ 1 / 2 := by
+    have hB : (1 : ℝ) ≤ cutoffB n := by exact_mod_cast hB1
+    gcongr
+    nlinarith
+  have hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2 := hHr.le.trans hhalf
+  have hRle := longModulusCutoff_le_two_log n hNmin
+  have hlog1 : (1 : ℝ) ≤ Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hmono := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hRplus : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := by
+    nlinarith
+  have hB4 : (lowCut n : ℝ) ^ 4 ≤ (n : ℝ) := by
+    calc
+      _ = ((lowCut n : ℝ) ^ 2) ^ 2 := by ring
+      _ ≤ (Real.sqrt n) ^ 2 := pow_le_pow_left₀ (by positivity) (lowCut_sq_le_sqrt n hn0) 2
+      _ = _ := Real.sq_sqrt (Nat.cast_nonneg n)
+  have hlogplus : 1 + Real.log n ≤ 2 * Real.log n := by linarith
+  have hlogpow : (1 + Real.log n) ^ 15 ≤ (2 * Real.log n) ^ 15 :=
+    pow_le_pow_left₀ (by positivity) hlogplus 15
+  calc
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 *
+        (4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15) :=
+      skirtModelEnergy_dilatedPrimeModel_le_fullCircle_cap n (longModulusCutoff n)
+        (longModulusCutoff n) hn0 hHn
+    _ ≤ (3 * Real.log n) ^ 2 *
+        (4 * (n : ℝ) + 4 * (n : ℝ) * (2 * Real.log n) ^ 15) := by
+      have hfactor : 4 * (lowCut n : ℝ) ^ 4 +
+          4 * (n : ℝ) * (1 + Real.log n) ^ 15 ≤
+          4 * (n : ℝ) + 4 * (n : ℝ) * (2 * Real.log n) ^ 15 := by
+        gcongr
+      exact mul_le_mul (pow_le_pow_left₀ (by positivity) hRplus 2) hfactor (by positivity) (by positivity)
+    _ = 36 * (n : ℝ) * (Real.log n) ^ 2 +
+        1179648 * (n : ℝ) * (Real.log n) ^ 17 := by ring
+    _ ≤ 36 * (n : ℝ) * (Real.log n) ^ 17 +
+        1179648 * (n : ℝ) * (Real.log n) ^ 17 := by
+      gcongr
+      omega
+    _ = 1179684 * (n : ℝ) * (Real.log n) ^ 17 := by ring
+    _ ≤ _ := by gcongr; norm_num
+
+/-! ### Milestone 174: annulus-localized model energy -/
+
+/-- Real sinc kernel of a symmetric interval of arbitrary radius. -/
+def symmetricArcModeRealKernel (ρ : ℝ) (m : ℤ) : ℝ :=
+  if m = 0 then 2 * ρ else Real.sin (2 * Real.pi * (m : ℝ) * ρ) / (Real.pi * (m : ℝ))
+
+/-- Exact Fourier transform of an integer mode on an arbitrary symmetric interval. -/
+theorem integral_phase_symmetric_eq_symmetricArcModeRealKernel (ρ : ℝ) (m : ℤ) :
+    (∫ β in (-ρ)..ρ, phase ((m : ℝ) * β)) =
+      (symmetricArcModeRealKernel ρ m : ℂ) := by
+  by_cases hm : m = 0
+  · subst m
+    simp [symmetricArcModeRealKernel, phase, show ρ - (-ρ) = 2 * ρ by ring]
+  · simp only [symmetricArcModeRealKernel, hm, if_false]
+    rw [Complex.ofReal_div]
+    exact integral_phase_symmetric m hm ρ
+
+/-- Arbitrary-radius arcwise energy in signed frequency-difference form. -/
+theorem interval_plainPolynomial_norm_sq_expand_complex_radius
+    (n : ℕ) (c : ℕ → ℂ) (c₀ ρ : ℝ) :
+    (∫ β in (-ρ)..ρ, ‖plainPolynomial n c (c₀ + β)‖ ^ 2) =
+      (∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        c m * (starRingEnd ℂ) (c l) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          (symmetricArcModeRealKernel ρ ((m : ℤ) - (l : ℤ)) : ℂ)).re := by
+  classical
+  have hconj (x : ℝ) : (starRingEnd ℂ) (phase x) = phase (-x) := by
+    unfold phase
+    rw [← Complex.exp_conj]
+    congr 1
+    simp [map_mul, map_ofNat]
+  have hpoint (β : ℝ) :
+      (((‖plainPolynomial n c (c₀ + β)‖ ^ 2 : ℝ) : ℂ)) =
+        ∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+          c m * (starRingEnd ℂ) (c l) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β) := by
+    have hnorm : (((‖plainPolynomial n c (c₀ + β)‖ ^ 2 : ℝ) : ℂ)) =
+        plainPolynomial n c (c₀ + β) * (starRingEnd ℂ) (plainPolynomial n c (c₀ + β)) := by
+      have h := Complex.mul_conj' (plainPolynomial n c (c₀ + β))
+      simpa only [Complex.ofReal_pow] using h.symm
+    rw [hnorm]
+    unfold plainPolynomial
+    rw [map_sum]
+    simp_rw [map_mul, hconj]
+    rw [Finset.sum_mul_sum]
+    apply Finset.sum_congr rfl
+    intro m _hm
+    apply Finset.sum_congr rfl
+    intro l _hl
+    have hph : phase ((m : ℝ) * (c₀ + β)) * phase (-((l : ℝ) * (c₀ + β))) =
+        phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β) := by
+      rw [← phase_add, ← phase_add]
+      congr 1
+      push_cast
+      ring
+    calc
+      _ = c m * (starRingEnd ℂ) (c l) *
+          (phase ((m : ℝ) * (c₀ + β)) * phase (-((l : ℝ) * (c₀ + β)))) := by ring
+      _ = _ := by rw [hph]; ring
+  have hcomplex :
+      (((∫ β in (-ρ)..ρ, ‖plainPolynomial n c (c₀ + β)‖ ^ 2 : ℝ) : ℂ)) =
+        ∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+          c m * (starRingEnd ℂ) (c l) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+            (symmetricArcModeRealKernel ρ ((m : ℤ) - (l : ℤ)) : ℂ) := by
+    rw [← intervalIntegral.integral_ofReal]
+    simp_rw [hpoint]
+    rw [intervalIntegral.integral_finsetSum]
+    swap
+    · intro m _hm
+      exact (by unfold phase; fun_prop : Continuous fun β : ℝ => ∑ l ∈ Finset.range (n + 1),
+        c m * (starRingEnd ℂ) (c l) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+    apply Finset.sum_congr rfl
+    intro m _hm
+    rw [intervalIntegral.integral_finsetSum]
+    swap
+    · intro l _hl
+      exact (by unfold phase; fun_prop : Continuous fun β : ℝ =>
+        c m * (starRingEnd ℂ) (c l) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+    apply Finset.sum_congr rfl
+    intro l _hl
+    rw [intervalIntegral.integral_const_mul]
+    rw [integral_phase_symmetric_eq_symmetricArcModeRealKernel]
+  have hre := congrArg Complex.re hcomplex
+  simpa only [Complex.ofReal_re, Complex.re_sum] using hre
+
+/-- Outer-minus-inner sinc kernel on a two-sided annulus. -/
+def annulusArcModeRealKernel (ρ ρ₀ : ℝ) (m : ℤ) : ℝ :=
+  symmetricArcModeRealKernel ρ m - symmetricArcModeRealKernel ρ₀ m
+
+/-- Adjacent-interval algebra for real-valued energy densities. -/
+theorem intervalIntegral_eq_inner_add_skirt_real (f : ℝ → ℝ) (hf : Continuous f) (ρ ρ₀ : ℝ) :
+    (∫ β in -ρ..ρ, f β) = (∫ β in -ρ₀..ρ₀, f β) +
+      ((∫ β in -ρ..-ρ₀, f β) + (∫ β in ρ₀..ρ, f β)) := by
+  have h₁ : (∫ β in -ρ..-ρ₀, f β) + (∫ β in -ρ₀..0, f β) = ∫ β in -ρ..0, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₂ : (∫ β in 0..ρ₀, f β) + (∫ β in ρ₀..ρ, f β) = ∫ β in 0..ρ, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₃ : (∫ β in -ρ..0, f β) + (∫ β in 0..ρ, f β) = ∫ β in -ρ..ρ, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  have h₄ : (∫ β in -ρ₀..0, f β) + (∫ β in 0..ρ₀, f β) = ∫ β in -ρ₀..ρ₀, f β :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _)
+  calc
+    _ = (∫ β in -ρ..0, f β) + (∫ β in 0..ρ, f β) := h₃.symm
+    _ = ((∫ β in -ρ..-ρ₀, f β) + (∫ β in -ρ₀..0, f β)) +
+        ((∫ β in 0..ρ₀, f β) + (∫ β in ρ₀..ρ, f β)) := by rw [h₁, h₂]
+    _ = ((∫ β in -ρ₀..0, f β) + (∫ β in 0..ρ₀, f β)) +
+        ((∫ β in -ρ..-ρ₀, f β) + (∫ β in ρ₀..ρ, f β)) := by ring
+    _ = _ := by rw [h₄]
+
+/-- Exact two-sided annulus energy with outer-minus-inner frequency-difference kernels. -/
+theorem interval_plainPolynomial_annulus_norm_sq_expand_complex
+    (n : ℕ) (c : ℕ → ℂ) (c₀ ρ ρ₀ : ℝ) :
+    ((∫ β in (-ρ)..(-ρ₀), ‖plainPolynomial n c (c₀ + β)‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖plainPolynomial n c (c₀ + β)‖ ^ 2)) =
+      (∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        c m * (starRingEnd ℂ) (c l) *
+          phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * c₀) *
+          (annulusArcModeRealKernel ρ ρ₀ ((m : ℤ) - (l : ℤ)) : ℂ)).re := by
+  have hsplit := intervalIntegral_eq_inner_add_skirt_real
+    (fun β => ‖plainPolynomial n c (c₀ + β)‖ ^ 2)
+    ((by unfold plainPolynomial phase; fun_prop : Continuous fun β : ℝ =>
+      ‖plainPolynomial n c (c₀ + β)‖ ^ 2)) ρ ρ₀
+  have hout := interval_plainPolynomial_norm_sq_expand_complex_radius n c c₀ ρ
+  have hin := interval_plainPolynomial_norm_sq_expand_complex_radius n c c₀ ρ₀
+  calc
+    _ = (∫ β in (-ρ)..ρ, ‖plainPolynomial n c (c₀ + β)‖ ^ 2) -
+        (∫ β in (-ρ₀)..ρ₀, ‖plainPolynomial n c (c₀ + β)‖ ^ 2) := by linarith
+    _ = _ - _ := by rw [hout, hin]
+    _ = _ := by
+      unfold annulusArcModeRealKernel
+      simp only [Complex.ofReal_sub, mul_sub, Finset.sum_sub_distrib, Complex.sub_re]
+
+/-- Reduced dilated-model coefficient at a natural frequency. -/
+def dilatedModelReducedFrequencyCoeff (n q : ℕ) : ℕ → ℂ :=
+  natFrequencyCoeff (dilatedModelActiveIndexSet n q) (dilatedModelScalar n q)
+    dilatedModelNatFrequency
+
+/-- The reduced model is the ordinary polynomial of its regrouped frequency coefficients. -/
+theorem dilatedPrimeModel_eq_plainPolynomial_frequencyCoeff (n q h : ℕ)
+    (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q) (β : ℝ) :
+    dilatedPrimeModel n q h β =
+      plainPolynomial n (dilatedModelReducedFrequencyCoeff n q) β := by
+  unfold dilatedModelReducedFrequencyCoeff
+  rw [dilatedPrimeModel_eq_active_natFrequency n q h hn hq hh]
+  exact exponentialPolynomial_natFrequency_eq_plainPolynomial n _ _ _
+    (fun i hi => dilatedModelActive_frequency_le n q hn hi) β
+
+/-- Exact reduced-model energy on one two-sided skirt annulus. -/
+def dilatedModelReducedAnnulusEnergy (n q H₀ : ℕ) : ℝ :=
+  (∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+    dilatedModelReducedFrequencyCoeff n q m *
+      (starRingEnd ℂ) (dilatedModelReducedFrequencyCoeff n q l) *
+      (annulusArcModeRealKernel
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀)
+        ((m : ℤ) - (l : ℤ)) : ℂ)).re
+
+/-- One reduced-model skirt cell equals its exact annulus-kernel quadratic form. -/
+theorem dilatedPrimeModel_skirt_cell_eq_reducedAnnulus (n q h H₀ : ℕ)
+    (hn : 0 < n) (hq : 0 < q) (hh : h.Coprime q) :
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+      ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimeModel n q h β‖ ^ 2)) =
+      dilatedModelReducedAnnulusEnergy n q H₀ := by
+  have hpoint (β : ℝ) : dilatedPrimeModel n q h β =
+      plainPolynomial n (dilatedModelReducedFrequencyCoeff n q) β :=
+    dilatedPrimeModel_eq_plainPolynomial_frequencyCoeff n q h hn hq hh β
+  simp_rw [hpoint]
+  unfold dilatedModelReducedAnnulusEnergy
+  simpa [phase] using interval_plainPolynomial_annulus_norm_sq_expand_complex
+    n (dilatedModelReducedFrequencyCoeff n q) 0
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀)
+
+/-- The complete model skirt energy is an exact numerator-weighted annulus quadratic form. -/
+theorem skirtModelEnergy_dilatedPrimeModel_eq_annulus (n R H₀ : ℕ) (hn : 0 < n) :
+    skirtModelEnergy n R H₀ (dilatedPrimeModel n) =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          dilatedModelReducedAnnulusEnergy n q H₀ := by
+  classical
+  unfold skirtModelEnergy
+  calc
+    _ = ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          dilatedModelReducedAnnulusEnergy n q H₀ := by
+      apply Finset.sum_congr rfl
+      intro q hq
+      apply Finset.sum_congr rfl
+      intro h hh
+      exact dilatedPrimeModel_skirt_cell_eq_reducedAnnulus n q h H₀ hn
+        (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1 (Finset.mem_filter.mp hh).2
+    _ = _ := by simp
+
 end B1B1Port
 

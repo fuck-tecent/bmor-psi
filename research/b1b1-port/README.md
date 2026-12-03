@@ -6440,3 +6440,77 @@ still separate.  No unconditional skirt or full b1-b1 claim is made: joint long-
 model energy, large nonzero modes, and the signed model main term remain open.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M172, with no `sorry`.
+
+## Milestone 173: exact reduced-model Parseval and a polylogarithmic skirt cap
+
+M173 regroups the reduced dilated model by natural frequency before applying Parseval:
+
+```lean
+exponentialPolynomial_natFrequency_eq_plainPolynomial
+dilatedPrimeModel_eq_active_natFrequency
+integral_dilatedPrimeModel_norm_sq_reduced
+```
+
+Thus the full-circle model energy is exactly the squared mass of the active frequency coefficients,
+and is independent of the reduced numerator.  This avoids any atom-count Cauchy factor.
+
+A short elementary fourth divisor moment is ported locally rather than importing a large unrelated
+module.  Together with the existing active-fibre bounds it gives
+
+```lean
+integral_dilatedPrimeModel_norm_sq_le_divisorFourth
+integral_dilatedPrimeModel_norm_sq_le_log
+```
+
+with cap `4 B₁^4 + 4 n (1+log n)^15`.  Periodicity then yields the exact-skirt estimate
+
+```lean
+skirtModelEnergy_dilatedPrimeModel_le_fullCircle_cap
+skirtModelEnergy_dilatedPrimeModel_eventually_polylog
+```
+
+with eventual bound `1200000 * n * (log n)^17`.
+
+This is **not** the constant-`C` `O(n)` premise required by M172: full-circle transport discards the
+inner radius and introduces centre-count and divisor-moment logarithms.  The next structurally
+necessary step is an arbitrary-radius annulus Parseval identity, subtracting the inner and outer
+frequency-difference kernels while retaining `H₀`.  No uniform model-energy bound or unconditional
+skirt discrepancy is claimed.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M173, with no `sorry`.
+
+## Milestone 174: exact annulus-localized model energy
+
+M174 introduces arbitrary-radius and outer-minus-inner sinc kernels,
+
+```lean
+symmetricArcModeRealKernel
+annulusArcModeRealKernel
+```
+
+and proves the arbitrary-radius complex-coefficient expansion followed by
+
+```lean
+interval_plainPolynomial_annulus_norm_sq_expand_complex
+```
+
+for the exact two-sided annulus.  Specializing to the regrouped reduced-model coefficients gives
+
+```lean
+dilatedPrimeModel_skirt_cell_eq_reducedAnnulus
+skirtModelEnergy_dilatedPrimeModel_eq_annulus
+```
+
+The latter identifies `skirtModelEnergy` with a denominator sum of numerator-cardinality-weighted
+quadratic forms in `dilatedModelReducedFrequencyCoeff`, with the kernel
+
+```text
+K(m; outer radius) - K(m; innerArcRadius n q H₀).
+```
+
+Thus the inner radius `H₀` is now retained exactly, unlike in M173's full-circle transport.  This is
+the correct finite object for a uniform `O(n)` attempt.  The remaining work is quantitative:
+control the zero-frequency skirt-width contribution and the signed off-diagonal annulus kernels,
+then sum their coefficient quadratic forms over `q`.  M172's model-energy premise remains open.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M174, with no `sorry`.
