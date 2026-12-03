@@ -6215,6 +6215,27 @@ estimate, rather than an absolute off-diagonal quadruple sum.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M165, with no `sorry`.
 
+## Milestone 166: gcd-weighted Ramanujan summands
+
+M166 gives the local arithmetic/archimedean cap needed for the next signed frequency analysis.
+For any coefficient sequence and indices `m,l`,
+
+```lean
+plainPolynomialArcOffDiagonalRamanujanTerm_norm_le
+```
+
+bounds the corresponding summand by
+
+```text
+‖c(m)c(l)‖ * gcd(q,|m-l|) * |wideArcModeRealKernel(m-l)|.
+```
+
+The Ramanujan gcd estimate and the real frequency-difference kernel are therefore retained exactly.
+This is only a pointwise summand bound, not a global off-diagonal estimate; the next summation must
+use the proper-power support and gcd structure rather than repeat the rejected atom-count losses.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M166, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the

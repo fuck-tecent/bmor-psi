@@ -16590,5 +16590,23 @@ theorem dilatedPrimePowerPart_numerator_offDiagonal_eq_ramanujan (n q : ℕ) :
         (fun m => (lowBandCoefficientTopProper n (cutoffU n) m : ℂ)) := by
   exact sum_plainPolynomialArcOffDiagonalEnergy_eq_ramanujan n q _
 
+/-! ### Milestone 166: gcd-weighted Ramanujan summands -/
+
+/-- Pointwise norm cap for one signed Ramanujan/frequency-difference summand. -/
+theorem plainPolynomialArcOffDiagonalRamanujanTerm_norm_le
+    (n q : ℕ) (c : ℕ → ℂ) (m l : ℕ) :
+    ‖c m * (starRingEnd ℂ) (c l) * ramanujanPhase q (((m : ℤ) - (l : ℤ)) : ℝ) *
+      (wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) : ℂ)‖ ≤
+      ‖c m * c l‖ * (q.gcd ((m : ℤ) - (l : ℤ)).natAbs : ℝ) *
+        |wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ))| := by
+  have hram := ramanujanPhase_int_norm_le_gcd q ((m : ℤ) - (l : ℤ))
+  rw [Int.cast_sub] at hram
+  rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have hcoef : ‖c m * (starRingEnd ℂ) (c l)‖ = ‖c m * c l‖ := by
+    simp [norm_mul]
+  rw [hcoef]
+  exact mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left hram (norm_nonneg _)) (abs_nonneg _)
+
 end B1B1Port
 
