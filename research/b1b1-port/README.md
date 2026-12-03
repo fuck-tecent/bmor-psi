@@ -6514,3 +6514,43 @@ control the zero-frequency skirt-width contribution and the signed off-diagonal 
 then sum their coefficient quadratic forms over `q`.  M172's model-energy premise remains open.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M174, with no `sorry`.
+
+## Milestone 175: diagonal model energy is linear; only signed off-diagonal energy remains
+
+M175 gives the zero, sine-difference, and product-to-sum formulas for the annulus kernel and splits
+every reduced-model annulus quadratic form exactly into
+
+```lean
+plainPolynomialAnnulusDiagonalEnergy
+plainPolynomialAnnulusOffDiagonalEnergy
+```
+
+After numerator and denominator summation,
+
+```lean
+skirtModelEnergy_dilatedPrimeModel_eq_annulus_diagonal_add_offDiagonal
+```
+
+identifies the complete model skirt energy as diagonal plus signed off-diagonal energy.
+
+The zero mode is exactly the two-sided skirt width.  Combining this with the reduced coefficient
+`L²` cap proves
+
+```lean
+dilatedModelDiagonalAnnulusEnergy_le_cap
+dilatedModelDiagonalAnnulusEnergy_eventually_linear
+```
+
+so the diagonal contribution is uniformly at most `3221400000 * n` eventually.  Consequently
+
+```lean
+skirtModelEnergy_dilatedPrimeModel_O_of_offDiagonal
+skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy_offDiagonal
+```
+
+reduce the model-energy premise and the signed skirt discrepancy to the single remaining model
+input: a constant-linear bound on `dilatedModelOffDiagonalAnnulusEnergy`.  Joint long-error energy,
+large nonzero modes, and the signed model main term remain separate.  No off-diagonal estimate is
+claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M175, with no `sorry`.

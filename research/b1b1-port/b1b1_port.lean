@@ -17842,5 +17842,338 @@ theorem skirtModelEnergy_dilatedPrimeModel_eq_annulus (n R H₀ : ℕ) (hn : 0 <
         (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1 (Finset.mem_filter.mp hh).2
     _ = _ := by simp
 
+/-! ### Milestone 175: annulus diagonal/off-diagonal split -/
+
+/-- The zero-frequency annulus kernel is exactly the two-sided skirt width. -/
+theorem annulusArcModeRealKernel_zero (ρ ρ₀ : ℝ) :
+    annulusArcModeRealKernel ρ ρ₀ 0 = 2 * (ρ - ρ₀) := by
+  simp [annulusArcModeRealKernel, symmetricArcModeRealKernel]
+  ring
+
+/-- Nonzero annulus kernels retain the signed difference of sine transforms. -/
+theorem annulusArcModeRealKernel_eq_sin_sub {m : ℤ} (hm : m ≠ 0) (ρ ρ₀ : ℝ) :
+    annulusArcModeRealKernel ρ ρ₀ m =
+      (Real.sin (2 * Real.pi * (m : ℝ) * ρ) -
+        Real.sin (2 * Real.pi * (m : ℝ) * ρ₀)) / (Real.pi * (m : ℝ)) := by
+  simp [annulusArcModeRealKernel, symmetricArcModeRealKernel, hm]
+  ring
+
+/-- Product-to-sum form preserving the annulus center and width oscillation. -/
+theorem annulusArcModeRealKernel_eq_cos_mul_sin {m : ℤ} (hm : m ≠ 0) (ρ ρ₀ : ℝ) :
+    annulusArcModeRealKernel ρ ρ₀ m =
+      (2 * Real.sin (Real.pi * (m : ℝ) * (ρ - ρ₀)) *
+        Real.cos (Real.pi * (m : ℝ) * (ρ + ρ₀))) / (Real.pi * (m : ℝ)) := by
+  rw [annulusArcModeRealKernel_eq_sin_sub hm, Real.sin_sub_sin]
+  have hsin : (2 * Real.pi * (m : ℝ) * ρ - 2 * Real.pi * (m : ℝ) * ρ₀) / 2 =
+      Real.pi * (m : ℝ) * (ρ - ρ₀) := by ring
+  have hcos : (2 * Real.pi * (m : ℝ) * ρ + 2 * Real.pi * (m : ℝ) * ρ₀) / 2 =
+      Real.pi * (m : ℝ) * (ρ + ρ₀) := by ring
+  rw [hsin, hcos]
+
+/-- Zero-frequency contribution to an annulus quadratic form. -/
+def plainPolynomialAnnulusDiagonalEnergy (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) : ℝ :=
+  (∑ m ∈ Finset.range (n + 1), ‖c m‖ ^ 2) * annulusArcModeRealKernel ρ ρ₀ 0
+
+/-- Signed nonzero-frequency contribution to an annulus quadratic form. -/
+def plainPolynomialAnnulusOffDiagonalEnergy (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) : ℝ :=
+  (∑ m ∈ Finset.range (n + 1),
+    ∑ l ∈ (Finset.range (n + 1)).filter (fun l => l ≠ m),
+      c m * (starRingEnd ℂ) (c l) *
+        (annulusArcModeRealKernel ρ ρ₀ ((m : ℤ) - (l : ℤ)) : ℂ)).re
+
+/-- An annulus quadratic form splits exactly into diagonal and off-diagonal parts. -/
+theorem annulus_quadraticForm_eq_diagonal_add_offDiagonal
+    (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) :
+    (∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+      c m * (starRingEnd ℂ) (c l) *
+        (annulusArcModeRealKernel ρ ρ₀ ((m : ℤ) - (l : ℤ)) : ℂ)).re =
+      plainPolynomialAnnulusDiagonalEnergy n c ρ ρ₀ +
+        plainPolynomialAnnulusOffDiagonalEnergy n c ρ ρ₀ := by
+  classical
+  let S := Finset.range (n + 1)
+  let A : ℕ → ℕ → ℂ := fun m l =>
+    c m * (starRingEnd ℂ) (c l) * (annulusArcModeRealKernel ρ ρ₀ ((m : ℤ) - (l : ℤ)) : ℂ)
+  have hdiag (m : ℕ) : (A m m).re = ‖c m‖ ^ 2 * annulusArcModeRealKernel ρ ρ₀ 0 := by
+    dsimp [A]
+    simp only [sub_self]
+    rw [Complex.mul_conj']
+    norm_cast
+  have hsplit (m : ℕ) (hm : m ∈ S) :
+      (∑ l ∈ S, A m l).re = ‖c m‖ ^ 2 * annulusArcModeRealKernel ρ ρ₀ 0 +
+        (∑ l ∈ S.filter (fun l => l ≠ m), A m l).re := by
+    have hfilter : S.filter (fun l => l = m) = {m} := by
+      ext l
+      simp only [Finset.mem_filter, Finset.mem_singleton]
+      constructor
+      · intro hl
+        exact hl.2
+      · intro hl
+        subst l
+        exact ⟨hm, rfl⟩
+    have h := Finset.sum_filter_add_sum_filter_not S (fun l => l = m) (A m)
+    rw [hfilter, Finset.sum_singleton] at h
+    have heq : (∑ l ∈ S, A m l) = A m m + ∑ l ∈ S.filter (fun l => l ≠ m), A m l := h.symm
+    rw [heq, Complex.add_re, hdiag]
+  change (∑ m ∈ S, ∑ l ∈ S, A m l).re = _
+  simp_rw [Complex.re_sum]
+  calc
+    _ = ∑ m ∈ S, (‖c m‖ ^ 2 * annulusArcModeRealKernel ρ ρ₀ 0 +
+        (∑ l ∈ S.filter (fun l => l ≠ m), A m l).re) := by
+      apply Finset.sum_congr rfl
+      intro m hm
+      rw [← Complex.re_sum]
+      exact hsplit m hm
+    _ = _ := by
+      rw [Finset.sum_add_distrib]
+      unfold plainPolynomialAnnulusDiagonalEnergy plainPolynomialAnnulusOffDiagonalEnergy
+      change _ = _ + (∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m), A m l).re
+      rw [Complex.re_sum, Finset.sum_mul]
+
+/-- The reduced-model annulus energy splits into its diagonal and signed off-diagonal parts. -/
+theorem dilatedModelReducedAnnulusEnergy_eq_diagonal_add_offDiagonal (n q H₀ : ℕ) :
+    dilatedModelReducedAnnulusEnergy n q H₀ =
+      plainPolynomialAnnulusDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) +
+      plainPolynomialAnnulusOffDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) := by
+  exact annulus_quadraticForm_eq_diagonal_add_offDiagonal n _ _ _
+
+/-- Total reduced-model diagonal energy on the small-modulus skirt. -/
+def dilatedModelDiagonalAnnulusEnergy (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+      plainPolynomialAnnulusDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀)
+
+/-- Total signed reduced-model off-diagonal energy on the small-modulus skirt. -/
+def dilatedModelOffDiagonalAnnulusEnergy (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+    (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+      plainPolynomialAnnulusOffDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀)
+
+/-- The complete model skirt energy is its diagonal plus signed off-diagonal energy. -/
+theorem skirtModelEnergy_dilatedPrimeModel_eq_annulus_diagonal_add_offDiagonal
+    (n R H₀ : ℕ) (hn : 0 < n) :
+    skirtModelEnergy n R H₀ (dilatedPrimeModel n) =
+      dilatedModelDiagonalAnnulusEnergy n R H₀ +
+        dilatedModelOffDiagonalAnnulusEnergy n R H₀ := by
+  rw [skirtModelEnergy_dilatedPrimeModel_eq_annulus n R H₀ hn]
+  unfold dilatedModelDiagonalAnnulusEnergy dilatedModelOffDiagonalAnnulusEnergy
+  simp_rw [dilatedModelReducedAnnulusEnergy_eq_diagonal_add_offDiagonal, mul_add,
+    Finset.sum_add_distrib]
+
+/-- When `H₀ ≤ H`, the inner radius is the unclipped inner-arc radius. -/
+theorem innerArcRadius_eq_of_le (n q H₀ : ℕ) (hn : 0 < n) (hq : 0 < q)
+    (hH₀ : H₀ ≤ cutoffH n) :
+    innerArcRadius n q H₀ = (H₀ : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+  unfold innerArcRadius
+  apply min_eq_left
+  exact div_le_div_of_nonneg_right (by exact_mod_cast hH₀) (by positivity)
+
+/-- Finite cap for the total diagonal model energy on the exact skirt. -/
+theorem dilatedModelDiagonalAnnulusEnergy_le_cap (n R H₀ : ℕ)
+    (hn : 0 < n) (hH₀ : H₀ ≤ cutoffH n) :
+    dilatedModelDiagonalAnnulusEnergy n R H₀ ≤
+      (4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15) *
+        (2 * (((cutoffH n : ℝ) - (H₀ : ℝ)) / (n : ℝ))) * (R + 1 : ℝ) := by
+  classical
+  let Q := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)
+  let C := 4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15
+  have hnR1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hrow (q : ℕ) (hq : 0 < q) :
+      (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+        plainPolynomialAnnulusDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) ≤
+        C * (2 * (((cutoffH n : ℝ) - (H₀ : ℝ)) / (n : ℝ))) := by
+    have hh : (1 : ℕ).Coprime q := by simp
+    have hL2 : (∑ k ∈ Finset.range (n + 1),
+        ‖dilatedModelReducedFrequencyCoeff n q k‖ ^ 2) ≤ C := by
+      have hcap := integral_dilatedPrimeModel_norm_sq_le_log (n := n) (q := q) (h := 1)
+        hn hq hh
+      rw [integral_dilatedPrimeModel_norm_sq_reduced hn hq hh] at hcap
+      exact hcap
+    have hρ₀ := innerArcRadius_eq_of_le n q H₀ hn hq hH₀
+    have hwidth : 0 ≤ annulusArcModeRealKernel
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) 0 := by
+      rw [annulusArcModeRealKernel_zero, hρ₀]
+      have hhR : (H₀ : ℝ) ≤ cutoffH n := by exact_mod_cast hH₀
+      have hqR : (0 : ℝ) < q := by exact_mod_cast hq
+      have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+      have hdiff : (H₀ : ℝ) / ((q : ℝ) * (n : ℝ)) ≤
+          (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+        div_le_div_of_nonneg_right hhR (by positivity)
+      linarith
+    have hdiag :
+        plainPolynomialAnnulusDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) ≤
+        C * annulusArcModeRealKernel
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) 0 := by
+      unfold plainPolynomialAnnulusDiagonalEnergy
+      exact mul_le_mul_of_nonneg_right hL2 hwidth
+    have hcard : (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) ≤ (q : ℝ) := by
+      exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+    calc
+      _ ≤ (q : ℝ) * plainPolynomialAnnulusDiagonalEnergy n
+          (dilatedModelReducedFrequencyCoeff n q)
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) :=
+        mul_le_mul_of_nonneg_right hcard (by unfold plainPolynomialAnnulusDiagonalEnergy; positivity)
+      _ ≤ (q : ℝ) * (C * annulusArcModeRealKernel
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) 0) :=
+        mul_le_mul_of_nonneg_left hdiag (Nat.cast_nonneg _)
+      _ = _ := by
+        rw [annulusArcModeRealKernel_zero, hρ₀]
+        have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
+        have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+        field_simp
+  have hQcard : (Q.card : ℝ) ≤ (R + 1 : ℝ) := by
+    have hsub : Q ⊆ Finset.range (R + 1) := by
+      intro q hq
+      exact Finset.mem_range.mpr (by have := (Finset.mem_filter.mp hq).2; omega)
+    exact_mod_cast (Finset.card_le_card hsub).trans_eq (Finset.card_range (R + 1))
+  unfold dilatedModelDiagonalAnnulusEnergy
+  change (∑ q ∈ Q, (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+    plainPolynomialAnnulusDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀)) ≤ _
+  calc
+    _ ≤ ∑ _q ∈ Q, C * (2 * (((cutoffH n : ℝ) - (H₀ : ℝ)) / (n : ℝ))) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      exact hrow q (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+    _ = (Q.card : ℝ) * (C * (2 * (((cutoffH n : ℝ) - (H₀ : ℝ)) / (n : ℝ)))) := by simp
+    _ ≤ (R + 1 : ℝ) * (C * (2 * (((cutoffH n : ℝ) - (H₀ : ℝ)) / (n : ℝ)))) := by
+      apply mul_le_mul_of_nonneg_right hQcard
+      have hdiff : (0 : ℝ) ≤ (cutoffH n : ℝ) - (H₀ : ℝ) := by
+        have hle : (H₀ : ℝ) ≤ (cutoffH n : ℝ) := by exact_mod_cast hH₀
+        linarith
+      exact mul_nonneg hC (by positivity)
+    _ = _ := by ring
+
+/-- The diagonal reduced-model skirt energy is uniformly `O(n)`. -/
+theorem dilatedModelDiagonalAnnulusEnergy_eventually_linear :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        3221400000 * (n : ℝ) := by
+  have hlogsmall : ∀ᶠ n : ℕ in Filter.atTop,
+      2 * Real.log n ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (1 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 4)).def (by norm_num : (0 : ℝ) < 1 / 2)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    have hnorm : ‖Real.log n‖ ≤ (1 / 2 : ℝ) * ‖(n : ℝ) ^ (1 / 4 : ℝ)‖ := by
+      simpa only [Real.rpow_natCast, pow_one, one_mul] using hn
+    rw [Real.norm_of_nonneg (Real.log_nonneg hnR),
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _)] at hnorm
+    linarith
+  have hlog18 : ∀ᶠ n : ℕ in Filter.atTop,
+      (Real.log n) ^ 18 ≤ (n : ℝ) ^ (2 / 3 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (18 : ℕ)
+      (by norm_num : (0 : ℝ) < 2 / 3)).def (by norm_num : (0 : ℝ) < 1)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast, one_mul,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (by positivity : 0 ≤ (Real.log n) ^ 18)] using hn
+  filter_upwards [eventually_n_div_lowCut_ge 1, eventually_power_quarter_le_cutoffH,
+    hlogsmall, hlog18, Filter.eventually_ge_atTop 3]
+    with n hNmin hquarter hlogsmall hnlog hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hH := cutoffH_le_power_log n (by omega)
+  have hRle := longModulusCutoff_le_two_log n hNmin
+  have hlog1 : (1 : ℝ) ≤ Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hmono := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hRplus : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := by nlinarith
+  have hRreal : (longModulusCutoff n : ℝ) ≤ (cutoffH n : ℝ) :=
+    hRle.trans (hlogsmall.trans hquarter)
+  have hRnat : longModulusCutoff n ≤ cutoffH n := by exact_mod_cast hRreal
+  have hB4 : (lowCut n : ℝ) ^ 4 ≤ (n : ℝ) := by
+    calc
+      _ = ((lowCut n : ℝ) ^ 2) ^ 2 := by ring
+      _ ≤ (Real.sqrt n) ^ 2 := pow_le_pow_left₀ (by positivity) (lowCut_sq_le_sqrt n hn0) 2
+      _ = _ := Real.sq_sqrt (Nat.cast_nonneg n)
+  have hlogplus : 1 + Real.log n ≤ 2 * Real.log n := by linarith
+  have hlogpow : (1 + Real.log n) ^ 15 ≤ (2 * Real.log n) ^ 15 :=
+    pow_le_pow_left₀ (by positivity) hlogplus 15
+  have hpow : (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 ≤ (n : ℝ) := by
+    calc
+      _ ≤ (n : ℝ) ^ (1 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ) :=
+        mul_le_mul_of_nonneg_left hnlog (by positivity)
+      _ = _ := by rw [← Real.rpow_add hnR]; norm_num
+  have hlog3_18 : (Real.log n) ^ 3 ≤ (Real.log n) ^ 18 :=
+    pow_le_pow_right₀ hlog1 (by omega)
+  calc
+    _ ≤ (4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15) *
+        (2 * (((cutoffH n : ℝ) - (longModulusCutoff n : ℝ)) / (n : ℝ))) *
+        ((longModulusCutoff n : ℝ) + 1) :=
+      dilatedModelDiagonalAnnulusEnergy_le_cap n (longModulusCutoff n)
+        (longModulusCutoff n) hn0 hRnat
+    _ ≤ (4 * (n : ℝ) + 4 * (n : ℝ) * (2 * Real.log n) ^ 15) *
+        (2 * ((4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) / (n : ℝ))) *
+        (3 * Real.log n) := by
+      have hC : 4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15 ≤
+          4 * (n : ℝ) + 4 * (n : ℝ) * (2 * Real.log n) ^ 15 := by gcongr
+      have hwidth : 2 * (((cutoffH n : ℝ) - (longModulusCutoff n : ℝ)) / (n : ℝ)) ≤
+          2 * ((4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) / (n : ℝ)) := by
+        have hdiff : (cutoffH n : ℝ) - (longModulusCutoff n : ℝ) ≤
+            4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 := by
+          have hR0 : (0 : ℝ) ≤ longModulusCutoff n := Nat.cast_nonneg _
+          linarith
+        gcongr
+      have hC0 : 0 ≤ 4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15 := by
+        positivity
+      have hw0 : 0 ≤ 2 * (((cutoffH n : ℝ) - (longModulusCutoff n : ℝ)) / (n : ℝ)) := by
+        have : (0 : ℝ) ≤ (cutoffH n : ℝ) - (longModulusCutoff n : ℝ) := by linarith
+        positivity
+      exact mul_le_mul (mul_le_mul hC hwidth hw0 (by positivity)) hRplus (by positivity) (by positivity)
+    _ = 98304 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 3 +
+        3221225472 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 := by
+      field_simp
+      ring
+    _ ≤ 98304 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 +
+        3221225472 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 := by
+      gcongr
+    _ = 3221323776 * ((n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18) := by ring
+    _ ≤ 3221323776 * (n : ℝ) := by gcongr
+    _ ≤ _ := by gcongr; norm_num
+
+/-- Linear off-diagonal annulus energy implies the model-energy premise of M172. -/
+theorem skirtModelEnergy_dilatedPrimeModel_O_of_offDiagonal
+    (hoff : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelOffDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        C * (n : ℝ)) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ D * (n : ℝ) := by
+  obtain ⟨C, hC, hoff⟩ := hoff
+  refine ⟨3221400000 + C, by positivity, ?_⟩
+  filter_upwards [dilatedModelDiagonalAnnulusEnergy_eventually_linear, hoff,
+    Filter.eventually_ge_atTop 1] with n hdiag hoff hn1
+  have hn0 : 0 < n := by omega
+  calc
+    _ = dilatedModelDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) +
+        dilatedModelOffDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) :=
+      skirtModelEnergy_dilatedPrimeModel_eq_annulus_diagonal_add_offDiagonal
+        n (longModulusCutoff n) (longModulusCutoff n) hn0
+    _ ≤ 3221400000 * (n : ℝ) + C * (n : ℝ) := add_le_add hdiag hoff
+    _ = _ := by ring
+
+/-- The signed skirt discrepancy now needs only joint long error and off-diagonal model energy. -/
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy_offDiagonal
+    (hlong : ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        δ * (n : ℝ))
+    (hoff : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelOffDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        C * (n : ℝ)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff :=
+  skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy hlong
+    (skirtModelEnergy_dilatedPrimeModel_O_of_offDiagonal hoff)
+
 end B1B1Port
 
