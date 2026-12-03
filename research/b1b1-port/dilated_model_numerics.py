@@ -43,6 +43,9 @@ class ModelData:
     joint_mass: float
     weighted_joint_mass: float
     shell_mass: dict[int, float]
+    unit_diagonal: float
+    principal_residual: float
+    denominator_tail: float
     cap_inv: float
     cap_radius: float
 
@@ -110,6 +113,8 @@ def compute(n: int) -> ModelData:
     joint_mass = 0.0
     weighted_joint_mass = 0.0
     shell_mass: dict[int, float] = {}
+    unit_diagonal = 0.0
+    principal_nonzero = 0.0
     h = np.arange(-n, n + 1, dtype=np.int64)
     absolute_h = np.abs(h)
     nonzero_mask = h != 0
@@ -134,6 +139,10 @@ def compute(n: int) -> ModelData:
         for ell, mass in zip(shell.tolist(), (shell_values * geometric).tolist()):
             shell_mass[ell] = shell_mass.get(ell, 0.0) + mass
 
+        if q == 1:
+            unit_diagonal = float(full_conv[n])
+            principal_nonzero = float(full_values[nonzero_mask].sum())
+
         if mu[q] != 0:
             cop_contribution = float(cop_values[nonzero_mask].sum())
             exc_contribution = float(exceptional_values[nonzero_mask].sum())
@@ -157,9 +166,13 @@ def compute(n: int) -> ModelData:
     )
     cap_radius = ((1 + math.log(q_cut)) ** 2 * 2 * height / n) * float(unit_conv.sum())
     diagonal = float(np.dot(tau, tau[::-1]))
+    full_nonzero = sum(nonzero.values())
+    principal_residual = unit_diagonal - principal_nonzero
+    denominator_tail = full_nonzero - principal_nonzero
     return ModelData(n, q_cut, height, diagonal, nonzero, zero,
                      absolute_nonzero, joint_mass, weighted_joint_mass,
-                     shell_mass, cap_inv, cap_radius)
+                     shell_mass, unit_diagonal, principal_residual,
+                     denominator_tail, cap_inv, cap_radius)
 
 
 def report(data: ModelData) -> None:
@@ -172,6 +185,10 @@ def report(data: ModelData) -> None:
     print(f"signed nonzero/n={data.full_nonzero/n:.9g}  "
           f"totalJointMass/n={data.joint_mass/n:.9g}  "
           f"M147 weightedMass/n={data.weighted_joint_mass/n:.9g}")
+    print(f"unit diagonal/n={data.unit_diagonal/n:.9g}  "
+          f"principal residual/n={data.principal_residual/n:.9g}  "
+          f"denominator tail/n={data.denominator_tail/n:.9g}  "
+          f"unit residual/n={(data.principal_residual-data.denominator_tail)/n:.9g}")
     largest = sorted(data.shell_mass.items(), key=lambda item: item[1], reverse=True)[:4]
     print("largest M147 shell masses/n: " + ", ".join(
         f"2^{ell}: {mass/n:.6g}" for ell, mass in largest))

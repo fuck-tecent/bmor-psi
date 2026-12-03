@@ -15935,5 +15935,143 @@ theorem nonzeroModelMainTerm_of_primeError_unit
   rw [nonzeroModelMainTerm_iff_jointResidual]
   simpa only [dilatedModelJointResidual_eq_primeError_add_unit] using hadd
 
+/-! ### Milestone 158: principal unit convolution and denominator tail -/
+
+/-- Unit convolution at the principal modulus, with no atom-coprime restriction. -/
+def dilatedModelFullUnitJointMode (n : ℕ) (m : ℤ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          ((lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelSupport n a j) *
+            ((lowMoebiusWeight (cutoffU n) a' : ℂ) * dilatedModelSupport n a' k)
+        else 0
+
+/-- At `q = 1`, the model joint mode is exactly the unrestricted unit convolution. -/
+theorem dilatedModelJointMode_one (n : ℕ) (m : ℤ) :
+    dilatedModelJointMode n 1 m = dilatedModelFullUnitJointMode n m := by
+  unfold dilatedModelJointMode dilatedModelFullUnitJointMode
+  apply Finset.sum_congr rfl
+  intro a _ha
+  apply Finset.sum_congr rfl
+  intro a' _ha'
+  apply Finset.sum_congr rfl
+  intro j _hj
+  apply Finset.sum_congr rfl
+  intro k _hk
+  by_cases hm : (((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ)) = m
+  · rw [if_pos hm, if_pos hm, dilatedModelAtomScalar_eq_factor,
+      dilatedModelAtomScalar_eq_factor]
+    simp [dilatedModelLocalFactor, dilatedModulus]
+  · rw [if_neg hm, if_neg hm]
+
+/-- Principal-arc nonzero-frequency contribution in unit coordinates. -/
+def dilatedModelPrincipalUnitSum (n : ℕ) : ℂ :=
+  ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+    dilatedModelFullUnitJointMode n m * wideArcModeKernel n 1 m
+
+/-- Contribution of all denominators at least two. -/
+def dilatedModelDenominatorTail (n : ℕ) : ℂ :=
+  ∑ q ∈ Finset.Icc 2 (cutoffB n),
+    ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+      dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) *
+        wideArcModeKernel n q m
+
+/-- Exact principal/denominator-tail split of the unit singular-series residual. -/
+theorem dilatedModelUnitSingularResidual_eq_principal_tail
+    (n : ℕ) (hB : 0 < cutoffB n) :
+    dilatedModelUnitSingularResidual n 0 =
+      (dilatedDiagonalUnitJointMode n 0 - dilatedModelPrincipalUnitSum n) -
+        dilatedModelDenominatorTail n := by
+  classical
+  have hpos : (Finset.Icc 1 (cutoffB n)).filter (fun q => 0 < q) =
+      Finset.Icc 1 (cutoffB n) := by
+    apply Finset.filter_eq_self.mpr
+    intro q hq
+    exact (Finset.mem_Icc.mp hq).1
+  have hIcc : Finset.Icc 1 (cutoffB n) = insert 1 (Finset.Icc 2 (cutoffB n)) := by
+    ext q
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  have hnot : (1 : ℕ) ∉ Finset.Icc 2 (cutoffB n) := by simp
+  have hphase : ramanujanPhase 1 (-(n : ℝ)) = 1 := by
+    simp [ramanujanPhase, phase]
+  unfold dilatedModelUnitSingularResidual dilatedModelPrincipalUnitSum dilatedModelDenominatorTail
+  rw [hpos, hIcc, Finset.sum_insert hnot]
+  simp_rw [dilatedModelJointMode_one, hphase, mul_one]
+  ring
+
+/-! ### Milestone 160: exact arcwise energy in frequency-difference form -/
+
+/-- Arcwise energy of a real exponential polynomial, retaining every signed frequency-difference
+kernel. -/
+theorem interval_plainPolynomial_norm_sq_expand (n q : ℕ) (c : ℕ → ℝ) :
+    (∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖plainPolynomial n (fun m => (c m : ℂ)) β‖ ^ 2) =
+      ∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+        (c m * c l) * wideArcModeRealKernel n q ((m : ℤ) - (l : ℤ)) := by
+  classical
+  let ρ := (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  have hconj (x : ℝ) : (starRingEnd ℂ) (phase x) = phase (-x) := by
+    unfold phase
+    rw [← Complex.exp_conj]
+    congr 1
+    simp [map_mul, map_ofNat]
+  have hpoint (β : ℝ) :
+      (((‖plainPolynomial n (fun m => (c m : ℂ)) β‖ ^ 2 : ℝ) : ℂ)) =
+        ∑ m ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (n + 1),
+          (((c m * c l : ℝ) : ℂ)) *
+            phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β) := by
+    have hnorm : (((‖plainPolynomial n (fun m => (c m : ℂ)) β‖ ^ 2 : ℝ) : ℂ)) =
+        plainPolynomial n (fun m => (c m : ℂ)) β *
+          (starRingEnd ℂ) (plainPolynomial n (fun m => (c m : ℂ)) β) := by
+      have h := Complex.mul_conj' (plainPolynomial n (fun m => (c m : ℂ)) β)
+      push_cast at h
+      simpa only [Complex.ofReal_pow] using h.symm
+    rw [hnorm]
+    unfold plainPolynomial
+    rw [map_sum]
+    simp_rw [map_mul, Complex.conj_ofReal, hconj]
+    rw [Finset.sum_mul_sum]
+    apply Finset.sum_congr rfl
+    intro m _hm
+    apply Finset.sum_congr rfl
+    intro l _hl
+    have hph : phase ((m : ℝ) * β) * phase (-((l : ℝ) * β)) =
+        phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β) := by
+      rw [← phase_add]
+      congr 1
+      push_cast
+      ring
+    calc
+      _ = (c m : ℂ) * (c l : ℂ) * (phase ((m : ℝ) * β) * phase (-((l : ℝ) * β))) := by ring
+      _ = _ := by rw [hph]; push_cast; ring
+  apply Complex.ofReal_injective
+  push_cast
+  rw [← intervalIntegral.integral_ofReal]
+  simp_rw [hpoint]
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro m _hm
+    exact (by unfold phase; fun_prop : Continuous fun β : ℝ => ∑ l ∈ Finset.range (n + 1),
+      (((c m * c l : ℝ) : ℂ)) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+  apply Finset.sum_congr rfl
+  intro m _hm
+  rw [intervalIntegral.integral_finsetSum]
+  swap
+  · intro l _hl
+    exact (by unfold phase; fun_prop : Continuous fun β : ℝ =>
+      (((c m * c l : ℝ) : ℂ)) * phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)).intervalIntegrable _ _
+  apply Finset.sum_congr rfl
+  intro l _hl
+  rw [intervalIntegral.integral_const_mul]
+  rw [show (∫ β in (-ρ)..ρ, phase ((((m : ℤ) - (l : ℤ) : ℤ) : ℝ) * β)) =
+    wideArcModeKernel n q ((m : ℤ) - (l : ℤ)) from
+      integral_phase_symmetric_eq_wideArcModeKernel n q _]
+  rw [wideArcModeKernel_eq_real]
+  push_cast
+  ring
+
 end B1B1Port
 

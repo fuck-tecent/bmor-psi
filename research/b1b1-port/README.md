@@ -6020,6 +6020,83 @@ signs and exceptional model contributions.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M157, with no `sorry`.
 
+## Milestone 158: principal unit convolution and denominator tail
+
+M158 isolates the principal modulus in the unit singular-series residual.
+`dilatedModelFullUnitJointMode` is the unrestricted unit atom convolution, and
+`dilatedModelJointMode_one` identifies the model at `q=1` with this convolution exactly.
+
+`dilatedModelPrincipalUnitSum` collects its nonzero frequencies with the principal real sinc kernel;
+`dilatedModelDenominatorTail` retains every denominator `2 ≤ q ≤ B` with its original joint modes,
+Ramanujan phases, and kernels.  For positive `B`,
+
+```lean
+dilatedModelUnitSingularResidual_eq_principal_tail
+```
+
+writes the unit residual as
+
+```text
+(unit diagonal zero mode − principal unit sum) − denominator tail.
+```
+
+This separates the principal-arc matching problem from the nonprincipal singular-series tail.  No
+smallness of either piece is asserted, and the prime-correlation component from M157 remains
+separate.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M158, with no `sorry`.
+
+## Milestone 159: principal/tail numerics preserve joint cancellation
+
+The diagnostic now evaluates the exact M158 principal/tail quantities as well.  It computes the
+unit zero diagonal mode from the principal unit convolution, subtracts the principal nonzero sum,
+and identifies the denominator tail by subtracting the principal contribution from the total.
+
+| n | unit diagonal/n | principal residual/n | denominator tail/n | unit residual/n |
+|---:|---:|---:|---:|---:|
+| 1000 | 2.361 | 2.337 | -0.090 | 2.427 |
+| 10000 | 5.338 | 7.533 | -2.107 | 9.639 |
+| 50000 | 7.007 | 8.295 | 0.807 | 7.488 |
+| 100000 | 1.135 | 0.295 | 0.840 | -0.544 |
+| 200000 | 1.294 | 1.173 | -1.288 | 2.460 |
+
+The denominator tail is signed and non-negligible in these samples, so it cannot be discarded
+before the principal comparison.  The unit diagonal and principal residual also vary strongly with
+the moving `U` cutoff; in particular, the atom range changes when `n^(1/16)` crosses an integer.
+These are exact finite computations up to floating-point roundoff, not asymptotic evidence about
+whether the residual is eventually small.
+
+The next principal argument must therefore retain the tail and the moving-cutoff dependence.  A
+proof that treats the principal bracket and denominator tail as independently `o(n)` is not
+justified by these data.  No new smallness theorem is asserted.
+
+`dilated_model_numerics.py` compiles under Python 3 and the earlier direct quadruple checks remain
+valid.
+
+## Milestone 160: exact arcwise energy in frequency-difference form
+
+M160 supplies the generic analytic identity needed to move beyond pointwise arc-length caps.
+For any real coefficient sequence `c`,
+
+```lean
+interval_plainPolynomial_norm_sq_expand
+```
+
+writes the energy of its exponential polynomial on a symmetric wide arc as the double sum
+
+```text
+∑m,l c(m)c(l) * wideArcModeRealKernel(m-l).
+```
+
+Thus the diagonal term and every signed frequency-difference term are retained exactly.  The proof
+expands `P * conj(P)`, integrates each phase, and uses the real sinc formula from M142.
+
+This identity applies to the proper-prime-power polynomial through M152 and to deterministic model
+polynomials.  It is the appropriate interface for sparse-support and reciprocal-frequency estimates;
+no absolute quadruple bound or skirt smallness is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M160, with no `sorry`.
+
 ## Milestone 152: the proper-prime-power correction in coefficient form
 
 Rather than add another wrapper around the unresolved main-term residual, M152 starts the
