@@ -7904,3 +7904,188 @@ so `log R ≈ log log n` and the missing inputs are (a) a magnitude bound on `θ
   better — a model bound of the form `n·log²n` would **not** close the skirt through this
   theorem.  Do not round the exponent down.
 
+## Milestone 186: the absolute-value coherent tail estimate — the skirt without coherence
+
+One commit, touching only `b1b1_port.lean`.  **This milestone corrects M184's framing.**  The
+M184 heuristic reached the skirt model energy through the *coherent* approximation
+`|P_q(β)| ≈ |θ_q|·min(n, 1/(π|β|))`, whose `(n % a)β`, cotangent and annulus errors were never
+controlled.  M186 replaces it with an **absolute-value** estimate that needs no coherence at
+all, and proves the complete analytic reduction.
+
+### 186.1 The mechanism: two exact inequalities
+
+```lean
+theorem kernel_norm_le_inv_abs_sin (N : ℕ) (θ : ℝ) (hsin : Real.sin (Real.pi * θ) ≠ 0) :
+    ‖GoldbachMajorArc.kernel N θ‖ ≤ 1 / |Real.sin (Real.pi * θ)|
+
+theorem two_abs_le_abs_sin_pi {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    2 * |x| ≤ |Real.sin (Real.pi * x)|
+```
+
+The first is M177's closed form `kernel N θ = phase(Nθ/2)·sin(π(N+1)θ)/sin(πθ)` with
+`|sin(π(N+1)θ)| ≤ 1` — **exact**, no approximation.  The second is Jordan's inequality.
+
+Combining them, each atom contributes at most `|w(a)|·‖L(q,a)‖/(a|β|)` on the skirt.  The
+`(n % a)β` discrepancy **never enters**: the bound is on `‖kernel (n/a) (aβ)‖` directly, and
+`sin(π(n/a)aβ)` is discarded rather than approximated.  The reason this is legitimate is that
+the skirt annulus starts at `R/(qn) ≫ 1/n` — far outside the coherent main lobe, whose
+half-width is `≈ 1/n`.  So the tail, not the peak, is what the skirt sees.
+
+The regime condition is `(lowCut n)·(cutoffH n) ≤ n/2`, which holds eventually:
+
+```lean
+theorem eventually_lowCut_mul_cutoffH_le :
+    ∀ᶠ n, (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2
+```
+
+proved from `cutoffH ≤ 4096·n^{1/3}·(log n)²` (M-existing) and `log²n = o(n^{5/12})`.
+
+### 186.2 The tail density, and the load-bearing `1/φ` factor
+
+```lean
+def dilatedModelTailDensity (n q : ℕ) : ℝ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / (a : ℝ)
+```
+
+This is the `θ_abs` of §184.5 made exact.  It is `h`-independent
+(`dilatedLocalMean_norm_eq_of_coprime`), and by the **pre-existing**
+`dilatedLocalMean_eq_moebius`,
+
+```text
+‖dilatedLocalMean q a h‖ = |μ(q/gcd(a,q))| / φ(q/gcd(a,q)) .
+```
+
+**That `1/φ` factor is load-bearing, and this is the single most important point in M186.**
+Without it — using only `‖unitMean‖ ≤ 1` — the reduction below would give
+
+```text
+(2n/R) · Θ₀² · Σ_{q ≤ R} q φ(q)  ≍  (2n/R)·Θ₀²·R³/3  ≍  n·Θ₀²·(log n)² ,
+```
+
+which is `n·log²n` and therefore **misses the M184/M185 target by exactly the margin that
+matters**.  Any future simplification of this step that drops the Möbius evaluation of the
+local mean destroys the result.
+
+### 186.3 The reduction
+
+```lean
+theorem dilatedPrimeModel_norm_le_tailDensity … :
+    ‖dilatedPrimeModel n q h β‖ ≤ dilatedModelTailDensity n q / |β|
+
+theorem annulus_energy_le_tailDensity … :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2) ≤
+      2 * dilatedModelTailDensity n q ^ 2 / ρ₀
+
+theorem skirtModelEnergy_dilatedPrimeModel_le_tailDensity (n : ℕ) (hn : 0 < n)
+    (hR : 0 < longModulusCutoff n) (hH : longModulusCutoff n ≤ cutoffH n)
+    (hsmall : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n) (dilatedPrimeModel n) ≤
+      (2 * (n : ℝ) / (longModulusCutoff n : ℝ)) *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+          (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            dilatedModelTailDensity n q ^ 2
+```
+
+The annulus step uses the exact reciprocal-square integral
+`∫_{ρ₀}^{ρ} dβ/β² = 1/ρ₀ − 1/ρ ≤ 1/ρ₀` (`intervalIntegral_inv_sq`).  The sharp value
+matters: the crude `1/β² ≤ 1/ρ₀²` would cost a factor `(cutoffH − R)/R ≈ n^{2/3}/log n` and
+lose the theorem, and the intermediate `1/β² ≤ 1/(ρ₀β)` would cost a `log(ρ/ρ₀) ≈ log n`.
+
+### 186.4 Exact numerics for the new quantity
+
+All sums are exact finite sums (`research/b1b1-port/tail_density.py`); no approximation is
+used anywhere.  `S(n) = Σ_{q≤R} q φ(q) Θ(n,q)²`.
+
+| n | U | B₁ | R | `Θ(n,1)` | `S(n)` | `S/R` | `S/(R log²n)` |
+|---|---|---|---|---|---|---|---|
+| 10⁴ | 1 | 10 | 9 | 1.9290 | 80.32 | 8.92 | 0.10520 |
+| 10⁵ | 2 | 17 | 12 | 1.0806 | 41.12 | 3.43 | 0.02585 |
+| 10⁶ | 2 | 31 | 14 | 1.3681 | 79.49 | 5.68 | 0.02975 |
+| 10⁷ | 2 | 56 | 17 | 1.6479 | 152.35 | 8.96 | 0.03449 |
+| 10⁸ | 3 | 100 | 19 | 1.7018 | 192.45 | 10.13 | 0.02985 |
+| 10⁹ | 3 | 177 | 22 | 1.9922 | 331.36 | 15.06 | 0.03507 |
+| 10¹⁰ | 4 | 316 | 24 | 2.2804 | 473.07 | 19.71 | 0.03718 |
+| 10¹¹ | 4 | 562 | 27 | 2.5690 | 679.12 | 25.15 | 0.03921 |
+| 10¹² | 5 | 1000 | 29 | 3.0834 | 1346.38 | 46.43 | 0.06081 |
+
+`Θ(n,1) = Σ_a |w(a)|/a` matches §184.5's `θ_abs` exactly (1.7018 at `10⁸`, 3.0834 at `10¹²`),
+which is a useful cross-check on the definition.
+
+Per-`q` detail at `n = 10⁸` shows the `1/φ` structure clearly — `Θ(q)·φ(q)` stays in a narrow
+band while `Θ(q)` itself falls by a factor `11`:
+
+| q | φ(q) | `Θ(n,q)` | `q φ(q) Θ²` | `Θ·φ` |
+|---|---|---|---|---|
+| 1 | 1 | 1.70175 | 2.896 | 1.702 |
+| 2 | 1 | 1.70175 | 5.792 | 1.702 |
+| 3 | 2 | 1.13260 | 7.697 | 2.265 |
+| 5 | 4 | 0.71459 | 10.213 | 2.858 |
+| 7 | 6 | 0.49323 | 10.218 | 2.959 |
+| 16 | 8 | 0.08681 | 0.965 | 0.694 |
+| 19 | 18 | 0.15419 | 8.131 | 2.775 |
+
+### 186.5 What the numerics do and do not say
+
+`S/R` is `46.43` at `n = 10¹²` against `log²(10¹²) = 763`, so the M184/M185 requirement
+`S/R = o(log²n)` is *numerically* satisfied with a factor `16` to spare.  The observed
+`S/R ≈ c² log R` with `c ≈ Θ(n,1)` is consistent with
+
+```text
+skirtModelEnergy  ≲  (2n/R)·c² R log R  =  2c² n log R  ≈  2c² n log log n ,
+```
+
+which is exactly the `n · log log n` order §184.2's heuristic predicted.
+
+**But `S/(R log²n)` is flat-to-slowly-rising over this range, not decreasing** (0.026 at
+`10⁵` → 0.061 at `10¹²`).  The reason is that `Θ(n,1)` is itself growing — `1.08 → 3.08` —
+and `Θ(n,1)²` grows by a factor `8` over the range, which cancels the `log R/log²n` decay.
+So the arithmetic that matters is the growth rate of `Θ(n,1) = Σ_{a ∈ (U,B₁]} |w(a)|/a`, and
+**nine data points do not establish a rate.**  If `Θ(n,1) = O(1)` the skirt closes with
+`n log log n`; if `Θ(n,1) ≍ (log n)^{1/2}` the reduction gives `n log n log log n`, which does
+**not** meet the target.  Do not record the table as evidence for `O(1)`.
+
+### 186.6 The remaining input, and the final interface
+
+```lean
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_tailDensitySum
+    (hsum : ∃ K ≥ 0, ∃ g, (∀ᶠ n, 0 ≤ g n) ∧ (∀ δ > 0, ∀ᶠ n, g n ≤ δ (log n)²) ∧
+      (∀ᶠ n, (2n/R) · Σ_{q ≤ R} q φ(q) Θ(n,q)² ≤ K · n · g n)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff
+```
+
+The skirt is now reduced to **one arithmetic inequality**, with the analytic side completely
+discharged.  `hlarge` and `hmain` are unchanged.
+
+M187's targets, in order of accessibility:
+
+1. `Θ(n,q) ≤ C·Θ(n,1)/φ(q)` — needs a divisor-sum estimate on
+   `W_g(X) = Σ_{a' ≤ X} |w(g a')|/a'`, since
+   `Θ(n,q) ≤ Σ_{g|q} W_g(B₁/g)/(g φ(q/g))`.  The `g = 1` term is `Θ(n,1)/φ(q)`; the
+   `g > 1` terms are the difficulty.
+2. `Θ(n,1) = Σ_{a ∈ (U,B₁]} |w(a)|/a = o(log n)` — the `θ_abs` magnitude question.  Note
+   `w(a) = Σ_{d|a, d>U} μ(d) = −Σ_{d|a, d≤U} μ(d)`, so this is a magnitude question about a
+   truncated Möbius divisor sum.  Crude: `|w(a)| ≤ d(a)` gives `Θ(n,1) ≤ log²B₁`, which is
+   **not** good enough — this is the same obstruction recorded in §184.5.
+
+### Landmines
+
+* **M186 does not refute or supersede the M184 heuristic.**  M184 used the coherent
+  approximation to estimate `wideArcModelEnergy` — a sharper, different quantity.  M186 shows
+  that for the *skirt* model energy an absolute-value bound suffices.  Do not write "the
+  coherent route was unnecessary" as a general statement; write "the skirt does not need it".
+* The `1/φ(q/gcd(a,q))` factor from `dilatedLocalMean_eq_moebius` is load-bearing (§186.2).
+  A proof that bounds `‖unitMean‖ ≤ 1` instead loses the theorem by exactly the margin
+  between `n·log²n` and `n·o(log²n)`.
+* The sharp reciprocal-square integral is load-bearing (§186.3).  Both crude replacements
+  lose the theorem.
+* The regime `|aβ| ≤ 1/2` must be checked for **every** atom `a ≤ lowCut n`, not just
+  `a = 1`.  `eventually_lowCut_mul_cutoffH_le` is what supplies it.
+* §186.4's table is exact, but §186.5's *extrapolation* is a heuristic.  `Θ(n,1)` is
+  non-monotone (`1.93, 1.08, 1.37, 1.65, 1.70, 1.99, 2.28, 2.57, 3.08`) and no rate is
+  established.  Do not average the values or read a growth law off them.
+* `Θ(n,1)` is a sum of **absolute values** of a truncated Möbius divisor sum.  Bounding it
+  needs cancellation *inside* `w(a)`, not a bound on `|w(a)|` term by term.
+
+

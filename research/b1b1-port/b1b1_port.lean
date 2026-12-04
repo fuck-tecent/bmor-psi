@@ -20243,6 +20243,455 @@ theorem evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'
   · filter_upwards [hmod'] with n hn
     simpa using hn
 
+/-! ### Milestone 186: the absolute-value coherent tail estimate
+
+M184's heuristic route to the skirt model energy was the **coherent** approximation
+`|P_q(β)| ≈ |θ_q| · min(n, 1/(π|β|))`, whose `(n % a)β`, cotangent and annulus errors were
+never controlled.  This milestone replaces it with an **absolute-value** estimate that needs
+no coherence at all:
+
+```text
+‖kernel N θ‖ = |sin (π (N+1) θ)| / |sin (π θ)|  ≤  1 / |sin (π θ)|        (exact)
+|sin (π x)|  ≥  2 |x|                            for |x| ≤ 1/2           (exact)
+```
+
+Combining the two, every atom contributes at most `|w(a)|·‖L(q,a)‖ / (a |β|)` on the skirt,
+because the skirt annulus starts at `R/(qn) ≫ 1/n`, far outside the coherent main lobe.  The
+`(n % a)β` discrepancy never enters: the bound is on `‖kernel (n/a) (aβ)‖` directly.
+
+The resulting density
+
+```text
+dilatedModelTailDensity n q  =  Σ_{a ∈ (U,B₁]} |w(a)| · ‖μ(q/gcd(a,q))/φ(q/gcd(a,q))‖ / a
+```
+
+is **exact**, `h`-independent, and carries the `1/φ(q/gcd(a,q))` factor — which is what
+makes `n · o(log²n)` reachable rather than `n · log²n`.
+
+What this milestone proves is the complete analytic reduction.  It proves **no** bound on
+`dilatedModelTailDensity` itself; that is the remaining arithmetic input. -/
+
+/-- **The absolute-value tail density of the dilated model at modulus `q`.**  This is the
+`θ_abs` of the M184 heuristic made exact: absolute Möbius weights over `a`, weighted by the
+absolute local mean.  By `dilatedLocalMean_eq_moebius` the local mean is
+`μ(q/gcd(a,q))/φ(q/gcd(a,q))`, so the `1/φ` factor is present. -/
+def dilatedModelTailDensity (n q : ℕ) : ℝ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / (a : ℝ)
+
+theorem dilatedModelTailDensity_nonneg (n q : ℕ) : 0 ≤ dilatedModelTailDensity n q :=
+  Finset.sum_nonneg (fun a _ => by positivity)
+
+/-- The local mean is `h`-independent on reduced numerators, so the tail density is too. -/
+theorem dilatedLocalMean_norm_eq_of_coprime {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q) (a : ℕ) :
+    ‖dilatedLocalMean q a h‖ = ‖dilatedLocalMean q a 1‖ := by
+  rw [dilatedLocalMean_eq_moebius hq hh, dilatedLocalMean_eq_moebius hq (by simp)]
+
+/-- **The Dirichlet kernel's exact tail bound.**  No coherence assumption is involved: this
+is `|sin (π (N+1) θ)| ≤ 1` divided by the exact denominator. -/
+theorem kernel_norm_le_inv_abs_sin (N : ℕ) (θ : ℝ) (hsin : Real.sin (Real.pi * θ) ≠ 0) :
+    ‖GoldbachMajorArc.kernel N θ‖ ≤ 1 / |Real.sin (Real.pi * θ)| := by
+  rw [kernel_closed_form N θ hsin]
+  have hph : ‖phase ((N : ℝ) * θ / 2)‖ = 1 := by
+    unfold phase
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [norm_div, norm_mul, hph, one_mul, Complex.norm_real, Complex.norm_real,
+    Real.norm_eq_abs, Real.norm_eq_abs]
+  have hnum : |Real.sin (Real.pi * ((N : ℝ) + 1) * θ)| ≤ 1 := Real.abs_sin_le_one _
+  gcongr
+
+/-- Jordan's inequality in the form needed on the skirt: `2x ≤ |sin (π x)|` for `0 ≤ x ≤ 1/2`. -/
+theorem two_le_abs_sin_pi_of_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
+    2 * x ≤ |Real.sin (Real.pi * x)| := by
+  have hxπ : Real.pi * x ≤ Real.pi := by
+    calc Real.pi * x ≤ Real.pi * (1 / 2) := mul_le_mul_of_nonneg_left hx1 Real.pi_pos.le
+      _ ≤ Real.pi := by linarith [Real.pi_pos]
+  have hxπ2 : Real.pi * x ≤ Real.pi / 2 := by
+    calc Real.pi * x ≤ Real.pi * (1 / 2) := mul_le_mul_of_nonneg_left hx1 Real.pi_pos.le
+      _ = Real.pi / 2 := by ring
+  have hsin0 : 0 ≤ Real.sin (Real.pi * x) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) hxπ
+  rw [abs_of_nonneg hsin0]
+  have h := Real.mul_le_sin (by positivity : 0 ≤ Real.pi * x) hxπ2
+  have h2 : 2 / Real.pi * (Real.pi * x) = 2 * x := by field_simp
+  linarith
+
+/-- Jordan's inequality on the symmetric interval `|x| ≤ 1/2`. -/
+theorem two_abs_le_abs_sin_pi {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    2 * |x| ≤ |Real.sin (Real.pi * x)| := by
+  have h := two_le_abs_sin_pi_of_nonneg (abs_nonneg x) hx
+  rcases le_or_gt 0 x with hx0 | hx0
+  · rw [abs_of_nonneg hx0] at h ⊢; exact h
+  · rw [abs_of_neg hx0] at h ⊢
+    have hneg : Real.sin (Real.pi * x) = -Real.sin (Real.pi * (-x)) := by
+      rw [show Real.pi * (-x) = -(Real.pi * x) by ring, Real.sin_neg]; ring
+    rw [hneg, abs_neg]
+    exact h
+
+/-- The exact reciprocal-square integral on a positive interval. -/
+theorem intervalIntegral_inv_sq (ρ₀ ρ : ℝ) (hρ₀ : 0 < ρ₀) (hρ : 0 < ρ) :
+    ∫ β in ρ₀..ρ, (1 / β ^ 2) = 1 / ρ₀ - 1 / ρ := by
+  have hpos : ∀ x ∈ Set.uIcc ρ₀ ρ, 0 < x := by
+    intro x hx
+    rcases le_total ρ₀ ρ with h | h
+    · rw [Set.uIcc_of_le h] at hx; linarith [(Set.mem_Icc.mp hx).1]
+    · rw [Set.uIcc_of_ge h] at hx; linarith [(Set.mem_Icc.mp hx).1]
+  have hderiv : ∀ x ∈ Set.uIcc ρ₀ ρ,
+      HasDerivAt (fun y : ℝ => -(y⁻¹)) ((x ^ 2)⁻¹) x := by
+    intro x hx
+    have hd := (hasDerivAt_inv (hpos x hx).ne').neg
+    convert hd using 1
+    ring
+  have hint : IntervalIntegrable (fun x : ℝ => (x ^ 2)⁻¹) volume ρ₀ ρ := by
+    apply ContinuousOn.intervalIntegrable
+    have hsub : Set.MapsTo (fun x : ℝ => x ^ 2) (Set.uIcc ρ₀ ρ) {0}ᶜ := by
+      intro x hx
+      exact pow_ne_zero 2 (hpos x hx).ne'
+    exact continuousOn_inv₀.comp (continuous_pow 2).continuousOn hsub
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
+  rw [show (fun x : ℝ => (x ^ 2)⁻¹) = (fun x : ℝ => 1 / x ^ 2) by ext x; ring] at h
+  rw [h]
+  ring
+
+/-- **The pointwise absolute-value tail bound.**  On the skirt, where `|aβ| ≤ 1/2` for every
+atom, the model is at most `dilatedModelTailDensity n q / |β|`.  This is the exact
+replacement for the M184 coherent approximation: no `(n % a)β` error, no cotangent sum. -/
+theorem dilatedPrimeModel_norm_le_tailDensity (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖dilatedPrimeModel n q h β‖ ≤ dilatedModelTailDensity n q / |β| := by
+  classical
+  have hterm (a : ℕ) (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β))‖ ≤
+        |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / ((a : ℝ) * |β|) := by
+    have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+    have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+    have harg : Real.pi * (a : ℝ) * β = Real.pi * ((a : ℝ) * β) := by ring
+    have hab : 0 < |(a : ℝ) * β| := by
+      rw [abs_mul, abs_of_pos haR]; positivity
+    have hsinpos : 0 < |Real.sin (Real.pi * ((a : ℝ) * β))| :=
+      lt_of_lt_of_le (by positivity : 0 < 2 * |(a : ℝ) * β|) (two_abs_le_abs_sin_pi (hsmall a ha))
+    have hsinne : Real.sin (Real.pi * ((a : ℝ) * β)) ≠ 0 := by
+      intro h0; rw [h0, abs_zero] at hsinpos; linarith
+    have hk1 : ‖GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ≤
+        1 / |Real.sin (Real.pi * ((a : ℝ) * β))| :=
+      kernel_norm_le_inv_abs_sin (n / a) ((a : ℝ) * β) hsinne
+    have hk2 : ‖GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)‖ ≤
+        1 / |Real.sin (Real.pi * ((a : ℝ) * β))| :=
+      kernel_norm_le_inv_abs_sin (cutoffU n) ((a : ℝ) * β) hsinne
+    have hinv : 2 / |Real.sin (Real.pi * ((a : ℝ) * β))| ≤ 1 / ((a : ℝ) * |β|) := by
+      have h2 := two_abs_le_abs_sin_pi (hsmall a ha)
+      rw [abs_mul, abs_of_pos haR] at h2
+      calc 2 / |Real.sin (Real.pi * ((a : ℝ) * β))|
+          ≤ 2 / (2 * ((a : ℝ) * |β|)) := by gcongr
+        _ = 1 / ((a : ℝ) * |β|) := by field_simp
+    have hsub : ‖dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)‖ ≤
+        ‖dilatedLocalMean q a h‖ * (1 / |Real.sin (Real.pi * ((a : ℝ) * β))|) +
+        ‖dilatedLocalMean q a h‖ * (1 / |Real.sin (Real.pi * ((a : ℝ) * β))|) := by
+      have h1 := norm_sub_le
+        (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β))
+        (dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β))
+      rw [norm_mul, norm_mul] at h1
+      have h1a : ‖dilatedLocalMean q a h‖ *
+            ‖GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ≤
+          ‖dilatedLocalMean q a h‖ * (1 / |Real.sin (Real.pi * ((a : ℝ) * β))|) :=
+        mul_le_mul_of_nonneg_left hk1 (norm_nonneg _)
+      have h1b : ‖dilatedLocalMean q a h‖ *
+            ‖GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)‖ ≤
+          ‖dilatedLocalMean q a h‖ * (1 / |Real.sin (Real.pi * ((a : ℝ) * β))|) :=
+        mul_le_mul_of_nonneg_left hk2 (norm_nonneg _)
+      linarith
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have hL : ‖dilatedLocalMean q a h‖ = ‖dilatedLocalMean q a 1‖ :=
+      dilatedLocalMean_norm_eq_of_coprime hq hh a
+    calc
+      |lowMoebiusWeight (cutoffU n) a| *
+          ‖dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)‖
+        ≤ |lowMoebiusWeight (cutoffU n) a| *
+            (‖dilatedLocalMean q a h‖ * (1 / |Real.sin (Real.pi * ((a : ℝ) * β))|) +
+              ‖dilatedLocalMean q a h‖ * (1 / |Real.sin (Real.pi * ((a : ℝ) * β))|)) :=
+          mul_le_mul_of_nonneg_left hsub (abs_nonneg _)
+      _ = |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ *
+            (2 / |Real.sin (Real.pi * ((a : ℝ) * β))|) := by rw [hL]; ring
+      _ ≤ |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ *
+            (1 / ((a : ℝ) * |β|)) :=
+          mul_le_mul_of_nonneg_left hinv (by positivity)
+      _ = |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / ((a : ℝ) * |β|) := by
+          ring
+  unfold dilatedPrimeModel
+  calc
+    ‖∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β))‖
+      ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ) *
+            (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+              dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β))‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / ((a : ℝ) * |β|) :=
+        Finset.sum_le_sum (fun a ha => hterm a ha)
+    _ = (1 / |β|) * ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / (a : ℝ) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro a ha
+        have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+        have haR : (a : ℝ) ≠ 0 := by exact_mod_cast ha0.ne'
+        have hbR : |β| ≠ 0 := hβ.ne'
+        field_simp
+    _ = dilatedModelTailDensity n q / |β| := by
+        unfold dilatedModelTailDensity
+        ring
+
+/-- **The two-sided annulus energy is bounded by the tail density.**  Integrating the
+pointwise bound gives `2·Θ(q)²/ρ₀`, because `∫ dβ/β² = 1/ρ₀ − 1/ρ ≤ 1/ρ₀`. -/
+theorem annulus_energy_le_tailDensity (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2) ≤
+      2 * dilatedModelTailDensity n q ^ 2 / ρ₀ := by
+  set Θ := dilatedModelTailDensity n q
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  have hpt (β : ℝ) (hβ0 : ρ₀ ≤ |β|) (hβρ : |β| ≤ ρ) :
+      ‖dilatedPrimeModel n q h β‖ ^ 2 ≤ Θ ^ 2 * (1 / β ^ 2) := by
+    have hβabs : 0 < |β| := lt_of_lt_of_le hρ₀ hβ0
+    have hsm : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2 := by
+      intro a ha
+      have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+      rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg a)]
+      calc (a : ℝ) * |β| ≤ (lowCut n : ℝ) * ρ :=
+            mul_le_mul haB hβρ (abs_nonneg β) (by positivity)
+        _ ≤ 1 / 2 := hsmall
+    have hnorm := dilatedPrimeModel_norm_le_tailDensity n q h hq hh hβabs hsm
+    calc ‖dilatedPrimeModel n q h β‖ ^ 2
+        ≤ (Θ / |β|) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
+      _ = Θ ^ 2 * (1 / β ^ 2) := by rw [div_pow, sq_abs]; ring
+  have hint (f : ℝ → ℝ) (hf : Continuous f)
+      (hbound : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ Θ ^ 2 * (1 / β ^ 2)) :
+      ∫ β in ρ₀..ρ, f β ≤ Θ ^ 2 * (1 / ρ₀ - 1 / ρ) := by
+    have hint1 : IntervalIntegrable f volume ρ₀ ρ := hf.intervalIntegrable _ _
+    have hint2 : IntervalIntegrable (fun β : ℝ => Θ ^ 2 * (1 / β ^ 2)) volume ρ₀ ρ := by
+      apply ContinuousOn.intervalIntegrable
+      have hsub : Set.MapsTo (fun β : ℝ => β ^ 2) (Set.uIcc ρ₀ ρ) {0}ᶜ := by
+        intro β hβ
+        have hβpos : 0 < β := by
+          rcases le_total ρ₀ ρ with h | h
+          · rw [Set.uIcc_of_le h] at hβ; linarith [(Set.mem_Icc.mp hβ).1]
+          · rw [Set.uIcc_of_ge h] at hβ; linarith [(Set.mem_Icc.mp hβ).1]
+        exact pow_ne_zero 2 hβpos.ne'
+      have hc : ContinuousOn (fun β : ℝ => 1 / β ^ 2) (Set.uIcc ρ₀ ρ) :=
+        (continuousOn_inv₀.comp (continuous_pow 2).continuousOn hsub).congr
+          (fun β _ => by rw [one_div]; rfl)
+      exact hc.const_mul (Θ ^ 2)
+    calc ∫ β in ρ₀..ρ, f β
+        ≤ ∫ β in ρ₀..ρ, Θ ^ 2 * (1 / β ^ 2) :=
+          intervalIntegral.integral_mono_on hρ₀ρ hint1 hint2
+            (fun β hβ => hbound β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+      _ = Θ ^ 2 * ∫ β in ρ₀..ρ, (1 / β ^ 2) :=
+          intervalIntegral.integral_const_mul (Θ ^ 2) (fun β : ℝ => 1 / β ^ 2)
+      _ = Θ ^ 2 * (1 / ρ₀ - 1 / ρ) := by rw [intervalIntegral_inv_sq ρ₀ ρ hρ₀ hρ]
+  have hpos : ∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      Θ ^ 2 * (1 / ρ₀ - 1 / ρ) := by
+    refine hint _ ?_ ?_
+    · unfold dilatedPrimeModel dilatedLocalMean GoldbachMajorArc.unitMean
+        GoldbachMajorArc.kernel GoldbachMajorArc.phase
+      fun_prop
+    · intro β hβ0 hβρ
+      apply hpt β
+      · rw [abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβ0
+      · rw [abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβρ
+  have hneg : ∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      Θ ^ 2 * (1 / ρ₀ - 1 / ρ) := by
+    have hsym : ∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2 =
+        ∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h (-β)‖ ^ 2 := by
+      have h := intervalIntegral.integral_comp_neg
+        (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2) (a := ρ₀) (b := ρ)
+      exact h.symm
+    rw [hsym]
+    refine hint _ ?_ ?_
+    · unfold dilatedPrimeModel dilatedLocalMean GoldbachMajorArc.unitMean
+        GoldbachMajorArc.kernel GoldbachMajorArc.phase
+      fun_prop
+    · intro β hβ0 hβρ
+      have h := hpt (-β)
+        (by rw [abs_neg, abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβ0)
+        (by rw [abs_neg, abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβρ)
+      rwa [show (-β) ^ 2 = β ^ 2 by ring] at h
+  have hdiff : 1 / ρ₀ - 1 / ρ ≤ 1 / ρ₀ := by
+    have : 0 ≤ 1 / ρ := by positivity
+    linarith
+  calc (∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2) +
+        (∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2)
+      ≤ Θ ^ 2 * (1 / ρ₀ - 1 / ρ) + Θ ^ 2 * (1 / ρ₀ - 1 / ρ) := add_le_add hneg hpos
+    _ = 2 * Θ ^ 2 * (1 / ρ₀ - 1 / ρ) := by ring
+    _ ≤ 2 * Θ ^ 2 * (1 / ρ₀) :=
+        mul_le_mul_of_nonneg_left hdiff (by positivity)
+    _ = 2 * Θ ^ 2 / ρ₀ := by ring
+
+/-- **The complete analytic reduction of the skirt model energy.**  With the cutoff
+arithmetic `(lowCut n)·(cutoffH n) ≤ n/2`, the skirt model energy is bounded by
+
+```text
+(2n / R) · Σ_{q ≤ R} q · φ(q) · dilatedModelTailDensity n q ^ 2 ,     R = longModulusCutoff n
+```
+
+This is an **unconditional** reduction: it uses no coherent approximation, no `(n % a)β`
+error, and no cotangent sum. -/
+theorem skirtModelEnergy_dilatedPrimeModel_le_tailDensity (n : ℕ) (hn : 0 < n)
+    (hR : 0 < longModulusCutoff n) (hH : longModulusCutoff n ≤ cutoffH n)
+    (hsmall : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n) (dilatedPrimeModel n) ≤
+      (2 * (n : ℝ) / (longModulusCutoff n : ℝ)) *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+          (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            dilatedModelTailDensity n q ^ 2 := by
+  classical
+  set R := longModulusCutoff n
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hRR : (0 : ℝ) < R := by exact_mod_cast hR
+  have hcell (q a : ℕ) (hq : 1 ≤ q) (hacop : a.Coprime q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q R),
+          ‖dilatedPrimeModel n q a β‖ ^ 2) +
+        (∫ β in innerArcRadius n q R..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedPrimeModel n q a β‖ ^ 2)) ≤
+        2 * (n : ℝ) / (R : ℝ) * ((q : ℝ) * dilatedModelTailDensity n q ^ 2) := by
+    have hq0 : 0 < q := by omega
+    have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+    have hρ₀ : innerArcRadius n q R = (R : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+      innerArcRadius_eq_of_le n q R hn hq0 hH
+    have hρ₀pos : 0 < (R : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+    have hρ₀ρ : (R : ℝ) / ((q : ℝ) * (n : ℝ)) ≤ (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+      div_le_div_of_nonneg_right (by exact_mod_cast hH) (by positivity)
+    have hsm : (lowCut n : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ≤ 1 / 2 := by
+      have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+      have hqn : (n : ℝ) ≤ (q : ℝ) * (n : ℝ) := le_mul_of_one_le_left hnR.le hq1
+      calc (lowCut n : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))
+          ≤ (lowCut n : ℝ) * ((cutoffH n : ℝ) / (n : ℝ)) := by
+            gcongr
+        _ = (lowCut n : ℝ) * (cutoffH n : ℝ) / (n : ℝ) := by ring
+        _ ≤ ((n : ℝ) / 2) / (n : ℝ) := by gcongr
+        _ = 1 / 2 := by field_simp
+    have h := annulus_energy_le_tailDensity n q a hq0 hacop hρ₀pos hρ₀ρ hsm
+    rw [hρ₀]
+    calc _ ≤ 2 * dilatedModelTailDensity n q ^ 2 / ((R : ℝ) / ((q : ℝ) * (n : ℝ))) := h
+      _ = 2 * (n : ℝ) / (R : ℝ) * ((q : ℝ) * dilatedModelTailDensity n q ^ 2) := by
+          have hRR' : (R : ℝ) ≠ 0 := hRR.ne'
+          have hqq : (q : ℝ) ≠ 0 := hqR.ne'
+          have hnn : (n : ℝ) ≠ 0 := hnR.ne'
+          field_simp
+  unfold skirtModelEnergy
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+          ∑ _a ∈ (Finset.range q).filter (fun a => a.Coprime q),
+            2 * (n : ℝ) / (R : ℝ) * ((q : ℝ) * dilatedModelTailDensity n q ^ 2) := by
+        apply Finset.sum_le_sum
+        intro q hq
+        apply Finset.sum_le_sum
+        intro a ha
+        exact hcell q a (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+          (Finset.mem_filter.mp ha).2
+    _ = 2 * (n : ℝ) / (R : ℝ) *
+          ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+            (q : ℝ) * (((Finset.range q).filter (fun a => a.Coprime q)).card : ℝ) *
+              dilatedModelTailDensity n q ^ 2 := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q _hq
+        simp only [Finset.sum_const, nsmul_eq_mul]
+        ring
+
+/-- The skirt cutoff arithmetic for M186 holds eventually: `lowCut·cutoffH ≤ n/2`, so the
+whole skirt annulus lies in the regime `|aβ| ≤ 1/2` for every atom. -/
+theorem eventually_lowCut_mul_cutoffH_le :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2 := by
+  filter_upwards [Filter.eventually_ge_atTop 3,
+    GoldbachGRHBudget.eventually_log_pow_le 2 (5 / 12 : ℝ) (1 / 8192 : ℝ)
+      (by norm_num) (by norm_num)] with n hn3 hlog
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hB1 : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hH : (cutoffH n : ℝ) ≤ 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 :=
+    cutoffH_le_power_log n (by omega)
+  have h1 : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤
+      (n : ℝ) ^ (1 / 4 : ℝ) * (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) := by
+    gcongr
+  have h2 : (n : ℝ) ^ (1 / 4 : ℝ) * (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) =
+      4096 * (n : ℝ) ^ (7 / 12 : ℝ) * (Real.log n) ^ 2 := by
+    rw [show (7 / 12 : ℝ) = 1 / 4 + 1 / 3 by norm_num, Real.rpow_add hnR]
+    ring
+  have h3 : 8192 * (Real.log n) ^ 2 ≤ (n : ℝ) ^ (5 / 12 : ℝ) := by
+    have : 8192 * (Real.log n) ^ 2 ≤ 8192 * ((1 / 8192 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hlog (by norm_num)
+    linarith
+  have hsplit : (n : ℝ) = (n : ℝ) ^ (7 / 12 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ) := by
+    rw [← Real.rpow_add hnR]; norm_num
+  have h5 : 4096 * (Real.log n) ^ 2 ≤ (n : ℝ) ^ (5 / 12 : ℝ) / 2 := by linarith
+  have h4 : 4096 * (n : ℝ) ^ (7 / 12 : ℝ) * (Real.log n) ^ 2 ≤ (n : ℝ) / 2 := by
+    calc 4096 * (n : ℝ) ^ (7 / 12 : ℝ) * (Real.log n) ^ 2
+        = (n : ℝ) ^ (7 / 12 : ℝ) * (4096 * (Real.log n) ^ 2) := by ring
+      _ ≤ (n : ℝ) ^ (7 / 12 : ℝ) * ((n : ℝ) ^ (5 / 12 : ℝ) / 2) :=
+          mul_le_mul_of_nonneg_left h5 (by positivity)
+      _ = ((n : ℝ) ^ (7 / 12 : ℝ) * (n : ℝ) ^ (5 / 12 : ℝ)) / 2 := by ring
+      _ = (n : ℝ) / 2 := by rw [← hsplit]
+  linarith
+
+/-- The long-modulus cutoff is eventually positive. -/
+theorem eventually_longModulusCutoff_pos :
+    ∀ᶠ n : ℕ in Filter.atTop, 0 < longModulusCutoff n := by
+  filter_upwards [eventually_n_div_lowCut_ge 2] with n hn
+  exact Nat.log_pos (by norm_num) hn
+
+/-- The long-modulus cutoff is eventually inside the wide-arc height. -/
+theorem eventually_longModulusCutoff_le_cutoffH :
+    ∀ᶠ n : ℕ in Filter.atTop, longModulusCutoff n ≤ cutoffH n := by
+  filter_upwards [eventually_n_div_lowCut_ge 1, eventually_power_quarter_le_cutoffH,
+    GoldbachGRHBudget.eventually_log_pow_le 1 (1 / 4 : ℝ) (1 / 2 : ℝ)
+      (by norm_num) (by norm_num)] with n hN hq hlog
+  simp only [pow_one] at hlog
+  have hR : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n := longModulusCutoff_le_two_log n hN
+  have h1 : 2 * Real.log n ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have : 2 * Real.log n ≤ 2 * ((1 / 2 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hlog (by norm_num)
+    linarith
+  have h2 : (n : ℝ) ^ (1 / 4 : ℝ) ≤ (cutoffH n : ℝ) := hq
+  exact_mod_cast hR.trans (h1.trans h2)
+
+/-- **The skirt is reduced to the tail-density sum.**  M186's unconditional analytic
+reduction combined with M185's variable-`η` criterion: the only remaining input is an
+arithmetic bound on
+
+```text
+(2n / R) · Σ_{q ≤ R} q · φ(q) · dilatedModelTailDensity n q ^ 2 .
+```
+
+No coherent approximation, no `(n % a)β` error, and no cotangent sum is involved. -/
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_tailDensitySum
+    (hsum : ∃ K : ℝ, 0 ≤ K ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        (2 * (n : ℝ) / (longModulusCutoff n : ℝ)) *
+          (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+            (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+              dilatedModelTailDensity n q ^ 2) ≤ K * (n : ℝ) * g n)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff := by
+  apply skirtMajorArcDiscrepancy_dilatedPrimeModel_of_modelGrowth
+  obtain ⟨K, hK, g, hg0, hgsmall, hsum'⟩ := hsum
+  refine ⟨K, hK, g, hg0, hgsmall, ?_⟩
+  filter_upwards [hsum', eventually_longModulusCutoff_pos,
+    eventually_longModulusCutoff_le_cutoffH, eventually_lowCut_mul_cutoffH_le,
+    Filter.eventually_ge_atTop 1] with n hS hR hH hsm hn1
+  have hn : 0 < n := by omega
+  exact (skirtModelEnergy_dilatedPrimeModel_le_tailDensity n hn hR hH hsm).trans hS
+
 end B1B1Port
 
 
