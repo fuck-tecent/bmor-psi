@@ -18981,7 +18981,7 @@ theorem norm_dilatedLongPrimePart_sub_model_sq_le (n q h : ℕ) (β : ℝ) :
 /-- **The weighted assembly.**  The joint long-error skirt energy is bounded by the
 weighted sum of the per-atom *full-arc* energies, with weight `a` on the atom index.
 This is the step that defeats the M120 atom-count obstruction. -/
-theorem dilatedLongErrorSkirtEnergy_le_weighted (n R H₀ : ℕ) (hR : R ≤ cutoffB n) :
+theorem dilatedLongErrorSkirtEnergy_le_weighted (n R H₀ : ℕ) :
     dilatedLongErrorSkirtEnergy n R H₀ ≤
       (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
         ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) *
@@ -19083,10 +19083,6 @@ theorem dilatedLongErrorSkirtEnergy_le_weighted (n R H₀ : ℕ) (hR : R ≤ cut
     fun q h a => interval_skirt_energy_le_full (E q h a) (hEcont q h a)
       (fun _ => sq_nonneg _) (ρ q) (innerArcRadius n q H₀)
       (innerArcRadius_nonneg_le n q H₀).1
-  have hset : T = Finset.Icc 1 R := by
-    ext q
-    simp only [T, Finset.mem_filter, Finset.mem_Icc]
-    omega
   unfold dilatedLongErrorSkirtEnergy dilatedLongAtomArcEnergy
   calc ∑ q ∈ T, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
           ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
@@ -19123,33 +19119,135 @@ theorem dilatedLongErrorSkirtEnergy_le_weighted (n R H₀ : ℕ) (hR : R ≤ cut
         intro a _
         exact mul_le_mul_of_nonneg_left (hskirt q h a)
           (mul_nonneg (by positivity) (norm_nonneg _))
-    _ = K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+    _ ≤ K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
           (∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
             ∫ β in (-ρ q)..ρ q, E q h a β) := by
-        rw [hset]
-        congr 1
-        calc ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        have hsub : ∑ q ∈ T, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+              ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β ≤
+            ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+              ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := by
+          set g : ℕ → ℝ := fun q =>
+            ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
               ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β
-            = ∑ q ∈ Finset.Icc 1 R, ∑ a ∈ S,
-                ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
-                  (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := by
-              apply Finset.sum_congr rfl
-              intro q _
-              exact Finset.sum_comm
-          _ = ∑ a ∈ S, ∑ q ∈ Finset.Icc 1 R,
-                ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
-                  (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := Finset.sum_comm
-          _ = ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
-                ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
-                  ∫ β in (-ρ q)..ρ q, E q h a β := by
-              apply Finset.sum_congr rfl
-              intro a _
-              rw [Finset.mul_sum]
-              apply Finset.sum_congr rfl
-              intro q _
-              rw [Finset.mul_sum]
+          have hTsub : T ⊆ Finset.Icc 1 R := by
+            intro q hq
+            simp only [T, Finset.mem_filter, Finset.mem_Icc] at hq
+            exact Finset.mem_Icc.mpr ⟨hq.1.1, hq.2⟩
+          have hg : ∀ q : ℕ, 0 ≤ g q := by
+            intro q
+            apply Finset.sum_nonneg
+            intro h _
+            apply Finset.sum_nonneg
+            intro a _
+            apply mul_nonneg (mul_nonneg (by positivity) (norm_nonneg _))
+            have hρpos : 0 ≤ ρ q := by positivity
+            have hle : -ρ q ≤ ρ q := by linarith
+            have hz : (∫ _β in (-ρ q)..ρ q, (0 : ℝ)) = 0 := intervalIntegral.integral_zero
+            have h0int : IntervalIntegrable (fun _ : ℝ => (0 : ℝ)) volume (-ρ q) (ρ q) :=
+              continuous_const.intervalIntegrable _ _
+            have hEint : IntervalIntegrable (E q h a) volume (-ρ q) (ρ q) :=
+              (hEcont q h a).intervalIntegrable _ _
+            rw [← hz]
+            exact intervalIntegral.integral_mono hle h0int hEint
+              (fun β => by dsimp only [E]; exact sq_nonneg _)
+          calc ∑ q ∈ T, g q
+              ≤ ∑ q ∈ T, g q + ∑ q ∈ Finset.Icc 1 R \ T, g q :=
+                le_add_of_nonneg_right (Finset.sum_nonneg (fun q _ => hg q))
+            _ = ∑ q ∈ Finset.Icc 1 R, g q := by
+                rw [add_comm, Finset.sum_sdiff hTsub]
+        have hswap : ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+              ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β =
+            ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+              ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                ∫ β in (-ρ q)..ρ q, E q h a β := by
+          calc ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β
+              = ∑ q ∈ Finset.Icc 1 R, ∑ a ∈ S,
+                  ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                    (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := by
+                apply Finset.sum_congr rfl
+                intro q _
+                exact Finset.sum_comm
+            _ = ∑ a ∈ S, ∑ q ∈ Finset.Icc 1 R,
+                  ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                    (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := Finset.sum_comm
+            _ = ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+                  ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                    ∫ β in (-ρ q)..ρ q, E q h a β := by
+                apply Finset.sum_congr rfl
+                intro a _
+                rw [Finset.mul_sum]
+                apply Finset.sum_congr rfl
+                intro q _
+                rw [Finset.mul_sum]
+        exact (mul_le_mul_of_nonneg_left hsub hK).trans (le_of_eq (by rw [hswap]))
     _ = K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * dilatedLongAtomArcEnergy n R a := by
         rfl
+
+/-! ### Milestone 180: the scalar estimate, closing `hlong`
+
+M179 removed the M120 atom-count obstruction, leaving the scalar estimate.  This block
+proves it, so that `hlong` becomes a theorem:
+
+```text
+dilatedLongErrorSkirtEnergy n R R
+  ≤ (∑_a |c_U(a)|/a) · R² · ∑_a |c_U(a)| (n/a) / log^B(n/a)
+  ≤ (∑_a |c_U(a)|/a)² · R² · n · (4 / log n)^B
+  ≲ 64 · 4^B · n / log^{B−6} n  =  o(n)   for B = 8 .
+``` -/
+
+/-- The band reciprocal-weight sum is at most the square of the harmonic sum. -/
+theorem sum_band_norm_lowMoebiusWeight_div_le (n : ℕ) :
+    (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) ≤
+    (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ^ 2 := by
+  calc _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (a.divisors.card : ℝ) / (a : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a _
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        rw [Complex.norm_real, Real.norm_eq_abs]
+        exact abs_lowMoebiusWeight_le (cutoffU n) a
+    _ ≤ _ := sum_band_card_divisors_div_le_harmonic_sq n
+
+/-- The band reciprocal-weight sum is at most `(2 log n)²` for `n ≥ 3`. -/
+theorem sum_band_norm_lowMoebiusWeight_div_le_two_log_sq (n : ℕ) (hn : 3 ≤ n) :
+    (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) ≤ (2 * Real.log n) ^ 2 := by
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hBn : lowCut n ≤ n := by
+    unfold lowCut
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le hnR (by norm_num))
+  have hBpos : 0 < lowCut n := by
+    unfold lowCut
+    exact Nat.floor_pos.mpr (Real.one_le_rpow hnR (by norm_num))
+  have hB0R : (0 : ℝ) < (lowCut n : ℝ) := by exact_mod_cast hBpos
+  have hharm : (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ≤ 1 + Real.log n := by
+    have h1 : (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) = (harmonic (lowCut n) : ℝ) := by
+      simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+    rw [h1]
+    calc (harmonic (lowCut n) : ℝ) ≤ 1 + Real.log (lowCut n) := harmonic_le_one_add_log _
+      _ ≤ 1 + Real.log n := by
+          have hlog : Real.log (lowCut n : ℝ) ≤ Real.log (n : ℝ) :=
+            Real.log_le_log hB0R (by exact_mod_cast hBn)
+          linarith
+  have hlog1 : 1 ≤ Real.log n := by
+    have h3 : (1 : ℝ) ≤ Real.log 3 := by
+      have hexp : Real.exp 1 ≤ 3 := Real.exp_one_lt_three.le
+      have hle := Real.log_le_log (Real.exp_pos 1) hexp
+      rwa [Real.log_exp] at hle
+    have hmono : Real.log 3 ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
+    linarith
+  calc _ ≤ (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ^ 2 :=
+        sum_band_norm_lowMoebiusWeight_div_le n
+    _ ≤ (1 + Real.log n) ^ 2 := by
+        have hnn : 0 ≤ ∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹ :=
+          Finset.sum_nonneg (fun a _ => by positivity)
+        exact pow_le_pow_left₀ hnn hharm 2
+    _ ≤ (2 * Real.log n) ^ 2 := by
+        have h12 : 1 + Real.log n ≤ 2 * Real.log n := by linarith
+        exact pow_le_pow_left₀ (by positivity) h12 2
 
 end B1B1Port
 
