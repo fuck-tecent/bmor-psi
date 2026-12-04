@@ -7776,3 +7776,131 @@ machinery.
   `skirtModelEnergy`.  This is the M144/M159 caveat again.
 * A total-energy heuristic does not address `hoff` (the signed off-diagonal part) until
   the diagonal is separately bounded; §184.4 supplies that bound.
+
+## Milestone 185: the complete skirt error rate — the skirt now rests on one input
+
+One commit, touching only `b1b1_port.lean`.  **No new analytic input**: M171 and M125
+already proved the two remaining error components `o(n)`, but their proofs coarsen at the
+last step.  M185 keeps the sharp exponents and reads the rates off.  That is enough,
+because M184's criterion needs a *rate*, not merely `o(n)`.
+
+### 185.1 The proper-prime-power rate
+
+M171's proof reaches `108·n^{15/16}·(log n)²` and only then absorbs it into `ε·n`.  Keeping
+the sharp form:
+
+```lean
+theorem dilatedPrimePowerSkirtEnergy_le_pow_log :
+    ∀ᶠ n, dilatedPrimePowerSkirtEnergy n R R ≤ 108 * n ^ (15/16 : ℝ) * (Real.log n) ^ 2
+
+theorem dilatedPrimePowerSkirtEnergy_le_log_rate :
+    ∀ᶠ n, dilatedPrimePowerSkirtEnergy n R R ≤ (n : ℝ) / (Real.log n) ^ 2
+```
+
+The second follows because `108·n^{15/16}·(log n)² ≤ n/(log n)²` is exactly
+`108·(log n)⁴ ≤ n^{1/16}`, i.e. `log⁴ n = o(n^{1/16})`.
+
+### 185.2 The short-error rate
+
+Likewise M125's full-circle short-error bound reaches `256·n^{9/16}·(log n)⁷`:
+
+```lean
+theorem dilatedShortErrorFullCircleEnergy_le_pow_log :
+    ∀ᶠ n, dilatedShortErrorFullCircleEnergy n R ≤ 256 * n ^ (9/16 : ℝ) * (Real.log n) ^ 7
+
+theorem dilatedShortErrorSkirtEnergy_le_log_rate :
+    ∀ᶠ n, dilatedShortErrorSkirtEnergy n R R ≤ (n : ℝ) / (Real.log n) ^ 2
+```
+
+The reduction from full circle to the two skirt intervals is M125's periodicity argument
+(`dilatedShortErrorSkirtEnergy_le_fullCircle`), unchanged.  The rate follows because
+`256·n^{9/16}·(log n)⁷ ≤ n/(log n)²` is `256·(log n)⁹ ≤ n^{7/16}`.
+
+### 185.3 The assembly
+
+With M180's long rate `64·4⁸·n/(log n)²` and M172's three-term inequality:
+
+```lean
+theorem skirtErrorEnergy_dilatedPrimeModel_le_log_rate :
+    ∀ᶠ n, skirtErrorEnergy n R R
+        (fun q h β => plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β))
+        (dilatedPrimeModel n) ≤ (3 * (64 * (4 : ℝ) ^ 8 + 2)) * n / (Real.log n) ^ 2
+```
+
+The constant is `3·(4194304 + 2) = 12 582 918`.  It is not optimised — it is whatever the
+three component rates give — and nothing downstream depends on its size.
+
+This discharges the `herr` hypothesis of `skirtMajorArcDiscrepancy_of_errorRate_and_modelGrowth`
+for the actual `dilatedPrimeModel`.
+
+### 185.4 The skirt is reduced to one input, and the top-level bridge improves
+
+```lean
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_modelGrowth
+    (hmod : ∃ C ≥ 0, ∃ g, (∀ᶠ n, 0 ≤ g n) ∧ (∀ δ > 0, ∀ᶠ n, g n ≤ δ * (log n) ^ 2) ∧
+                   (∀ᶠ n, skirtModelEnergy n R R (dilatedPrimeModel n) ≤ C * n * g n)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff
+```
+
+So `hlong` is **no longer a hypothesis anywhere** — M180 closed it and M185 gave it the rate
+the variable-`η` argument needs.  And `hmod` is weakened from `O(n)` to `n · o(log²n)`.
+
+The top-level bridge improves correspondingly:
+
+```lean
+theorem evenSmall_deepIntegral_of_modelGrowth
+    (hmod : … model energy ≤ C * n * g n,  g n = o((log n)²))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral
+```
+
+This **strictly dominates** the previous top-level bridge
+`evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`, and the domination is not merely
+claimed — it is a proved Lean theorem:
+
+```lean
+theorem evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'
+    (hmod : ∃ C ≥ 0, ∀ᶠ n, skirtModelEnergy … ≤ C * n)      -- the OLD O(n) input
+    (hlarge …) (hmain …) : EvenSmall deepIntegral           -- recovered with g = 1
+```
+
+Any `O(n)` model bound instantiates the new bridge with `g = 1`, since `1 = o(log²n)`.
+
+### 185.5 What remains
+
+The three top-level inputs are now:
+
+| input | status |
+|---|---|
+| skirt error energy | **closed** (M180 + M185), with rate `12 582 918 · n/(log n)²` |
+| skirt model energy | **open** — needs `≤ C·n·g n` with `g = o(log²n)` (M184 target) |
+| `hlarge` | **open** — `LargeGroupedLow/HighNonzeroModeDiscrepancy`, joint signed `(q,z)` dispersion |
+| `hmain` | **open** — `D = o(n)` and/or the M126–M158 singular-series route |
+
+M186 is the model-energy estimate.  Per §184.5 the route is the **absolute-value** coherent
+estimate, not a signed one:
+
+```text
+skirtModelEnergy  ≲  n · θ_abs² · log R ,     θ_abs = Σ_a |c_U(a)| / a ,  R ≈ log n ,
+```
+
+so `log R ≈ log log n` and the missing inputs are (a) a magnitude bound on `θ_abs`
+(numerics: `1.93 … 3.77`; crude bound `≤ Σ_a d(a)/a ≤ log²B₁`), and (b) control of the
+`(n % a)β` and cotangent errors in the coherent approximation.
+
+### 185.6 Landmines
+
+* M185 adds **no analytic content**.  Do not describe it as a new estimate; it is rate
+  extraction from M125 and M171, whose sharp exponents were already in the proofs.
+* The `O(n)` model-energy statement is **not** refuted and is **not** abandoned.
+  `evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'` recovers it verbatim from the
+  new bridge; the new bridge is simply weaker-input, hence preferable.
+* The constants are unoptimised bookkeeping.  `12 582 918` carries the `3×` from M172's
+  three-term majorant and the `64·4⁸` from M180's `B = 8` choice; neither was tuned.
+* `EvenSmall` is **even-`n` only**, while `hmod`/`hlarge`/`hmain` are stated for all `n`.
+  That mismatch (recorded in M182) is unchanged by M185.
+* The `herr` rate is `n/(log n)²`, so the model-energy target really is `n·o(log²n)` and not
+  better — a model bound of the form `n·log²n` would **not** close the skirt through this
+  theorem.  Do not round the exponent down.
+

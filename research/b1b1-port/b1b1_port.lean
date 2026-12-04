@@ -19893,6 +19893,356 @@ theorem skirtMajorArcDiscrepancy_of_errorRate_and_modelGrowth
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
   exact ⟨N, fun n hn _heven => hN n hn⟩
 
+/-! ### Milestone 185: the complete skirt error rate -/
+
+/-- **The proper-prime-power skirt energy has the explicit scale `108·n^{15/16}·(log n)²`.**
+M171's proof reaches this bound and only then coarsens it to `ε·n`.  Keeping the sharp
+form is what lets M184's variable-`η` criterion be fed a genuine `n/(log n)²` rate. -/
+theorem dilatedPrimePowerSkirtEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedPrimePowerSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        108 * (n : ℝ) ^ (15 / 16 : ℝ) * (Real.log n) ^ 2 := by
+  obtain ⟨N, hcap⟩ := dilatedPrimePowerPart_fullCircle_cap (ε := 1 / 8) (by norm_num)
+  have hmass := dilatedPrimePowerMassCap_eventually_le N
+  filter_upwards [hmass, eventually_n_div_lowCut_ge 1, eventually_arc_cutoff_bound,
+    Filter.eventually_ge_atTop 3] with n hmass hNmin hcut hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hnR1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hB1 : 1 ≤ cutoffB n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow hnR1 (by norm_num)
+  have hmainR : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n := by exact_mod_cast hcut
+  have hHr : (cutoffH n : ℝ) / (n : ℝ) < 1 / (2 * (cutoffB n : ℝ)) := by
+    have hmul : (cutoffH n : ℝ) * (2 * (cutoffB n : ℝ)) < n := by
+      unfold cutoffH
+      unfold logSq at hmainR
+      convert hmainR using 1 <;> push_cast <;> ring
+    have hlt : (cutoffH n : ℝ) < (n : ℝ) / (2 * (cutoffB n : ℝ)) :=
+      (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr hmul
+    calc
+      _ < ((n : ℝ) / (2 * (cutoffB n : ℝ))) / (n : ℝ) :=
+        div_lt_div_of_pos_right hlt hnR
+      _ = _ := by field_simp
+  have hhalf : 1 / (2 * (cutoffB n : ℝ)) ≤ 1 / 2 := by
+    have hB : (1 : ℝ) ≤ cutoffB n := by exact_mod_cast hB1
+    gcongr
+    nlinarith
+  have hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2 := hHr.le.trans hhalf
+  have hRle := longModulusCutoff_le_two_log n hNmin
+  have hlog1 : (1 : ℝ) ≤ Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hmono := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hRplus : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := by nlinarith
+  calc
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 *
+        (∫ t in (0 : ℝ)..1, ‖dilatedPrimePowerPart n t‖ ^ 2) :=
+      dilatedPrimePowerSkirtEnergy_le_fullCircle n (longModulusCutoff n)
+        (longModulusCutoff n) hn0 hHn
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 *
+        ((max (N : ℝ) ((lowCut n : ℝ) ^ (1 / 8 : ℝ))) ^ 2 * (Real.log n) ^ 2 *
+          (((Nat.log 2 n + 1) * (lowCut n + 1) * (Nat.sqrt n + 1) : ℕ) : ℝ)) :=
+      mul_le_mul_of_nonneg_left (hcap n) (sq_nonneg _)
+    _ ≤ ((longModulusCutoff n : ℝ) + 1) ^ 2 * (12 * (n : ℝ) ^ (15 / 16 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hmass (sq_nonneg _)
+    _ ≤ (3 * Real.log n) ^ 2 * (12 * (n : ℝ) ^ (15 / 16 : ℝ)) := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact pow_le_pow_left₀ (by positivity) hRplus 2
+    _ = 108 * (n : ℝ) ^ (15 / 16 : ℝ) * (Real.log n) ^ 2 := by ring
+
+/-- **The proper-prime-power skirt energy is `O(n / (log n)²)`.**  Since
+`n^{15/16}·(log n)² = o(n/(log n)²)` — the missing factor is `n^{1/16}` against
+`(log n)⁴` — M171's sharp scale gives the rate M184's variable-`η` criterion needs. -/
+theorem dilatedPrimePowerSkirtEnergy_le_log_rate :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedPrimePowerSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        (n : ℝ) / (Real.log n) ^ 2 := by
+  filter_upwards [dilatedPrimePowerSkirtEnergy_le_pow_log,
+    GoldbachGRHBudget.eventually_log_pow_le 4 (1 / 16 : ℝ) (1 / 108 : ℝ)
+      (by norm_num) (by norm_num),
+    Filter.eventually_ge_atTop 3] with n hP hlog hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hlogpos : 0 < Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hm := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hne : (Real.log n) ^ 2 ≠ 0 := by positivity
+  have h108 : 108 * (Real.log n) ^ 4 ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have h1 : 108 * (Real.log n) ^ 4 ≤ 108 * ((1 / 108 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hlog (by norm_num)
+    linarith
+  calc dilatedPrimePowerSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n)
+      ≤ 108 * (n : ℝ) ^ (15 / 16 : ℝ) * (Real.log n) ^ 2 := hP
+    _ = (108 * (Real.log n) ^ 4) * (n : ℝ) ^ (15 / 16 : ℝ) / (Real.log n) ^ 2 := by
+        rw [eq_div_iff hne]; ring
+    _ ≤ (n : ℝ) ^ (1 / 16 : ℝ) * (n : ℝ) ^ (15 / 16 : ℝ) / (Real.log n) ^ 2 :=
+        div_le_div_of_nonneg_right
+          (mul_le_mul_of_nonneg_right h108 (by positivity)) (by positivity)
+    _ = (n : ℝ) / (Real.log n) ^ 2 := by
+        rw [← Real.rpow_add hnR, show (1 / 16 : ℝ) + 15 / 16 = 1 by norm_num,
+          Real.rpow_one]
+
+/-- **The short-truncation full-circle error energy has the explicit scale
+`256·n^{9/16}·(log n)⁷`.**  This is the sharp form of M125's `o(n)` statement. -/
+theorem dilatedShortErrorFullCircleEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedShortErrorFullCircleEnergy n (longModulusCutoff n) ≤
+        256 * (n : ℝ) ^ (9 / 16 : ℝ) * (Real.log n) ^ 7 := by
+  have htlog := Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  have htU := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [eventually_n_div_lowCut_ge 1, Filter.eventually_ge_atTop 16,
+    htlog.eventually_ge_atTop 1, htU.eventually_ge_atTop 2] with n hNmin hn hL1 hpU
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  change 1 ≤ Real.log (n : ℝ) at hL1
+  have hU2 : 2 ≤ cutoffU n := Nat.le_floor hpU
+  have hU1 : 1 ≤ cutoffU n := by omega
+  have hA0 : 0 < lowCut n := by
+    have hA1 : 1 ≤ lowCut n := (Nat.one_le_floor_iff _).mpr
+      (Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+    omega
+  have hUleN : cutoffU n ≤ n := by
+    unfold cutoffU
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le
+      (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hAleN : lowCut n ≤ n := by
+    unfold lowCut
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le
+      (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hlogU0 : 0 ≤ Real.log (cutoffU n) := Real.log_nonneg (by exact_mod_cast hU1)
+  have hlogU : Real.log (cutoffU n) ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by exact_mod_cast (by omega : 0 < cutoffU n)) (by exact_mod_cast hUleN)
+  have hlogA0 : 0 ≤ Real.log (lowCut n) := Real.log_nonneg (by exact_mod_cast hA0)
+  have hlogA : Real.log (lowCut n) ≤ Real.log (n : ℝ) :=
+    Real.log_le_log (by exact_mod_cast hA0) (by exact_mod_cast hAleN)
+  have hW := OAI.Problem337.DivisorSquareMean.sum_norm_sq_le_log_of_subset
+    (fun a => (lowMoebiusWeight (cutoffU n) a : ℂ))
+    (Finset.Icc (cutoffU n + 1) (lowCut n)) (lowCut n) 1 (by
+      intro a ha
+      exact Finset.mem_Ioc.mpr ⟨by have := (Finset.mem_Icc.mp ha).1; omega,
+        (Finset.mem_Icc.mp ha).2⟩) (by
+      intro a _ha
+      rw [Complex.norm_real, Real.norm_eq_abs, one_mul]
+      exact abs_lowMoebiusWeight_le (cutoffU n) a)
+  simp only [one_pow, one_mul] at hW
+  have hAcard : ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) ≤ (lowCut n : ℝ) := by
+    have hc : (Finset.Icc (cutoffU n + 1) (lowCut n)).card ≤ lowCut n := by
+      simp only [Nat.card_Icc]
+      omega
+    exact_mod_cast hc
+  have hS : 2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1) ≤
+      8 * (cutoffU n : ℝ) * (Real.log n) ^ 2 := by
+    have hUplus : (cutoffU n : ℝ) + 1 ≤ 2 * (cutoffU n : ℝ) := by
+      have : (1 : ℝ) ≤ cutoffU n := by exact_mod_cast hU1
+      linarith
+    have hlogs : (Real.log (cutoffU n)) ^ 2 + 1 ≤ 2 * (Real.log n) ^ 2 := by
+      have hsq := pow_le_pow_left₀ hlogU0 hlogU 2
+      have hLsq : 1 ≤ (Real.log n) ^ 2 := by nlinarith
+      nlinarith
+    calc
+      _ ≤ 2 * (2 * (cutoffU n : ℝ)) * (2 * (Real.log n) ^ 2) := by gcongr
+      _ = _ := by ring
+  have hmain := dilatedShortErrorFullCircleEnergy_le n (longModulusCutoff n)
+    (by omega) hU2 hNmin
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n :=
+    longModulusCutoff_le_two_log n hNmin
+  have hR2 : (longModulusCutoff n : ℝ) ^ 2 ≤ (2 * Real.log n) ^ 2 :=
+    pow_le_pow_left₀ (Nat.cast_nonneg _) hRle 2
+  have hlogfactor : (1 + Real.log (lowCut n)) ^ 3 ≤ (2 * Real.log n) ^ 3 := by
+    apply pow_le_pow_left₀ (by positivity)
+    linarith
+  have hAPow : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hUPow : (cutoffU n : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := Nat.floor_le (by positivity)
+  calc
+    _ ≤ (longModulusCutoff n : ℝ) ^ 2 *
+        ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2) *
+        (2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1)) := hmain
+    _ ≤ (longModulusCutoff n : ℝ) ^ 2 *
+        ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) *
+        ((lowCut n : ℝ) * (1 + Real.log (lowCut n)) ^ 3) *
+        (8 * (cutoffU n : ℝ) * (Real.log n) ^ 2) := by
+      calc
+        _ = ((longModulusCutoff n : ℝ) ^ 2 *
+            ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ)) *
+            ((∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+              ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ ^ 2) *
+              (2 * ((cutoffU n : ℝ) + 1) * ((Real.log (cutoffU n)) ^ 2 + 1))) := by ring
+        _ ≤ ((longModulusCutoff n : ℝ) ^ 2 *
+            ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ)) *
+            (((lowCut n : ℝ) * (1 + Real.log (lowCut n)) ^ 3) *
+              (8 * (cutoffU n : ℝ) * (Real.log n) ^ 2)) := by
+          gcongr
+          all_goals push_cast
+          all_goals ring
+        _ = _ := by
+          push_cast
+          ring_nf
+    _ ≤ (2 * Real.log n) ^ 2 * ((n : ℝ) ^ (1 / 4 : ℝ)) ^ 2 *
+        (2 * Real.log n) ^ 3 * (8 * (n : ℝ) ^ (1 / 16 : ℝ) * (Real.log n) ^ 2) := by
+      have hAmul : ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) * (lowCut n : ℝ) ≤
+          (n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) :=
+        mul_le_mul (hAcard.trans hAPow) hAPow (Nat.cast_nonneg _) (by positivity)
+      calc
+        _ = (longModulusCutoff n : ℝ) ^ 2 *
+            (((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) * (lowCut n : ℝ)) *
+            (1 + Real.log (lowCut n)) ^ 3 *
+            (8 * (cutoffU n : ℝ) * (Real.log n) ^ 2) := by ring
+        _ ≤ (2 * Real.log n) ^ 2 *
+            ((n : ℝ) ^ (1 / 4 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ)) * (2 * Real.log n) ^ 3 *
+            (8 * (n : ℝ) ^ (1 / 16 : ℝ) * (Real.log n) ^ 2) := by gcongr
+        _ = _ := by ring
+    _ = 256 * (n : ℝ) ^ (9 / 16 : ℝ) * (Real.log n) ^ 7 := by
+      rw [show (9 / 16 : ℝ) = 1 / 4 + 1 / 4 + 1 / 16 by norm_num]
+      rw [Real.rpow_add hnR, Real.rpow_add hnR]
+      ring
+
+/-- **The short-truncation skirt energy is `O(n / (log n)²)`.**  M125's sharp scale
+`256·n^{9/16}·(log n)⁷` has `n^{7/16}` to spare against `(log n)⁹`. -/
+theorem dilatedShortErrorSkirtEnergy_le_log_rate :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedShortErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        (n : ℝ) / (Real.log n) ^ 2 := by
+  filter_upwards [dilatedShortErrorFullCircleEnergy_le_pow_log,
+    GoldbachGRHBudget.eventually_log_pow_le 9 (7 / 16 : ℝ) (1 / 256 : ℝ)
+      (by norm_num) (by norm_num),
+    eventually_arc_cutoff_bound, Filter.eventually_ge_atTop 3] with n hF hlog hcut hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hlogpos : 0 < Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hm := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hB1 : 1 ≤ cutoffB n := by
+    apply (Nat.one_le_floor_iff _).mpr
+    exact Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num)
+  have hmainR : ((512 * (cutoffB n) ^ 2 * logSq n : ℕ) : ℝ) < n := by exact_mod_cast hcut
+  have hHr : (cutoffH n : ℝ) / (n : ℝ) < 1 / (2 * (cutoffB n : ℝ)) := by
+    have hmul : (cutoffH n : ℝ) * (2 * (cutoffB n : ℝ)) < n := by
+      unfold cutoffH
+      unfold logSq at hmainR
+      convert hmainR using 1 <;> push_cast <;> ring
+    have hlt : (cutoffH n : ℝ) < (n : ℝ) / (2 * (cutoffB n : ℝ)) :=
+      (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * cutoffB n)).mpr hmul
+    calc
+      _ < ((n : ℝ) / (2 * (cutoffB n : ℝ))) / (n : ℝ) :=
+        div_lt_div_of_pos_right hlt hnR
+      _ = _ := by field_simp
+  have hhalf : 1 / (2 * (cutoffB n : ℝ)) ≤ 1 / 2 := by
+    have hB : (1 : ℝ) ≤ cutoffB n := by exact_mod_cast hB1
+    gcongr
+    nlinarith
+  have hHn : (cutoffH n : ℝ) / (n : ℝ) ≤ 1 / 2 := hHr.le.trans hhalf
+  have hne : (Real.log n) ^ 2 ≠ 0 := by positivity
+  have h256 : 256 * (Real.log n) ^ 9 ≤ (n : ℝ) ^ (7 / 16 : ℝ) := by
+    have h1 : 256 * (Real.log n) ^ 9 ≤ 256 * ((1 / 256 : ℝ) * (n : ℝ) ^ (7 / 16 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hlog (by norm_num)
+    linarith
+  calc dilatedShortErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n)
+      ≤ dilatedShortErrorFullCircleEnergy n (longModulusCutoff n) :=
+        dilatedShortErrorSkirtEnergy_le_fullCircle n (longModulusCutoff n)
+          (longModulusCutoff n) hn0 hHn
+    _ ≤ 256 * (n : ℝ) ^ (9 / 16 : ℝ) * (Real.log n) ^ 7 := hF
+    _ = (256 * (Real.log n) ^ 9) * (n : ℝ) ^ (9 / 16 : ℝ) / (Real.log n) ^ 2 := by
+        rw [eq_div_iff hne]; ring
+    _ ≤ (n : ℝ) ^ (7 / 16 : ℝ) * (n : ℝ) ^ (9 / 16 : ℝ) / (Real.log n) ^ 2 :=
+        div_le_div_of_nonneg_right
+          (mul_le_mul_of_nonneg_right h256 (by positivity)) (by positivity)
+    _ = (n : ℝ) / (Real.log n) ^ 2 := by
+        rw [← Real.rpow_add hnR, show (7 / 16 : ℝ) + 9 / 16 = 1 by norm_num,
+          Real.rpow_one]
+
+/-- **The complete skirt error energy is `O(n / (log n)²)`.**  Combining M180's long rate
+with the two rates above through M172's three-term inequality.  This discharges the error
+hypothesis of `skirtMajorArcDiscrepancy_of_errorRate_and_modelGrowth` for the actual
+`dilatedPrimeModel`. -/
+theorem skirtErrorEnergy_dilatedPrimeModel_le_log_rate :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      skirtErrorEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (fun q h β => plainPolynomial n (tauCoeff n) ((h : ℝ) / (q : ℝ) + β))
+        (dilatedPrimeModel n) ≤
+      (3 * (64 * (4 : ℝ) ^ 8 + 2)) * (n : ℝ) / (Real.log n) ^ 2 := by
+  filter_upwards [dilatedLongErrorSkirtEnergy_le_log_rate,
+    dilatedShortErrorSkirtEnergy_le_log_rate,
+    dilatedPrimePowerSkirtEnergy_le_log_rate,
+    Filter.eventually_ge_atTop 1] with n hL hS hP hn1
+  have hn0 : 0 < n := by omega
+  calc
+    _ ≤ 3 * dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) +
+        3 * dilatedShortErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) +
+        3 * dilatedPrimePowerSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) :=
+      skirtErrorEnergy_dilatedPrimeModel_le_three n (longModulusCutoff n)
+        (longModulusCutoff n) hn0
+    _ ≤ 3 * (64 * (4 : ℝ) ^ 8 * (n : ℝ) / (Real.log n) ^ 2) +
+        3 * ((n : ℝ) / (Real.log n) ^ 2) +
+        3 * ((n : ℝ) / (Real.log n) ^ 2) := by gcongr
+    _ = (3 * (64 * (4 : ℝ) ^ 8 + 2)) * (n : ℝ) / (Real.log n) ^ 2 := by ring
+
+/-- **The skirt is reduced to a single model-growth input.**  With M185's complete error
+rate, M184's variable-`η` criterion applies to the actual `dilatedPrimeModel`: the only
+remaining hypothesis is a model-energy bound `C·n·g n` with `g n = o((log n)²)`. -/
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_modelGrowth
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+          (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff := by
+  apply skirtMajorArcDiscrepancy_of_errorRate_and_modelGrowth dilatedPrimeModel
+    longModulusCutoff longModulusCutoff
+    (fun n q h => continuous_dilatedPrimeModel n q h) ?_ hmod
+  exact ⟨3 * (64 * (4 : ℝ) ^ 8 + 2), by positivity,
+    skirtErrorEnergy_dilatedPrimeModel_le_log_rate⟩
+
+/-- **The strengthened top-level b1-b1 reduction.**  M180 closed `hlong` and M185 extracted
+the rates for the two remaining error components, so `hlong` is no longer a hypothesis at
+all; and M184's variable-`η` argument weakens the model-energy input from `O(n)` to
+`C·n·g n` with `g n = o((log n)²)`.  This strictly dominates
+`evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`: any `O(n)` model bound instantiates
+it with `g = 1`. -/
+theorem evenSmall_deepIntegral_of_modelGrowth
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+          (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_skirt_large_model_dilatedPrimeModel
+    (skirtMajorArcDiscrepancy_dilatedPrimeModel_of_modelGrowth hmod) hlarge hmain
+
+/-- The old `O(n)` model-energy bridge is recovered from the new one by taking `g = 1`. -/
+theorem evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ C * (n : ℝ))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral := by
+  apply evenSmall_deepIntegral_of_modelGrowth _ hlarge hmain
+  obtain ⟨C, hC, hmod'⟩ := hmod
+  refine ⟨C, hC, fun _ => 1, Filter.Eventually.of_forall fun _ => zero_le_one, ?_, ?_⟩
+  · intro δ hδ
+    have ht := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop
+      (Real.sqrt (1 / δ))
+    filter_upwards [ht] with n hn
+    have hsq : (Real.sqrt (1 / δ)) ^ 2 ≤ (Real.log n) ^ 2 :=
+      pow_le_pow_left₀ (Real.sqrt_nonneg _) hn 2
+    rw [Real.sq_sqrt (by positivity)] at hsq
+    have h1 : 1 ≤ δ * (Real.log n) ^ 2 := by
+      have h2 : 1 ≤ (Real.log n) ^ 2 * δ := (div_le_iff₀ hδ).mp hsq
+      linarith
+    simpa using h1
+  · filter_upwards [hmod'] with n hn
+    simpa using hn
+
 end B1B1Port
 
 
