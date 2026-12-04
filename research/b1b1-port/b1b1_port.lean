@@ -19707,6 +19707,192 @@ theorem modelMainTerm_dilatedPrimeModel_of_diagonal_and_energy
     _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) := add_le_add hD' hM
     _ = e * (n : ℝ) := by ring
 
+/-- **The explicit rate behind `hlong`.**  M180's `B = 8` proof actually gives
+`O(n / log²n)`, not merely `o(n)`.  This rate is what makes a polylogarithmic
+`log log n` model-energy bound sufficient for the skirt (see
+`skirtMajorArcDiscrepancy_of_rate_and_polylog`). -/
+theorem dilatedLongErrorSkirtEnergy_le_log_rate :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        64 * (4 : ℝ) ^ 8 * (n : ℝ) / (Real.log n) ^ 2 := by
+  filter_upwards [dilatedLongErrorSkirtEnergy_le_scalar 8, Filter.eventually_ge_atTop 3]
+    with n hS hn3
+  set R : ℕ := longModulusCutoff n
+  set K : ℝ := ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)
+  have hBn : lowCut n ≤ n := by
+    unfold lowCut
+    exact Nat.floor_le_of_le
+      (Real.rpow_le_self_of_one_le (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hBpos : 0 < lowCut n := by
+    unfold lowCut
+    exact Nat.floor_pos.mpr
+      (Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hR : (R : ℝ) ≤ 2 * Real.log n := by
+    have h1 : 1 ≤ n / lowCut n := by
+      have := Nat.div_pos hBn hBpos
+      omega
+    exact longModulusCutoff_le_two_log n h1
+  have hK : K ≤ (2 * Real.log n) ^ 2 := sum_band_norm_lowMoebiusWeight_div_le_two_log_sq n hn3
+  have hK0 : 0 ≤ K := Finset.sum_nonneg (fun a _ => div_nonneg (norm_nonneg _) (by positivity))
+  have hLpos : 0 < Real.log n := by
+    have h3 : (1 : ℝ) ≤ Real.log 3 := by
+      have hexp : Real.exp 1 ≤ 3 := Real.exp_one_lt_three.le
+      have hle := Real.log_le_log (Real.exp_pos 1) hexp
+      rwa [Real.log_exp] at hle
+    have hmono : Real.log 3 ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : 3 ≤ n))
+    linarith
+  have hE : dilatedLongErrorSkirtEnergy n R R ≤
+      ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 * (n : ℝ) *
+        (4 / Real.log n) ^ 8 := by
+    have h1 : K ^ 2 ≤ ((2 * Real.log n) ^ 2) ^ 2 := pow_le_pow_left₀ hK0 hK 2
+    have h2 : (R : ℝ) ^ 2 ≤ (2 * Real.log n) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hR 2
+    calc dilatedLongErrorSkirtEnergy n R R
+        ≤ K ^ 2 * (R : ℝ) ^ 2 * (n : ℝ) * (4 / Real.log n) ^ 8 := hS
+      _ ≤ ((2 * Real.log n) ^ 2) ^ 2 * (R : ℝ) ^ 2 * (n : ℝ) *
+            (4 / Real.log n) ^ 8 := by gcongr
+      _ ≤ ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 * (n : ℝ) *
+            (4 / Real.log n) ^ 8 := by gcongr
+  have hrew : ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 *
+      (4 / Real.log n) ^ 8 = 64 * (4 : ℝ) ^ 8 / (Real.log n) ^ 2 := by
+    have hne : Real.log n ≠ 0 := hLpos.ne'
+    field_simp
+    ring
+  calc dilatedLongErrorSkirtEnergy n R R
+      ≤ ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 * (n : ℝ) *
+          (4 / Real.log n) ^ 8 := hE
+    _ = (((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 *
+          (4 / Real.log n) ^ 8) * (n : ℝ) := by ring
+    _ = (64 * (4 : ℝ) ^ 8 / (Real.log n) ^ 2) * (n : ℝ) := by rw [hrew]
+    _ = 64 * (4 : ℝ) ^ 8 * (n : ℝ) / (Real.log n) ^ 2 := by ring
+
+/-- **The skirt closes with a sub-`log²` model-energy growth.**  M73's inequality needs
+`(1 + 1/η)·errorEnergy + η·modelEnergy ≤ e·n`, and `η` may depend on `n`.  With an error
+rate `K·n/log²n` (which M180 actually provides) and model energy `C·n·g n` where
+`g n = o(log²n)`, the choice `η = e/(2(C+1)(g n + 1))` closes it.
+
+This is the constructive consequence of the M184 heuristic: the target for the skirt
+model energy is `n · o(log²n)` — for instance `n·log log n` — **not** `O(n)`. -/
+theorem skirtMajorArcDiscrepancy_of_errorRate_and_modelGrowth
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ)
+    (hmodel : ∀ n q h : ℕ, Continuous (model n q h))
+    (herr : ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtErrorEnergy n (R n) (H₀ n)
+        (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β)) (model n) ≤
+          K * (n : ℝ) / (Real.log n) ^ 2)
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        skirtModelEnergy n (R n) (H₀ n) (model n) ≤ C * (n : ℝ) * g n)) :
+    SkirtMajorArcDiscrepancy model R H₀ := by
+  obtain ⟨K, hK0, herr⟩ := herr
+  obtain ⟨C, hC0, g, hg0, hgsmall, hmod⟩ := hmod
+  intro e he
+  have hCp : 0 < C + 1 := by linarith
+  -- `K (1 + 2(C+1)/e) ≤ (e/4) log² n` eventually
+  have hlogbig : ∀ᶠ n : ℕ in Filter.atTop,
+      K * (1 + 2 * (C + 1) / e) ≤ (e / 4) * (Real.log n) ^ 2 := by
+    have ht := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop
+      (Real.sqrt (4 * K * (1 + 2 * (C + 1) / e) / e))
+    filter_upwards [ht] with n hn
+    have hsq : (Real.sqrt (4 * K * (1 + 2 * (C + 1) / e) / e)) ^ 2 ≤ (Real.log n) ^ 2 :=
+      pow_le_pow_left₀ (Real.sqrt_nonneg _) hn 2
+    rw [Real.sq_sqrt (by positivity)] at hsq
+    calc K * (1 + 2 * (C + 1) / e)
+        = (e / 4) * (4 * K * (1 + 2 * (C + 1) / e) / e) := by field_simp
+      _ ≤ (e / 4) * (Real.log n) ^ 2 := mul_le_mul_of_nonneg_left hsq (by positivity)
+  have hev : ∀ᶠ n : ℕ in Filter.atTop,
+      ‖skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+          plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2) -
+        skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)‖ ≤
+          e * (n : ℝ) := by
+    let δg : ℝ := e ^ 2 / (8 * (C + 1) * (K + 1))
+    have hδg : 0 < δg := by dsimp [δg]; positivity
+    filter_upwards [herr, hmod, hg0, hgsmall δg hδg, hlogbig,
+      Filter.eventually_ge_atTop 3] with n hEn hMn hgn hgs hlb hn3
+    set gn : ℝ := g n
+    have hgn1 : 0 < gn + 1 := by linarith
+    let η : ℝ := e / (2 * (C + 1) * (gn + 1))
+    have hη : 0 < η := by dsimp [η]; positivity
+    have hinv : 1 / η = 2 * (C + 1) * (gn + 1) / e := by
+      dsimp [η]; field_simp
+    have hE1 : (1 + 1 / η) * (K * (n : ℝ) / (Real.log n) ^ 2) ≤ (e / 2) * (n : ℝ) := by
+      have hlogpos : 0 < Real.log n := by
+        have h3 : (3 : ℝ) ≤ n := by exact_mod_cast (by omega : 3 ≤ n)
+        have hm := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+        linarith [Real.log_three_gt_d9]
+      have hsplit : (1 + 1 / η) * (K * (n : ℝ) / (Real.log n) ^ 2) =
+          (K * (1 + 2 * (C + 1) / e)) * (n : ℝ) / (Real.log n) ^ 2 +
+          (2 * (C + 1) * K / e) * gn * (n : ℝ) / (Real.log n) ^ 2 := by
+        rw [hinv]; field_simp; ring
+      rw [hsplit]
+      have hpart1 : (K * (1 + 2 * (C + 1) / e)) * (n : ℝ) / (Real.log n) ^ 2 ≤
+          (e / 4) * (n : ℝ) := by
+        have h1 : (K * (1 + 2 * (C + 1) / e)) * (n : ℝ) / (Real.log n) ^ 2 ≤
+            ((e / 4) * (Real.log n) ^ 2) * (n : ℝ) / (Real.log n) ^ 2 := by gcongr
+        have hne : (Real.log n) ^ 2 ≠ 0 := by positivity
+        have h2 : ((e / 4) * (Real.log n) ^ 2) * (n : ℝ) / (Real.log n) ^ 2 =
+            (e / 4) * (n : ℝ) := by field_simp
+        linarith
+      have hpart2 : (2 * (C + 1) * K / e) * gn * (n : ℝ) / (Real.log n) ^ 2 ≤
+          (e / 4) * (n : ℝ) := by
+        have hgs' : gn ≤ δg * (Real.log n) ^ 2 := hgs
+        have h1 : (2 * (C + 1) * K / e) * gn * (n : ℝ) / (Real.log n) ^ 2 ≤
+            (2 * (C + 1) * K / e) * (δg * (Real.log n) ^ 2) * (n : ℝ) /
+              (Real.log n) ^ 2 := by gcongr
+        have hne : (Real.log n) ^ 2 ≠ 0 := by positivity
+        have h2 : (2 * (C + 1) * K / e) * (δg * (Real.log n) ^ 2) * (n : ℝ) /
+            (Real.log n) ^ 2 = (2 * (C + 1) * K * δg / e) * (n : ℝ) := by field_simp
+        have h3 : 2 * (C + 1) * K * δg / e ≤ e / 4 := by
+          have hK1 : 0 < K + 1 := by linarith
+          have hcalc : 2 * (C + 1) * K * δg / e = e * K / (4 * (K + 1)) := by
+            dsimp [δg]
+            have hC1 : (C + 1 : ℝ) ≠ 0 := hCp.ne'
+            have hK1' : (K + 1 : ℝ) ≠ 0 := hK1.ne'
+            have he' : (e : ℝ) ≠ 0 := he.ne'
+            field_simp
+            all_goals ring
+          rw [hcalc]
+          have : e * K / (4 * (K + 1)) ≤ e / 4 := by
+            rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+            nlinarith
+          exact this
+        have h4 : (2 * (C + 1) * K * δg / e) * (n : ℝ) ≤ (e / 4) * (n : ℝ) :=
+          mul_le_mul_of_nonneg_right h3 (by positivity)
+        linarith
+      linarith
+    have hM1 : η * (C * (n : ℝ) * gn) ≤ (e / 2) * (n : ℝ) := by
+      have h1 : η * (C * (n : ℝ) * gn) = e * C * gn * (n : ℝ) / (2 * (C + 1) * (gn + 1)) := by
+        dsimp [η]; ring
+      rw [h1]
+      have hfrac : C * gn / ((C + 1) * (gn + 1)) ≤ 1 := by
+        rw [div_le_one (by positivity)]
+        nlinarith
+      have h2 : e * C * gn * (n : ℝ) / (2 * (C + 1) * (gn + 1)) =
+          (e / 2) * (n : ℝ) * (C * gn / ((C + 1) * (gn + 1))) := by field_simp
+      rw [h2]
+      have h3 : (e / 2) * (n : ℝ) * (C * gn / ((C + 1) * (gn + 1))) ≤
+          (e / 2) * (n : ℝ) * 1 :=
+        mul_le_mul_of_nonneg_left hfrac (by positivity)
+      linarith
+    calc ‖skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β =>
+            plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β) ^ 2) -
+          skirtSmallShiftedArcSum n (R n) (H₀ n) (fun q a β => model n q a β ^ 2)‖
+        ≤ (1 + 1 / η) * skirtErrorEnergy n (R n) (H₀ n)
+            (fun q a β => plainPolynomial n (tauCoeff n) ((a : ℝ) / (q : ℝ) + β)) (model n) +
+            η * skirtModelEnergy n (R n) (H₀ n) (model n) :=
+          skirtSmallShiftedArcSum_sub_norm_le_energy n (R n) (H₀ n) _ _
+            (fun q a => continuous_actualArcAmplitude n q a) (hmodel n) hη
+      _ ≤ (1 + 1 / η) * (K * (n : ℝ) / (Real.log n) ^ 2) + η * (C * (n : ℝ) * gn) := by
+          gcongr
+      _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) := add_le_add hE1 hM1
+      _ = e * (n : ℝ) := by ring
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hev
+  exact ⟨N, fun n hn _heven => hN n hn⟩
+
 end B1B1Port
 
 
