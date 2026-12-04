@@ -19249,6 +19249,211 @@ theorem sum_band_norm_lowMoebiusWeight_div_le_two_log_sq (n : ℕ) (hn : 3 ≤ n
         have h12 : 1 + Real.log n ≤ 2 * Real.log n := by linarith
         exact pow_le_pow_left₀ (by positivity) h12 2
 
+/-- **The M120 substitution.**  For every fixed `B`, eventually in `n` the joint
+long-error skirt energy is bounded by the weighted sum with an explicit
+`(4 / log n)^B` factor. -/
+theorem dilatedLongErrorSkirtEnergy_le_scalar (B : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) ^ 2 *
+        (longModulusCutoff n : ℝ) ^ 2 * (n : ℝ) * (4 / Real.log n) ^ B := by
+  filter_upwards [dilatedLongAtomArcEnergy_small_pow B, Filter.eventually_ge_atTop 16]
+    with n hM hn
+  set S := Finset.Icc (cutoffU n + 1) (lowCut n)
+  set c : ℕ → ℂ := fun a => (lowMoebiusWeight (cutoffU n) a : ℂ)
+  set R : ℕ := longModulusCutoff n
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hBn : lowCut n ≤ n := by
+    unfold lowCut
+    exact Nat.floor_le_of_le (Real.rpow_le_self_of_one_le hnR (by norm_num))
+  have hlogpos : 0 < Real.log n := by
+    have h3 : (1 : ℝ) ≤ Real.log 3 := by
+      have hexp : Real.exp 1 ≤ 3 := Real.exp_one_lt_three.le
+      have hle := Real.log_le_log (Real.exp_pos 1) hexp
+      rwa [Real.log_exp] at hle
+    have hmono : Real.log 3 ≤ Real.log n :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : 3 ≤ n))
+    linarith
+  -- the per-atom log lower bound
+  have hLN : ∀ a ∈ S, (1 / 4 : ℝ) * Real.log n ≤ Real.log ((n / a : ℕ) : ℝ) := by
+    intro a ha
+    obtain ⟨_, haB⟩ := Finset.mem_Icc.mp ha
+    have ha0 : 0 < a := by
+      have : cutoffU n + 1 ≤ a := (Finset.mem_Icc.mp ha).1
+      omega
+    have hdiv : n / lowCut n ≤ n / a := Nat.div_le_div_left haB ha0
+    have hmono : Real.log ((n / lowCut n : ℕ) : ℝ) ≤ Real.log ((n / a : ℕ) : ℝ) :=
+      Real.log_le_log (by exact_mod_cast (Nat.div_pos hBn (by omega))) (by exact_mod_cast hdiv)
+    exact (log_n_div_lowCut_ge_quarter n (by omega)).trans hmono
+  -- the pointwise factor bound
+  have hfac : ∀ a ∈ S,
+      ((n / a : ℕ) : ℝ) / (Real.log ((n / a : ℕ) : ℝ)) ^ B ≤
+        ((n : ℝ) / (a : ℝ)) * (4 / Real.log n) ^ B := by
+    intro a ha
+    have ha0 : 0 < a := by
+      have : cutoffU n + 1 ≤ a := (Finset.mem_Icc.mp ha).1
+      omega
+    have haR : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha0
+    have hNa : ((n / a : ℕ) : ℝ) ≤ (n : ℝ) / (a : ℝ) := by
+      have h : a * (n / a) ≤ n := Nat.mul_div_le n a
+      have hR : (a : ℝ) * ((n / a : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast h
+      rwa [le_div_iff₀ haR, mul_comm]
+    have hlogge : (1 / 4 : ℝ) * Real.log n ≤ Real.log ((n / a : ℕ) : ℝ) := hLN a ha
+    have hlogNa : 0 < Real.log ((n / a : ℕ) : ℝ) := by linarith
+    have hpow : ((1 / 4 : ℝ) * Real.log n) ^ B ≤ (Real.log ((n / a : ℕ) : ℝ)) ^ B :=
+      pow_le_pow_left₀ (by positivity) hlogge B
+    have hinv : 1 / (Real.log ((n / a : ℕ) : ℝ)) ^ B ≤ (4 / Real.log n) ^ B := by
+      have hpos : 0 < ((1 / 4 : ℝ) * Real.log n) ^ B :=
+        pow_pos (mul_pos (by norm_num) hlogpos) B
+      calc 1 / (Real.log ((n / a : ℕ) : ℝ)) ^ B
+          ≤ 1 / ((1 / 4 : ℝ) * Real.log n) ^ B :=
+            one_div_le_one_div_of_le hpos hpow
+        _ = (4 / Real.log n) ^ B := by
+            have hne : Real.log n ≠ 0 := hlogpos.ne'
+            have hinv1 : 1 / ((1 / 4 : ℝ) * Real.log n) = 4 / Real.log n := by
+              field_simp
+              all_goals ring
+            rw [← one_div_pow, hinv1]
+    calc ((n / a : ℕ) : ℝ) / (Real.log ((n / a : ℕ) : ℝ)) ^ B
+        = ((n / a : ℕ) : ℝ) * (1 / (Real.log ((n / a : ℕ) : ℝ)) ^ B) := by ring
+      _ ≤ ((n : ℝ) / (a : ℝ)) * (1 / (Real.log ((n / a : ℕ) : ℝ)) ^ B) :=
+          mul_le_mul_of_nonneg_right hNa (by positivity)
+      _ ≤ ((n : ℝ) / (a : ℝ)) * (4 / Real.log n) ^ B :=
+          mul_le_mul_of_nonneg_left hinv (by positivity)
+  -- the weighted atom sum
+  have hsum : ∑ a ∈ S, (a : ℝ) * ‖c a‖ * dilatedLongAtomArcEnergy n R a ≤
+      (R : ℝ) ^ 2 * (4 / Real.log n) ^ B * (n : ℝ) * ∑ a ∈ S, ‖c a‖ / (a : ℝ) := by
+    calc ∑ a ∈ S, (a : ℝ) * ‖c a‖ * dilatedLongAtomArcEnergy n R a
+        = ∑ a ∈ S, ‖c a‖ * ((a : ℝ) * dilatedLongAtomArcEnergy n R a) := by
+          apply Finset.sum_congr rfl
+          intro a _
+          ring
+      _ ≤ ∑ a ∈ S, ‖c a‖ * ((R : ℝ) ^ 2 * (((n / a : ℕ) : ℝ) /
+            (Real.log ((n / a : ℕ) : ℝ)) ^ B)) := by
+          apply Finset.sum_le_sum
+          intro a ha
+          exact mul_le_mul_of_nonneg_left (hM a ha) (norm_nonneg _)
+      _ = (R : ℝ) ^ 2 * ∑ a ∈ S, ‖c a‖ * (((n / a : ℕ) : ℝ) /
+            (Real.log ((n / a : ℕ) : ℝ)) ^ B) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro a _
+          ring
+      _ ≤ (R : ℝ) ^ 2 * ∑ a ∈ S, ‖c a‖ * (((n : ℝ) / (a : ℝ)) * (4 / Real.log n) ^ B) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          apply Finset.sum_le_sum
+          intro a ha
+          exact mul_le_mul_of_nonneg_left (hfac a ha) (norm_nonneg _)
+      _ = (R : ℝ) ^ 2 * (4 / Real.log n) ^ B * (n : ℝ) * ∑ a ∈ S, ‖c a‖ / (a : ℝ) := by
+          have : ∑ a ∈ S, ‖c a‖ * (((n : ℝ) / (a : ℝ)) * (4 / Real.log n) ^ B) =
+              (4 / Real.log n) ^ B * (n : ℝ) * ∑ a ∈ S, ‖c a‖ / (a : ℝ) := by
+            calc ∑ a ∈ S, ‖c a‖ * (((n : ℝ) / (a : ℝ)) * (4 / Real.log n) ^ B)
+                = ∑ a ∈ S, ((4 / Real.log n) ^ B * (n : ℝ)) * (‖c a‖ / (a : ℝ)) := by
+                  apply Finset.sum_congr rfl
+                  intro a _
+                  have ha0 : (a : ℝ) ≠ 0 := by
+                    have : 0 < a := by
+                      have : cutoffU n + 1 ≤ a := (Finset.mem_Icc.mp ‹a ∈ S›).1
+                      omega
+                    exact_mod_cast this.ne'
+                  field_simp
+              _ = (4 / Real.log n) ^ B * (n : ℝ) * ∑ a ∈ S, ‖c a‖ / (a : ℝ) := by
+                  rw [← Finset.mul_sum]
+          rw [this]
+          ring
+  -- assemble
+  have hW := dilatedLongErrorSkirtEnergy_le_weighted n R R
+  calc dilatedLongErrorSkirtEnergy n R R
+      ≤ (∑ a ∈ S, ‖c a‖ / (a : ℝ)) * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * dilatedLongAtomArcEnergy n R a := hW
+    _ ≤ (∑ a ∈ S, ‖c a‖ / (a : ℝ)) *
+          ((R : ℝ) ^ 2 * (4 / Real.log n) ^ B * (n : ℝ) * ∑ a ∈ S, ‖c a‖ / (a : ℝ)) :=
+        mul_le_mul_of_nonneg_left hsum
+          (Finset.sum_nonneg (fun a _ => div_nonneg (norm_nonneg _) (by positivity)))
+    _ = (∑ a ∈ S, ‖c a‖ / (a : ℝ)) ^ 2 * (R : ℝ) ^ 2 * (n : ℝ) * (4 / Real.log n) ^ B := by
+        ring
+
+/-- **`hlong` as a theorem.**  The joint long-error skirt energy is `o(n)`:
+`∀ δ > 0, ∀ᶠ n, dilatedLongErrorSkirtEnergy n R R ≤ δ · n` at
+`R = longModulusCutoff n`.  This discharges the `hlong` hypothesis of
+`evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`. -/
+theorem dilatedLongErrorSkirtEnergy_small :
+    ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        δ * (n : ℝ) := by
+  intro δ hδ
+  have hlog : ∀ᶠ n : ℕ in Filter.atTop,
+      Real.sqrt (64 * (4 : ℝ) ^ 8 / δ) ≤ Real.log n :=
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop _
+  filter_upwards [dilatedLongErrorSkirtEnergy_le_scalar 8, hlog,
+    Filter.eventually_ge_atTop 3] with n hS hL hn3
+  set R : ℕ := longModulusCutoff n
+  set K : ℝ := ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)
+  have hBn : lowCut n ≤ n := by
+    unfold lowCut
+    exact Nat.floor_le_of_le
+      (Real.rpow_le_self_of_one_le (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+  have hR : (R : ℝ) ≤ 2 * Real.log n := by
+    have hBpos : 0 < lowCut n := by
+      unfold lowCut
+      exact Nat.floor_pos.mpr
+        (Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ n)) (by norm_num))
+    have h1 : 1 ≤ n / lowCut n := by
+      have := Nat.div_pos hBn hBpos
+      omega
+    exact longModulusCutoff_le_two_log n h1
+  have hK : K ≤ (2 * Real.log n) ^ 2 := sum_band_norm_lowMoebiusWeight_div_le_two_log_sq n hn3
+  have hK0 : 0 ≤ K := Finset.sum_nonneg (fun a _ => div_nonneg (norm_nonneg _) (by positivity))
+  have hLpos : 0 < Real.log n := by
+    have : 0 < Real.sqrt (64 * (4 : ℝ) ^ 8 / δ) := Real.sqrt_pos.mpr (by positivity)
+    linarith
+  have hE : dilatedLongErrorSkirtEnergy n R R ≤
+      ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 * (n : ℝ) *
+        (4 / Real.log n) ^ 8 := by
+    have h1 : K ^ 2 ≤ ((2 * Real.log n) ^ 2) ^ 2 := pow_le_pow_left₀ hK0 hK 2
+    have h2 : (R : ℝ) ^ 2 ≤ (2 * Real.log n) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hR 2
+    calc dilatedLongErrorSkirtEnergy n R R
+        ≤ K ^ 2 * (R : ℝ) ^ 2 * (n : ℝ) * (4 / Real.log n) ^ 8 := hS
+      _ ≤ ((2 * Real.log n) ^ 2) ^ 2 * (R : ℝ) ^ 2 * (n : ℝ) *
+            (4 / Real.log n) ^ 8 := by gcongr
+      _ ≤ ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 * (n : ℝ) *
+            (4 / Real.log n) ^ 8 := by gcongr
+  have hbound : ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 *
+      (4 / Real.log n) ^ 8 ≤ δ := by
+    have hL2 : 64 * (4 : ℝ) ^ 8 / δ ≤ (Real.log n) ^ 2 := by
+      have hsq : (Real.sqrt (64 * (4 : ℝ) ^ 8 / δ)) ^ 2 ≤ (Real.log n) ^ 2 :=
+        pow_le_pow_left₀ (Real.sqrt_nonneg _) hL 2
+      rwa [Real.sq_sqrt (by positivity)] at hsq
+    have hrew : ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 *
+        (4 / Real.log n) ^ 8 = 64 * (4 : ℝ) ^ 8 / (Real.log n) ^ 2 := by
+      have hne : Real.log n ≠ 0 := hLpos.ne'
+      field_simp
+      ring
+    rw [hrew, div_le_iff₀ (by positivity)]
+    have hmul : 64 * (4 : ℝ) ^ 8 ≤ (Real.log n) ^ 2 * δ := (div_le_iff₀ hδ).mp hL2
+    linarith
+  calc dilatedLongErrorSkirtEnergy n R R
+      ≤ ((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 * (n : ℝ) *
+          (4 / Real.log n) ^ 8 := hE
+    _ = (((2 * Real.log n) ^ 2) ^ 2 * (2 * Real.log n) ^ 2 *
+          (4 / Real.log n) ^ 8) * (n : ℝ) := by ring
+    _ ≤ δ * (n : ℝ) := mul_le_mul_of_nonneg_right hbound (by positivity)
+
+/-- **Capstone.**  With `hlong` discharged by `dilatedLongErrorSkirtEnergy_small`, the
+top-level b1-b1 reduction has exactly three remaining hypotheses: the skirt model
+energy, the large-modulus discrepancy, and the model main term. -/
+theorem evenSmall_deepIntegral_of_modelEnergy_large_main
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ C * (n : ℝ))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy
+    (fun δ hδ => dilatedLongErrorSkirtEnergy_small δ hδ) hmod hlarge hmain
+
 end B1B1Port
 
 
