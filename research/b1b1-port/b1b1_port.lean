@@ -18882,6 +18882,102 @@ def MoebiusLogHarmonicSumLimit : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ X₀ : ℕ, ∀ x : ℕ, X₀ ≤ x →
     |moebiusLogHarmonicSum x + 1| ≤ ε
 
+/-! ### Milestone 179: closing `hlong` by a weighted Cauchy–Schwarz
+
+M120 recorded the per-atom estimate
+
+```text
+a · dilatedLongAtomArcEnergy n R a  ≤  R² · (n/a) / log(n/a)^B        (arbitrary B)
+```
+
+and concluded that the joint long-error skirt energy could not be closed, because an
+**unweighted** Cauchy–Schwarz pays the full atom count `∑_a c_U(a)² ≈ n^{1/4}`.
+
+That obstruction is an artifact of the weight.  With `w_a = a` the two Cauchy–Schwarz
+factors both become `∑_a |c_U(a)| / a`, which is already bounded by `H(B₁)²`
+(`sum_band_card_divisors_div_le_harmonic_sq`, M71), and the M120 statement is *already*
+in the form `a · E_a ≤ …` that this weight consumes.  The resulting scale is
+`4^B · n / log^{B−6} n = o(n)` for `B ≥ 8`.
+
+Stage 1 (this block) proves the generic weighted inequality and the atom decomposition.
+The assembly and the scalar estimate are the next step. -/
+
+/-- **Weighted Cauchy–Schwarz** in the form needed here:
+`(∑ ‖c‖‖e‖)² ≤ (∑ ‖c‖/w) · (∑ w‖c‖‖e‖²)`.  No square roots are involved: this is
+`Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul` with `r = ‖c‖‖e‖`, `f = ‖c‖/w`,
+`g = w‖c‖‖e‖²`. -/
+theorem sq_sum_norm_mul_le {ι : Type*} (s : Finset ι) (c e : ι → ℂ) (w : ι → ℝ)
+    (hw : ∀ i ∈ s, 0 < w i) :
+    (∑ i ∈ s, ‖c i‖ * ‖e i‖) ^ 2 ≤
+      (∑ i ∈ s, ‖c i‖ / w i) * (∑ i ∈ s, w i * ‖c i‖ * ‖e i‖ ^ 2) := by
+  refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul s
+    (r := fun i => ‖c i‖ * ‖e i‖)
+    (f := fun i => ‖c i‖ / w i)
+    (g := fun i => w i * ‖c i‖ * ‖e i‖ ^ 2)
+    (fun i hi => div_nonneg (norm_nonneg _) (hw i hi).le)
+    (fun i hi => mul_nonneg (mul_nonneg (hw i hi).le (norm_nonneg _)) (sq_nonneg _))
+    (fun i hi => by
+      have hwi : w i ≠ 0 := (hw i hi).ne'
+      have h1 : (‖c i‖ * ‖e i‖) ^ 2 = ‖c i‖ ^ 2 * ‖e i‖ ^ 2 := by ring
+      have h2 : ‖c i‖ / w i * (w i * ‖c i‖ * ‖e i‖ ^ 2) = ‖c i‖ ^ 2 * ‖e i‖ ^ 2 := by
+        field_simp
+      rw [h1]
+      exact le_of_eq h2.symm)
+
+/-- The long prime part minus its model is the weighted sum of the long atom errors. -/
+theorem dilatedLongPrimePart_sub_model_eq_sum_atom (n q h : ℕ) (β : ℝ) :
+    dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedLongPrimeModel n q h β =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)) := by
+  unfold dilatedLongPrimePart dilatedLongPrimeModel
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro a _
+  ring
+
+/-- Continuity of one long atom error on the archimedean offset. -/
+theorem continuous_dilatedLongAtomError (n q h a : ℕ) : Continuous (fun β : ℝ =>
+    ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2) := by
+  unfold primeSum dilatedLocalMean GoldbachMajorArc.unitMean GoldbachMajorArc.kernel
+    GoldbachMajorArc.phase phase
+  fun_prop
+
+/-- **Pointwise weighted bound** for the long part: the squared norm of the joint
+long error is controlled by the weighted sum of the per-atom squared errors, with
+weight `a` on the atom index. -/
+theorem norm_dilatedLongPrimePart_sub_model_sq_le (n q h : ℕ) (β : ℝ) :
+    ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedLongPrimeModel n q h β‖ ^ 2 ≤
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) *
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (a : ℝ) * ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ *
+          ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2) := by
+  rw [dilatedLongPrimePart_sub_model_eq_sum_atom n q h β]
+  set S := Finset.Icc (cutoffU n + 1) (lowCut n)
+  set c : ℕ → ℂ := fun a => (lowMoebiusWeight (cutoffU n) a : ℂ)
+  set e : ℕ → ℂ := fun a =>
+    primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)
+  have h1 : ‖∑ a ∈ S, c a * e a‖ ≤ ∑ a ∈ S, ‖c a‖ * ‖e a‖ := by
+    calc ‖∑ a ∈ S, c a * e a‖ ≤ ∑ a ∈ S, ‖c a * e a‖ := norm_sum_le _ _
+      _ = ∑ a ∈ S, ‖c a‖ * ‖e a‖ := by
+          apply Finset.sum_congr rfl
+          intro a _
+          rw [norm_mul]
+  have h2 : ‖∑ a ∈ S, c a * e a‖ ^ 2 ≤ (∑ a ∈ S, ‖c a‖ * ‖e a‖) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) h1 2
+  refine h2.trans ?_
+  have hw : ∀ a ∈ S, 0 < (a : ℝ) := by
+    intro a ha
+    obtain ⟨ha1, _⟩ := Finset.mem_Icc.mp ha
+    have ha2 : 0 < a := by omega
+    exact_mod_cast ha2
+  exact sq_sum_norm_mul_le S c e (fun a => (a : ℝ)) hw
+
 end B1B1Port
 
 
