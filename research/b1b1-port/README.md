@@ -7435,3 +7435,180 @@ proved**.
   `Λ → μ`, and it does not supply `Σ_{d=1}^∞ μ(d)/d = 0`.
 * `Σ_a|c_U(a)|/a` is *not* small (it grows through the numerics) while `θ` is; any
   absolute-value route to `D = o(n)` is therefore dead on arrival.
+
+## Milestone 183: PNT is in the repo — and exactly what it does and does not buy
+
+**No new Lean.**  A verified survey of the newly found Möbius/PNT material, with the
+corrected §181.6 status, the `θ`-rate derivation, and the dependency-closure arithmetic.
+
+### 183.1 What is available, unconditionally
+
+`Conjectures/Cuts/Task24493166608cc9fd082eccfc.lean` (35,718 lines, **0 `sorry`,
+0 `axiom`**, all 17 closure modules in the live trusted index) contains, in namespace
+`GoldbachGrahamMoebius`:
+
+```lean
+theorem hc_moebius_aux_mu_littleO :
+    Tendsto (fun N : ℕ => (∑ n ∈ Finset.Icc 1 N, (moebius n : ℝ)) / N) atTop (nhds 0)
+
+theorem hc_moebius_aux_axer
+    (h : Tendsto (fun N : ℕ => (∑ n ∈ Finset.Icc 1 N, (moebius n : ℝ)) / N)
+          atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => (Finset.Icc 1 N).sum (fun n => (moebius n : ℝ) / n))
+      atTop (nhds 0)
+
+theorem tendsto_logMoebiusSum_one :
+    Tendsto logMoebiusSum atTop (nhds 1)
+    -- logMoebiusSum x = ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n / n) · log (x / n)
+
+theorem abs_sum_moebius_div_le {x : ℝ} (hx : 1 ≤ x) :
+    |∑ d ∈ Icc 1 ⌊x⌋₊, (moebius d : ℝ) / (d : ℝ)| ≤ 2
+
+theorem abs_sum_moebius_log_le {x : ℝ} (hx : 1 ≤ x) :
+    |∑ d ∈ Icc 1 ⌊x⌋₊, ((moebius d : ℝ) / (d : ℝ)) · Real.log (x / (d : ℝ))| ≤ 5
+```
+
+`hc_moebius_aux_mu_littleO` is `M(N)/N → 0`, i.e. **PNT** (Mertens little-o).  Its proof
+applies Mathlib's `WienerIkehara.tendsto_sum_range_div`
+(`Mathlib/NumberTheory/LSeries/WienerIkehara.lean:693`) to `1 + μ(n)` with
+
+```text
+G(s) = (ζ(s) − 1/(s−1)) + (ζ(s))⁻¹
+```
+
+using Mathlib's zero-free line `riemannZeta_ne_zero_of_one_le_re`.  No GRH, no hypothesis.
+The same results exist in `Archive/Cuts/Task3fe22b398cec493dec634cae__haor.lean`, but the
+`Conjectures/Cuts` copy is the one in the trusted index.
+
+### 183.2 Corrected status of §181.6
+
+| §181.6 item | status after M183 |
+|---|---|
+| 1. the convolution `Λ = μ * log` | **done** — `sum_vonMangoldt_eq_sum_moebius_mul_log` |
+| 2. transfer from a `ψ`-error to a rate for `M(x)` | **qualitatively available** (`M(x) = o(x)`), **rate missing** |
+| 3. `Σ_{d=1}^∞ μ(d)/d = 0` | **AVAILABLE** — `hc_moebius_aux_axer` |
+| 4. the reciprocal-tail step | routine once item 3 is in hand |
+| 5. harmonic-floor and other `θ`-error terms | open (§183.3) |
+
+So PNT removes the O(1) barrier of §178.2 and settles item 3, but **supplies no rate**:
+(T1) `M(x) = o(1/log x)` and (T2) `L(x) = Σμ(n)log n/n → −1` remain open.  They are
+equivalent given the verified identity
+
+```text
+logMoebiusSum x  =  log x · M(x) − L(x)   →   1 ,
+```
+
+so `log x·M(x) → 0 ⟺ L(x) → −1`.
+
+### 183.3 Why PNT does not give `θ → 0`
+
+From M177.1's exact identity (checked to `10^-16`) and `H_m = log m + γ + ε_m`:
+
+```text
+θ  =  ∑_{U<d≤B₁} (μ(d)/d) · log(B₁/d)  +  γ · (M(B₁) − M(U))  +  E
+   =  logMoebiusSum(B₁) − logMoebiusSum(U) − log(B₁/U) · M(U)
+        + γ · (M(B₁) − M(U))  +  E
+```
+
+where `E = ∑_{U<d≤B₁} (μ(d)/d) · ε_{⌊B₁/d⌋}`.  Since `logMoebiusSum → 1` and `M → 0`, and
+`log(B₁/U) = log B₁ − log U = 3 log U`:
+
+```text
+θ  =  −3 log U · M(U)  +  o(1)  +  E .
+```
+
+So `θ → 0` needs **two** things, neither of which PNT supplies:
+
+1. the rate `log U · M(U) → 0` — this is (T1), and PNT gives only `M(U) = o(1)`;
+2. `E → 0`.  The crude absolute-value bound gives only `|E| ≲ 1`: with
+   `0 < ε_m < 1/(2m)` and `⌊B₁/d⌋ ≥ B₁/(2d)` one gets
+   `|(μ(d)/d)·ε_{⌊B₁/d⌋}| ≤ 1/B₁`, and there are `B₁ − U` terms.  **Cancellation in
+   `Σμ(d)/d·ε_{⌊B₁/d⌋}` is required** — this is §181.6 item 5.
+
+### 183.4 The wide-arc-energy criterion, and why it also needs a rate
+
+With M78's numerator-independence the model is `h`-independent, so the `h`-sum is a factor
+`φ(q)`, and the coherent approximation `|P_q(β)| ≈ |θ_q|·min(n, 1/(π|β|))` gives
+
+```text
+∫_{-Δ}^{Δ}|P_q|²  ≈  2 θ_q² n (1 + 1/π²)  ≈  2.20 θ_q² n ,
+
+wideArcModelEnergy  ≈  2.20 n · Σ_{q ≤ Q₁} φ(q) θ_q² ,
+```
+
+so **`wideArcModelEnergy = o(n)` ⟺ `Σ_{q ≤ Q₁} φ(q) θ_q² = o(1)`**, `Q₁ = ⌊n^{1/3}⌋`.
+
+Exact `θ_q` values (no approximation) give, for `q ≤ 60`:
+
+| n | θ | θ² | `Σ_{q≤60}φ(q)θ_q²` | ratio | `(6/π²)log 60` |
+|---|---|---|---|---|---|
+| 10⁴ | −1.9290 | 3.7209 | 7.3154 | 1.97 | 2.49 |
+| 10⁵ | −1.0806 | 1.1677 | 3.9971 | 3.42 | 2.49 |
+| 10⁶ | −1.3681 | 1.8718 | 5.2103 | 2.78 | 2.49 |
+
+Two consequences, pointing in opposite directions:
+
+* the **individual** `θ_q` are refuted (`q=3`: `+0.048` vs `−0.643`; `q=4`: `+0.392` vs
+  `−0.482`; `q=6`: `+0.594` vs `−0.321`), so §177.4's closed form is unsupported;
+* the **aggregate** is *not* refuted — `Σφ(q)θ_q²/θ²` is within a factor `≈ 1.3` of the
+  guess's `(6/π²)log Q₁`.  So the criterion is plausibly `θ²·c·log Q₁ = o(1)`, i.e.
+  `θ² log n → 0` — **stronger** than (T1).
+
+**Caveat.** At feasible `n` the coherent approximation is invalid: at `n = 10⁴`,
+`H/n = 90.85`, so the wide arcs are wider than the circle and overlap.  The table is a
+statement about `θ_q` (exact finite sums), **not** a measurement of `wideArcModelEnergy`,
+and cannot be used as evidence in either direction about the limit.
+
+### 183.5 Dependency closure: the import is not admissible
+
+Verified against the live trusted index (6,678 entries) and the local import graph:
+
+| | closure | in the trusted index | not indexed |
+|---|---|---|---|
+| port | 10 | 9 | 1 — `Conjectures.Goldbach.BulkDensityOneDup` |
+| `Conjectures.Cuts.Task24493166608cc9fd082eccfc` | 17 | **17** | 0 |
+| union | 26 | 25 | 1 |
+
+AGENTS.md caps community modules (direct + indirect) at **16**, so a direct import is not
+admissible.  Two refinements:
+
+* the port's single non-indexed module is `BulkDensityOneDup`, our own deduplicated
+  inner-arc module, which the dossier already planned to *inline* (`≈ 0.83 MiB < 2 MiB`);
+  so the port's *indexed* closure is 9 and the union of indexed modules is 25.
+* the README's earlier note counted the port's community closure as **3** (treating
+  `RoughFifthMass`, `FrontierType2B1B4`, `BilinearExpansion` as trusted).  Under that
+  convention the union count differs.  **The classification is a maintainer question.**
+
+### 183.6 The cheapest way to use the PNT material
+
+The PNT chain lives **inside Task244 itself** (namespace `GoldbachGrahamMoebius`, roughly
+lines 11681–11780 for `abs_sum_moebius_*` and 16106–16900 for
+`hc_moebius_aux_mu_littleO` / `hc_moebius_aux_axer` / `tendsto_logMoebiusSum_one`).  None
+of the other 16 closure modules declares it, and its only external analytic input is
+Mathlib's Wiener–Ikehara plus the zero-free line — both already available to the port.
+
+So of the three options (extract a smaller importable module; port the proofs with
+attribution; maintainer-approved restructuring), **port with attribution is the cheapest**
+and does not touch the port's import set: a few hundred to ~900 lines whose external
+dependency is Mathlib only.
+
+### 183.7 The next mathematical milestone
+
+Unchanged by M183, and now sharply delimited:
+
+1. the **quantitative `Λ → μ` transfer** from Schoenfeld's unconditional
+   `|ψ(x) − x| ≤ √x (log x)²/(8π)` (§181.4), giving `M(x) = O(√x log^C x)` and hence
+   (T1) `Σ_{n≤x}μ(n)/n = O(x^{-1/2}log^C x) = o(1/log x)`;
+2. the harmonic-floor error `E → 0` (§183.3), which needs cancellation;
+3. a proved `θ_q` law, or a direct estimate of `Σ_{q≤Q₁}φ(q)θ_q² = o(1)` (§183.4);
+4. `D = o(n)` as a separate signed-correlation problem (§181.2).
+
+### Landmines
+
+* `Conjectures.Cuts.Task24493166608cc9fd082eccfc` is in the trusted index, but importing
+  it into the port is **not** admissible under the 16-module community-closure cap
+  (union 25 indexed).  Do not add the import and assume the proof-PR rules permit it.
+* PNT in this repo gives `M(x) = o(x)` and `Σ_{d=1}^∞μ(d)/d = 0`, but **no rate**.  Do not
+  describe it as proving (T1), (T2), or `θ → 0`.
+* The crude bound on the harmonic-floor error `E` is only `|E| ≲ 1`; `θ → 0` needs
+  cancellation there, not just the Möbius rate.
