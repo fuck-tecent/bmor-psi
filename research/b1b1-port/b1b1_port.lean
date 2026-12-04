@@ -19454,6 +19454,138 @@ theorem evenSmall_deepIntegral_of_modelEnergy_large_main
   evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy
     (fun δ hδ => dilatedLongErrorSkirtEnergy_small δ hδ) hmod hlarge hmain
 
+/-! ### Milestone 182: the formal interface for the `hmain` route of M181
+
+M181.1 recorded the reduction
+
+```text
+ModelMainTerm  ←  diagonalSum = o(n)  ∧  modeled wide-arc energy = o(n) ,
+```
+
+which avoids singular-series matching.  This block makes that reduction formal: it
+defines the full-arc model energy, proves that the **signed** modeled wide-arc
+contribution is bounded by it, and packages the two-input interface.
+
+No analytic estimate is proved here: both inputs remain open. -/
+
+/-- The full-arc model energy: the `L²` mass of the model over all wide arcs. -/
+def wideArcModelEnergy (n : ℕ) (model : ℕ → ℕ → ℕ → ℝ → ℂ) : ℝ :=
+  ∑ q ∈ Finset.Icc 1 (cutoffB n),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖model n q h β‖ ^ 2
+
+/-- **The signed modeled wide-arc contribution is bounded by its energy.**  This is the
+step that replaces the singular-series matching by an `L²` estimate. -/
+theorem norm_modeledShiftedArcSum_le_wideArcModelEnergy (n : ℕ)
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ)
+    (hcont : ∀ q h : ℕ, Continuous (model n q h)) :
+    ‖modeledShiftedArcSum n model‖ ≤ wideArcModelEnergy n model := by
+  unfold modeledShiftedArcSum shiftedArcSum wideArcModelEnergy
+  calc ‖∑ q ∈ Finset.Icc 1 (cutoffB n),
+          ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+              ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                model n q h β ^ 2 * phase (-(n : ℝ) * β)‖
+      ≤ ∑ q ∈ Finset.Icc 1 (cutoffB n),
+          ‖∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+              ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                model n q h β ^ 2 * phase (-(n : ℝ) * β)‖ := norm_sum_le _ _
+    _ ≤ ∑ q ∈ Finset.Icc 1 (cutoffB n),
+          ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            ‖phase (-(n : ℝ) * ((h : ℝ) / (q : ℝ))) *
+              ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                model n q h β ^ 2 * phase (-(n : ℝ) * β)‖ := by
+        apply Finset.sum_le_sum
+        intro q _
+        exact norm_sum_le _ _
+    _ = ∑ q ∈ Finset.Icc 1 (cutoffB n),
+          ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            ‖∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+                model n q h β ^ 2 * phase (-(n : ℝ) * β)‖ := by
+        apply Finset.sum_congr rfl
+        intro q _
+        apply Finset.sum_congr rfl
+        intro h _
+        rw [norm_mul, norm_phase, one_mul]
+    _ ≤ ∑ q ∈ Finset.Icc 1 (cutoffB n),
+          ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖model n q h β ^ 2 * phase (-(n : ℝ) * β)‖ := by
+        apply Finset.sum_le_sum
+        intro q _
+        apply Finset.sum_le_sum
+        intro h _
+        have hph : Continuous (fun β : ℝ => phase (-(n : ℝ) * β)) := by
+          unfold phase
+          fun_prop
+        have hab : -((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ≤
+            (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+          have : (0 : ℝ) ≤ (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+          linarith
+        haveI hint : IntervalIntegrable
+            (fun β : ℝ => model n q h β ^ 2 * phase (-(n : ℝ) * β)) volume
+            (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))
+            ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) :=
+          (((hcont q h).pow 2).mul hph).intervalIntegrable _ _
+        exact intervalIntegral.norm_integral_le_integral_norm hab
+    _ = ∑ q ∈ Finset.Icc 1 (cutoffB n),
+          ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            ∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖model n q h β‖ ^ 2 := by
+        apply Finset.sum_congr rfl
+        intro q _
+        apply Finset.sum_congr rfl
+        intro h _
+        apply intervalIntegral.integral_congr
+        intro β _
+        dsimp only
+        rw [norm_mul, norm_pow, norm_phase, mul_one]
+
+/-- **The `hmain` interface.**  `ModelMainTerm` for the dilated prime model follows from
+`diagonalSum = o(n)` together with `o(n)` full-arc model energy.  Both are still open. -/
+theorem modelMainTerm_dilatedPrimeModel_of_diagonal_and_energy
+    (hD : EvenSmall diagonalSum)
+    (hE : EvenSmall (fun n => (wideArcModelEnergy n dilatedPrimeModel : ℂ))) :
+    ModelMainTerm dilatedPrimeModel := by
+  intro e he
+  obtain ⟨N₁, h₁⟩ := hD (e / 2) (half_pos he)
+  obtain ⟨N₂, h₂⟩ := hE (e / 2) (half_pos he)
+  refine ⟨max N₁ N₂, fun n hn heven => ?_⟩
+  have hn₁ : N₁ ≤ n := (le_max_left _ _).trans hn
+  have hn₂ : N₂ ≤ n := (le_max_right _ _).trans hn
+  have hD' : ‖diagonalSum n‖ ≤ (e / 2) * (n : ℝ) := h₁ n hn₁ heven
+  have hE' : ‖(wideArcModelEnergy n dilatedPrimeModel : ℂ)‖ ≤ (e / 2) * (n : ℝ) :=
+    h₂ n hn₂ heven
+  have hM : ‖modeledShiftedArcSum n dilatedPrimeModel‖ ≤ (e / 2) * (n : ℝ) := by
+    calc ‖modeledShiftedArcSum n dilatedPrimeModel‖
+        ≤ wideArcModelEnergy n dilatedPrimeModel :=
+          norm_modeledShiftedArcSum_le_wideArcModelEnergy n dilatedPrimeModel
+            (fun q h => continuous_dilatedPrimeModel n q h)
+      _ = ‖(wideArcModelEnergy n dilatedPrimeModel : ℂ)‖ := by
+          rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
+          unfold wideArcModelEnergy
+          apply Finset.sum_nonneg
+          intro q _
+          apply Finset.sum_nonneg
+          intro h _
+          have hab : -((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ≤
+              (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+            have : (0 : ℝ) ≤ (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+            linarith
+          haveI hint : IntervalIntegrable
+              (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2) volume
+              (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))
+              ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) :=
+            ((continuous_dilatedPrimeModel n q h).norm.pow 2).intervalIntegrable _ _
+          exact intervalIntegral.integral_nonneg hab (fun β _ => sq_nonneg _)
+      _ ≤ (e / 2) * (n : ℝ) := hE'
+  calc ‖diagonalSum n - modeledShiftedArcSum n dilatedPrimeModel‖
+      ≤ ‖diagonalSum n‖ + ‖modeledShiftedArcSum n dilatedPrimeModel‖ := norm_sub_le _ _
+    _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) := add_le_add hD' hM
+    _ = e * (n : ℝ) := by ring
+
 end B1B1Port
 
 
