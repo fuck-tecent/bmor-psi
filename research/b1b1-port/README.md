@@ -6554,3 +6554,39 @@ large nonzero modes, and the signed model main term remain separate.  No off-dia
 claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M175, with no `sorry`.
+
+## Milestone 176: signed off-diagonal autocorrelation and the principal unit coefficient
+
+M176 first proves exact-width and reciprocal-frequency bounds for the annulus kernel.  It then
+regroups off-diagonal energy into signed autocorrelation modes:
+
+```lean
+plainPolynomialAnnulusOffDiagonalEnergy_eq_autocorrelation
+dilatedModelOffDiagonalAnnulusEnergy_eq_autocorrelation
+```
+
+with an exact low/high frequency-difference split.  These interfaces preserve the signed annulus
+kernel; no absolute pairwise cap is asserted to give `O(n)`.
+
+The principal modulus is then simplified explicitly.  Dirichlet-kernel subtraction and the finite
+divisor hyperbola give the untwisted unit atom expansion.  A coefficient-recovery lemma yields
+
+```lean
+dilatedModelReducedFrequencyCoeff_one
+dilatedModelReducedAutocorrelation_one
+dilatedModelReducedOffDiagonalEnergy_one_eq_unit
+```
+
+where `dilatedUnitFrequencyCoeff` is the explicit Möbius-weighted divisor coefficient.  Finally,
+
+```lean
+dilatedModelOffDiagonalAnnulusEnergy_eq_principal_add_higher
+```
+
+separates `q = 1` from denominators at least two.  The next estimates must treat the principal
+signed autocorrelation with truncated-Hilbert or dyadic annulus arguments, while the higher-modulus
+part should retain its coprime/exceptional split and reciprocal-totient decay.  Improving the
+fourth-divisor-moment cap alone cannot prove the required linear bound.  No off-diagonal asymptotic
+is claimed yet.
+
+`b1b1_port.lean` passes the full Lean 4.36.0 check after M176, with no `sorry`.

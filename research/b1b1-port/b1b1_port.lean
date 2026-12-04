@@ -18175,5 +18175,407 @@ theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy_offDiagona
   skirtMajorArcDiscrepancy_dilatedPrimeModel_of_longErrorEnergy hlong
     (skirtModelEnergy_dilatedPrimeModel_O_of_offDiagonal hoff)
 
+/-! ### Milestone 176: signed off-diagonal annulus analysis -/
+
+/-- The annulus kernel is bounded by the exact two-sided annulus width. -/
+theorem annulusArcModeRealKernel_abs_le_two_width {ρ ρ₀ : ℝ}
+    (hρ₀ : 0 ≤ ρ₀) (hρ : ρ₀ ≤ ρ) (m : ℤ) :
+    |annulusArcModeRealKernel ρ ρ₀ m| ≤ 2 * (ρ - ρ₀) := by
+  have hΔ : 0 ≤ ρ - ρ₀ := by linarith
+  by_cases hm : m = 0
+  · subst m
+    rw [annulusArcModeRealKernel_zero, abs_of_nonneg (by positivity)]
+  rw [annulusArcModeRealKernel_eq_cos_mul_sin hm, abs_div]
+  have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm
+  have hden : 0 < |Real.pi * (m : ℝ)| := by
+    rw [abs_mul, abs_of_pos Real.pi_pos]
+    positivity
+  have hnum : |2 * Real.sin (Real.pi * (m : ℝ) * (ρ - ρ₀)) *
+      Real.cos (Real.pi * (m : ℝ) * (ρ + ρ₀))| ≤
+      2 * (|Real.pi * (m : ℝ)| * (ρ - ρ₀)) := by
+    rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    have hs := Real.abs_sin_le_abs (x := Real.pi * (m : ℝ) * (ρ - ρ₀))
+    have hc := Real.abs_cos_le_one (Real.pi * (m : ℝ) * (ρ + ρ₀))
+    calc
+      _ ≤ 2 * |Real.pi * (m : ℝ) * (ρ - ρ₀)| * 1 := by gcongr
+      _ = _ := by rw [abs_mul, abs_of_nonneg hΔ]; ring
+  calc
+    _ ≤ (2 * (|Real.pi * (m : ℝ)| * (ρ - ρ₀))) / |Real.pi * (m : ℝ)| :=
+      div_le_div_of_nonneg_right hnum hden.le
+    _ = _ := by field_simp
+
+/-- The annulus kernel also has a uniform oscillatory reciprocal-frequency cap. -/
+theorem annulusArcModeRealKernel_abs_le_inv {m : ℤ} (hm : m ≠ 0) (ρ ρ₀ : ℝ) :
+    |annulusArcModeRealKernel ρ ρ₀ m| ≤ 2 / (Real.pi * |(m : ℝ)|) := by
+  rw [annulusArcModeRealKernel_eq_sin_sub hm, abs_div]
+  have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast hm
+  have hden : 0 < |Real.pi * (m : ℝ)| := by
+    rw [abs_mul, abs_of_pos Real.pi_pos]
+    positivity
+  have hnum : |Real.sin (2 * Real.pi * (m : ℝ) * ρ) -
+      Real.sin (2 * Real.pi * (m : ℝ) * ρ₀)| ≤ 2 := by
+    calc
+      _ ≤ |Real.sin (2 * Real.pi * (m : ℝ) * ρ)| +
+          |Real.sin (2 * Real.pi * (m : ℝ) * ρ₀)| := abs_sub _ _
+      _ ≤ 1 + 1 := add_le_add (Real.abs_sin_le_one _) (Real.abs_sin_le_one _)
+      _ = 2 := by norm_num
+  calc
+    _ ≤ 2 / |Real.pi * (m : ℝ)| := div_le_div_of_nonneg_right hnum hden.le
+    _ = _ := by rw [abs_mul, abs_of_pos Real.pi_pos]
+
+/-- Signed autocorrelation at a nonzero integer frequency difference. -/
+def plainPolynomialAnnulusAutocorrelation (n : ℕ) (c : ℕ → ℂ) (d : ℤ) : ℂ :=
+  ∑ m ∈ Finset.range (n + 1),
+    ∑ l ∈ (Finset.range (n + 1)).filter (fun l => l ≠ m),
+      if (m : ℤ) - (l : ℤ) = d then c m * (starRingEnd ℂ) (c l) else 0
+
+/-- Finite nonzero frequency-difference envelope. -/
+def plainPolynomialAnnulusDifferenceSet (n : ℕ) : Finset ℤ :=
+  (Finset.Icc (-(n : ℤ)) (n : ℤ)).filter (fun d => d ≠ 0)
+
+/-- Off-diagonal annulus energy is a signed sum of autocorrelation modes. -/
+theorem plainPolynomialAnnulusOffDiagonalEnergy_eq_autocorrelation
+    (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) :
+    plainPolynomialAnnulusOffDiagonalEnergy n c ρ ρ₀ =
+      (∑ d ∈ plainPolynomialAnnulusDifferenceSet n,
+        plainPolynomialAnnulusAutocorrelation n c d *
+          (annulusArcModeRealKernel ρ ρ₀ d : ℂ)).re := by
+  classical
+  let S := Finset.range (n + 1)
+  let D := plainPolynomialAnnulusDifferenceSet n
+  let P := S.sigma (fun m => S.filter (fun l => l ≠ m))
+  let g : (Σ _m : ℕ, ℕ) → ℤ := fun p => (p.1 : ℤ) - (p.2 : ℤ)
+  let F : (Σ _m : ℕ, ℕ) → ℂ := fun p => c p.1 * (starRingEnd ℂ) (c p.2)
+  let E : (Σ _m : ℕ, ℕ) → ℂ := fun p => F p * (annulusArcModeRealKernel ρ ρ₀ (g p) : ℂ)
+  have hmem (p : Σ _m : ℕ, ℕ) (hp : p ∈ P) : g p ∈ D := by
+    obtain ⟨m, l⟩ := p
+    obtain ⟨hm, hl⟩ := Finset.mem_sigma.mp hp
+    have hmN : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+    have hlN : l ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hl).1)
+    have hlm : l ≠ m := (Finset.mem_filter.mp hl).2
+    change ((m : ℤ) - (l : ℤ)) ∈ D
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
+    dsimp [g]
+    omega
+  have hAut (d : ℤ) : plainPolynomialAnnulusAutocorrelation n c d =
+      ∑ p ∈ P.filter (fun p => g p = d), F p := by
+    unfold plainPolynomialAnnulusAutocorrelation
+    symm
+    rw [Finset.sum_filter, Finset.sum_sigma']
+  have hcover : P.filter (fun p => g p ∈ D) = P := by
+    apply Finset.filter_eq_self.mpr
+    intro p hp
+    exact hmem p hp
+  have hfiber := Finset.sum_fiberwise_eq_sum_filter P D g E
+  rw [hcover] at hfiber
+  have hgroup :
+      (∑ d ∈ D, plainPolynomialAnnulusAutocorrelation n c d *
+        (annulusArcModeRealKernel ρ ρ₀ d : ℂ)) =
+        ∑ d ∈ D, ∑ p ∈ P.filter (fun p => g p = d), E p := by
+    apply Finset.sum_congr rfl
+    intro d _hd
+    rw [hAut]
+    simp_rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro p hp
+    have hpd : g p = d := (Finset.mem_filter.mp hp).2
+    dsimp [E, F]
+    rw [← hpd]
+  have hP : (∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m),
+      c m * (starRingEnd ℂ) (c l) *
+        (annulusArcModeRealKernel ρ ρ₀ ((m : ℤ) - (l : ℤ)) : ℂ)) = ∑ p ∈ P, E p := by
+    rw [Finset.sum_sigma']
+  have hcomplex :
+      (∑ m ∈ S, ∑ l ∈ S.filter (fun l => l ≠ m),
+        c m * (starRingEnd ℂ) (c l) *
+          (annulusArcModeRealKernel ρ ρ₀ ((m : ℤ) - (l : ℤ)) : ℂ)) =
+        ∑ d ∈ D, plainPolynomialAnnulusAutocorrelation n c d *
+          (annulusArcModeRealKernel ρ ρ₀ d : ℂ) := by
+    rw [hP]
+    exact (hgroup.trans hfiber).symm
+  have hre := congrArg Complex.re hcomplex
+  exact hre
+
+/-- Reduced-model off-diagonal energy in signed autocorrelation/annulus-kernel form. -/
+theorem dilatedModelReducedOffDiagonalEnergy_eq_autocorrelation (n q H₀ : ℕ) :
+    plainPolynomialAnnulusOffDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+      ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) =
+      (∑ d ∈ plainPolynomialAnnulusDifferenceSet n,
+        plainPolynomialAnnulusAutocorrelation n (dilatedModelReducedFrequencyCoeff n q) d *
+          (annulusArcModeRealKernel
+            ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) d : ℂ)).re := by
+  exact plainPolynomialAnnulusOffDiagonalEnergy_eq_autocorrelation n _ _ _
+
+/-- Total reduced-model off-diagonal energy in signed autocorrelation form. -/
+theorem dilatedModelOffDiagonalAnnulusEnergy_eq_autocorrelation (n R H₀ : ℕ) :
+    dilatedModelOffDiagonalAnnulusEnergy n R H₀ =
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          (∑ d ∈ plainPolynomialAnnulusDifferenceSet n,
+            plainPolynomialAnnulusAutocorrelation n (dilatedModelReducedFrequencyCoeff n q) d *
+              (annulusArcModeRealKernel
+                ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀) d : ℂ)).re := by
+  unfold dilatedModelOffDiagonalAnnulusEnergy
+  simp_rw [dilatedModelReducedOffDiagonalEnergy_eq_autocorrelation]
+
+/-- Low frequency-difference part of an off-diagonal annulus form. -/
+def plainPolynomialAnnulusOffDiagonalLow (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) (Z : ℕ) : ℝ :=
+  (∑ d ∈ (plainPolynomialAnnulusDifferenceSet n).filter (fun d => d.natAbs ≤ Z),
+    plainPolynomialAnnulusAutocorrelation n c d *
+      (annulusArcModeRealKernel ρ ρ₀ d : ℂ)).re
+
+/-- High frequency-difference part of an off-diagonal annulus form. -/
+def plainPolynomialAnnulusOffDiagonalHigh (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) (Z : ℕ) : ℝ :=
+  (∑ d ∈ (plainPolynomialAnnulusDifferenceSet n).filter (fun d => Z < d.natAbs),
+    plainPolynomialAnnulusAutocorrelation n c d *
+      (annulusArcModeRealKernel ρ ρ₀ d : ℂ)).re
+
+/-- Exact low/high split of signed off-diagonal annulus energy. -/
+theorem plainPolynomialAnnulusOffDiagonalEnergy_eq_low_add_high
+    (n : ℕ) (c : ℕ → ℂ) (ρ ρ₀ : ℝ) (Z : ℕ) :
+    plainPolynomialAnnulusOffDiagonalEnergy n c ρ ρ₀ =
+      plainPolynomialAnnulusOffDiagonalLow n c ρ ρ₀ Z +
+        plainPolynomialAnnulusOffDiagonalHigh n c ρ ρ₀ Z := by
+  classical
+  rw [plainPolynomialAnnulusOffDiagonalEnergy_eq_autocorrelation]
+  unfold plainPolynomialAnnulusOffDiagonalLow plainPolynomialAnnulusOffDiagonalHigh
+  let D := plainPolynomialAnnulusDifferenceSet n
+  let A : ℤ → ℂ := fun d => plainPolynomialAnnulusAutocorrelation n c d *
+    (annulusArcModeRealKernel ρ ρ₀ d : ℂ)
+  have hsplit : D.filter (fun d => d.natAbs ≤ Z) ∪ D.filter (fun d => Z < d.natAbs) = D := by
+    ext d
+    apply Finset.mem_union.trans
+    constructor
+    · intro h
+      rcases h with h | h
+      · exact (Finset.mem_filter.mp h).1
+      · exact (Finset.mem_filter.mp h).1
+    · intro hd
+      by_cases hZ : d.natAbs ≤ Z
+      · exact Or.inl (Finset.mem_filter.mpr ⟨hd, hZ⟩)
+      · exact Or.inr (Finset.mem_filter.mpr ⟨hd, by omega⟩)
+  have hdisjoint : Disjoint (D.filter (fun d => d.natAbs ≤ Z))
+      (D.filter (fun d => Z < d.natAbs)) := by
+    apply Finset.disjoint_left.mpr
+    intro d hd low
+    have hlow := (Finset.mem_filter.mp hd).2
+    have hhigh := (Finset.mem_filter.mp low).2
+    omega
+  change (∑ d ∈ D, A d).re = (∑ d ∈ D.filter (fun d => d.natAbs ≤ Z), A d).re +
+    (∑ d ∈ D.filter (fun d => Z < d.natAbs), A d).re
+  rw [← Complex.add_re, ← Finset.sum_union hdisjoint, hsplit]
+
+/-- At modulus one the atom scalar is the untwisted Möbius-weighted support. -/
+theorem dilatedModelAtomScalar_one (n a j : ℕ) :
+    dilatedModelAtomScalar n 1 a j =
+      (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelSupport n a j := by
+  rw [dilatedModelAtomScalar_eq_factor]
+  simp [dilatedModelLocalFactor, dilatedModulus]
+
+/-- Untwisted unit/divisor coefficient at the principal modulus. -/
+def dilatedUnitFrequencyCoeff (n m : ℕ) : ℂ :=
+  ∑ a ∈ m.divisors.filter (fun a =>
+    cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a),
+      (lowMoebiusWeight (cutoffU n) a : ℂ)
+
+/-- One untwisted unit atom wave with its short truncation removed. -/
+def dilatedUnitAtomWave (n a : ℕ) (β : ℝ) : ℂ :=
+  ∑ j ∈ Finset.Ioc (cutoffU n) (n / a), phase (((a * j : ℕ) : ℝ) * β)
+
+/-- Dirichlet-kernel subtraction gives the truncated unit atom wave. -/
+theorem dilatedUnitAtomWave_eq_kernel_sub (n a : ℕ) (hn : 0 < n)
+    (haU : cutoffU n + 1 ≤ a) (haB : a ≤ lowCut n) (β : ℝ) :
+    dilatedUnitAtomWave n a β =
+      GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+        GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β) := by
+  have hUa : cutoffU n ≤ n / a := cutoffU_le_n_div n hn (by omega) haB
+  let f : ℕ → ℂ := fun j => GoldbachMajorArc.phase ((j : ℝ) * ((a : ℝ) * β))
+  have hset : Finset.Ioc (cutoffU n) (n / a) =
+      Finset.Ico (cutoffU n + 1) (n / a + 1) := by
+    ext j
+    simp only [Finset.mem_Ioc, Finset.mem_Ico]
+    omega
+  unfold dilatedUnitAtomWave GoldbachMajorArc.kernel
+  rw [hset]
+  have hterm (j : ℕ) : phase (((a * j : ℕ) : ℝ) * β) = f j := by
+    unfold f GoldbachMajorArc.phase phase
+    congr 1
+    push_cast
+    ring
+  simp_rw [hterm]
+  rw [Finset.sum_Ico_eq_sub f (by omega : cutoffU n + 1 ≤ n / a + 1)]
+
+/-- The principal model is the signed sum of untwisted unit atom waves. -/
+theorem dilatedPrimeModel_one_eq_unitAtoms (n h : ℕ) (hn : 0 < n) (β : ℝ) :
+    dilatedPrimeModel n 1 h β =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedUnitAtomWave n a β := by
+  unfold dilatedPrimeModel
+  apply Finset.sum_congr rfl
+  intro a ha
+  obtain ⟨haU, haB⟩ := Finset.mem_Icc.mp ha
+  rw [dilatedLocalMean_one, dilatedUnitAtomWave_eq_kernel_sub n a hn haU haB]
+  ring
+
+/-- Pointwise equality of ordinary polynomials determines every coefficient in their range. -/
+theorem plainPolynomial_coeff_eq_of_eq (n : ℕ) (c d : ℕ → ℂ)
+    (h : ∀ t : ℝ, plainPolynomial n c t = plainPolynomial n d t)
+    {m : ℕ} (hm : m ∈ Finset.range (n + 1)) : c m = d m := by
+  let e : ℕ → ℂ := fun k => c k - d k
+  have hzero (t : ℝ) : plainPolynomial n e t = 0 := by
+    unfold plainPolynomial e
+    simp_rw [sub_mul, Finset.sum_sub_distrib]
+    exact sub_eq_zero.mpr (h t)
+  have hsum : (∑ k ∈ Finset.range (n + 1), ‖e k‖ ^ 2) = 0 := by
+    rw [← integral_plainPolynomial_norm_sq]
+    simp [hzero]
+  have hm0 := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun k _hk => sq_nonneg ‖e k‖)).mp hsum m hm
+  have hnorm : ‖e m‖ = 0 := by nlinarith [norm_nonneg (e m)]
+  exact sub_eq_zero.mp (norm_eq_zero.mp hnorm)
+
+/-- Divisor-hyperbola expansion of the principal unit coefficient polynomial. -/
+theorem plainPolynomial_dilatedUnitFrequencyCoeff (n : ℕ) (hn : 0 < n) (β : ℝ) :
+    plainPolynomial n (dilatedUnitFrequencyCoeff n) β =
+      ∑ a ∈ Finset.Ioc (cutoffU n) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedUnitAtomWave n a β := by
+  classical
+  let term : ℕ → ℕ → ℂ := fun a b =>
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * phase (((a * b : ℕ) : ℝ) * β)
+  let supported : ℕ → ℕ → ℂ := fun a b =>
+    if cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < b then term a b else 0
+  have partition : Finset.range (n + 1) = insert 0 (Finset.Icc 1 n) := by
+    ext m
+    simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+    omega
+  unfold plainPolynomial
+  rw [partition, Finset.sum_insert (by simp)]
+  simp only [dilatedUnitFrequencyCoeff, Nat.divisors_zero, Finset.filter_empty,
+    Finset.sum_empty, zero_mul, zero_add]
+  calc
+    _ = ∑ m ∈ Finset.Icc 1 n, ∑ a ∈ m.divisors, supported a (m / a) := by
+      apply Finset.sum_congr rfl
+      intro m _hm
+      rw [Finset.sum_mul, Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro a ha
+      by_cases cond : cutoffU n < a ∧ a ≤ lowCut n ∧ cutoffU n < m / a
+      · have ham : a * (m / a) = m := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors ha)
+        simp only [supported, term, cond, if_pos]
+        rw [ham]
+      · simp [supported, cond]
+    _ = ∑ a ∈ Finset.Icc 1 n, ∑ b ∈ Finset.Icc 1 (n / a), supported a b :=
+      DyadicMixedB4Arithmetic.finite_divisor_hyperbola n supported
+    _ = ∑ a ∈ (Finset.Icc 1 n).filter (fun a => cutoffU n < a ∧ a ≤ lowCut n),
+        ∑ b ∈ (Finset.Icc 1 (n / a)).filter (fun b => cutoffU n < b), term a b := by
+      rw [Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro a _ha
+      by_cases cond : cutoffU n < a ∧ a ≤ lowCut n
+      · rw [if_pos cond, Finset.sum_filter]
+        exact Finset.sum_congr rfl fun b _ => by simp [supported, cond]
+      · rw [if_neg cond]
+        exact Finset.sum_eq_zero fun b _ => if_neg (fun h => cond ⟨h.1, h.2.1⟩)
+    _ = _ := by
+      have intervalA : (Finset.Icc 1 n).filter (fun a => cutoffU n < a ∧ a ≤ lowCut n) =
+          Finset.Ioc (cutoffU n) (lowCut n) := by
+        have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+        have hBn : lowCut n ≤ n :=
+          Nat.floor_le_of_le (Real.rpow_le_self_of_one_le hnR (by norm_num))
+        ext a
+        simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc]
+        omega
+      have intervalB (a : ℕ) : (Finset.Icc 1 (n / a)).filter (fun b => cutoffU n < b) =
+          Finset.Ioc (cutoffU n) (n / a) := by
+        ext b
+        simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc]
+        omega
+      rw [intervalA]
+      apply Finset.sum_congr rfl
+      intro a _ha
+      rw [intervalB]
+      dsimp [term]
+      unfold dilatedUnitAtomWave
+      rw [Finset.mul_sum]
+
+/-- The reduced principal frequency coefficient is the explicit unit/divisor coefficient. -/
+theorem dilatedModelReducedFrequencyCoeff_one (n m : ℕ) (hn : 0 < n)
+    (hm : m ∈ Finset.range (n + 1)) :
+    dilatedModelReducedFrequencyCoeff n 1 m = dilatedUnitFrequencyCoeff n m := by
+  have hband : Finset.Icc (cutoffU n + 1) (lowCut n) =
+      Finset.Ioc (cutoffU n) (lowCut n) := by
+    ext a
+    simp only [Finset.mem_Icc, Finset.mem_Ioc]
+    omega
+  apply plainPolynomial_coeff_eq_of_eq n _ _ ?_ hm
+  intro t
+  calc
+    plainPolynomial n (dilatedModelReducedFrequencyCoeff n 1) t =
+        dilatedPrimeModel n 1 1 t :=
+      (dilatedPrimeModel_eq_plainPolynomial_frequencyCoeff n 1 1 hn (by omega) (by simp) t).symm
+    _ = ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedUnitAtomWave n a t :=
+      dilatedPrimeModel_one_eq_unitAtoms n 1 hn t
+    _ = ∑ a ∈ Finset.Ioc (cutoffU n) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedUnitAtomWave n a t := by rw [hband]
+    _ = plainPolynomial n (dilatedUnitFrequencyCoeff n) t :=
+      (plainPolynomial_dilatedUnitFrequencyCoeff n hn t).symm
+
+/-- Principal signed autocorrelation in the explicit unit/divisor coefficient. -/
+theorem dilatedModelReducedAutocorrelation_one (n : ℕ) (hn : 0 < n) (d : ℤ) :
+    plainPolynomialAnnulusAutocorrelation n (dilatedModelReducedFrequencyCoeff n 1) d =
+      plainPolynomialAnnulusAutocorrelation n (dilatedUnitFrequencyCoeff n) d := by
+  unfold plainPolynomialAnnulusAutocorrelation
+  apply Finset.sum_congr rfl
+  intro m hm
+  apply Finset.sum_congr rfl
+  intro l hl
+  have hlrange := (Finset.mem_filter.mp hl).1
+  by_cases hd : (m : ℤ) - (l : ℤ) = d
+  · simp only [hd, if_pos]
+    rw [dilatedModelReducedFrequencyCoeff_one n m hn hm,
+      dilatedModelReducedFrequencyCoeff_one n l hn hlrange]
+  · simp [hd]
+
+/-- Principal off-diagonal annulus energy using only the unit/divisor coefficient. -/
+theorem dilatedModelReducedOffDiagonalEnergy_one_eq_unit (n : ℕ) (hn : 0 < n) (ρ ρ₀ : ℝ) :
+    plainPolynomialAnnulusOffDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n 1) ρ ρ₀ =
+      plainPolynomialAnnulusOffDiagonalEnergy n (dilatedUnitFrequencyCoeff n) ρ ρ₀ := by
+  rw [plainPolynomialAnnulusOffDiagonalEnergy_eq_autocorrelation,
+    plainPolynomialAnnulusOffDiagonalEnergy_eq_autocorrelation]
+  simp_rw [dilatedModelReducedAutocorrelation_one n hn]
+
+/-- Principal `q = 1` off-diagonal annulus energy in unit/divisor coordinates. -/
+def dilatedModelPrincipalOffDiagonalAnnulusEnergy (n H₀ : ℕ) : ℝ :=
+  plainPolynomialAnnulusOffDiagonalEnergy n (dilatedUnitFrequencyCoeff n)
+    ((cutoffH n : ℝ) / ((1 : ℕ) * (n : ℝ))) (innerArcRadius n 1 H₀)
+
+/-- Signed off-diagonal annulus energy from denominators at least two. -/
+def dilatedModelHigherModulusOffDiagonalAnnulusEnergy (n R H₀ : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 2 (cutoffB n)).filter (fun q => q ≤ R),
+    (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+      plainPolynomialAnnulusOffDiagonalEnergy n (dilatedModelReducedFrequencyCoeff n q)
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) (innerArcRadius n q H₀)
+
+/-- Exact principal/higher-modulus split of signed off-diagonal model energy. -/
+theorem dilatedModelOffDiagonalAnnulusEnergy_eq_principal_add_higher
+    (n R H₀ : ℕ) (hn : 0 < n) (hR : 0 < R) (hB : 0 < cutoffB n) :
+    dilatedModelOffDiagonalAnnulusEnergy n R H₀ =
+      dilatedModelPrincipalOffDiagonalAnnulusEnergy n H₀ +
+        dilatedModelHigherModulusOffDiagonalAnnulusEnergy n R H₀ := by
+  classical
+  have hQ : (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R) =
+      insert 1 ((Finset.Icc 2 (cutoffB n)).filter (fun q => q ≤ R)) := by
+    ext q
+    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_insert]
+    omega
+  unfold dilatedModelOffDiagonalAnnulusEnergy
+  rw [hQ, Finset.sum_insert (by simp)]
+  rw [dilatedModelReducedOffDiagonalEnergy_one_eq_unit n hn]
+  unfold dilatedModelPrincipalOffDiagonalAnnulusEnergy
+    dilatedModelHigherModulusOffDiagonalAnnulusEnergy
+  simp
+
 end B1B1Port
 
