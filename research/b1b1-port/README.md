@@ -7241,10 +7241,18 @@ four.
 
 ### Landmines
 
-* `Finset.sum_le_sum_of_subset` and `intervalIntegral.integral_nonneg` both need
-  `[CanonicallyOrderedAdd ℝ]`, which `ℝ` lacks.  Use `Finset.sum_sdiff` for the index
-  step, and `rw [← intervalIntegral.integral_zero]` + `intervalIntegral.integral_mono`
-  against the constant-`0` integrand for `0 ≤ ∫ f`.
+* `Finset.sum_le_sum_of_subset` needs `[CanonicallyOrderedAdd ℝ]`, which `ℝ` lacks — it
+  is the `@[to_additive]` shadow of `prod_le_prod_of_subset`, whose proof goes through
+  `CanonicallyOrderedMul.toIsOrderedMonoid`.  Use `Finset.sum_sdiff` together with a
+  nonnegativity argument for the index step instead.
+  **Correction (M180 review):** an earlier version of this note also claimed that
+  `intervalIntegral.integral_nonneg` needs `[CanonicallyOrderedAdd ℝ]`.  That is
+  **wrong**: its signature is
+  `integral_nonneg (hab : a ≤ b) (hf : ∀ u, u ∈ Icc a b → 0 ≤ f u)`, with no such
+  requirement, and it is used six times in this file on `ℝ` (e.g. M170, line 16944).
+  The `rw [← intervalIntegral.integral_zero]` + `intervalIntegral.integral_mono` route
+  against the constant-`0` integrand in `dilatedLongErrorSkirtEnergy_le_weighted` is
+  therefore a valid but **unnecessary** alternative.
 * `intervalIntegral.integral_mono` (the `f ≤ g` version) wants a **pointwise function
   inequality** `(fun _ => 0) ≤ E q h a`, not a membership-guarded one.
 * `Finset.sum_sdiff` has the orientation `∑_{s₁\s₂} + ∑_{s₂} = ∑_{s₁}`, so the addition
