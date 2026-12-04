@@ -6839,3 +6839,94 @@ which is proved.
 * Surrogate heights are unavoidable: the true `cutoffH n` exceeds `n/B₁` for every
   computable `n`, so `B₁·H/n → 0` is unreachable numerically; `H_sur = n/(20 B₁)` is used
   and labelled.
+
+## Milestone 178: exact convolution identities for the Möbius transfer
+
+M177 reduced the `θ` question to three targets.  This milestone proves the exact
+finite identities that any transfer from a `ψ`-estimate to those targets must pass
+through, and records the two analytic targets as definitions.
+
+```lean
+moebiusHarmonicSum          -- m(x) = ∑_{d≤x} μ(d)/d
+moebiusLogHarmonicSum       -- L(x) = ∑_{d≤x} μ(d) log d / d
+
+sum_moebius_mul_floor       -- ∑_{d≤x} μ(d)·⌊x/d⌋ = 1                (x ≥ 1)
+sum_vonMangoldt_eq_sum_moebius_mul_log
+                            -- ∑_{n≤x} Λ(n) = ∑_{d≤x} μ(d)·∑_{k≤x/d} log k
+mul_moebiusHarmonicSum_eq   -- x·m(x) = 1 + ∑_{d≤x} μ(d)·{x/d}
+
+MoebiusHarmonicSumSmall     -- (T1)  |m(x)| = o(1/log x)          NOT proved
+MoebiusLogHarmonicSumLimit  -- (T2)  L(x) → −1                   NOT proved
+```
+
+### 178.1 What is and is not established
+
+**Proved** (all four identities, no `sorry`): the two convolution identities are the
+classical ones.  `sum_moebius_mul_floor` is Möbius inversion of the constant `1` over
+`Finset.Icc 1 x`, obtained from `sum_moebius_divisors_real` (M5) through
+`DyadicMixedB4Arithmetic.finite_divisor_hyperbola`.
+`sum_vonMangoldt_eq_sum_moebius_mul_log` is `Λ = μ * log` in divisor form, from Mathlib's
+`ArithmeticFunction.moebius_mul_log_eq_vonMangoldt` — **not** from M97, which is about
+prime versus proper-prime-power weights.  `mul_moebiusHarmonicSum_eq` is the classical
+floor-fraction form of `m(x)`.
+
+**Not proved**: (T1), (T2), and (T3).  No asymptotic estimate is claimed, and the
+M172 `hmod` / M175 `hoff` premises remain open exactly as in the M177 correction.
+
+### 178.2 The elementary barrier
+
+The immediate next lemma is `|(x:ℝ)/(d:ℝ) − ↑(x/d)| ≤ 1`, which turns
+`mul_moebiusHarmonicSum_eq` into
+
+```text
+|m(x)| ≤ 1 + 1/x   =   O(1) .
+```
+
+That `O(1)` bound is the barrier recorded in the M177 review: neither Möbius inversion
+of `1` nor partial summation reaches `o(1/log x)`.  Reaching (T1) needs either the tail
+formulation together with `∑_{d=1}^∞ μ(d)/d = 0`, or a Perron/contour argument — and the
+exponent losses in any transfer from a `ψ`-estimate must be computed, not assumed.
+
+### 178.3 Available inputs for the transfer
+
+* **Unconditional Siegel–Walfisz** in the tree: `RoughFifthMass.siegelWalfisz` →
+  `all_class_error` → `GoldbachMajorArc.Polylog.uniform_prefix_error`.  At `q = 1` the
+  `all_class_error` instance reads
+  `|ψ(N) − (N+1)| ≤ M_A·N·(log N)^(−A) + 2√N·log N + 1`, i.e. a `ψ`-estimate with
+  arbitrary fixed logarithmic saving plus a `√N log N` floor.  This is the natural first
+  source for (T1)/(T2).
+* **GRH**, proved in the tree (`Migrated/lsernau/grh-lean/grh_show_term`, five conclusions,
+  axiom-clean), and — verified this session — importable from the main project, whose
+  lakefile builds the GRH sources *"so a judged proof can import Main, Statements, Lib.*
+  and New.\*"*.  The GRH-conditional module `Conjectures.Goldbach.GrhProgressionError`
+  (3906 lines, sorry-free, containing the smoothed Mellin/Perron toolkit) then instantiates
+  to an **unconditional** uniform-in-`q` progression bound:
+
+  ```lean
+  theorem unconditional_progression_error :
+      ∃ C : ℝ, 0 < C ∧ ∀ q a X : ℕ, 0 < q → Nat.Coprime a q → 2 ≤ X →
+        |∑ k ∈ Finset.range (X + 1) with k % q = a % q, Λ k − X / (Nat.totient q : ℝ)| ≤
+          C * Real.sqrt (X : ℝ) * (Real.log (2 * (q : ℝ) * (X : ℝ))) ^ 2 :=
+    Conjectures.Goldbach.GrhProgressionError LFunction_eq_zero_re
+  ```
+
+  Verified with `lake env lean` (exit 0) and `#print axioms` →
+  `[propext, Classical.choice, Quot.sound]`.  This is strictly stronger than the
+  unconditional Siegel–Walfisz above (uniform in **all** `q`, `√X` error), and it is
+  plausibly more useful for the large-modulus and `θ_q` inputs than for `θ` itself.
+  **It is not imported by `b1b1_port.lean`**: adding `Main` and
+  `Conjectures.Goldbach.GrhProgressionError` changes the port's dependency closure, which
+  has proof-PR implications (community closure limit, `gap.imports`) and is a maintainer
+  decision.  The probe file is `/tmp/opencode/grh_progression_probe.lean`.
+
+### Landmines
+
+* `ArithmeticFunction.mul_apply` produces a sum over `n.divisorsAntidiagonal`, not
+  `n.divisors`.  `rw [Nat.sum_divisorsAntidiagonal] at h` fails (higher-order pattern
+  `?f i.1 i.2` is not instantiated); state the conversion as an explicit `have` and
+  `rw` with it.
+* `Finset.card_Icc` does not exist in this Mathlib; `Nat.card_Icc` does, and
+  `Finset.sum_const` + `nsmul_eq_mul` + `Nat.card_Icc` + `Nat.add_sub_cancel` + `mul_comm`
+  turns `∑ _k ∈ Icc 1 n, c` into `c * n`.
+* `ArithmeticFunction.abs_moebius_le_one` (Mathlib) is the `|μ d| ≤ 1` input needed for
+  the `O(1)` bound of §178.2.

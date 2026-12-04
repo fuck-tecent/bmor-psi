@@ -18759,5 +18759,129 @@ theorem dilatedModelCotangentSum_eq_localDensity_add_error (n q h : ℕ) (β : �
   simp only [div_eq_mul_inv]
   ring
 
+/-! ### Milestone 178: exact convolution identities for the Möbius transfer
+
+The M177 correction reduces the `θ` question to three targets:
+
+```text
+(T1)  |∑_{d≤x} μ(d)/d|        =  o(1/log x)
+(T2)  ∑_{d≤x} μ(d) log d / d  =  −1 + o(1)
+(T3)  the harmonic-floor error from H_x = log x + γ + ε_x  =  o(1)
+```
+
+Any transfer from a `ψ`-estimate to (T1)/(T2) has to pass through the exact convolution
+identities proved here.  This milestone proves those identities and records (T1)/(T2)
+as definitions.  **It proves no asymptotic estimate**, and it does not close the
+M172/M175 inputs.
+
+The immediate next lemma is `|(x:ℝ)/(d:ℝ) − ↑(x/d)| ≤ 1`, which turns
+`mul_moebiusHarmonicSum_eq` into the classical elementary bound `|m(x)| ≤ 1 + 1/x`.  That
+`O(1)` bound is exactly the barrier noted in the M177 review: neither Möbius inversion
+of `1` nor partial summation reaches `o(1/log x)` without an additional argument. -/
+
+/-- The Möbius harmonic sum `m(x) = ∑_{d≤x} μ(d)/d`. -/
+def moebiusHarmonicSum (x : ℕ) : ℝ :=
+  ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) / (d : ℝ)
+
+/-- The weighted sum `L(x) = ∑_{d≤x} μ(d) log d / d`. -/
+def moebiusLogHarmonicSum (x : ℕ) : ℝ :=
+  ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) * Real.log (d : ℝ) / (d : ℝ)
+
+/-- **Möbius inversion of the constant `1`**: `∑_{d≤x} μ(d)·⌊x/d⌋ = 1` for `x ≥ 1`. -/
+theorem sum_moebius_mul_floor (x : ℕ) (hx : 1 ≤ x) :
+    ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) * ((x / d : ℕ) : ℝ) = 1 := by
+  have hfloor : ∀ d : ℕ, (ArithmeticFunction.moebius d : ℝ) * ((x / d : ℕ) : ℝ) =
+      ∑ _k ∈ Finset.Icc 1 (x / d), (ArithmeticFunction.moebius d : ℝ) := by
+    intro d
+    rw [Finset.sum_const, nsmul_eq_mul, Nat.card_Icc, Nat.add_sub_cancel, mul_comm]
+  calc ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) * ((x / d : ℕ) : ℝ)
+      = ∑ d ∈ Finset.Icc 1 x, ∑ _k ∈ Finset.Icc 1 (x / d),
+          (ArithmeticFunction.moebius d : ℝ) := by
+        apply Finset.sum_congr rfl
+        intro d _
+        exact hfloor d
+    _ = ∑ m ∈ Finset.Icc 1 x, ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℝ) :=
+        (DyadicMixedB4Arithmetic.finite_divisor_hyperbola x
+          (fun d _k => (ArithmeticFunction.moebius d : ℝ))).symm
+    _ = ∑ m ∈ Finset.Icc 1 x, (if m = 1 then (1 : ℝ) else 0) := by
+        apply Finset.sum_congr rfl
+        intro m _
+        exact sum_moebius_divisors_real m
+    _ = 1 := by
+        rw [Finset.sum_ite_eq']
+        simp [Finset.mem_Icc, hx]
+
+/-- **The `Λ = μ * log` convolution**:
+`∑_{n≤x} Λ(n) = ∑_{d≤x} μ(d)·∑_{k≤x/d} log k`.  This is the identity through which any
+`ψ`-estimate reaches `m(x)` and `L(x)`. -/
+theorem sum_vonMangoldt_eq_sum_moebius_mul_log (x : ℕ) :
+    ∑ n ∈ Finset.Icc 1 x, (ArithmeticFunction.vonMangoldt n : ℝ) =
+      ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) *
+        ∑ k ∈ Finset.Icc 1 (x / d), Real.log (k : ℝ) := by
+  have hconv : ∀ n : ℕ, (ArithmeticFunction.vonMangoldt n : ℝ) =
+      ∑ d ∈ n.divisors,
+        (ArithmeticFunction.moebius d : ℝ) * Real.log ((n / d : ℕ) : ℝ) := by
+    intro n
+    have h := congrArg (fun f : ArithmeticFunction ℝ => f n)
+      ArithmeticFunction.moebius_mul_log_eq_vonMangoldt
+    rw [ArithmeticFunction.mul_apply] at h
+    simp only [ArithmeticFunction.log_apply, ArithmeticFunction.intCoe_apply] at h
+    have h' : ∑ x ∈ n.divisorsAntidiagonal,
+        (ArithmeticFunction.moebius x.1 : ℝ) * Real.log (x.2 : ℝ) =
+        ∑ d ∈ n.divisors,
+          (ArithmeticFunction.moebius d : ℝ) * Real.log ((n / d : ℕ) : ℝ) :=
+      Nat.sum_divisorsAntidiagonal
+        (fun a b => (ArithmeticFunction.moebius a : ℝ) * Real.log (b : ℝ))
+    rw [h'] at h
+    exact h.symm
+  calc ∑ n ∈ Finset.Icc 1 x, (ArithmeticFunction.vonMangoldt n : ℝ)
+      = ∑ n ∈ Finset.Icc 1 x, ∑ d ∈ n.divisors,
+          (ArithmeticFunction.moebius d : ℝ) * Real.log ((n / d : ℕ) : ℝ) := by
+        apply Finset.sum_congr rfl
+        intro n _
+        exact hconv n
+    _ = ∑ d ∈ Finset.Icc 1 x, ∑ k ∈ Finset.Icc 1 (x / d),
+          (ArithmeticFunction.moebius d : ℝ) * Real.log (k : ℝ) :=
+        DyadicMixedB4Arithmetic.finite_divisor_hyperbola x
+          (fun d k => (ArithmeticFunction.moebius d : ℝ) * Real.log (k : ℝ))
+    _ = ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) *
+          ∑ k ∈ Finset.Icc 1 (x / d), Real.log (k : ℝ) := by
+        apply Finset.sum_congr rfl
+        intro d _
+        rw [Finset.mul_sum]
+
+/-- **Floor-fraction form**: `x · m(x) = 1 + ∑_{d≤x} μ(d)·{x/d}`. -/
+theorem mul_moebiusHarmonicSum_eq (x : ℕ) (hx : 1 ≤ x) :
+    (x : ℝ) * moebiusHarmonicSum x =
+      1 + ∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) *
+        ((x : ℝ) / (d : ℝ) - ((x / d : ℕ) : ℝ)) := by
+  unfold moebiusHarmonicSum
+  rw [Finset.mul_sum]
+  have hsplit :
+      (∑ d ∈ Finset.Icc 1 x, (x : ℝ) * ((ArithmeticFunction.moebius d : ℝ) / (d : ℝ))) =
+        (∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) * ((x / d : ℕ) : ℝ)) +
+        (∑ d ∈ Finset.Icc 1 x, (ArithmeticFunction.moebius d : ℝ) *
+          ((x : ℝ) / (d : ℝ) - ((x / d : ℕ) : ℝ))) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro d hd
+    have hd0 : (d : ℝ) ≠ 0 := by
+      have hd1 : 0 < d := by simp only [Finset.mem_Icc] at hd; omega
+      exact_mod_cast hd1.ne'
+    field_simp
+    ring
+  rw [hsplit, sum_moebius_mul_floor x hx]
+
+/-- **Target (T1)**: the reciprocal-Möbius sum is `o(1/log x)`.  Not proved here. -/
+def MoebiusHarmonicSumSmall : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ X₀ : ℕ, ∀ x : ℕ, X₀ ≤ x →
+    |moebiusHarmonicSum x| ≤ ε / Real.log (x : ℝ)
+
+/-- **Target (T2)**: the weighted sum tends to `-1`.  Not proved here. -/
+def MoebiusLogHarmonicSumLimit : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ X₀ : ℕ, ∀ x : ℕ, X₀ ≤ x →
+    |moebiusLogHarmonicSum x + 1| ≤ ε
+
 end B1B1Port
+
 
