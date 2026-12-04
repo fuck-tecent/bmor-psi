@@ -7266,3 +7266,172 @@ four.
 * `Real.sqrt_nonneg` gives `0 ≤ √x`; strictness needs `Real.sqrt_pos`.
 * `E` is a `set` binding for `‖…‖²`, so `0 ≤ E q h a β` needs `dsimp only [E]` before
   `sq_nonneg _`.
+
+## Milestone 181: route assessment for `hmain`, `hmod`/`hoff`, and the Möbius transfer
+
+**No new Lean.**  This is a verified assessment of the remaining routes, incorporating
+three rounds of review.  It records what is available, what is not, and the recommended
+order of attack.
+
+### 181.1 The alternative reduction for `hmain` is valid
+
+`ModelMainTerm` does **not** require singular-series *matching*.  The verified chain is
+
+```text
+ModelMainTerm dilatedPrimeModel
+  ← NonzeroModelMainTerm                                    (M126)
+  = EvenSmall (diagonalSum − largeModelNonzeroFourierSum n 0)
+  ← diagonalSum = o(n)  ∧  ‖largeModelNonzeroFourierSum n 0‖ = o(n)
+  ← diagonalSum = o(n)  ∧  modeled wide-arc energy = o(n)
+```
+
+The last step uses `‖modeled − zeroMode‖ ≤ ‖modeled‖ + ‖zeroMode‖` together with M85's
+`largeModelZeroFourierSum_small`, and `|∫ model² e(−nβ)| ≤ ∫ |model|²`.  So the
+M126–M158 programme becomes a **fallback**, not a requirement.  This is a genuine
+simplification and it is correct.
+
+### 181.2 `D = o(n)` is a separate signed-correlation problem
+
+The optimistic reading — "use the GRH progression estimate to control the prime-correlation
+part" — does not work, for three reasons.
+
+**(a) The progression estimate does not control the correlation.**  With
+`D = Σ_{a,a'} c(a)c(a')·T(a,a')` and `T(a,a') = Σ_{j,k : aj+a'k=n} Λ(j)Λ(k)`, the inner
+sum is a **binary correlation of `Λ` along two linear forms**, not a sum of `Λ` over a
+progression.  `|Σ_{k≤X,k≡a mod q}Λ(k) − X/φ(q)| ≤ C√X log²(2qX)` bounds the latter only.
+
+**(b) Expanding `Λ` does not rescue it.**  Writing
+`Λ((n−aj)/a') = Σ_{d | (n−aj)/a'} μ(d) log(…)` reduces the inner sum to `Λ`-sums over
+progressions of modulus `~a'd`, which GRH does bound — but the errors then sum over
+`d ≤ n/a'` to roughly `n^{3/2}·(Σ_a|c(a)|/√a)(Σ_{a'}|c(a')|/a') ≈ n^{13/8}`
+(estimate, not a theorem).  Too large.
+
+**(c) Absolute values fail for a structural reason.**  The smallness of `D` comes from
+**cancellation in `c_U`**, and `Σ_a|c_U(a)|/a` is *not* small:
+
+| n | `θ = Σ_a c_U(a)/a` | `Σ_a \|c_U(a)\|/a` |
+|---|---|---|
+| 10⁴ | −1.929 | 1.929 |
+| 10⁸ | −0.575 | 1.702 |
+| 10¹² | +0.216 | 3.083 |
+| 10²⁰ | −0.020 | 3.775 |
+
+So `D = o(n)` needs a **signed** local-density bound — the
+`Σ_g (1/g)(Σ_{g|a}c(a)/a)²` structure with signs, or `|D| ≲ nθ²·C` — which is
+singular-series-type control *with cancellation*.  The alternative route does not
+eliminate the M126–M158 work for `D`; it only removes the need to *match* `W` against it.
+
+### 181.3 Modeled wide-arc energy is the right next target
+
+Bounding the modeled wide-arc energy by `o(n)` would discharge **both** `hmod`/`hoff`
+(the skirt model energy is a part of it) **and** the modeled half of `hmain`.  Its inputs
+are exactly the ones M177 already isolated:
+
+* an explicit `(n % a)·β` coherence-error bound (§177.3);
+* a proved local-density law for `θ_q` — the `μ(q)θ/q` guess is refuted by the script's
+  own output (§177.4);
+* annulus / off-diagonal energy control.
+
+### 181.4 Available inputs, verified
+
+**The GRH progression instantiation** (§179.4): `Conjectures.Goldbach.GrhProgressionError`
+is sorry-free, takes `hGRH` in the form of `DirichletLZerosOnLine`, and instantiates with
+the GRH module's `LFunction_eq_zero_re` to an **unconditional** uniform-in-`q` bound with
+`√X` error.  Verified by `lake env lean`, `#print axioms` → `[propext, Classical.choice,
+Quot.sound]`.
+
+**Schoenfeld's explicit `ψ` bound, unconditional after an adapter.**  `RhSchoenfeldPsi`
+(15,498 lines, sorry-free) proves
+
+```lean
+theorem Conjectures.Goldbach.RhSchoenfeldPsi :
+    ((∀ s : ℂ, 1 / 2 < s.re → s ≠ 1 → riemannZeta s ≠ 0) →
+      ∀ x : ℝ, 73.2 ≤ x → |(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n) − x|
+        ≤ Real.sqrt x * (Real.log x) ^ 2 / (8 * Real.pi))
+```
+
+Its premise is the **half-plane nonvanishing** form, whereas Mathlib's
+`RiemannHypothesis` is the **zero-location** form
+
+```lean
+def RiemannHypothesis : Prop :=
+  ∀ (s : ℂ) (_ : riemannZeta s = 0) (_ : ¬∃ n : ℕ, s = -2 * (n + 1)) (_ : s ≠ 1), s.re = 1 / 2
+```
+
+so `RhSchoenfeldPsi riemannHypothesis` does **not** typecheck.  The adapter already exists,
+at `Conjectures/Goldbach/MertensMidRangeUpper.lean:2194`:
+
+```lean
+private lemma zeta_ne_zero_of_rh :
+    ∀ s : ℂ, 1 / 2 < s.re → s ≠ 1 → riemannZeta s ≠ 0 := by
+  intro s hre hs1 hzero
+  have hntriv : ¬∃ n : ℕ, s = -2 * (↑n + 1) := by
+    rintro ⟨n, rfl⟩
+    have hre' : (-2 * ((n : ℂ) + 1)).re = -2 * ((n : ℝ) + 1) := by simp
+    have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
+  have hhalf := riemannHypothesis s hzero hntriv hs1
+  linarith
+```
+
+and it is consumed unconditionally immediately afterwards by `schoenfeld_psi_all`, giving
+`|Chebyshev.psi t − t| ≤ √t (log t)²/(8π)` for `t ≥ 73.2`.
+
+**The accurate comparison.**  Neither `ψ`-input should displace the other universally:
+
+| | error | character |
+|---|---|---|
+| Schoenfeld (unconditional via `zeta_ne_zero_of_rh`) | `√t (log t)²/(8π)`, `t ≥ 73.2` | much stronger rate, explicit constant and threshold |
+| Siegel–Walfisz (`RoughFifthMass.siegelWalfisz` → `all_class_error`) | `M_A·N (log N)^{−A} + 2√N log N + 1`, `q ≤ (log N)^B` | possibly more convenient for polylogarithmic transfer arguments and the existing band interfaces |
+
+### 181.5 Module assessment (corrected)
+
+| module | lines | `sorry` | relevance | assessment |
+|---|---|---|---|---|
+| `RhSchoenfeldPsi` | 15,498 | 0 | explicit `ψ` bound | **most relevant**; unconditional after the `zeta_ne_zero_of_rh` adapter, not as a one-term application |
+| `ExplicitPsiSubTheta` | 113 | 0 | `ψ − θ` | useful companion; does not bound Möbius |
+| `ZetaTruncatedExplicitPsi` | 875 | 0 | truncated explicit formula | only if choosing a contour-based Möbius proof; does not address `1/ζ` or reciprocal Möbius |
+| `MobiusComplementaryCutoffs` | 83 | 0 | exact truncated-divisor identities | algebraic support for the transfer and coherence errors; supplies no rate |
+| `Type2CornerMoebiusTruncation` | 12 | 0 | complementary cutoff for `c_U` | **redundant** — it is exactly M5's `lowMoebiusWeight_eq_neg_small` (`b1b1_port.lean:442`) |
+| `MertensAbelBridge` | 235 | 0 | reciprocal-prime sums from a `θ(t)` bound | about primes, not Möbius; not a route to `M(U) = o(1/log U)` |
+| `MertensSmallRangeCert` | 2,985 | 0 | explicit finite-range prime reciprocals | not useful for the asymptotic Möbius targets |
+
+**None of the seven proves M178's (T1) or (T2).**  Verified by grep across all seven.
+
+### 181.6 What M178 still needs beyond a `ψ`-input
+
+Neither Schoenfeld nor Siegel–Walfisz performs the `Λ → μ` conversion.  M178 needs, in
+order:
+
+1. the convolution `Λ = μ * log` — **done**: `sum_vonMangoldt_eq_sum_moebius_mul_log`;
+2. the transfer from a `ψ`-error to a rate for `M(x) = Σ_{n≤x}μ(n)` — **not done**;
+3. `Σ_{d=1}^∞ μ(d)/d = 0` — **not done** (PNT-equivalent; not supplied by either
+   `ψ`-estimate);
+4. the reciprocal-tail step `Σ_{d≤x}μ(d)/d = −Σ_{d>x}μ(d)/d` — **not done**.
+
+Items 2–4 are the pitfall recorded in the M177 review: naive partial summation from `1`
+gives only `O(1)` for `Σ_{d≤x}μ(d)/d`, because `∫₁ˣ M(t)/t² dt` converges to a non-zero
+constant.  So a `ψ`-estimate is an **input to** the transfer, not the transfer.
+`MoebiusHarmonicSumSmall` (T1) and `MoebiusLogHarmonicSumLimit` (T2) remain **defined, not
+proved**.
+
+### 181.7 Recommended order
+
+1. **Modeled wide-arc energy** (`o(n)`): advances `hmod`/`hoff` *and* the modeled half of
+   `hmain`; inputs already isolated in M177 (§181.3).
+2. **`D = o(n)`** as a separate signed-correlation problem; the M126–M158 machinery
+   remains relevant for it (§181.2).
+3. **The Möbius transfer** (items 2–4 of §181.6) for `θ`, hence for `D` and the
+   θ-dependent parts of the model energy.  Schoenfeld is the more attractive `ψ`-input;
+   that is a convenience judgement, not a theorem, and it removes none of items 2–4.
+
+### Landmines
+
+* Mathlib's `RiemannHypothesis` is the zero-location form, while `RhSchoenfeldPsi`'s
+  premise is the half-plane nonvanishing form.  They are logically equivalent but **not
+  definitionally equal**, so `RhSchoenfeldPsi riemannHypothesis` fails to typecheck.
+  Use the `zeta_ne_zero_of_rh` adapter (or copy its ten lines).
+* Do not describe a `ψ`-estimate as closing the Möbius transfer: it does not perform
+  `Λ → μ`, and it does not supply `Σ_{d=1}^∞ μ(d)/d = 0`.
+* `Σ_a|c_U(a)|/a` is *not* small (it grows through the numerics) while `θ` is; any
+  absolute-value route to `D = o(n)` is therefore dead on arrival.
