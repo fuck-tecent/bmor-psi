@@ -6930,3 +6930,199 @@ exponent losses in any transfer from a `ψ`-estimate must be computed, not assum
   turns `∑ _k ∈ Icc 1 n, c` into `c * n`.
 * `ArithmeticFunction.abs_moebius_le_one` (Mathlib) is the `|μ d| ≤ 1` input needed for
   the `O(1)` bound of §178.2.
+
+## Milestone 179: the weighted Cauchy–Schwarz, and the removal of the M120 obstruction
+
+Two commits, both touching only `b1b1_port.lean`:
+`918246546` (part 1) and `133202e99` (part 2).  `b1b1_port.lean` is now 19,156 lines,
+no `sorry`, and compiles clean (`lake env lean`, exit 0, 0 errors).
+
+**`hlong` is still not closed.**  What M179 does is remove the structural obstruction
+that M120 recorded against it.
+
+### 179.0 What this milestone does and does not establish
+
+**Proved** (no `sorry`; the M177 declarations were checked with `#print axioms` and the
+same three standard axioms apply):
+
+```lean
+sq_sum_norm_mul_le                          -- part 1
+dilatedLongPrimePart_sub_model_eq_sum_atom  -- part 1
+continuous_dilatedLongAtomError             -- part 2
+norm_dilatedLongPrimePart_sub_model_sq_le   -- part 2
+dilatedLongErrorSkirtEnergy_le_weighted     -- part 2  ← the point of the milestone
+```
+
+**Not proved:** `hlong` itself.  The scalar estimate of §179.3 is outstanding, and with it
+the `∀ δ > 0, ∀ᶠ n, dilatedLongErrorSkirtEnergy n R R ≤ δ·n` statement that
+`evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy` consumes.  Nothing about `hmod`,
+`hoff`, the large moduli, or the main term is touched.
+
+### 179.1 (part 1) The obstruction was an artifact of the weight
+
+M120 recorded the per-atom estimate
+
+```text
+a · dilatedLongAtomArcEnergy n R a  ≤  R² · (n/a) / log(n/a)^B        (arbitrary B)
+```
+
+and concluded:
+
+> Summing the displayed estimates after the pointwise Cauchy step introduces positive
+> powers of the atom count. Arbitrary logarithmic saving cannot absorb a fixed positive
+> power. A joint variance/dispersion estimate, additional cancellation between atoms, or
+> a sharper structural summation is still required.
+
+That conclusion assumes the **unweighted** Cauchy–Schwarz
+`(∑_a c_U(a)²)(∑_a E_a²)`, whose first factor is `∑_a c_U(a)² ≈ n^{1/4}` — a genuine
+positive power that no logarithmic saving can absorb.  The estimate is correct; the
+weight is wrong.
+
+With `w_a = a`, the two Cauchy–Schwarz factors *both* become `∑_a |c_U(a)| / a`:
+
+```lean
+theorem sq_sum_norm_mul_le {ι : Type*} (s : Finset ι) (c e : ι → ℂ) (w : ι → ℝ)
+    (hw : ∀ i ∈ s, 0 < w i) :
+    (∑ i ∈ s, ‖c i‖ * ‖e i‖) ^ 2 ≤
+      (∑ i ∈ s, ‖c i‖ / w i) * (∑ i ∈ s, w i * ‖c i‖ * ‖e i‖ ^ 2)
+```
+
+proved from `Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul` with `r = ‖c‖‖e‖`,
+`f = ‖c‖/w`, `g = w‖c‖‖e‖²` — **no square roots**, and no `w i = 0` problem, because the
+hypothesis is only `0 < w i`.
+
+The point of the weight `a` is that it is *exactly* the factor M120 already put on the
+left of its per-atom bound: `a · E_a ≤ …` is consumed as
+`∑_a a|c_U(a)|E_a ≤ R²∑_a|c_U(a)|(n/a)/log^B(n/a)`, and the other factor
+`∑_a|c_U(a)|/a` is already bounded in the tree by `H(B₁)²`
+(`sum_band_card_divisors_div_le_harmonic_sq`, M71, together with
+`abs_lowMoebiusWeight_le`).
+
+The decomposition that makes the pointwise step possible is trivial, because the
+integrand of `dilatedLongAtomArcEnergy` **is** the long atom error:
+
+```lean
+theorem dilatedLongPrimePart_sub_model_eq_sum_atom (n q h : ℕ) (β : ℝ) :
+    dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) - dilatedLongPrimeModel n q h β =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) *
+          (primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β))
+```
+
+(`Finset.sum_sub_distrib` + `ring`; compare the definitions at `b1b1_port.lean:5204-5211`
+with the integrand at `:12003-12008`.)
+
+### 179.2 (part 2) The weighted assembly
+
+```lean
+theorem dilatedLongErrorSkirtEnergy_le_weighted (n R H₀ : ℕ) (hR : R ≤ cutoffB n) :
+    dilatedLongErrorSkirtEnergy n R H₀ ≤
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) *
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (a : ℝ) * ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ *
+          dilatedLongAtomArcEnergy n R a)
+```
+
+So the joint long-error skirt energy is bounded by the weighted sum of the per-atom
+**full-arc** energies.  The proof is: the pointwise weighted bound
+(`norm_dilatedLongPrimePart_sub_model_sq_le`), `intervalIntegral.integral_mono_on` on each
+of the two skirt intervals, termwise integration of the majorant, `Finset` swapping of the
+`a`-sum outside the `(q,h)` sums, and `interval_skirt_energy_le_full` for
+`∫_{skirt} ≤ ∫_{full arc}`.  The hypothesis `hR` identifies the two index sets,
+`(Icc 1 (cutoffB n)).filter (· ≤ R) = Icc 1 R`.
+
+### 179.3 What is left: the scalar estimate (the content of M180)
+
+Substituting M120 into the assembly gives
+
+```text
+dilatedLongErrorSkirtEnergy n R R
+  ≤ (∑_a |c_U(a)|/a) · R² · ∑_a |c_U(a)| (n/a) / log^B(n/a)
+  ≤ (∑_a |c_U(a)|/a)² · R² · n · (4 / log n)^B
+```
+
+using `log(n/a) ≥ log(n/B₁) ≥ (1/4) log n`.  With
+`∑_a|c_U(a)|/a ≤ H(B₁)² ≲ log⁴n` and `R = longModulusCutoff n ≤ 2 log n`, the scale is
+
+```text
+≲  4^B · n · log⁶ n / log^B n  =  4^B · n / log^{B−6} n  =  o(n)   for B ≥ 8 .
+```
+
+The four missing lemmas are all small:
+
+1. instantiate `sum_band_card_divisors_div_le_harmonic_sq` (M71) at the band, with
+   `abs_lowMoebiusWeight_le`;
+2. `log(n/a) ≥ (1/4) log n` for `a ≤ lowCut n` — already in the tree from M71;
+3. `longModulusCutoff n ≤ 2 log n`;
+4. `longModulusCutoff n ≤ cutoffB n` (the `hR` hypothesis of §179.2).
+
+Then the `∀ᶠ` packaging against `δ`.  **`hlong` is one routine milestone away**, not a
+research problem.
+
+### 179.4 The GRH instantiation (recorded here; it is in no Lean file)
+
+Verified this session, in the main project environment:
+
+```lean
+import Conjectures.Goldbach.GrhProgressionError
+import Main
+
+theorem unconditional_progression_error :
+    ∃ C : ℝ, 0 < C ∧ ∀ q a X : ℕ, 0 < q → Nat.Coprime a q → 2 ≤ X →
+      |∑ k ∈ Finset.range (X + 1) with k % q = a % q, Λ k − X / (Nat.totient q : ℝ)| ≤
+        C * Real.sqrt (X : ℝ) * (Real.log (2 * (q : ℝ) * (X : ℝ))) ^ 2 :=
+  Conjectures.Goldbach.GrhProgressionError LFunction_eq_zero_re
+```
+
+`lake env lean` exit 0, `#print axioms` → `[propext, Classical.choice, Quot.sound]`.
+
+Facts worth keeping:
+
+* the main project's `lakefile.toml` builds the GRH sources deliberately, with the
+  comment *"built as modules of this package so a judged proof can import Main,
+  Statements, Lib.\* and New.\*"*, and `Main.olean` is present in
+  `.lake/build/lib/lean/`;
+* `GrhProgressionError` (3906 lines, sorry-free) carries the smoothed Mellin/Perron
+  toolkit (`triangle_hasMellin`, `cutoff_hasMellin`, `mellinInv_kernel_eq`,
+  `cutoff_tsum_eq_vertical`, vertical/rectangle contour errors, log-derivative control),
+  so the "Perron machinery is missing" worry of §178 is partly misplaced — the toolkit
+  exists, the Möbius *bound* does not;
+* the resulting estimate is uniform in **all** `q` with `√X` error, strictly stronger than
+  the tree's unconditional Siegel–Walfisz (`M·N·(log N)^{-A}` for `q ≤ (log N)^B`);
+* it is **not** imported by `b1b1_port.lean`: adding `Main` and
+  `Conjectures.Goldbach.GrhProgressionError` changes the port's dependency closure, which
+  has proof-PR implications (community closure limit, `gap.imports`) and is a maintainer
+  decision.  The probe file is `/tmp/opencode/grh_progression_probe.lean`.
+
+It is plausibly more useful for the large-modulus and `θ_q` inputs than for `θ` itself.
+
+### 179.5 Status of the four top-level inputs
+
+Top-level bridge: `evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`
+(`b1b1_port.lean:17262`).
+
+| input | status after M179 |
+|---|---|
+| `hlong` — joint long-error skirt energy `= o(n)` | **structurally unblocked.**  M179 removes the M120 atom-count obstruction; only the scalar estimate of §179.3 remains (M180) |
+| `hmod` / `hoff` — skirt model energy `= O(n)` | open.  Needs the `θ_q` local-density law (the `μ(q)θ/q` guess is refuted, §177.4) and the `(n%a)β` coherence error (§177.3) |
+| `hlarge` — `LargeGroupedLow/HighNonzeroModeDiscrepancy` | open.  Needs a joint signed `(q,z)` dispersion argument; the §179.4 progression bound is a promising input |
+| `hmain` — `NonzeroModelMainTerm` | open.  Needs M178's (T1)/(T2), `D = Θ(nθ²)` (numerical only), and the model `L²` bound |
+
+### Landmines
+
+* `intervalIntegral.integral_mono_on` takes `(hab : a ≤ b) (hf) (hg) (h)` **positionally**,
+  and the measure is an implicit section variable: `(μ := volume)` is **not** a named
+  argument.  Pin the measure by annotating the `IntervalIntegrable` terms in a `have`.
+* `Continuous.intervalIntegrable` takes only `(a b)`; the measure is implicit, so a bare
+  `.intervalIntegrable _ _` inside `integral_mono_on` leaves `IsLocallyFiniteMeasure ?m`
+  stuck.
+* `intervalIntegral.integral_finsetSum` needs its `IntervalIntegrable` hypothesis supplied
+  explicitly.
+* This Mathlib has no `continuous_finset_sum`; use unfold + `fun_prop`, as the rest of the
+  file does (`continuous_dilated_long_error_energy` is the model).
+* `Finset.card_Icc` does not exist; `Nat.card_Icc` does.
+* `field_simp` may close a goal by itself once a nonvanishing fact is in context — use
+  `field_simp` alone, or `field_simp; all_goals ring`, and expect the linter to flag the
+  redundant branch.
