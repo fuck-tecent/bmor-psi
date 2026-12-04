@@ -18577,21 +18577,24 @@ theorem dilatedModelOffDiagonalAnnulusEnergy_eq_principal_add_higher
     dilatedModelHigherModulusOffDiagonalAnnulusEnergy
   simp
 
-/-! ### Milestone 177: the coherent Dirichlet-kernel structure of the dilated model
+/-! ### Milestone 177: the Dirichlet-kernel closed form of the dilated model
 
 The archimedean factor of the model is a Dirichlet kernel.  The closed form proved
-below shows that on an arc where `a * β → 0` every atom carries the *same* factor
-`sin (π n β)` and the *same* phase, so the atom sum is coherent: the model amplitude
-on the skirt is
+below gives, for each atom `a` and `N = n / a` (natural division),
 
 ```text
-|θ_q| · |sin (π n β)| / (π |β|) ,      θ_q = ∑_a c_U(a) · μ(r_a)/φ(r_a) / a ,
+kernel N (a β) = phase (N a β / 2) * ( sin (π N a β) * cot (π a β) + cos (π N a β) ) .
 ```
 
-not the atomwise absolute sum `∑_a |c_U(a)| / (a φ(r_a))`.  This is the mechanism
-behind the M177 numerics (`skirt_model_numerics.py`): the exact model skirt energy
-is `φ(q) θ_q² q n / (π² H₀)` up to a factor `0.73–0.94`, while the atom-diagonal
-part is only about `15 %` of the total. -/
+**The factor is not literally independent of `a`.**  Since `n = a * (n / a) + n % a`,
+the sine factor is `sin (π (n − n % a) β)` and the phase is `phase ((n − n % a) β / 2)`,
+so the atoms differ by `(n % a) β ≤ a β`.  Coherence is therefore only *approximate*,
+valid in the regime `a β → 0`, and **the resulting error is not estimated here**.
+
+What this milestone proves is: the exact closed form, the exact termwise form of the
+model, and the splitting of the cotangent sum into `θ_q / (π β)` plus an explicit
+error term.  It proves **no** bound on the model energy, on `θ_q`, on `D`, or on the
+off-diagonal annulus term; the M172/M175 inputs remain open. -/
 
 /-- The major-arc library phase is the port phase. -/
 theorem goldbachMajorArc_phase_eq (x : ℝ) : GoldbachMajorArc.phase x = phase x := rfl
@@ -18714,9 +18717,11 @@ def dilatedModelLocalDensitySum (n q h : ℕ) : ℂ :=
   ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
     (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h / (a : ℂ)
 
-/-- **Exact coherent form of the dilated model.**  Every atom is a Dirichlet kernel
-with the common factor `sin (π (n/a) a β)` and the common phase; the `a`-dependence
-is confined to `cot (π a β)`. -/
+/-- **Exact Dirichlet-kernel form of the dilated model.**  Atom `a` contributes the
+factor `sin (π (n/a) a β)` and the phase `phase ((n/a) a β / 2)`; because
+`n = a * (n/a) + n % a`, these depend on `a` through `n % a`, so the atoms are only
+*approximately* coherent, with discrepancy `(n % a) β ≤ a β`.  The `a`-dependence in
+the denominator is confined to `cot (π a β)`. -/
 theorem dilatedPrimeModel_eq_coherent (n q h : ℕ) (β : ℝ)
     (hsin : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
       Real.sin (Real.pi * (a : ℝ) * β) ≠ 0) :

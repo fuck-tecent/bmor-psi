@@ -6591,13 +6591,38 @@ is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M176, with no `sorry`.
 
-## Milestone 177: the coherent structure of the model, and a corrected `θ`
+## Milestone 177: the Dirichlet-kernel closed form, and a corrected `θ` heuristic
 
 New script: `skirt_model_numerics.py`.  New verified declarations at the end of
-`b1b1_port.lean`.  This milestone (i) corrects the asymptotic claimed for `θ` in M5,
-(ii) retracts the "main-term matching" verdict built on it (M10/M11/M34/M35), and
-(iii) shows that the skirt model-energy premise of M172/M175 is *true* — but only
-through a coherent atom sum that no absolute-value estimate can reach.
+`b1b1_port.lean`.
+
+### 177.0 What this milestone does and does not establish
+
+**Proved in Lean (no `sorry`, axioms `[propext, Classical.choice, Quot.sound]`):**
+
+```text
+goldbachMajorArc_phase_eq        phase_sub_one_eq        phase_pow
+kernel_closed_form_nat / kernel_closed_form
+kernel_dilated_closed_form       dilatedPrimeModel_eq_coherent
+dilatedModelCotangentSum         dilatedModelLocalDensitySum
+dilatedModelCotangentSum_eq_localDensity_add_error
+```
+
+i.e. the exact closed form of the library Dirichlet kernel, its termwise application to
+the model, and the splitting of the cotangent sum into `θ_q/(πβ)` plus an explicit error.
+
+**Not proved — and not claimed — by this milestone:**
+
+* no bound on `skirtModelEnergy`, so the M172 `hmod` and M175 `hoff` premises **remain
+  open**;
+* no bound on `θ_q`, no local-density law;
+* no bound on `D`, hence no `D = o(n)`;
+* no estimate of the coherence error, and no estimate of the off-diagonal annulus term.
+
+Everything in §177.2–§177.4 below is therefore **numerical observation plus heuristic**,
+not a theorem.  In particular the earlier phrasing of this section — "`hmod`/`hoff` are
+true", "the model skirt energy is `Θ(n)θ²`", "`D = o(n)`", "main-term matching is no
+longer required" — was an overstatement and is retracted here.
 
 ### 177.1 The exact identity for `θ`, and the correction of M5
 
@@ -6608,20 +6633,23 @@ With `c_U(a) = lowMoebiusWeight U a = ∑_{d|a, d>U} μ(d)` and `U = cutoffU n`,
 θ  =  ∑_{a ∈ (U,B₁]} c_U(a)/a  =  ∑_{d>U} μ(d)/d · H_{⌊B₁/d⌋} ,
 ```
 
-`H_m = ∑_{k≤m} 1/k`.  Checked to machine precision (`10^-16`) at eight `(U,B₁)` pairs.
-Writing `H_x = log x + γ + ε_x` and `M(x) = ∑_{d≤x} μ(d)/d`, `Mlog(x) = ∑_{d≤x} μ(d) log d/d`:
+`H_m = ∑_{k≤m} 1/k`.  Checked to machine precision (`10^-16`) at eight `(U,B₁)` pairs;
+this identity is **not** formalised in Lean.  Writing `H_x = log x + γ + ε_x` and
+`M(x) = ∑_{d≤x} μ(d)/d`, `Mlog(x) = ∑_{d≤x} μ(d) log d/d`:
 
 ```text
 θ  =  −M(U)·(log B₁ + γ)  +  1 + Mlog(U)  +  (error) .
 ```
 
 Numerically this is accurate to 4–5 digits already at `U = 17, B₁ = 10^5`
-(`−0.019836` against `−0.01984`).
+(`−0.019836` against `−0.01984`).  The `(error)` term is **not** bounded here.
 
-**M5's formula `θ ≈ −log B₁ · (log log B₁ + O(1))` is wrong.**  It is the value of the
-sum restricted to *prime powers*, but `c_U(a) = −σ(s(a))` with `s(a)` the `U`-smooth part
-of `a` and `σ(s) = ∑_{d|s, d≤U} μ(d)`; hence `c_U(a) = −1` on **every** `U`-rough `a > U`,
-not only on prime powers.  The corrected table:
+**M5's stated support for `c_U` is incorrect, and its asymptotic is not supported by the
+numerics.**  M5 says `c(a) = −1` exactly on odd prime powers (for `U = 2`); in fact
+`c_U(a) = −σ(s(a))` with `s(a)` the `U`-smooth part of `a` and `σ(s) = ∑_{d|s, d≤U} μ(d)`,
+so for `U = 2` one has `c_U(a) = −1` on **every** odd `a > 1`, not only on prime powers.
+M5's formula `θ ≈ −log B₁·(log log B₁ + O(1))` is the prime-power-only value and does not
+match the computed `θ`.  The corrected table:
 
 | n | U | B₁ | θ | `∑|c_U(a)|/a` |
 |---|---|---|---|---|
@@ -6633,12 +6661,21 @@ not only on prime powers.  The corrected table:
 | 10²⁰ | 17 | 10⁵ | −0.01984 | 3.77466 |
 
 At the canonical point `B₁ = U⁴` one has `|θ| ≤ 0.7` for `U ≥ 10`, and `θ` tracks
-`−M(U)(log B₁+γ)` (e.g. `U = 17`: `−0.0195` vs `−0.0228`).  Since `log B₁ = 4 log U`
-and `M(U) → 0` (PNT), **`θ → 0`; in particular `θ` is bounded.**
+`−M(U)(log B₁+γ) + 1 + Mlog(U)` (e.g. `U = 17`: `−0.01984` vs `−0.01984`; `U = 10`:
+`−0.66928` vs `−0.66931`).  The **fixed-`U` heuristic `θ ≈ −ρ_U·log B₁` with
+`ρ_U = ∏_{p≤U}(1−1/p)` is rejected** — it assumes `∑_s σ(s)/s = 1` whereas the correct
+value is `M(U)/ρ_U`, and it predicts `−2.08` at `U = 17` against the computed `−0.02`.
+An earlier draft of `skirt_model_numerics.py` conflated the two regimes; its docstring
+is now corrected.
 
-### 177.2 Consequence: `D = o(n)`, so no main-term matching is needed
+Since `log B₁ = 4 log U`, the M-form *suggests* `θ → 0` **if** `M(U) → 0` and
+`Mlog(U) → −1`.  Both are PNT-equivalent, neither is formalised anywhere in the tree,
+and the `(error)` term in the displayed formula is not bounded.  So **`θ → 0` is not
+established here** — it is a heuristic supported by the numerics.
 
-The M5 numerics give a stable `D/(nθ²)`:
+### 177.2 Consequence *if* `D = Θ(nθ²)`: main-term matching would not be needed
+
+The M5 numerics give three ratios near `2`:
 
 | n | θ² | D/n | D/(nθ²) |
 |---|---|---|---|
@@ -6646,22 +6683,33 @@ The M5 numerics give a stable `D/(nθ²)`:
 | 10⁶ | 1.8718 | 3.5500 | 1.897 |
 | 10⁷ | 2.7155 | 5.3212 | 1.960 |
 
-So `D = Θ(nθ²) = o(n)` (with PNT; unconditionally `D = O(n log⁴n)` from
-`|θ| ≤ H_U·log B₁`).  This **retracts** the `D = Θ(n log log² n)` claim of M5/M10/M11
-and the strategic verdict built on it — "b1-b1 is a main-term matching statement, no
-path" (M11, M34, M35).  The correct reduction is
+Three data points do **not** establish `D = Θ(nθ²)`; that relation is a numerical
+conjecture.  Consequently the following is a **conditional** statement, not a result:
+
+```text
+IF  D = Θ(nθ²)  AND  θ = o(1)   THEN   D = o(n) ,
+and then Jdeep = D − W = o(n)  reduces to  D = o(n)  ∧  W = o(n) ,
+so no singular-series main-term matching would be required.
+```
+
+Neither premise is proved.  The M5 claim `D = Θ(n log log² n)` and the strategic verdict
+built on it (M10/M11/M34/M35: "b1-b1 is a main-term matching statement, no path") should
+therefore be read as **unverified**, not retracted: the numerics suggest it is wrong, and
+the corrected `θ` heuristic is the reason, but nothing here settles it.  The unconditional
+bound available without PNT is only `D = O(n log⁴n)` from `|θ| ≤ H_U·log B₁`.
 
 ```text
 Jdeep = D − W = o(n)   ⟸   D = o(n)   ∧   W = o(n) ,
 W = ∫_{wide arcs} S² e(−n·) = ∫_{arcs} model² e(−n·) + ∫_{arcs} (S² − model²) e(−n·) ,
 ```
 
-so b1-b1 reduces to three *smallness* statements: `D = o(n)`, the major-arc discrepancy
-`= o(n)`, and `∫_{wide arcs} |model|² = o(n)`.  **No singular-series computation and no
-main-term matching is required** — the third is an `L²` bound, and all three need the
-same single input `θ = o(1)`.
+so *conditionally* b1-b1 would reduce to three smallness statements: `D = o(n)`, the
+major-arc discrepancy `= o(n)`, and `∫_{wide arcs} |model|² = o(n)` — the third being an
+`L²` bound rather than a singular-series computation.  **This is a conditional
+reduction, not a result**: it needs `D = Θ(nθ²)` and `θ = o(1)`, and no main-term
+estimate has been replaced.
 
-### 177.3 The coherent mechanism (verified)
+### 177.3 The Dirichlet-kernel mechanism (identity verified; coherence not exact)
 
 For `sin (π a β) ≠ 0`, the closed form of the library Dirichlet kernel is
 
@@ -6674,8 +6722,8 @@ kernel_dilated_closed_form (N a : ℕ) (β : ℝ) (hsin : Real.sin (Real.pi * (a
 ```
 
 proved from `phase_sub_one_eq`, `phase_pow` and `geom_sum_eq` (via the helper
-`kernel_closed_form_nat`, see the landmines).  Applied termwise it gives
-the exact coherent form of the model:
+`kernel_closed_form_nat`, see the landmines).  Applied termwise it gives the exact
+Dirichlet-kernel form of the model:
 
 ```lean
 dilatedPrimeModel_eq_coherent
@@ -6684,26 +6732,26 @@ dilatedModelLocalDensitySum         -- θ_q = ∑_a w_a / a
 dilatedModelCotangentSum_eq_localDensity_add_error
 ```
 
-Every atom therefore carries the **same** factor `sin (π n β)` and the **same** phase, and
-the `a`-dependence is confined to `cot (π a β) = 1/(π a β) + O(aβ)`.  Hence on the skirt
+**The factor is not literally independent of `a`.**  With `N = n / a` (natural
+division) and `n = a·(n/a) + n % a`, the sine factor is `sin (π (n − n%a) β)` and the
+phase is `phase ((n − n%a) β / 2)`, so consecutive atoms differ by `(n%a)·β ≤ aβ`.
+Coherence is therefore only *approximate*, valid when `aβ → 0`, and **the resulting
+error is not estimated** — not in Lean, and not in the script.  What the numerics
+support is the heuristic
 
 ```text
-P_q(β) = phase(nβ/2) · sin(π n β) · θ_q / (π β) + (explicit O(β) error) ,
+P_q(β) ≈ phase(nβ/2) · sin(π n β) · θ_q / (π β) ,
 ```
 
-i.e. the atoms add **coherently**.  Pointwise check at `n = 10⁵`:
-`|P₁(β)| / (|θ||sin(πnβ)|/(π|β|)) = 1 ± 0.22` over the whole surrogate skirt.
+checked pointwise at `n = 10⁵`: `|P₁(β)| / (|θ||sin(πnβ)|/(π|β|)) = 1 ± 0.22` over the
+whole surrogate skirt.  The `±0.22` is exactly the unestimated part.
 
-### 177.4 The skirt model energy is `Θ(n)` — `hmod`/`hoff` is true but sharp
+### 177.4 The per-`q` skirt energy law (numerical); the `θ_q` law is rejected
 
-With `R = H₀ = longModulusCutoff n`,
+With `R = H₀ = longModulusCutoff n`, the script checks
 
-```text
-E_skirt(q) = φ(q)·2∫_{H₀/(qn)}^{H/(qn)} |P_q|²  ≈  φ(q) θ_q² q n / (π² H₀) ,
-E_skirt    ≈  (θ²/π²) · n · ∑_{q ≤ R} μ(q)² φ(q)/q  =  Θ(n)·θ² .
-```
-
-Numerics at `n = 10⁴` (surrogate `H_sur = n/(20 B₁)`, `R = H₀ = 9`), exact/predicted per `q`:
+with the **true** `θ_q` inserted; at `n = 10⁴` (surrogate `H_sur = n/(20 B₁)`, `R = H₀ = 9`)
+the exact/predicted ratios per `q` are
 
 ```text
 0.818  0.822  0.820  0.889  0.735  0.837  0.935  0.883  0.780
@@ -6711,37 +6759,59 @@ total exact/n = 0.11551     total predicted/n = 0.13761
 ```
 
 The atom-diagonal (`a = a'`) part is only **14.8 %** of the total, so the cross terms
-dominate.  Consequently:
+dominate — which is why an atomwise absolute-value estimate cannot reach this object.
 
-* `hmod` (M172) and `hoff` (M175) are **true**, and in fact `E_skirt = o(n)` once `θ = o(1)`;
-* **no absolute-value route can prove them.**  The atomwise bound replaces `|θ_q|` by
-  `∑_a |c_U(a)|/(a φ(r_a))`, and the non-coprime atoms (`1/φ(q/gcd(a,q))` blowing up) make
-  that loss worse than logarithmic.  The remaining arithmetic input is a local-density
-  bound `|θ_q| ≲ 1/q`; the numerics give `|θ_q|` against `|θ|/q` as
-  `0.354/0.964, 0.048/0.643, 0.392/0.482, 0.107/0.386, 0.594/0.321, …`.
+**The simplification `θ_q ≈ μ(q)θ/q` is rejected by the script's own output**, even in
+sign:
 
-### 177.5 The single missing analytic ingredient
+| q | `θ_q` (computed) | `μ(q)θ/q` |
+|---|---|---|
+| 3 | +0.04782 | −0.64299 |
+| 4 | +0.39167 | −0.48224 |
+| 6 | +0.59385 | −0.32149 |
 
-Everything above reduces to
+So the closed form `E_skirt ≈ (θ²/π²)·n·∑_{q≤R} μ(q)²φ(q)/q = Θ(n)θ²` is **unsupported**,
+and the earlier claim "`hmod`/`hoff` are true" is withdrawn: at this single `n` the total
+is `0.1155 n`, which is consistent with `O(n)` but proves nothing about the constant, and
+nothing at all about `n → ∞`.  The M172 `hmod` and M175 `hoff` premises **remain open**.
+
+What the numerics do support is only:
+
+* the per-`q` law in terms of the true `θ_q` (ratios `0.73–0.94` at one `n`);
+* the fact that the atom-diagonal part is a small fraction, so an absolute-value
+  atomwise argument is structurally too lossy;
+* a heuristic that a local-density bound of the shape `|θ_q| ≲ 1/q` would give
+  `E_skirt = O(n)` — but the computed `θ_q` do **not** obey `μ(q)θ/q`, so the actual
+  local-density law (including the non-coprime / exceptional atoms) must be found and
+  proved before any energy asymptotic can be derived.
+
+### 177.5 The missing analytic ingredient (unchanged, and now only one of several)
+
+The `θ` heuristic reduces to
 
 ```text
 M(U) = ∑_{d ≤ U} μ(d)/d  =  o(1 / log U)        (a quantitative PNT for the Möbius function)
 ```
 
 which is **not** in the tree (no bound on `∑_{d≤x} μ(d)/d` or `∑_{d≤x} μ(d)` exists in
-`Conjectures/Goldbach`).  It is a well-scoped, reusable target, and it simultaneously
-discharges `D = o(n)`, `∫_{wide arcs}|model|² = o(n)` (hence `hmod`, `hoff`, and the model
-main term).  The available Siegel–Walfisz input (`GoldbachMajorArc.Polylog.uniform_prefix_error`)
-implies PNT, so the route is `SW ⟹ M(x) = o(x) ⟹ M(U) log B₁ → 0`; the classical
-`Λ = μ * log` bridge already partially present in M97 is the natural formal path.
+`Conjectures/Goldbach`).  The available Siegel–Walfisz input
+(`GoldbachMajorArc.Polylog.uniform_prefix_error`, unconditional — it bottoms out at
+`theorem siegelWalfisz : SiegelWalfisz` in `RoughFifthMass.lean`) implies PNT, so the route
+would be `SW ⟹ M(x) = o(x) ⟹ M(U) log B₁ → 0`; the classical `Λ = μ * log` bridge
+already partially present in M97 is the natural formal path.
 
-### 177.6 Revised status of the three open problems
+This input would settle the `θ` question and hence the `D = Θ(nθ²)`-conditional chain of
+§177.2.  It does **not** by itself settle the skirt: that additionally needs the
+coherence-error estimate (§177.3) and a local-density law for `θ_q` (§177.4), neither of
+which is proved.
 
-| problem | before M177 | after M177 |
-|---|---|---|
-| skirt | `hmod`/`hoff` unknown; M176 reduced it to a signed off-diagonal autocorrelation | `hmod`/`hoff` **true** (`Θ(n)θ²`), mechanism identified; needs `|θ_q| ≲ 1/q` and `θ = o(1)`; the joint long-atom error energy is unchanged |
-| large moduli | `LargeGroupedLow/HighNonzeroModeDiscrepancy` | unchanged |
-| main term | "singular-series matching `W = D + o(n)`" (M126–M158) | replaced by `D = o(n)` **and** `∫_{arcs}|model|² = o(n)` — both from `M(U) log B₁ → 0` |
+### 177.6 Status of the three open problems (corrected)
+
+| problem | status after M177 |
+|---|---|
+| skirt | **still open.**  M172 `hmod` / M175 `hoff` are *not* established.  M177 adds the exact Dirichlet-kernel form of the model and the cotangent-sum splitting; the coherence error, the `θ_q` law, and the energy bound are all unproved.  The joint long-atom error energy is unchanged. |
+| large moduli | unchanged (`LargeGroupedLow/HighNonzeroModeDiscrepancy`) |
+| main term | **still open.**  M126–M158's singular-series programme stands.  The suggestion that it could be replaced by `D = o(n)` plus an `L²` bound is conditional on two unproved premises (§177.2) and must not be used as a plan. |
 
 ### Landmines
 

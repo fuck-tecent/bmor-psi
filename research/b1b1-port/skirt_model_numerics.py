@@ -7,14 +7,25 @@ Two independent things are checked.
         theta(n) = sum_{a in (U, B1]} c_U(a) / a ,
         c_U(a)   = sum_{d | a, d > U} mu(d)          (= lowMoebiusWeight U a)
 
-    Writing a = s*b with s the U-smooth part and b U-rough gives
-    c_U(a) = -sigma(s), sigma(s) = sum_{d|s, d<=U} mu(d), and hence
+    The exact divisor-hyperbola identity (checked below to machine precision) is
 
-        theta ~ -rho_U * log B1 + O_U(1),   rho_U = prod_{p<=U} (1 - 1/p).
+        theta = sum_{d > U} mu(d)/d * H_{floor(B1/d)} ,   H_m = sum_{k<=m} 1/k ,
 
-    Since U = n^(1/16) and B1 = n^(1/4), log B1 = 4 log U and rho_U ~ e^-g/log U,
-    so theta ~ -4 e^-g + O_U(1): bounded, NOT growing like log B1 log log B1 as
-    M5 of the dossier claims.
+    and therefore, with M(x) = sum_{d<=x} mu(d)/d and Mlog(x) = sum_{d<=x} mu(d) log d/d,
+
+        theta = -M(U) * (log B1 + gamma) + 1 + Mlog(U) + (error) .
+
+    This is a DIFFERENT regime from the fixed-U heuristic `theta ~ -rho_U * log B1`
+    with `rho_U = prod_{p<=U} (1 - 1/p)`, which an earlier draft of this script used:
+    the latter assumes `sum_s sigma(s)/s = 1` whereas the correct value is
+    `M(U)/rho_U`.  The fixed-U figure `-4 e^-g` is therefore rejected; the M-form
+    matches the computed theta to 4-5 digits.  Note that `M(U) -> 0` and
+    `Mlog(U) -> -1` are PNT-equivalent and are NOT formalised anywhere in the tree,
+    so even `theta -> 0` is not established here.
+
+    NOTHING IN THIS SCRIPT PROVES ANYTHING: the Lean content of M177 is only the
+    Dirichlet-kernel closed form and the cotangent-sum splitting.  No bound on the
+    model energy, on theta_q, or on D follows.
 
 (2) The coherent (Dirichlet-kernel) structure of the model on the skirt.
 
@@ -28,18 +39,25 @@ Two independent things are checked.
         kernel(N)(a beta) = phase(N a beta / 2) * ( sin(pi N a beta) cot(pi a beta)
                                                     + cos(pi N a beta) )
 
-    shows that every atom carries the *same* factor sin(pi n beta) and the *same*
-    phase, so the atoms add coherently:
+    Since `n = a*(n/a) + n%a`, the factor is `sin(pi (n - n%a) beta)`, so the atoms are
+    only APPROXIMATELY coherent: the discrepancy is `(n%a) beta <= a beta`.  The
+    pointwise check below is consistent with the heuristic
 
         P_q(beta) ~ phase(n beta / 2) * sin(pi n beta) * theta_q / (pi beta) ,
-        theta_q   = sum_a c_U(a) mu(r_a) / (phi(r_a) a)  ~  mu(q) theta / q .
+        theta_q   = sum_a c_U(a) mu(r_a) / (phi(r_a) a) ,
 
-    Hence the model skirt energy should be
+    but the error of that approximation is NOT estimated, in Lean or here.
 
-        E_skirt ~ (theta^2 / pi^2) * n * sum_{q <= R} phi(q)/q  =  O(n) ,
+(3) The per-denominator energy law
 
-    i.e. the M172 premise `skirtModelEnergy <= C n` is true but sharp, and it is
-    NOT provable by any absolute-value (per-atom or per-frequency) estimate.
+        E_skirt(q) = phi(q) * 2 int_{H0/(qn)}^{H/(qn)} |P_q|^2
+                   ~ phi(q) theta_q^2 q n / (pi^2 H0)
+
+    is checked against the exact model energy below.  The further simplification
+    `theta_q ~ mu(q) theta / q` is REJECTED: the computed theta_q disagrees with it
+    even in sign (q=3: 0.048 vs -0.643; q=4: 0.392 vs -0.482; q=6: 0.594 vs -0.321),
+    so the closed form `E_skirt ~ (theta^2/pi^2) n sum_{q<=R} mu(q)^2 phi(q)/q` is
+    unsupported, and `skirtModelEnergy <= C n` is NOT established.
 
 All heights are *surrogates*: the true wide height H = cutoffH n exceeds n/B1 for
 every n that can be computed, so the regime a*beta -> 0 is unreachable.  We use
@@ -122,8 +140,10 @@ def longModulusCutoff(n):
 
 def theta_report(ns):
     print("== part 1: theta(n) = sum_{a in (U,B1]} c_U(a)/a ==")
+    print("   M-form:  theta ~ -M(U)*(log B1 + gamma) + 1 + Mlog(U)   [supported]")
+    print("   fixed-U: theta ~ -rho_U*log B1                        [REJECTED]")
     print(f"{'n':>14} {'U':>4} {'B1':>8} {'theta':>10} {'sum|c|/a':>10} "
-          f"{'-rho_U logB1':>13} {'-4e^-g':>8}")
+          f"{'M(U)':>9} {'Mlog(U)':>9} {'M-form':>10} {'fixed-U':>10}")
     euler_gamma = 0.5772156649015329
     for n in ns:
         U, B1 = cutoffU(n), lowCut(n)
@@ -131,6 +151,9 @@ def theta_report(ns):
         c = lowMoebiusWeights(U, B1, mu)
         theta = sum(c[a] / a for a in range(U + 1, B1 + 1))
         tabs = sum(abs(c[a]) / a for a in range(U + 1, B1 + 1))
+        M = sum(mu[d] / d for d in range(1, U + 1))
+        Mlog = sum(mu[d] * math.log(d) / d for d in range(2, U + 1))
+        mform = -M * (math.log(B1) + euler_gamma) + 1 + Mlog
         prod = 1.0
         p = 2
         while p <= U:
@@ -138,7 +161,7 @@ def theta_report(ns):
                 prod *= (1 - 1 / p)
             p += 1
         print(f"{n:>14} {U:>4} {B1:>8} {theta:>10.5f} {tabs:>10.5f} "
-              f"{-prod*math.log(B1):>13.5f} {-4*math.exp(-euler_gamma):>8.5f}")
+              f"{M:>9.5f} {Mlog:>9.5f} {mform:>10.5f} {-prod*math.log(B1):>10.5f}")
 
 
 # --------------------------------------------- part 2: coherent model structure
