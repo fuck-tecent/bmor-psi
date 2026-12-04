@@ -18978,6 +18978,179 @@ theorem norm_dilatedLongPrimePart_sub_model_sq_le (n q h : ℕ) (β : ℝ) :
     exact_mod_cast ha2
   exact sq_sum_norm_mul_le S c e (fun a => (a : ℝ)) hw
 
+/-- **The weighted assembly.**  The joint long-error skirt energy is bounded by the
+weighted sum of the per-atom *full-arc* energies, with weight `a` on the atom index.
+This is the step that defeats the M120 atom-count obstruction. -/
+theorem dilatedLongErrorSkirtEnergy_le_weighted (n R H₀ : ℕ) (hR : R ≤ cutoffB n) :
+    dilatedLongErrorSkirtEnergy n R H₀ ≤
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) *
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (a : ℝ) * ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ *
+          dilatedLongAtomArcEnergy n R a) := by
+  classical
+  set S := Finset.Icc (cutoffU n + 1) (lowCut n)
+  set c : ℕ → ℂ := fun a => (lowMoebiusWeight (cutoffU n) a : ℂ)
+  set K : ℝ := ∑ a ∈ S, ‖c a‖ / (a : ℝ)
+  set E : ℕ → ℕ → ℕ → ℝ → ℝ := fun q h a β =>
+    ‖primeSum (n / a) ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β)‖ ^ 2
+  set ρ : ℕ → ℝ := fun q => (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))
+  set T := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R)
+  have hK : 0 ≤ K := Finset.sum_nonneg (fun a _ => div_nonneg (norm_nonneg _) (by positivity))
+  -- continuity of the per-atom error and of the majorant
+  have hEcont : ∀ q h a : ℕ, Continuous (E q h a) :=
+    fun q h a => continuous_dilatedLongAtomError n q h a
+  have hmaj : ∀ q h : ℕ, Continuous (fun β : ℝ => K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * E q h a β) := by
+    intro q h
+    dsimp only [E]
+    unfold primeSum dilatedLocalMean GoldbachMajorArc.unitMean GoldbachMajorArc.kernel
+      GoldbachMajorArc.phase phase
+    fun_prop
+  -- the majorant integrates termwise
+  have hrw : ∀ q h : ℕ, ∀ u v : ℝ,
+      (∫ β in u..v, K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * E q h a β) =
+        K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in u..v, E q h a β := by
+    intro q h u v
+    have hint : ∀ a ∈ S, IntervalIntegrable
+        (fun β : ℝ => (a : ℝ) * ‖c a‖ * E q h a β) volume u v := by
+      intro a _
+      exact ((hEcont q h a).const_mul ((a : ℝ) * ‖c a‖)).intervalIntegrable _ _
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_finsetSum hint]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [intervalIntegral.integral_const_mul]
+  -- one cell
+  have hcell : ∀ q h : ℕ,
+      (∫ β in (-ρ q)..(-innerArcRadius n q H₀),
+          ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+            dilatedLongPrimeModel n q h β‖ ^ 2) +
+        (∫ β in innerArcRadius n q H₀..ρ q,
+          ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+            dilatedLongPrimeModel n q h β‖ ^ 2) ≤
+      K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+        ((∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+          (∫ β in innerArcRadius n q H₀..ρ q, E q h a β)) := by
+    intro q h
+    have hpt := norm_dilatedLongPrimePart_sub_model_sq_le n q h
+    have hρ0 : 0 ≤ innerArcRadius n q H₀ := (innerArcRadius_nonneg_le n q H₀).1
+    have hρ1 : innerArcRadius n q H₀ ≤ ρ q := (innerArcRadius_nonneg_le n q H₀).2
+    have hF1 : IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedLongPrimeModel n q h β‖ ^ 2)
+        volume (-ρ q) (-innerArcRadius n q H₀) :=
+      (continuous_dilated_long_error_energy n q h).intervalIntegrable _ _
+    have hG1 : IntervalIntegrable (fun β : ℝ =>
+        K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * E q h a β)
+        volume (-ρ q) (-innerArcRadius n q H₀) :=
+      (hmaj q h).intervalIntegrable _ _
+    have hF2 : IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+          dilatedLongPrimeModel n q h β‖ ^ 2)
+        volume (innerArcRadius n q H₀) (ρ q) :=
+      (continuous_dilated_long_error_energy n q h).intervalIntegrable _ _
+    have hG2 : IntervalIntegrable (fun β : ℝ =>
+        K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * E q h a β)
+        volume (innerArcRadius n q H₀) (ρ q) :=
+      (hmaj q h).intervalIntegrable _ _
+    have h1 := intervalIntegral.integral_mono_on (by linarith : -ρ q ≤ -innerArcRadius n q H₀)
+      hF1 hG1 (fun β _ => hpt β)
+    have h2 := intervalIntegral.integral_mono_on hρ1 hF2 hG2 (fun β _ => hpt β)
+    rw [hrw q h (-ρ q) (-innerArcRadius n q H₀)] at h1
+    rw [hrw q h (innerArcRadius n q H₀) (ρ q)] at h2
+    calc _ ≤ K * (∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+          K * (∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ∫ β in innerArcRadius n q H₀..ρ q, E q h a β) := add_le_add h1 h2
+      _ = K * ((∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+          (∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ∫ β in innerArcRadius n q H₀..ρ q, E q h a β)) := by ring
+      _ = K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ((∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+              (∫ β in innerArcRadius n q H₀..ρ q, E q h a β)) := by
+          rw [← Finset.sum_add_distrib]
+          congr 1
+          apply Finset.sum_congr rfl
+          intro a _
+          ring
+  -- the skirt of one atom is bounded by its full arc
+  have hskirt : ∀ q h a : ℕ,
+      (∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+        (∫ β in innerArcRadius n q H₀..ρ q, E q h a β) ≤
+      ∫ β in (-ρ q)..ρ q, E q h a β :=
+    fun q h a => interval_skirt_energy_le_full (E q h a) (hEcont q h a)
+      (fun _ => sq_nonneg _) (ρ q) (innerArcRadius n q H₀)
+      (innerArcRadius_nonneg_le n q H₀).1
+  have hset : T = Finset.Icc 1 R := by
+    ext q
+    simp only [T, Finset.mem_filter, Finset.mem_Icc]
+    omega
+  unfold dilatedLongErrorSkirtEnergy dilatedLongAtomArcEnergy
+  calc ∑ q ∈ T, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q H₀),
+              ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+                dilatedLongPrimeModel n q h β‖ ^ 2) +
+            (∫ β in innerArcRadius n q H₀..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+              ‖dilatedLongPrimePart n ((h : ℝ) / (q : ℝ) + β) -
+                dilatedLongPrimeModel n q h β‖ ^ 2))
+      ≤ ∑ q ∈ T, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ((∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+              (∫ β in innerArcRadius n q H₀..ρ q, E q h a β)) := by
+        apply Finset.sum_le_sum
+        intro q _
+        apply Finset.sum_le_sum
+        intro h _
+        exact hcell q h
+    _ = K * ∑ q ∈ T, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+            ((∫ β in (-ρ q)..(-innerArcRadius n q H₀), E q h a β) +
+              (∫ β in innerArcRadius n q H₀..ρ q, E q h a β)) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q _
+        rw [Finset.mul_sum]
+    _ ≤ K * ∑ q ∈ T, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+          ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := by
+        apply mul_le_mul_of_nonneg_left _ hK
+        apply Finset.sum_le_sum
+        intro q _
+        apply Finset.sum_le_sum
+        intro h _
+        apply Finset.sum_le_sum
+        intro a _
+        exact mul_le_mul_of_nonneg_left (hskirt q h a)
+          (mul_nonneg (by positivity) (norm_nonneg _))
+    _ = K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+          (∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            ∫ β in (-ρ q)..ρ q, E q h a β) := by
+        rw [hset]
+        congr 1
+        calc ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+              ∑ a ∈ S, (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β
+            = ∑ q ∈ Finset.Icc 1 R, ∑ a ∈ S,
+                ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                  (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := by
+              apply Finset.sum_congr rfl
+              intro q _
+              exact Finset.sum_comm
+          _ = ∑ a ∈ S, ∑ q ∈ Finset.Icc 1 R,
+                ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                  (a : ℝ) * ‖c a‖ * ∫ β in (-ρ q)..ρ q, E q h a β := Finset.sum_comm
+          _ = ∑ a ∈ S, (a : ℝ) * ‖c a‖ *
+                ∑ q ∈ Finset.Icc 1 R, ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+                  ∫ β in (-ρ q)..ρ q, E q h a β := by
+              apply Finset.sum_congr rfl
+              intro a _
+              rw [Finset.mul_sum]
+              apply Finset.sum_congr rfl
+              intro q _
+              rw [Finset.mul_sum]
+    _ = K * ∑ a ∈ S, (a : ℝ) * ‖c a‖ * dilatedLongAtomArcEnergy n R a := by
+        rfl
+
 end B1B1Port
 
 
