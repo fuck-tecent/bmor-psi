@@ -7105,7 +7105,7 @@ Top-level bridge: `evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`
 
 | input | status after M179 |
 |---|---|
-| `hlong` — joint long-error skirt energy `= o(n)` | **structurally unblocked.**  M179 removes the M120 atom-count obstruction; only the scalar estimate of §179.3 remains (M180) |
+| `hlong` — joint long-error skirt energy `= o(n)` | **CLOSED** — see M180 (`dilatedLongErrorSkirtEnergy_small`).  M179 removed the M120 atom-count obstruction; M180 supplied the scalar estimate |
 | `hmod` / `hoff` — skirt model energy `= O(n)` | open.  Needs the `θ_q` local-density law (the `μ(q)θ/q` guess is refuted, §177.4) and the `(n%a)β` coherence error (§177.3) |
 | `hlarge` — `LargeGroupedLow/HighNonzeroModeDiscrepancy` | open.  Needs a joint signed `(q,z)` dispersion argument; the §179.4 progression bound is a promising input |
 | `hmain` — `NonzeroModelMainTerm` | open.  Needs M178's (T1)/(T2), `D = Θ(nθ²)` (numerical only), and the model `L²` bound |
@@ -7126,3 +7126,135 @@ Top-level bridge: `evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`
 * `field_simp` may close a goal by itself once a nonvanishing fact is in context — use
   `field_simp` alone, or `field_simp; all_goals ring`, and expect the linter to flag the
   redundant branch.
+
+## Milestone 180: `hlong` **closed** — the joint long-error skirt energy is `o(n)`
+
+Two commits, both touching only `b1b1_port.lean`: `36c5985e0` (part 1) and `c2233346a`
+(part 2).  `b1b1_port.lean` is now 19,459 lines, no `sorry`, clean build
+(`lake env lean`, exit 0, 0 errors).
+
+This is **the first of the four top-level inputs to fall.**
+
+### 180.0 What this milestone does and does not establish
+
+**Proved:**
+
+```lean
+sum_band_norm_lowMoebiusWeight_div_le          -- part 1
+sum_band_norm_lowMoebiusWeight_div_le_two_log_sq -- part 1
+dilatedLongErrorSkirtEnergy_le_scalar          -- part 2
+dilatedLongErrorSkirtEnergy_small              -- part 2  ← hlong as a theorem
+evenSmall_deepIntegral_of_modelEnergy_large_main -- part 2  ← the capstone
+```
+
+**Not proved:** `hmod`/`hoff` (skirt model energy), `hlarge` (large-modulus low/high
+nonzero modes), `hmain` (model main term).  All three remain open exactly as in §177.5.
+
+### 180.1 (part 1) Removing the last hypothesis from the assembly
+
+§179.2's assembly carried `(hR : R ≤ cutoffB n)` only to identify the two index sets,
+`(Icc 1 (cutoffB n)).filter (· ≤ R) = Icc 1 R`.  That hypothesis is now gone: the skirt
+index set is contained in `Icc 1 R` and every summand is nonnegative, so the step is
+
+```text
+∑_{q ∈ T} g q  ≤  ∑_{q ∈ T} g q + ∑_{q ∈ Icc 1 R \ T} g q  =  ∑_{q ∈ Icc 1 R} g q
+```
+
+via `Finset.sum_sdiff`.  This removed the only scalar lemma that was actually missing
+(`longModulusCutoff n ≤ cutoffB n`).
+
+The two harmonic bounds are
+
+```lean
+theorem sum_band_norm_lowMoebiusWeight_div_le (n : ℕ) :
+    (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) ≤
+    (∑ a ∈ Finset.Icc 1 (lowCut n), (a : ℝ)⁻¹) ^ 2
+
+theorem sum_band_norm_lowMoebiusWeight_div_le_two_log_sq (n : ℕ) (hn : 3 ≤ n) :
+    (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) ≤ (2 * Real.log n) ^ 2
+```
+
+from `abs_lowMoebiusWeight_le`, `sum_band_card_divisors_div_le_harmonic_sq` (M71),
+`harmonic_eq_sum_Icc`, `harmonic_le_one_add_log`, and `log(lowCut n) ≤ log n`.
+
+### 180.2 (part 2) The scalar estimate
+
+```lean
+theorem dilatedLongErrorSkirtEnergy_le_scalar (B : ℕ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ)‖ / (a : ℝ)) ^ 2 *
+        (longModulusCutoff n : ℝ) ^ 2 * (n : ℝ) * (4 / Real.log n) ^ B
+```
+
+The chain is: the M179 assembly, then M120's per-atom bound
+`a · E_a ≤ R²(n/a)/log^B(n/a)` consumed with the weight `a`, then
+`log(n/a) ≥ (1/4) log n` (from `log_n_div_lowCut_ge_quarter` plus
+`n/lowCut n ≤ n/a`) to replace `1/log^B(n/a)` by `(4/log n)^B`.
+
+Substituting the two harmonic bounds and `longModulusCutoff n ≤ 2 log n` gives the
+scale actually used in the proof:
+
+```text
+(2 log n)⁴ · (2 log n)² · n · 4⁸/log⁸ n  =  64 · 4⁸ · n / log² n  =  o(n) ,
+```
+
+so with `B = 8`:
+
+```lean
+theorem dilatedLongErrorSkirtEnergy_small :
+    ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedLongErrorSkirtEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        δ * (n : ℝ)
+```
+
+The threshold comes from `√(64·4⁸/δ) ≤ log n`, eventually by
+`Real.tendsto_log_atTop`.  **This is exactly the `hlong` hypothesis of
+`evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy`.**
+
+### 180.3 The capstone: three hypotheses remain
+
+```lean
+theorem evenSmall_deepIntegral_of_modelEnergy_large_main
+    (hmod : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ C * (n : ℝ))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral
+```
+
+So the b1-b1 target `EvenSmall deepIntegral` now has **three** hypotheses instead of
+four.
+
+### 180.4 Status of the four top-level inputs (updated)
+
+| input | status after M180 |
+|---|---|
+| `hlong` — joint long-error skirt energy `= o(n)` | **CLOSED** (`dilatedLongErrorSkirtEnergy_small`) |
+| `hmod` / `hoff` — skirt model energy `= O(n)` | open.  Needs the `θ_q` local-density law (the `μ(q)θ/q` guess is refuted, §177.4) and the `(n%a)β` coherence error (§177.3).  M177's numerics put the object at `≈ 0.12 n` at `n = 10⁴`, but nothing bounds it |
+| `hlarge` — `LargeGroupedLow/HighNonzeroModeDiscrepancy` | open.  Needs a joint signed `(q,z)` dispersion argument; the §179.4 unconditional uniform-in-`q` `√X` progression bound is a promising input |
+| `hmain` — `NonzeroModelMainTerm` | open.  Needs M178's (T1)/(T2), `D = Θ(nθ²)` (numerical only), and the model `L²` bound |
+
+### Landmines
+
+* `Finset.sum_le_sum_of_subset` and `intervalIntegral.integral_nonneg` both need
+  `[CanonicallyOrderedAdd ℝ]`, which `ℝ` lacks.  Use `Finset.sum_sdiff` for the index
+  step, and `rw [← intervalIntegral.integral_zero]` + `intervalIntegral.integral_mono`
+  against the constant-`0` integrand for `0 ≤ ∫ f`.
+* `intervalIntegral.integral_mono` (the `f ≤ g` version) wants a **pointwise function
+  inequality** `(fun _ => 0) ≤ E q h a`, not a membership-guarded one.
+* `Finset.sum_sdiff` has the orientation `∑_{s₁\s₂} + ∑_{s₂} = ∑_{s₁}`, so the addition
+  must be commuted first.
+* `field_simp` cannot clear a denominator with a **variable exponent**
+  (`1 / ((1/4)·L)^B`); route through `one_div_pow` and prove the exponent-free equality
+  separately.
+* `Nat.div_pos` needs positivity of the **divisor** (`0 < lowCut n`), not the numerator.
+* `positivity` does not always see a `0 < Real.log n` hypothesis in context; use
+  `pow_pos (mul_pos _ hlogpos) B`.
+* `Real.sqrt_nonneg` gives `0 ≤ √x`; strictness needs `Real.sqrt_pos`.
+* `E` is a `set` binding for `‖…‖²`, so `0 ≤ E q h a β` needs `dsimp only [E]` before
+  `sq_nonneg _`.
