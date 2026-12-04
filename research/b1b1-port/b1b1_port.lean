@@ -18577,5 +18577,182 @@ theorem dilatedModelOffDiagonalAnnulusEnergy_eq_principal_add_higher
     dilatedModelHigherModulusOffDiagonalAnnulusEnergy
   simp
 
+/-! ### Milestone 177: the coherent Dirichlet-kernel structure of the dilated model
+
+The archimedean factor of the model is a Dirichlet kernel.  The closed form proved
+below shows that on an arc where `a * β → 0` every atom carries the *same* factor
+`sin (π n β)` and the *same* phase, so the atom sum is coherent: the model amplitude
+on the skirt is
+
+```text
+|θ_q| · |sin (π n β)| / (π |β|) ,      θ_q = ∑_a c_U(a) · μ(r_a)/φ(r_a) / a ,
+```
+
+not the atomwise absolute sum `∑_a |c_U(a)| / (a φ(r_a))`.  This is the mechanism
+behind the M177 numerics (`skirt_model_numerics.py`): the exact model skirt energy
+is `φ(q) θ_q² q n / (π² H₀)` up to a factor `0.73–0.94`, while the atom-diagonal
+part is only about `15 %` of the total. -/
+
+/-- The major-arc library phase is the port phase. -/
+theorem goldbachMajorArc_phase_eq (x : ℝ) : GoldbachMajorArc.phase x = phase x := rfl
+
+/-- `phase x - 1` factors through the half phase and the sine. -/
+theorem phase_sub_one_eq (x : ℝ) :
+    phase x - 1 = phase (x / 2) * (2 * Complex.I * (Real.sin (Real.pi * x) : ℂ)) := by
+  unfold phase
+  have h2 : ((2 * Real.pi * x : ℝ) : ℂ) * Complex.I
+      = ((Real.pi * x : ℝ) : ℂ) * Complex.I + ((Real.pi * x : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  have h1 : ((2 * Real.pi * (x / 2) : ℝ) : ℂ) * Complex.I = ((Real.pi * x : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  rw [h2, h1]
+  set u : ℂ := ((Real.pi * x : ℝ) : ℂ) * Complex.I with hu
+  have hneg : Complex.exp u * Complex.exp (-u) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have hsplit : Complex.exp (u + u) - 1 = Complex.exp u * (Complex.exp u - Complex.exp (-u)) := by
+    calc Complex.exp (u + u) - 1
+        = Complex.exp u * Complex.exp u - Complex.exp u * Complex.exp (-u) := by
+            rw [Complex.exp_add, hneg]
+      _ = Complex.exp u * (Complex.exp u - Complex.exp (-u)) := by ring
+  rw [hsplit]
+  congr 1
+  have hnu : -(((Real.pi * x : ℝ) : ℂ) * Complex.I) = ((-(Real.pi * x) : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  rw [hu, hnu, Complex.exp_ofReal_mul_I, Complex.exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg]
+  push_cast
+  ring
+
+/-- Powers of the phase. -/
+theorem phase_pow (k : ℕ) (θ : ℝ) : phase ((k : ℝ) * θ) = (phase θ) ^ k := by
+  induction k with
+  | zero => simp [phase]
+  | succ k ih =>
+    have hk : ((k + 1 : ℕ) : ℝ) * θ = (k : ℝ) * θ + θ := by push_cast; ring
+    rw [hk, phase_add, ih, pow_succ]
+
+/-- **Closed form of the library Dirichlet kernel**, stated with the natural-number
+endpoint so that both sides of the proof carry the same atom. -/
+theorem kernel_closed_form_nat (N : ℕ) (θ : ℝ) (hsin : Real.sin (Real.pi * θ) ≠ 0) :
+    GoldbachMajorArc.kernel N θ =
+      phase ((N : ℝ) * θ / 2) *
+        (Real.sin (Real.pi * (((N + 1 : ℕ) : ℝ) * θ)) : ℂ) /
+        (Real.sin (Real.pi * θ) : ℂ) := by
+  unfold GoldbachMajorArc.kernel
+  simp_rw [goldbachMajorArc_phase_eq, phase_pow]
+  have hz2 : phase (θ / 2) ≠ 0 := by unfold phase; exact Complex.exp_ne_zero _
+  have hsinC : (Real.sin (Real.pi * θ) : ℂ) ≠ 0 := by exact_mod_cast hsin
+  have hI2 : (2 : ℂ) * Complex.I ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
+  have hz : phase θ ≠ 1 := by
+    intro h
+    have h1 := phase_sub_one_eq θ
+    rw [h, sub_self] at h1
+    rcases mul_eq_zero.mp h1.symm with hbad | hbad
+    · exact hz2 hbad
+    · exact (mul_ne_zero hI2 hsinC) hbad
+  rw [geom_sum_eq hz (N + 1), ← phase_pow (N + 1) θ,
+    phase_sub_one_eq (((N + 1 : ℕ) : ℝ) * θ), phase_sub_one_eq θ]
+  have hph : phase (((N + 1 : ℕ) : ℝ) * θ / 2) = phase ((N : ℝ) * θ / 2) * phase (θ / 2) := by
+    have hx : ((N + 1 : ℕ) : ℝ) * θ / 2 = (N : ℝ) * θ / 2 + θ / 2 := by push_cast; ring
+    rw [hx, phase_add]
+  rw [hph]
+  have hden1 : phase (θ / 2) * (2 * Complex.I * (Real.sin (Real.pi * θ) : ℂ)) ≠ 0 :=
+    mul_ne_zero hz2 (mul_ne_zero hI2 hsinC)
+  rw [div_eq_div_iff hden1 hsinC]
+  ring
+
+/-- **Closed form of the library Dirichlet kernel.** -/
+theorem kernel_closed_form (N : ℕ) (θ : ℝ) (hsin : Real.sin (Real.pi * θ) ≠ 0) :
+    GoldbachMajorArc.kernel N θ =
+      phase ((N : ℝ) * θ / 2) * (Real.sin (Real.pi * ((N : ℝ) + 1) * θ) : ℂ) /
+        (Real.sin (Real.pi * θ) : ℂ) := by
+  rw [kernel_closed_form_nat N θ hsin]
+  have harg : Real.pi * ((N : ℝ) + 1) * θ = Real.pi * (((N + 1 : ℕ) : ℝ) * θ) := by
+    push_cast; ring
+  rw [harg]
+
+/-- **Dilated closed form.**  The common factor `sin (π N a β)` and the common phase
+are now visible; the `a`-dependence sits in `cot (π a β)`. -/
+theorem kernel_dilated_closed_form (N a : ℕ) (β : ℝ)
+    (hsin : Real.sin (Real.pi * (a : ℝ) * β) ≠ 0) :
+    GoldbachMajorArc.kernel N ((a : ℝ) * β) =
+      phase ((N : ℝ) * (a : ℝ) * β / 2) *
+        ((Real.sin (Real.pi * (N : ℝ) * (a : ℝ) * β) : ℂ) *
+            (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) +
+          (Real.cos (Real.pi * (N : ℝ) * (a : ℝ) * β) : ℂ)) := by
+  have hsin' : Real.sin (Real.pi * ((a : ℝ) * β)) ≠ 0 := by
+    have hx : Real.pi * ((a : ℝ) * β) = Real.pi * (a : ℝ) * β := by ring
+    rw [hx]; exact hsin
+  rw [kernel_closed_form N ((a : ℝ) * β) hsin']
+  have hP : phase ((N : ℝ) * ((a : ℝ) * β) / 2) = phase ((N : ℝ) * (a : ℝ) * β / 2) := by
+    congr 1; ring
+  have harg : Real.pi * ((N : ℝ) + 1) * ((a : ℝ) * β) =
+      Real.pi * (N : ℝ) * (a : ℝ) * β + Real.pi * (a : ℝ) * β := by ring
+  rw [hP, harg, Real.sin_add, Real.cot_eq_cos_div_sin]
+  push_cast
+  have hsinC : (Real.sin (Real.pi * (a : ℝ) * β) : ℂ) ≠ 0 := by exact_mod_cast hsin
+  have hsinC2 : Complex.sin ((Real.pi : ℂ) * (a : ℂ) * (β : ℂ)) ≠ 0 := by
+    intro h0
+    have h1 : ((Real.sin (Real.pi * (a : ℝ) * β) : ℝ) : ℂ) = 0 := by
+      rw [Complex.ofReal_sin]
+      push_cast
+      exact h0
+    exact hsinC (by exact_mod_cast h1)
+  have hcancel : Complex.sin ((Real.pi : ℂ) * (a : ℂ) * (β : ℂ)) *
+      (Complex.sin ((Real.pi : ℂ) * (a : ℂ) * (β : ℂ)))⁻¹ = 1 :=
+    mul_inv_cancel₀ hsinC2
+  field_simp
+  all_goals (rw [hcancel]; ring)
+
+/-- The cotangent-weighted atom sum: the coherent factor of the model on an arc. -/
+def dilatedModelCotangentSum (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+      (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)
+
+/-- The local density sum `θ_q` of the dilated model. -/
+def dilatedModelLocalDensitySum (n q h : ℕ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h / (a : ℂ)
+
+/-- **Exact coherent form of the dilated model.**  Every atom is a Dirichlet kernel
+with the common factor `sin (π (n/a) a β)` and the common phase; the `a`-dependence
+is confined to `cot (π a β)`. -/
+theorem dilatedPrimeModel_eq_coherent (n q h : ℕ) (β : ℝ)
+    (hsin : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      Real.sin (Real.pi * (a : ℝ) * β) ≠ 0) :
+    dilatedPrimeModel n q h β =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+          (phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+              ((Real.sin (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ) *
+                (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) +
+               (Real.cos (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ)) -
+           phase ((cutoffU n : ℝ) * (a : ℝ) * β / 2) *
+              ((Real.sin (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β) : ℂ) *
+                (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) +
+               (Real.cos (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β) : ℂ))) := by
+  unfold dilatedPrimeModel
+  apply Finset.sum_congr rfl
+  intro a ha
+  rw [kernel_dilated_closed_form (n / a) a β (hsin a ha),
+    kernel_dilated_closed_form (cutoffU n) a β (hsin a ha)]
+  ring
+
+/-- The cotangent sum splits into the coherent density term `θ_q / (π β)` and an
+explicit error which is `O(β)` on the skirt. -/
+theorem dilatedModelCotangentSum_eq_localDensity_add_error (n q h : ℕ) (β : ℝ) :
+    dilatedModelCotangentSum n q h β =
+      dilatedModelLocalDensitySum n q h / ((Real.pi * β : ℝ) : ℂ) +
+        ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            ((Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+              1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ))) := by
+  unfold dilatedModelCotangentSum dilatedModelLocalDensitySum
+  rw [Finset.sum_div, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  simp only [div_eq_mul_inv]
+  ring
+
 end B1B1Port
 

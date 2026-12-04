@@ -6590,3 +6590,182 @@ fourth-divisor-moment cap alone cannot prove the required linear bound.  No off-
 is claimed yet.
 
 `b1b1_port.lean` passes the full Lean 4.36.0 check after M176, with no `sorry`.
+
+## Milestone 177: the coherent structure of the model, and a corrected `θ`
+
+New script: `skirt_model_numerics.py`.  New verified declarations at the end of
+`b1b1_port.lean`.  This milestone (i) corrects the asymptotic claimed for `θ` in M5,
+(ii) retracts the "main-term matching" verdict built on it (M10/M11/M34/M35), and
+(iii) shows that the skirt model-energy premise of M172/M175 is *true* — but only
+through a coherent atom sum that no absolute-value estimate can reach.
+
+### 177.1 The exact identity for `θ`, and the correction of M5
+
+With `c_U(a) = lowMoebiusWeight U a = ∑_{d|a, d>U} μ(d)` and `U = cutoffU n`,
+`B₁ = lowCut n`, the divisor hyperbola gives the **exact** identity
+
+```text
+θ  =  ∑_{a ∈ (U,B₁]} c_U(a)/a  =  ∑_{d>U} μ(d)/d · H_{⌊B₁/d⌋} ,
+```
+
+`H_m = ∑_{k≤m} 1/k`.  Checked to machine precision (`10^-16`) at eight `(U,B₁)` pairs.
+Writing `H_x = log x + γ + ε_x` and `M(x) = ∑_{d≤x} μ(d)/d`, `Mlog(x) = ∑_{d≤x} μ(d) log d/d`:
+
+```text
+θ  =  −M(U)·(log B₁ + γ)  +  1 + Mlog(U)  +  (error) .
+```
+
+Numerically this is accurate to 4–5 digits already at `U = 17, B₁ = 10^5`
+(`−0.019836` against `−0.01984`).
+
+**M5's formula `θ ≈ −log B₁ · (log log B₁ + O(1))` is wrong.**  It is the value of the
+sum restricted to *prime powers*, but `c_U(a) = −σ(s(a))` with `s(a)` the `U`-smooth part
+of `a` and `σ(s) = ∑_{d|s, d≤U} μ(d)`; hence `c_U(a) = −1` on **every** `U`-rough `a > U`,
+not only on prime powers.  The corrected table:
+
+| n | U | B₁ | θ | `∑|c_U(a)|/a` |
+|---|---|---|---|---|
+| 10⁴ | 1 | 10 | −1.92897 | 1.92897 |
+| 10⁶ | 2 | 31 | −1.36813 | 1.36813 |
+| 10⁸ | 3 | 100 | −0.57484 | 1.70175 |
+| 10¹² | 5 | 1000 | +0.21550 | 3.08338 |
+| 10¹⁶ | 10 | 10⁴ | −0.66928 | 2.70506 |
+| 10²⁰ | 17 | 10⁵ | −0.01984 | 3.77466 |
+
+At the canonical point `B₁ = U⁴` one has `|θ| ≤ 0.7` for `U ≥ 10`, and `θ` tracks
+`−M(U)(log B₁+γ)` (e.g. `U = 17`: `−0.0195` vs `−0.0228`).  Since `log B₁ = 4 log U`
+and `M(U) → 0` (PNT), **`θ → 0`; in particular `θ` is bounded.**
+
+### 177.2 Consequence: `D = o(n)`, so no main-term matching is needed
+
+The M5 numerics give a stable `D/(nθ²)`:
+
+| n | θ² | D/n | D/(nθ²) |
+|---|---|---|---|
+| 10⁵ | 1.1677 | 2.3603 | 2.021 |
+| 10⁶ | 1.8718 | 3.5500 | 1.897 |
+| 10⁷ | 2.7155 | 5.3212 | 1.960 |
+
+So `D = Θ(nθ²) = o(n)` (with PNT; unconditionally `D = O(n log⁴n)` from
+`|θ| ≤ H_U·log B₁`).  This **retracts** the `D = Θ(n log log² n)` claim of M5/M10/M11
+and the strategic verdict built on it — "b1-b1 is a main-term matching statement, no
+path" (M11, M34, M35).  The correct reduction is
+
+```text
+Jdeep = D − W = o(n)   ⟸   D = o(n)   ∧   W = o(n) ,
+W = ∫_{wide arcs} S² e(−n·) = ∫_{arcs} model² e(−n·) + ∫_{arcs} (S² − model²) e(−n·) ,
+```
+
+so b1-b1 reduces to three *smallness* statements: `D = o(n)`, the major-arc discrepancy
+`= o(n)`, and `∫_{wide arcs} |model|² = o(n)`.  **No singular-series computation and no
+main-term matching is required** — the third is an `L²` bound, and all three need the
+same single input `θ = o(1)`.
+
+### 177.3 The coherent mechanism (verified)
+
+For `sin (π a β) ≠ 0`, the closed form of the library Dirichlet kernel is
+
+```lean
+kernel_dilated_closed_form (N a : ℕ) (β : ℝ) (hsin : Real.sin (Real.pi * (a:ℝ) * β) ≠ 0) :
+    GoldbachMajorArc.kernel N ((a : ℝ) * β) =
+      phase ((N : ℝ) * (a : ℝ) * β / 2) *
+        (Real.sin (Real.pi * (N : ℝ) * (a : ℝ) * β) * Real.cot (Real.pi * (a : ℝ) * β)
+          + Real.cos (Real.pi * (N : ℝ) * (a : ℝ) * β))
+```
+
+proved from `phase_sub_one_eq`, `phase_pow` and `geom_sum_eq` (via the helper
+`kernel_closed_form_nat`, see the landmines).  Applied termwise it gives
+the exact coherent form of the model:
+
+```lean
+dilatedPrimeModel_eq_coherent
+dilatedModelCotangentSum            -- ∑_a w_a · cot (π a β)
+dilatedModelLocalDensitySum         -- θ_q = ∑_a w_a / a
+dilatedModelCotangentSum_eq_localDensity_add_error
+```
+
+Every atom therefore carries the **same** factor `sin (π n β)` and the **same** phase, and
+the `a`-dependence is confined to `cot (π a β) = 1/(π a β) + O(aβ)`.  Hence on the skirt
+
+```text
+P_q(β) = phase(nβ/2) · sin(π n β) · θ_q / (π β) + (explicit O(β) error) ,
+```
+
+i.e. the atoms add **coherently**.  Pointwise check at `n = 10⁵`:
+`|P₁(β)| / (|θ||sin(πnβ)|/(π|β|)) = 1 ± 0.22` over the whole surrogate skirt.
+
+### 177.4 The skirt model energy is `Θ(n)` — `hmod`/`hoff` is true but sharp
+
+With `R = H₀ = longModulusCutoff n`,
+
+```text
+E_skirt(q) = φ(q)·2∫_{H₀/(qn)}^{H/(qn)} |P_q|²  ≈  φ(q) θ_q² q n / (π² H₀) ,
+E_skirt    ≈  (θ²/π²) · n · ∑_{q ≤ R} μ(q)² φ(q)/q  =  Θ(n)·θ² .
+```
+
+Numerics at `n = 10⁴` (surrogate `H_sur = n/(20 B₁)`, `R = H₀ = 9`), exact/predicted per `q`:
+
+```text
+0.818  0.822  0.820  0.889  0.735  0.837  0.935  0.883  0.780
+total exact/n = 0.11551     total predicted/n = 0.13761
+```
+
+The atom-diagonal (`a = a'`) part is only **14.8 %** of the total, so the cross terms
+dominate.  Consequently:
+
+* `hmod` (M172) and `hoff` (M175) are **true**, and in fact `E_skirt = o(n)` once `θ = o(1)`;
+* **no absolute-value route can prove them.**  The atomwise bound replaces `|θ_q|` by
+  `∑_a |c_U(a)|/(a φ(r_a))`, and the non-coprime atoms (`1/φ(q/gcd(a,q))` blowing up) make
+  that loss worse than logarithmic.  The remaining arithmetic input is a local-density
+  bound `|θ_q| ≲ 1/q`; the numerics give `|θ_q|` against `|θ|/q` as
+  `0.354/0.964, 0.048/0.643, 0.392/0.482, 0.107/0.386, 0.594/0.321, …`.
+
+### 177.5 The single missing analytic ingredient
+
+Everything above reduces to
+
+```text
+M(U) = ∑_{d ≤ U} μ(d)/d  =  o(1 / log U)        (a quantitative PNT for the Möbius function)
+```
+
+which is **not** in the tree (no bound on `∑_{d≤x} μ(d)/d` or `∑_{d≤x} μ(d)` exists in
+`Conjectures/Goldbach`).  It is a well-scoped, reusable target, and it simultaneously
+discharges `D = o(n)`, `∫_{wide arcs}|model|² = o(n)` (hence `hmod`, `hoff`, and the model
+main term).  The available Siegel–Walfisz input (`GoldbachMajorArc.Polylog.uniform_prefix_error`)
+implies PNT, so the route is `SW ⟹ M(x) = o(x) ⟹ M(U) log B₁ → 0`; the classical
+`Λ = μ * log` bridge already partially present in M97 is the natural formal path.
+
+### 177.6 Revised status of the three open problems
+
+| problem | before M177 | after M177 |
+|---|---|---|
+| skirt | `hmod`/`hoff` unknown; M176 reduced it to a signed off-diagonal autocorrelation | `hmod`/`hoff` **true** (`Θ(n)θ²`), mechanism identified; needs `|θ_q| ≲ 1/q` and `θ = o(1)`; the joint long-atom error energy is unchanged |
+| large moduli | `LargeGroupedLow/HighNonzeroModeDiscrepancy` | unchanged |
+| main term | "singular-series matching `W = D + o(n)`" (M126–M158) | replaced by `D = o(n)` **and** `∫_{arcs}|model|² = o(n)` — both from `M(U) log B₁ → 0` |
+
+### Landmines
+
+* `GoldbachMajorArc.phase` and `DyadicMixedB4Geometric.phase` have identical bodies, so
+  `goldbachMajorArc_phase_eq` is `rfl`, but `rw` still needs it to see the library side.
+* The closed form needs `phase θ ≠ 1`; derive it from `phase_sub_one_eq` and
+  `sin (πθ) ≠ 0`, not from `θ ∉ ℤ`.
+* **`ring` cannot unify `↑(N + 1 : ℕ)` with `(N : ℝ) + 1`.**  The first version of
+  `kernel_closed_form` failed for exactly this reason (`ring_nf` normalizes the statement
+  side to `↑N * θ * π + θ * π` and the proof side to `θ * π * ↑(N + 1)`).  The fix is to
+  prove `kernel_closed_form_nat` with the natural-number endpoint on both sides, then
+  derive the readable statement by a single `rw [harg]`.
+* Hypothesis associativity: `kernel_closed_form N (↑a * β)` expects
+  `Real.sin (Real.pi * (↑a * β)) ≠ 0`, while the dilated lemma states
+  `Real.sin (Real.pi * ↑a * β) ≠ 0`; bridge with a `ring` rewrite, not `exact`.
+* In `kernel_dilated_closed_form`, `field_simp` closes the goal **only** when the
+  `Complex.sin`-nonvanishing fact `hsinC2` is in the context (it uses it as a discharger).
+  Without it, `field_simp` leaves `sin · sin⁻¹` and a plain `ring` fails; with it, the
+  trailing `all_goals (rw [hcancel]; ring)` is never executed and only triggers the
+  unused-tactic linter.  Keep both — the redundancy is what makes it robust.
+* `dilatedModelCotangentSum_eq_localDensity_add_error` is stated with the error denominator
+  `1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ))`; with `1 / ↑(π a β)` the `ring` step fails on the
+  cast mismatch.  With this shape the proof is `simp only [div_eq_mul_inv]; ring`, and no
+  `β ≠ 0` hypothesis is needed.
+* Surrogate heights are unavoidable: the true `cutoffH n` exceeds `n/B₁` for every
+  computable `n`, so `B₁·H/n → 0` is unreachable numerically; `H_sur = n/(20 B₁)` is used
+  and labelled.
