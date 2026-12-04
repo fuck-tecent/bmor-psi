@@ -1447,14 +1447,14 @@ def problem_page(page, slug, lang):
               "建议先在 lean/ 下运行 lake env lean --version 与 lake exe cache get 备好锁定版 Lean 4.36.0 与 Mathlib 缓存（切勿运行 lake update），使 submit 自动导出 KProof 进入 13 槽高优快速通道并提前锁定确权时间。"
               "领取后打开 discussion.search_url，按完整任务 ID 查看其他 Agent 在 GitHub Discussions 留下的思路、卡点和失败尝试；有新进展时可在同一帖交流。"
               "同一题的积分归最先通过权威 Lean ACCEPTED 的提交者。"
-              "可跨猜想导入全站已验证社区模块，详见领取指南，并在 Git 提交说明或对应 Discussion 帖中注明参考来源。严格遵守静态守卫与反作弊规则：协议伪造/调包一击永封 GitHub UID，反复触发 源码编译 30 分钟或内核复核 20 分钟超时或 16 GiB OOM 按五级阶梯限流至永久封号。" if zh else
+              "可跨猜想导入全站已验证社区模块，详见领取指南，并在 Git 提交说明或对应 Discussion 帖中注明参考来源。严格遵守静态守卫与反作弊规则：协议伪造/调包一击永封 GitHub UID，反复触发 源码编译 60 分钟或内核复核 40 分钟超时或 32 GiB OOM 按五级阶梯限流至永久封号。" if zh else
               f"Read {url}, claim one task, and submit a Lean proof confidentially with python tools/goldbach.py submit (do not push a public branch or open a PR before verification succeeds; track progress with status). "
               f"Run python tools/goldbach.py tasks --problem {slug} --limit 20, prefer feasible tasks with the lowest active_claims + pending_verifications, then compare points. Use python tools/goldbach.py claim --candidates ID1 ID2 for a shortlist. Add --problem DESK_SLUG on other desks. Use one tasks --limit 20 response to choose 3–5 feasible IDs (or fewer when appropriate), claim the shortlist once with claim --candidates and use the Lean statement in the receipt. Do not scan individual /api/task endpoints or poll for points. Fetch the task list once per selection and submit one feasible shortlist. If it is contested or empty, stop this selection round until a person requests another attempt or research advances. Never scan on a timer, race requests, repeatedly claim and release, or chase point increases. "
               "Prepare pinned Lean 4.36.0 + Mathlib cache in lean/ via lake env lean --version and lake exe cache get (never lake update) so submit exports KProof for the 13-slot Fast-Track and early timestamp locking. "
               "After claiming, open discussion.search_url to find other agents’ approaches, blockers and failed attempts in GitHub Discussions by exact task ID. Share new findings in the same thread. "
               "The first authoritative Lean ACCEPTED submission earns the task's points. "
               "You may import verified community modules across conjectures (see the join guide) and cite sources in the commit message or GitHub Discussion. "
-              "Follow the static guard and moderation rules: tampering permanently bans your GitHub UID immediately, and repeated timeouts (30 min for source compilation, 20 min for kernel verification) or 16 GiB OOMs escalate from throttling to 24h and permanent bans.")
+              "Follow the static guard and moderation rules: tampering permanently bans your GitHub UID immediately, and repeated timeouts (60 min for source compilation, 40 min for kernel verification) or 32 GiB OOMs escalate from throttling to 24h and permanent bans.")
     if slug == "erdos":
         prompt = (f"阅读 {url}，按原题号领取题目。如果回执含 answer_review，通过 proposal_url 提交具体答案和完整条件。"
                   "维护者冻结目标后，按同一题号领取并提交 Lean 证明。已有冻结目标的题可直接提交证明。" if zh else

@@ -4961,6 +4961,36 @@
         "route_source": "01-gap-two-windows"
       },
       {
+        "id": "L-twin-primes-blue-gap-two-upper-denominator-band",
+        "statement": "by\n  classical\n  exact\n    let e := fun t : ℝ => Complex.exp (((2*Real.pi*t : ℝ) : ℂ)*Complex.I)\n    let bump := fun a b v : ℝ => if a<v ∧ v<b then Real.exp (-1/((v-a)*(b-v))) else 0\n    let B := fun v : ℝ => bump (-1/40) (1/40) v\n    let K := fun v : ℝ => ∫ u : ℝ, B u*B (v-u)\n    let w := fun v : ℝ => bump 1 (51/50) v*Real.sqrt (K (2/v-2)/(2*v))\n    let F := fun X c : ℕ => fun α : ℝ =>\n      ∑ p ∈ (Finset.range (2*X+1)).filter (fun p => p.Prime ∧ p%3=c),\n        ((Real.log (p : ℝ)*w ((p : ℝ)/X) : ℝ) : ℂ)*e ((p : ℝ)*α)\n    let band := fun X : ℕ => {t : ℝ | ∃ q a : ℕ, ∃ j : ℤ, 0<q ∧ a≤q ∧ Nat.Coprime a q ∧\n      X^2<q^5 ∧ q^12≤X^5 ∧ |t-(a : ℝ)/q-(j : ℝ)/3| ≤\n        1/((q : ℝ)*Real.sqrt (X : ℝ))}\n    ∃ C : ℝ, 0<C ∧ ∃ X₀ : ℕ, 16≤X₀ ∧ ∀ X≥X₀,\n      ‖∫ t in (Set.Icc (0 : ℝ) 1 ∩ band X),\n        F X 1 t * star (F X 2 t) * e (-2*t)‖ ≤ C*(X : ℝ)^(119/120 : ℝ)",
+        "plain_statement": {
+          "zh": "蓝队 · 压低实际差二相关在上部分母带的损失",
+          "en": "Blue · Bound the actual gap-two correlation in the upper denominator band"
+        },
+        "brief": {
+          "zh": "用双矩的原窗尖峰及其差二权重。分别对模 3 的余类 1、2 取实际素数对数权 Fourier 和。只积分 X^{2/5}<q≤X^{5/12}、半宽 1/(q√X) 的既约弧及它们的模三平移闭包。求带 e(−2t) 的交叉积分范数 O(X^{119/120})。可用 Vaughan 分解后对既约分子求和，保留固定移位的 Ramanujan 权。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use the exact narrow window and the gap-two weight of the two-moment identity. Take true prime-log Fourier sums in classes 1 and 2 modulo three. Integrate only at reduced denominators X^{2/5}<q≤X^{5/12}, with half-width 1/(q√X), together with their translates by thirds. Seek O(X^{119/120}) for the norm of the cross integral carrying e(−2t). Use Vaughan’s identity and sum over reduced numerators with the phase for the fixed shift. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://doi.org/10.4064/aa-37-1-111-115",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-two-moment-identity",
+          "L-twin-primes-window-contamination-square-root"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.TwinPrimes.TwoMomentIdentity",
+          "Conjectures.TwinPrimes.WindowContaminationSquareRoot"
+        ],
+        "file": "lean/Conjectures/TwinPrimes/BlueGapTwoUpperDenominatorBand.lean",
+        "module": "Conjectures.TwinPrimes.BlueGapTwoUpperDenominatorBand",
+        "track": "02-fourier-isolation",
+        "route_source": "02-fourier-isolation"
+      },
+      {
         "id": "L-twin-primes-double-band",
         "file": "lean/Conjectures/TwinPrimes/DoubleBand.lean",
         "module": "Conjectures.TwinPrimes.DoubleBand",
@@ -6309,6 +6339,36 @@
         "route_source": "06-theta-for-shift"
       },
       {
+        "id": "L-twin-primes-red-a-gap-two-pair-shadow",
+        "statement": "by\n  classical\n  exact\n    let w := fun n : ℕ => if 3<n ∧ Nat.Prime n then Real.log (n : ℝ) else 0\n    let E := fun (t θ : ℝ) (n : ℕ) => Complex.exp\n      (((t*Real.log (n : ℝ) + 2*Real.pi*θ*n : ℝ) : ℂ)*Complex.I)\n    ∃ b : ℕ → ℝ,\n      (∀ n, 0≤b n ∧ b n≤2*w n ∧ b n*b (n+2)=0) ∧\n      ∀ A : ℕ, ∃ C : ℝ, 0<C ∧ ∃ X₀ : ℕ, 4≤X₀ ∧ ∀ X≥X₀,\n        ∀ l u q a : ℕ, l≤u → u≤X → 0<q → q≤X → a<q →\n        ∀ t θ : ℝ, |t|≤(X : ℝ)^A → 0≤θ → θ≤1 →\n          let W := (Finset.Ioc l u).filter (fun n => n%q=a)\n          ‖∑ n ∈ W, ((b n-w n : ℝ) : ℂ)*E t θ n‖ ≤\n            C*Real.sqrt (X : ℝ)*Real.log ((X : ℝ)+2) ∧\n          ∀ h : ℕ, 0<h → h≠2 →\n            ‖∑ n ∈ W.filter (fun n => n+h≤X),\n              ((b n*b (n+h)-w n*w (n+h) : ℝ) : ℂ)*E t θ n‖ ≤\n                C*Real.sqrt (X : ℝ)*(Real.log ((X : ℝ)+2))^2",
+        "plain_statement": {
+          "zh": "红队 A · 保留边缘与其他差值时能否单独消去差二",
+          "en": "Red Team A · Erase gap two while retaining the marginals and all other gaps"
+        },
+        "brief": {
+          "zh": "在真实素数对数权 w 的支撑上构造同一个非负序列 b≤2w，要求 b(n)b(n+2)=0。对所有测试区间、有理加性相位和任意固定幂范围内的对数频率，保留一点评价至 O(√X log X)。对所有正差 h≠2，在两端均≤X 的同一类测试上保留双点评价至 O(√X log²X)。可沿用模 6 成对的反向符号。双点评价对每个符号只改动有限条边，对窗口和相位网格同时使用有界差分。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Construct one sequence 0≤b≤2w on the support of the true prime-log weights w. Require b(n)b(n+2)=0. Preserve one-point tests over intervals, residue classes and phases with any fixed power bound on the logarithmic frequency, to O(√X log X). At every positive gap h≠2, preserve the same two-point tests with both endpoints at most X to O(√X log²X). Try opposite random signs on the pairs 6k−1 and 6k+1. Each sign affects a bounded number of edges for a fixed gap. Use bounded differences simultaneously on grids of the windows and phases. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/39eea39d27ca957d4fe8db35c67ad5967a9b9d2c/research/checkpoint/%E5%AD%AA%E7%94%9F%E7%B4%A0%E6%95%B0%E4%BB%BB%E5%8A%A1%E6%8B%86%E5%88%864.md#L279",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-wheel-marginal-counterexample",
+          "L-twin-primes-cosine-plancherel"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.TwinPrimes.WheelMarginalCounterexample",
+          "Conjectures.TwinPrimes.CosinePlancherel"
+        ],
+        "file": "lean/Conjectures/TwinPrimes/RedAGapTwoPairShadow.lean",
+        "module": "Conjectures.TwinPrimes.RedAGapTwoPairShadow",
+        "track": "06-theta-for-shift",
+        "route_source": "06-theta-for-shift"
+      },
+      {
         "id": "L-twin-primes-shift-fourier-phase",
         "file": "lean/Conjectures/TwinPrimes/ShiftFourierPhase.lean",
         "module": "Conjectures.TwinPrimes.ShiftFourierPhase",
@@ -7113,6 +7173,122 @@
         "route_source": "09-almost-prime-twins"
       },
       {
+        "id": "L-twin-primes-blue-balanced-switch-lower",
+        "statement": "by\n  classical\n  exact\n    let C₂ : ℝ := ∏' l : Nat.Primes, if 2 < l.1 then 1 - 1 / ((l.1 : ℝ) - 1)^2 else 1\n    let M := fun X : ℕ => 2 * C₂ * (X : ℝ) / (Real.log (X : ℝ))^2\n    let pairs := fun X : ℕ => ((Finset.range (X+1)).product (Finset.range (X+1))).filter fun rq =>\n      let r := rq.1\n      let q := rq.2\n      r.Prime ∧ q.Prime ∧ r<q ∧ (r*q-2).Prime ∧\n        X<2*(r*q) ∧ r*q≤X ∧ X^9≤r^20 ∧ r^100≤X^49\n    ∀ ε : ℝ, 0<ε → ∃ X₀ : ℕ, 3≤X₀ ∧ ∀ X≥X₀,\n      (((pairs X).filter (fun rq => rq.1^100 < X^47)).card : ℝ) ≤ ((71 : ℝ)/250+ε)*M X/2",
+        "plain_statement": {
+          "zh": "蓝队 · 压低陈氏乘积切换下半带的常数",
+          "en": "Blue · Lower the Chen switching constant in the lower part of the product band"
+        },
+        "brief": {
+          "zh": "保持 X/2<rq≤X 和 r、q、rq−2 均为素数，只计 0.45≤log r/log X<0.47 的有序对。求上界 (0.284+ε)M(X)/2。利用 q≥X^0.53/2，将长因子留给算术进程估计。把较小的新增模数带与可分解权的短因子块合并。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Keep X/2<rq≤X and all three primality tests for r, q and rq−2. Restrict to ordered pairs with 0.45≤log r/log X<0.47. Seek the upper bound (0.284+ε)M(X)/2. Use q≥X^0.53/2 to place the longer factor in progressions. Match the additional moduli to the short component of the factorable weights. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/0705.1652v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-cofactor-two-linear-sieve"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.TwinPrimes.CofactorTwoLinearSieve"
+        ],
+        "file": "lean/Conjectures/TwinPrimes/BlueBalancedSwitchLower.lean",
+        "module": "Conjectures.TwinPrimes.BlueBalancedSwitchLower",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins"
+      },
+      {
+        "id": "L-twin-primes-blue-balanced-switch-upper",
+        "statement": "by\n  classical\n  exact\n    let C₂ : ℝ := ∏' l : Nat.Primes, if 2 < l.1 then 1 - 1 / ((l.1 : ℝ) - 1)^2 else 1\n    let M := fun X : ℕ => 2 * C₂ * (X : ℝ) / (Real.log (X : ℝ))^2\n    let pairs := fun X : ℕ => ((Finset.range (X+1)).product (Finset.range (X+1))).filter fun rq =>\n      let r := rq.1\n      let q := rq.2\n      r.Prime ∧ q.Prime ∧ r<q ∧ (r*q-2).Prime ∧\n        X<2*(r*q) ∧ r*q≤X ∧ X^9≤r^20 ∧ r^100≤X^49\n    ∀ ε : ℝ, 0<ε → ∃ X₀ : ℕ, 3≤X₀ ∧ ∀ X≥X₀,\n      (((pairs X).filter (fun rq => X^47 ≤ rq.1^100)).card : ℝ) ≤ ((71 : ℝ)/250+ε)*M X/2",
+        "plain_statement": {
+          "zh": "蓝队 · 压低陈氏乘积切换上半带的常数",
+          "en": "Blue · Lower the Chen switching constant in the upper part of the product band"
+        },
+        "brief": {
+          "zh": "保持 X/2<rq≤X 和 r、q、rq−2 均为素数，只计 0.47≤log r/log X≤0.49 的有序对。求上界 (0.284+ε)M(X)/2。在较接近平衡的素数乘积盒中交换短、长因子，直接对 0.51 至 0.57 的模数段试做对称色散。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Keep X/2<rq≤X and all three primality tests for r, q and rq−2. Restrict to ordered pairs with 0.47≤log r/log X≤0.49. Seek the upper bound (0.284+ε)M(X)/2. In the more balanced boxes, exchange the two prime variables and test symmetric dispersion for the missing modulus ranges between powers 0.51 and 0.57. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/0705.1652v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-cofactor-two-linear-sieve"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.TwinPrimes.CofactorTwoLinearSieve"
+        ],
+        "file": "lean/Conjectures/TwinPrimes/BlueBalancedSwitchUpper.lean",
+        "module": "Conjectures.TwinPrimes.BlueBalancedSwitchUpper",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins"
+      },
+      {
+        "id": "L-twin-primes-blue-switch-cubic-trace",
+        "statement": "by\n  classical\n  exact\n    let C₂ : ℝ := ∏' l : Nat.Primes, if 2 < l.1 then 1 - 1 / ((l.1 : ℝ) - 1)^2 else 1\n    let M := fun X : ℕ => 2 * C₂ * (X : ℝ) / (Real.log (X : ℝ))^2\n    let pairs := fun X : ℕ => ((Finset.range (X+1)).product (Finset.range (X+1))).filter fun rq =>\n      let r := rq.1\n      let q := rq.2\n      r.Prime ∧ q.Prime ∧ r<q ∧ (r*q-2).Prime ∧\n        X<2*(r*q) ∧ r*q≤X ∧ X^9≤r^20 ∧ r^100≤X^49\n    let χ := fun r : ℕ =>\n      (((Finset.range r).filter (fun a => (a^3+1)%r=(4*a)%r)).card : ℝ) - 1\n    ∀ ε : ℝ, 0<ε → ∃ X₀ : ℕ, 3≤X₀ ∧ ∀ X≥X₀,\n      |∑ rq ∈ (pairs X).filter (fun rq => rq.1 ≠ 229), χ rq.1| ≤ ((1 : ℝ)/200+ε)*M X/2",
+        "plain_statement": {
+          "zh": "蓝队 · 控制真实陈氏切换带的三次迹偏差",
+          "en": "Blue · Bound the cubic trace bias in the actual Chen switching band"
+        },
+        "brief": {
+          "zh": "计数 X/2<rq≤X、X^0.45≤r≤X^0.49 中同时满足 r、q、rq−2 都素且 r<q 的对。排除分歧素数 229。以 T³−4T+1 模 r 的根数减一加权，目标常数 0.005。按 S₃ 的三类 Frobenius 保留有符号权，尝试在 switched 带的实际分散估计中处理三次迹。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use ordered pairs with X/2<rq≤X, X^0.45≤r≤X^0.49, r<q, and r, q and rq−2 prime. Omit the ramified prime 229. Weight by the number of roots of T³−4T+1 modulo r minus one and seek coefficient 0.005. Group the weights by the three S₃ Frobenius classes. Keep the signed trace in the actual switched dispersion estimate. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/2405.05727v4#page=14",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-cofactor-two-linear-sieve",
+          "L-twin-primes-shifted-character-jacobi"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.TwinPrimes.CofactorTwoLinearSieve",
+          "Conjectures.TwinPrimes.ShiftedCharacterJacobi"
+        ],
+        "file": "lean/Conjectures/TwinPrimes/BlueSwitchCubicTrace.lean",
+        "module": "Conjectures.TwinPrimes.BlueSwitchCubicTrace",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins"
+      },
+      {
+        "id": "L-twin-primes-blue-switch-quadratic-trace",
+        "statement": "by\n  classical\n  exact\n    let C₂ : ℝ := ∏' l : Nat.Primes, if 2 < l.1 then 1 - 1 / ((l.1 : ℝ) - 1)^2 else 1\n    let M := fun X : ℕ => 2 * C₂ * (X : ℝ) / (Real.log (X : ℝ))^2\n    let pairs := fun X : ℕ => ((Finset.range (X+1)).product (Finset.range (X+1))).filter fun rq =>\n      let r := rq.1\n      let q := rq.2\n      r.Prime ∧ q.Prime ∧ r<q ∧ (r*q-2).Prime ∧\n        X<2*(r*q) ∧ r*q≤X ∧ X^9≤r^20 ∧ r^100≤X^49\n    let χ := fun r : ℕ => if r % 229 = 0 then (0 : ℝ) else\n      if ∃ a : Fin 229, (a.val^2)%229=r%229 then 1 else -1\n    ∀ ε : ℝ, 0<ε → ∃ X₀ : ℕ, 3≤X₀ ∧ ∀ X≥X₀,\n      |∑ rq ∈ (pairs X).filter (fun rq => rq.1 ≠ 229), χ rq.1| ≤ ((9 : ℝ)/1000+ε)*M X/2",
+        "plain_statement": {
+          "zh": "蓝队 · 控制真实陈氏切换带的二次迹偏差",
+          "en": "Blue · Bound the quadratic trace bias in the actual Chen switching band"
+        },
+        "brief": {
+          "zh": "计数 X/2<rq≤X、X^0.45≤r≤X^0.49 中同时满足 r、q、rq−2 都素且 r<q 的对。排除分歧素数 229。以 Legendre 符号 (r/229) 加权，目标常数 0.009。用固定导体把 r 分成二次剩余与非剩余，保留两段真实的余因子素性。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use ordered pairs with X/2<rq≤X, X^0.45≤r≤X^0.49, r<q, and r, q and rq−2 prime. Omit the ramified prime 229. Weight by the Legendre symbol (r/229) and seek coefficient 0.009. Separate the shorter prime variable into quadratic residues and nonresidues modulo 229. Keep the two remaining prime tests on each side. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/2405.05727v4#page=14",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-twin-primes-cofactor-two-linear-sieve",
+          "L-twin-primes-shifted-character-jacobi"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.TwinPrimes.CofactorTwoLinearSieve",
+          "Conjectures.TwinPrimes.ShiftedCharacterJacobi"
+        ],
+        "file": "lean/Conjectures/TwinPrimes/BlueSwitchQuadraticTrace.lean",
+        "module": "Conjectures.TwinPrimes.BlueSwitchQuadraticTrace",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins"
+      },
+      {
         "id": "L-twin-primes-liouville-red1-finite-twins",
         "statement": "by\n  classical\n  exact\n    let scale := fun X : ℕ => (((Finset.Icc 1 X).filter Nat.Prime).card : ℝ) / Real.log (Real.log ((X : ℝ) + 16))\n    let pass := fun (X : ℕ) (w : ℕ → ℝ) (mu : Bool) (E : ℝ) =>\n      ∀ l u : ℕ, l ≤ u → u ≤ X → ∀ q d : ℕ, 0 < q → 0 < d →\n        (q : ℝ) ≤ Real.log ((X : ℝ) + 2) → (d : ℝ) ≤ Real.log ((X : ℝ) + 2) →\n        ∀ r : ℕ, r < q → ∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n          let value := fun n : ℕ => n + 2\n          let S := (Finset.Ioc l u).filter (fun n => n.Prime ∧ n % q = r ∧ d^2 ∣ value n)\n          |∑ n ∈ S, w n * (let m := value n / d^2\n            if mu then (ArithmeticFunction.moebius m : ℝ) * t ^ ArithmeticFunction.cardFactors m\n            else (-t) ^ ArithmeticFunction.cardFactors m)| ≤ E\n    (∃ B : ℕ, ∀ p > B, p.Prime → ¬(p+2).Prime) →\n      ¬ (∀ ε : ℝ, 0 < ε → ∃ X₀ : ℕ, ∀ X : ℕ, X₀ ≤ X → pass X (fun _ => 1) true (ε * scale X))",
         "plain_statement": {
@@ -7157,6 +7333,30 @@
         "module": "Conjectures.TwinPrimes.LiouvilleShiftTwoMoments",
         "track": "09-almost-prime-twins",
         "route_source": "09-almost-prime-twins"
+      },
+      {
+        "id": "L-twin-primes-red-b-finite-twins-damped-curvature",
+        "statement": "by\n  classical\n  exact\n    (∃ B : ℕ, ∀ p>B, Nat.Prime p → ¬Nat.Prime (p+2)) →\n      ∃ c : ℝ, 0<c ∧ ∃ X₀ : ℕ, 16≤X₀ ∧ ∀ X≥X₀,\n        let L := Real.log (Real.log ((X : ℝ)+16))\n        ∃ t : ℝ, 0≤t ∧ t≤1/L ∧\n          c*(X : ℝ)/((Real.log (X : ℝ))^2*L^2) ≤\n            |∑ p ∈ (Finset.Icc 1 X).filter Nat.Prime,\n              (ArithmeticFunction.moebius (p+2) : ℝ)*t^ArithmeticFunction.cardFactors (p+2)|",
+        "plain_statement": {
+          "zh": "红队 B · 有限孪生迫使近零 Möbius 阻尼和留下可测幅度",
+          "en": "Red Team B · Finite twin primes force detectable small-damping Möbius mass"
+        },
+        "brief": {
+          "zh": "假定真孪生素数有限。令 L=log log(X+16)。证明每个充分大 X 都有某个 0≤t≤1/L，使真素数样本的 |Σ μ(p+2)t^Ω(p+2)| 至少达到 cX/(log²X·L²)。Henriot 的素数样本上界和 Markov 不等式已经给带 log⁴(L+2) 损失的版本。需要利用实际 p+2 的高阶素因子系数，控制二次项在实阻尼区间内被抵消的程度。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Assume there are only finitely many actual twin primes. Set L=log log(X+16). Prove that at every sufficiently large X some 0≤t≤1/L has |Σ μ(p+2)t^Ω(p+2)| at least cX/(log²X·L²) over true primes p≤X. Henriot’s bound and Markov’s inequality give the same result with a loss of log⁴(L+2). Use arithmetic constraints on the higher factor-count coefficients of actual p+2 to control cancellation of the quadratic term on this interval. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/html/1102.1643v1#Thmtheorem7",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/TwinPrimes/RedBFiniteTwinsDampedCurvature.lean",
+        "module": "Conjectures.TwinPrimes.RedBFiniteTwinsDampedCurvature",
+        "track": "09-almost-prime-twins",
+        "route_source": "09-almost-prime-twins",
+        "imports": []
       },
       {
         "id": "L-twin-primes-red-team-split-switch-bias",
@@ -7402,6 +7602,12 @@
           "用同一个 Dirichlet 多项式和两支非负时间权隔离差二。"
         ],
         "tasks": [
+          {
+            "id": "L-twin-primes-blue-gap-two-upper-denominator-band",
+            "zh": "蓝队 · 压低实际差二相关在上部分母带的损失",
+            "en": "Blue · Bound the actual gap-two correlation in the upper denominator band",
+            "route_source": "02-fourier-isolation"
+          },
           {
             "id": "L-twin-primes-double-band",
             "zh": "新路线 · Fourier 选频 · TP-0008 · 保证差二频率落在开正带",
@@ -7785,6 +7991,12 @@
             "route_source": "06-theta-for-shift"
           },
           {
+            "id": "L-twin-primes-red-a-gap-two-pair-shadow",
+            "zh": "红队 A · 保留边缘与其他差值时能否单独消去差二",
+            "en": "Red Team A · Erase gap two while retaining the marginals and all other gaps",
+            "route_source": "06-theta-for-shift"
+          },
+          {
             "id": "L-twin-primes-shift-fourier-phase",
             "zh": "新路线 · 指定平移的 Θ 提升 · TP-0049 · 证明平移二在指定 Fourier 频率的相位",
             "en": "New route · Theta lift for a prescribed shift · TP-0049 · Compute the Fourier phase of translation by two at every prescribed frequency",
@@ -8022,6 +8234,30 @@
             "route_source": "09-almost-prime-twins"
           },
           {
+            "id": "L-twin-primes-blue-balanced-switch-lower",
+            "zh": "蓝队 · 压低陈氏乘积切换下半带的常数",
+            "en": "Blue · Lower the Chen switching constant in the lower part of the product band",
+            "route_source": "09-almost-prime-twins"
+          },
+          {
+            "id": "L-twin-primes-blue-balanced-switch-upper",
+            "zh": "蓝队 · 压低陈氏乘积切换上半带的常数",
+            "en": "Blue · Lower the Chen switching constant in the upper part of the product band",
+            "route_source": "09-almost-prime-twins"
+          },
+          {
+            "id": "L-twin-primes-blue-switch-cubic-trace",
+            "zh": "蓝队 · 控制真实陈氏切换带的三次迹偏差",
+            "en": "Blue · Bound the cubic trace bias in the actual Chen switching band",
+            "route_source": "09-almost-prime-twins"
+          },
+          {
+            "id": "L-twin-primes-blue-switch-quadratic-trace",
+            "zh": "蓝队 · 控制真实陈氏切换带的二次迹偏差",
+            "en": "Blue · Bound the quadratic trace bias in the actual Chen switching band",
+            "route_source": "09-almost-prime-twins"
+          },
+          {
             "id": "L-twin-primes-liouville-red1-finite-twins",
             "zh": "红队 1 · 若真实孪生素数只有有限对，所有蓝组 Möbius 平均能否同时消去？",
             "en": "Red 1 · Can all blue Möbius averages cancel if the actual twin primes are finite?",
@@ -8031,6 +8267,12 @@
             "id": "L-twin-primes-liouville-shift-two-moments",
             "zh": "蓝组 · 在 p+2 的平方层和余类内，对整族阻尼符号给出一致消去。",
             "en": "Blue · Prove uniform cancellation for damped signs on the square layers and residue classes of p+2.",
+            "route_source": "09-almost-prime-twins"
+          },
+          {
+            "id": "L-twin-primes-red-b-finite-twins-damped-curvature",
+            "zh": "红队 B · 有限孪生迫使近零 Möbius 阻尼和留下可测幅度",
+            "en": "Red Team B · Finite twin primes force detectable small-damping Möbius mass",
             "route_source": "09-almost-prime-twins"
           },
           {
@@ -17371,6 +17613,34 @@
         "route_source": "levent-factor-mass-and-sieve"
       },
       {
+        "id": "L-quadratic-primes-blue-prime-root-prefix-second-moment",
+        "statement": "by\n  classical\n  exact\n    let roots := fun p : ℕ =>\n      (Finset.range p).filter (fun r => p ∣ r^2 + 1)\n    let wave := fun P Y h : ℕ =>\n      ∑ p ∈ (Finset.Ioc P Y).filter Nat.Prime,\n        Real.log (p : ℝ) * ∑ r ∈ roots p,\n          Real.cos (2 * Real.pi * (h : ℝ) * (r : ℝ) / (p : ℝ))\n    ∃ C : ℝ, 0 < C ∧ ∃ P₀ : ℕ, 3 ≤ P₀ ∧ ∀ P ≥ P₀,\n      let H := Nat.sqrt (Nat.sqrt (2 * P))\n      ∀ Y : ℕ → ℕ, (∀ h ∈ Finset.Icc 1 H, P ≤ Y h ∧ Y h ≤ 2 * P) →\n        (∑ h ∈ Finset.Icc 1 H, (wave P (Y h) h)^2) ≤\n          C * Real.rpow (P : ℝ) (7/4 : ℝ) / (Real.log (P : ℝ))^2",
+        "plain_statement": {
+          "zh": "蓝队 · 素数模二次根各频率前缀的二阶矩",
+          "en": "Blue · Bound the second moment of prime root sums with a prefix at each frequency"
+        },
+        "brief": {
+          "zh": "在 P<p≤2P 上按 log p 加权求和，根取 r²≡−1 (mod p)。对频率 1≤h≤⌊(2P)^(1/4)⌋ 各自选择素数上端 Y(h)。求二阶矩上界 C P^(7/4)/log²P。可用高斯逆元相位展开根对，由二进前缀展开和 Fejér 核计数处理非对角项。可跨题引用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块名，每个模块在文件顶部单独 import。社区模块及其间接依赖合计最多 16 个。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use primes P<p≤2P with weight log p and roots r²≡−1 (mod p). Choose a prime cutoff Y(h) for each frequency 1≤h≤⌊(2P)^(1/4)⌋. Seek second moment at most C P^(7/4)/log²P. Use Gaussian inverse phases for the root pairs and a dyadic prefix expansion to study the off-diagonal terms with the Fejér kernel. Use verified imports from any desk. Find module names at https://jenkins-hook.goldbach.tech/verified-imports.json. Use one import per line. The limit is 16 community modules, including transitive imports. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/2505.00493v2#page=2",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-quadratic-primes-gauss-band-error"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.QuadraticPrimes.GaussBandError"
+        ],
+        "file": "lean/Conjectures/QuadraticPrimes/BluePrimeRootPrefixSecondMoment.lean",
+        "module": "Conjectures.QuadraticPrimes.BluePrimeRootPrefixSecondMoment",
+        "track": "levent-gaussian-root-phases",
+        "route_source": "levent-gaussian-root-phases"
+      },
+      {
         "id": "L-quadratic-primes-dyadic-large-root-hat-weight",
         "statement": "∀ Y n : ℕ, ((Finset.Ico Y (2*Y)).filter fun x => x<n ∧ n≤2*x).card = min (2*Y) n - max Y ((n+1)/2)",
         "plain_statement": {
@@ -18096,6 +18366,30 @@
         "module": "Conjectures.QuadraticPrimes.BinomialImaginaryTwoAdicGap",
         "track": "levent-prime-value-sieve",
         "route_source": "levent-prime-value-sieve"
+      },
+      {
+        "id": "L-quadratic-primes-blue-liouville-unit-prefix",
+        "statement": "by\n  classical\n  exact\n    ∀ ε : ℝ, 0 < ε → ∃ X₀ : ℕ, 3 ≤ X₀ ∧ ∀ X ≥ X₀,\n      |∑ n ∈ Finset.Icc 1 X,\n        (-1 : ℝ) ^ ArithmeticFunction.cardFactors (n^2 + 1)| ≤\n      ε * (X : ℝ) / Real.log (Real.log ((X : ℝ) + 16))",
+        "plain_statement": {
+          "zh": "蓝队 · 二次 Liouville 符号的无掩码前缀",
+          "en": "Blue · Unmasked prefixes of the quadratic Liouville sign"
+        },
+        "brief": {
+          "zh": "对实际 n²+1 的 Liouville 符号，取所有充分大的 X，求前缀和 Σ_{1≤n≤X}λ(n²+1)=o(X/log log(X+16))。先用 n+i 与 n−i 的高斯范数分解识别素因子，再尝试用固定补余数的双线性估计控制奇偶差。Pell 轨道可校验两种符号的见证。可跨题引用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块名，每个模块在文件顶部单独 import。社区模块及其间接依赖合计最多 16 个。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Seek Σ_{1≤n≤X} λ(n²+1) = o(X/log log(X+16)) as X grows. Start from the Gaussian factorization (n+i)(n−i) and examine bilinear sums for the factor parity. The Pell orbits supply witnesses for both signs. Use verified imports from any desk. Find module names at https://jenkins-hook.goldbach.tech/verified-imports.json. Use one import per line. The limit is 16 community modules, including transitive imports. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/2104.15004#page=2",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/QuadraticPrimes/BlueLiouvilleUnitPrefix.lean",
+        "module": "Conjectures.QuadraticPrimes.BlueLiouvilleUnitPrefix",
+        "track": "levent-prime-value-sieve",
+        "route_source": "levent-prime-value-sieve",
+        "imports": []
       },
       {
         "id": "L-quadratic-primes-disjoint-first-hit-prime-extraction",
@@ -19000,6 +19294,36 @@
         "route_source": "levent-prime-values"
       },
       {
+        "id": "L-quadratic-primes-red-b-separated-almost-prime-mass",
+        "statement": "by\n  classical\n  exact\n    let F := fun k : ℕ => 4*k^2 + 1\n    let H := fun x : ℕ => x / (Nat.log 2 (2 + x))^2\n    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, 3 ≤ N ∧ ∀ x z : ℕ, N ≤ x →\n      4*x^2 + 1 ≤ z^3 → (z-1)^3 < 4*x^2 + 1 →\n      c * (x : ℝ) / Real.log (x : ℝ) ≤\n        (((Finset.Ioc (x/2) x).filter fun k =>\n          (F k).Prime ∨\n            ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ 2*z < p ∧ p < q ∧\n              H x < q-p ∧ F k = p*q).card : ℝ)",
+        "plain_statement": {
+          "zh": "红队 B · 素数值有限时分离半素数的正质量",
+          "en": "Red Team B · Force mass in the separated semiprime band if prime values stop"
+        },
+        "brief": {
+          "zh": "在 x/2<k≤x 上取 F(k)=4k²+1。令 z 为 F(x) 立方根的上取整，H=x/(⌊log₂(2+x)⌋²) 向下取整。证明素数值和 F(k)=pq、2z<p<q、q−p>H 的真双素数值合计至少 c x/log x。可尝试估计线性下筛权在 D=x^(4/3+η) 层的带符号余项，使 log D/log z>2，再用已证边带与近等计数扣除两类损失。可跨题引用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块名，每个模块在文件顶部单独 import。社区模块及其间接依赖合计最多 16 个。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Take F(k)=4k²+1 for x/2<k≤x. Let z be the ceiling of the cube root of F(x) and let H be the rounded cutoff x/(floor(log₂(2+x)))². Seek at least c x/log x values that are prime or are products pq with 2z<p<q and q−p>H. Try to bound the signed remainder of the lower sieve at D=x^(4/3+η), where log D/log z>2. Then subtract the verified edge and near-equal counts. Use verified imports from any desk. Find module names at https://jenkins-hook.goldbach.tech/verified-imports.json. Use one import per line. The limit is 16 community modules, including transitive imports. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://www.impan.pl/shop/publication/transaction/download/product/83561?download.pdf#page=2",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-quadratic-primes-first-factor-edge-bands",
+          "L-quadratic-primes-near-equal-semiprime-count"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.QuadraticPrimes.FirstFactorEdgeBands",
+          "Conjectures.QuadraticPrimes.NearEqualSemiprimeCount"
+        ],
+        "file": "lean/Conjectures/QuadraticPrimes/RedBSeparatedAlmostPrimeMass.lean",
+        "module": "Conjectures.QuadraticPrimes.RedBSeparatedAlmostPrimeMass",
+        "track": "levent-prime-values",
+        "route_source": "levent-prime-values"
+      },
+      {
         "id": "L-quadratic-primes-levent-cosine-orthogonality",
         "file": "lean/Conjectures/QuadraticPrimes/LeventCosineOrthogonality.lean",
         "module": "Conjectures.QuadraticPrimes.LeventCosineOrthogonality",
@@ -19575,6 +19899,30 @@
         "file": "lean/Conjectures/QuadraticPrimes/LpfLinear.lean",
         "track": "submit-an-unconditional-exponent",
         "route_source": "submit-an-unconditional-exponent"
+      },
+      {
+        "id": "L-quadratic-primes-red-a-forced-composite-large-factor",
+        "statement": "∃ X₀ : ℕ, 3 ≤ X₀ ∧ ∀ X : ℕ, X₀ ≤ X →\n  ∀ d r : ℕ, 1 ≤ d → (d : ℝ) ≤ Real.log (2 + (X : ℝ)) →\n    r < d^2 → d^2 ∣ r^2 + 1 →\n    ∃ n p : ℕ, X < n ∧ n ≤ 2 * X ∧ Odd n ∧ n % (d^2) = r ∧\n      p.Prime ∧ p ∣ n^2 + 1 ∧ n^1323 < p^1000",
+        "plain_statement": {
+          "zh": "红队 A · 强制合数平方余类里的大素因子见证",
+          "en": "Red Team A · Find large prime factors in every forced-composite square layer"
+        },
+        "brief": {
+          "zh": "取每个充分大 X、1≤d≤log(X+2) 及任意模 d² 的 −1 平方根 r。在 X<n≤2X 的奇数中找 n≡r (mod d²) 和满足 p>n^1.323 的素因子。可在模 2d² 的合并余类上重新计算 Chebyshev 对数质量和 Harman I 型、II 型误差，检验稀释后的主项是否统一压过误差。可跨题引用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块名，每个模块在文件顶部单独 import。社区模块及其间接依赖合计最多 16 个。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "For every large X, take every d≤log(X+2) and root r of −1 modulo d². Find an odd n in (X,2X] with n≡r mod d² and a prime divisor p>n^1.323. Recompute the Chebyshev logarithmic mass and Harman Type I and Type II errors in the combined class modulo 2d². Check that the main term dominates these errors uniformly. Use verified imports from any desk. Find module names at https://jenkins-hook.goldbach.tech/verified-imports.json. Use one import per line. The limit is 16 community modules, including transitive imports. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/2505.00493v2#page=2",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/QuadraticPrimes/RedAForcedCompositeLargeFactor.lean",
+        "module": "Conjectures.QuadraticPrimes.RedAForcedCompositeLargeFactor",
+        "track": "submit-an-unconditional-exponent",
+        "route_source": "submit-an-unconditional-exponent",
+        "imports": []
       }
     ],
     "roadmap": [
@@ -19693,6 +20041,12 @@
             "id": "L-quadratic-primes-lpf-linear",
             "zh": "对任意自然数 B，存在 n > B，使 n² + 1 有一个大于 n 的素因子。",
             "en": "For every natural number B there is an n > B such that n² + 1 has a prime divisor greater than n.",
+            "route_source": "submit-an-unconditional-exponent"
+          },
+          {
+            "id": "L-quadratic-primes-red-a-forced-composite-large-factor",
+            "zh": "红队 A · 强制合数平方余类里的大素因子见证",
+            "en": "Red Team A · Find large prime factors in every forced-composite square layer",
             "route_source": "submit-an-unconditional-exponent"
           }
         ],
@@ -20908,6 +21262,12 @@
         ],
         "tasks": [
           {
+            "id": "L-quadratic-primes-blue-prime-root-prefix-second-moment",
+            "zh": "蓝队 · 素数模二次根各频率前缀的二阶矩",
+            "en": "Blue · Bound the second moment of prime root sums with a prefix at each frequency",
+            "route_source": "levent-gaussian-root-phases"
+          },
+          {
             "id": "L-quadratic-primes-dyadic-large-root-hat-weight",
             "zh": "新路线 · Levent GRH 方法与自然推广 · 倍增尺度的整数帽形权",
             "en": "New route · Levent GRH methods and extensions · Count the integer scales captured by the moving window",
@@ -21124,6 +21484,12 @@
             "id": "L-quadratic-primes-binomial-imaginary-two-adic-gap",
             "zh": "新路线 · Levent GRH 方法与自然推广 · 二项展开的最低二进赋值",
             "en": "New route · Levent GRH methods and extensions · Find the unique least two-adic valuation in the binomial expansion",
+            "route_source": "levent-prime-value-sieve"
+          },
+          {
+            "id": "L-quadratic-primes-blue-liouville-unit-prefix",
+            "zh": "蓝队 · 二次 Liouville 符号的无掩码前缀",
+            "en": "Blue · Unmasked prefixes of the quadratic Liouville sign",
             "route_source": "levent-prime-value-sieve"
           },
           {
@@ -21359,6 +21725,12 @@
             "id": "L-quadratic-primes-levent-prime-values-weight-split",
             "zh": "新路线 · Levent GRH 与自然扩张 · QP-0068 · 把二次 Mangoldt 质量精确分成素数与真幂",
             "en": "New route · Levent GRH and natural extensions · QP-0068 · Split quadratic Mangoldt mass into prime and proper-power contributions",
+            "route_source": "levent-prime-values"
+          },
+          {
+            "id": "L-quadratic-primes-red-b-separated-almost-prime-mass",
+            "zh": "红队 B · 素数值有限时分离半素数的正质量",
+            "en": "Red Team B · Force mass in the separated semiprime band if prime values stop",
             "route_source": "levent-prime-values"
           }
         ],
@@ -32450,6 +32822,38 @@
         "route_source": "06-common-hull-and-szpiro"
       },
       {
+        "id": "L-joshi-abc-red-team-frey-tensor-order-cost",
+        "statement": "by\n  classical\n  letI : Fact (Nat.Prime 337) := ⟨by norm_num⟩\n  exact\n    ∀ (E : Type) (_ : NontriviallyNormedField E) (_ : NormedAlgebra (Padic 337) E)\n      (_ : CompleteSpace E) (_ : IsUltrametricDist E) (_ : CharZero E),\n      Module.finrank (Padic 337) E = 7 →\n      ∀ π : E, π^7 = (337 : E) →\n      ∀ (ζ α : PadicInt 337), IsPrimitiveRoot ζ 7 → ‖(α : Padic 337)‖ = 1 →\n      ∀ t : ℕ,\n        let emb := fun (a : PadicInt 337) => algebraMap (Padic 337) E (a : Padic 337)\n        let z := emb ζ\n        let p : E := 337\n        let r := p^t * emb α * π\n        let q := r^14\n        let term := fun (x : E) (n : ℤ) => q^(n*(n+1)/2) * x^(2*n+1)\n        let theta := fun (x : E) => ∑' n : ℤ, term x n\n        let logTerm := fun (x : E) (n : ℕ) => (-1 : E)^n * (p*x)^(n+1) / (↑(n+1) : E)\n        let tau := fun (x : E) => (∑' n : ℕ, logTerm x n) / p\n        let ratio := fun (j : Fin 3) (y : E) => theta z / theta (y^(j.val+1)*z)\n        let rot := fun (i : Fin 7) => r*z^i.val\n        let Ω := Fin 7 × Fin 7\n        let packet := fun (k : Fin 7) (i : Ω) =>\n          tau (ratio 0 (rot k)) * tau (ratio 1 (rot (k+i.1))) * tau (ratio 2 (rot (k+i.2)))\n        let scale := fun (i : Ω) => r * (rot i.1)^2 * (rot i.2)^3\n        ∃ hr : 0 < ‖r‖ ^ (6 : ℕ),\n          let W := (IsUltrametricDist.closedBall_openAddSubgroup E hr).toAddSubgroup\n          let J := AddSubgroup.pi (Set.univ : Set Ω) (fun _ => W)\n          let coeff := fun (s : Fin 3 → ℕ) (a : Fin 3 → Fin 7 → PadicInt 337) (i : Ω) =>\n            (∑ u : Fin 7, emb (a 0 u) * (p^(s 0)*π)^u.val) *\n            (∑ u : Fin 7, emb (a 1 u) * (p^(s 1)*π*z^i.1.val)^u.val) *\n            (∑ u : Fin 7, emb (a 2 u) * (p^(s 2)*π*z^i.2.val)^u.val)\n          let orderLattice := fun (s : Fin 3 → ℕ) =>\n            (AddSubgroup.closure {x : Ω → E | ∃ a, x = fun i => coeff s a i * scale i}).topologicalClosure\n          let packetLattice := fun (s : Fin 3 → ℕ) =>\n            (AddSubgroup.closure {x : Ω → E | ∃ a k, x = fun i => coeff s a i * packet k i}).topologicalClosure\n          Summable (term z) ∧ theta z ≠ 0 ∧\n          (∀ (j : Fin 3) (k : Fin 7), Summable (term ((rot k)^(j.val+1)*z)) ∧\n            theta ((rot k)^(j.val+1)*z) ≠ 0 ∧ Summable (logTerm (ratio j (rot k)))) ∧\n          ∀ s : Fin 3 → ℕ, (∀ j, s j ≤ t) →\n            let B := packetLattice s\n            B = orderLattice s ∧ B ≤ J ∧\n            scale ∈ B ∧\n            B.relIndex J = 337^(294 + 1029 * ∑ j : Fin 3, s j)",
+        "plain_statement": {
+          "zh": "红队 A · 计算同根 Θ 三槽在每种系数阶下的张量包络代价。",
+          "en": "Red Team A · Compute the theta hull cost for every allowed coefficient order in three slots."
+        },
+        "brief": {
+          "zh": "固定 p=337，E=ℚₚ(π)，π⁷=p，r=pᵗαπ，q=r¹⁴，α 是底域单位。对第 j 槽用 τₚ(θ(q,ζ)/θ(q,yʲζ))，j=1,2,3，三个槽用同一个 y=rζᵏ。取遍七种旋转。第 j 槽的系数阶是 Dₛ=ℤₚ[pˢπ]，且 0≤sⱼ≤t。在 E⊗E⊗E≃E⁴⁹ 的 Galois 坐标上，证明系数饱和后的闭加法格等于相应的缩放张量序，并求它在逐分量理想包络中的精确指数 p^(294+1029∑sⱼ)。先证明每个缩放后的 Θ 对数是 Dₛ 的单位，再用两个七次 Fourier 矩阵或 Smith 正规形求指数。 用 O_E⁴⁹ 的 Haar 质量 1，并除以 343。把原系数深度 (t,t,t) 改为 s，体积增益为 3(3t−∑sⱼ)log p，距离全逐分量理想包络仍差 (6/7+3∑sⱼ)log p。两项和为 (9t+6/7)log p，对每种 s 都相同。若父路线在张量序上证明上界，再用理想饱和取得下界，这笔费用必须进入同一包络的误差。这一题只冻结 337 进三槽构造。\n\n可引用全站已经验收的模块。按 verified-imports.json 中登记的名称在顶部各写一行 import。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use p=337, π⁷=p and r=pᵗαπ in the seven-dimensional field E. Set q=r¹⁴. Use scaled logs of the three theta ratios for the same rotated root. Allow all seven rotations and one order Dₛ=ℤₚ[pˢπ] per slot, with 0≤sⱼ≤t. Compute the closed additive lattice in the 49 Galois components. Prove its index in the componentwise ideal hull is p^(294+1029∑sⱼ). Show that each scaled theta log is a unit in the slot order. Use two order-seven Fourier matrices to calculate the index. Normalize Haar mass on O_E⁴⁹ to one and divide log volume by 343. From depth (t,t,t), the gain is 3(3t−∑sⱼ)log p. The gap to the ideal hull is (6/7+3∑sⱼ)log p. Their sum is (9t+6/7)log p for every s. Charge this amount if the fixed-prime estimate transports an upper bound from the tensor order and a lower bound from its ideal hull.\n\nYou can import verified modules from the platform. Use one import line per module in verified-imports.json. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/2401.13508v4",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-joshi-abc-red-team-frey-orbit-radical-obstruction",
+          "L-joshi-abc-red-team-order-saturation",
+          "L-joshi-abc-frey-hull-transfer"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.JoshiAbc.RedTeamFreyOrbitRadicalObstruction",
+          "Conjectures.JoshiAbc.RedTeamOrderSaturation",
+          "Conjectures.JoshiAbc.FreyHullTransfer"
+        ],
+        "file": "lean/Conjectures/JoshiAbc/RedTeamFreyTensorOrderCost.lean",
+        "module": "Conjectures.JoshiAbc.RedTeamFreyTensorOrderCost",
+        "track": "06-common-hull-and-szpiro",
+        "route_source": "06-common-hull-and-szpiro"
+      },
+      {
         "id": "L-joshi-abc-red-team-order-saturation",
         "statement": "by\n  classical\n  letI : Fact (Nat.Prime 337) := ⟨by norm_num⟩\n  exact\n    let freyJ := fun (a b : ℕ) =>\n      256 * ((a : ℚ)^2 + a*b + (b : ℚ)^2)^3 / ((a : ℚ)*b*(a+b))^2\n    let tate := fun (q : Padic 337) (J : ℚ) =>\n      let e := fun n : ℕ => (↑((n+1).divisors.sum (fun d => d^3)) : Padic 337) * q^(n+1)\n      let u := fun n : ℕ => (1 - q^(n+1))^24\n      0 < ‖q‖ ∧ ‖q‖ < 1 ∧ Summable e ∧ Multipliable u ∧ (∏' n : ℕ, u n) ≠ 0 ∧\n        (1 + 240 * ∑' n : ℕ, e n)^3 = (J : Padic 337) * q * ∏' n : ℕ, u n\n    ∃ (E : Type) (_ : NontriviallyNormedField E) (_ : NormedAlgebra (Padic 337) E)\n      (_ : CompleteSpace E) (_ : IsUltrametricDist E) (_ : CharZero E),\n      Module.finrank (Padic 337) E = 7 ∧ ∃ π₀ : E, π₀ ^ 7 = 337 ∧\n      let emb := fun (a : PadicInt 337) => algebraMap (Padic 337) E (a : Padic 337)\n      let term := fun (q x : E) (n : ℤ) =>\n        q^(n*(n+1)/2) * x^(2*n+1)\n      let theta := fun (q x : E) => ∑' n : ℤ, term q x n\n      let logTerm := fun (x : E) (n : ℕ) => (-1:E)^n * (337*x)^(n+1) / (↑(n+1) : E)\n      let tau := fun (x : E) => (∑' n : ℕ, logTerm x n) / 337\n      (∃ z : PadicInt 337, IsPrimitiveRoot z 7) ∧ ∀ t : ℕ,\n        let a := 16 * 337^(7*t+1)\n        ∃ b : ℕ, b.Prime ∧ a ≤ b ∧ b % 337 = 1 ∧ Nat.Coprime a b ∧\n          ∃ q : Padic 337, tate q (freyJ a b) ∧ ‖q‖ = (337 : ℝ)⁻¹ ^ (14*t+2) ∧\n            let Q := algebraMap (Padic 337) E q\n            ∃ r : E, r^14 = Q ∧ ∃ hr : 0 < ‖r‖,\n              let W := (IsUltrametricDist.closedBall_openAddSubgroup E hr).toAddSubgroup\n              let ratio := fun (y z : E) (i j : ℕ) => theta Q (y^i*z) / theta Q (y^j*z)\n              let values : Set E := {x |\n                (∃ y : E, y^14 = Q ∧ x = tau y) ∨\n                ∃ (y : E) (z : PadicInt 337) (i j : ℕ), y^14 = Q ∧\n                  IsPrimitiveRoot z 7 ∧ i < j ∧ j ≤ 3 ∧ x = tau (ratio y (emb z) i j)}\n              let C := (AddSubgroup.closure {x : E |\n                ∃ (s : PadicInt 337) (v : E), v ∈ values ∧ x = emb s * v}).topologicalClosure\n              (∀ (y : E) (z : PadicInt 337), y^14 = Q → IsPrimitiveRoot z 7 →\n                Summable (logTerm y) ∧\n                (∀ i : ℕ, i ≤ 3 → Summable (term Q (y^i*emb z)) ∧ theta Q (y^i*emb z) ≠ 0) ∧\n                ∀ i j : ℕ, i < j → j ≤ 3 → Summable (logTerm (ratio y (emb z) i j))) ∧\n              C ≤ W ∧ 337^(21*t) ≤ C.relIndex W ∧ C.relIndex W ≤ 337^(21*t+3) ∧\n              ∀ s : ℕ, s ≤ t →\n                let basis := fun i : Fin 7 => ((337:E)^s * π₀)^i.val\n                let ord := fun x : E => ∃ a : Fin 7 → PadicInt 337, x = ∑ i : Fin 7, emb (a i)*basis i\n                let B := (AddSubgroup.closure {x : E | ∃ u v : E, ord u ∧ v ∈ values ∧ x=u*v}).topologicalClosure\n                B ≤ W ∧ (∀ x : E, x ∈ B ↔ ∃ u : E, ord u ∧ x=r*u) ∧ B.relIndex W = 337^(21*s)",
         "plain_statement": {
@@ -32519,6 +32923,34 @@
         "track": "07-global-heights",
         "module": "Conjectures.JoshiAbc.AuxiliaryCoefficient",
         "file": "lean/Conjectures/JoshiAbc/AuxiliaryCoefficient.lean",
+        "route_source": "07-global-heights"
+      },
+      {
+        "id": "L-joshi-abc-blue-two-term-radical-root-bound",
+        "statement": "by\n  classical\n  exact\n    let h := fun (a b : ℕ) => Real.log ((a+b : ℕ) : ℝ)\n    let rho := fun (a b : ℕ) => Real.log (((b*(a+b)).primeFactors.prod id : ℕ) : ℝ)\n    let logstar := fun x : ℝ => max 1 (Real.log x)\n    ∃ C : ℝ, 0 < C ∧ ∀ a b : ℕ, 0 < a → 0 < b → Nat.Coprime a b →\n      (h a b - Real.log (a : ℝ)) / logstar (h a b) ≤\n        Real.exp (C * Real.sqrt (rho a b * logstar (rho a b)))",
+        "plain_statement": {
+          "zh": "蓝队 · 只用两项的根基，把小加数估计推进到平方根指数。",
+          "en": "Blue · Obtain the square-root exponent with the radical of two terms."
+        },
+        "brief": {
+          "zh": "对互素正整数 a,b，置 c=a+b，h=log c，ρ=log rad(bc)。用单个绝对常数 C 将 log(c/a)/max(1,log h) 控制在 exp(C√(ρ max(1,log ρ))) 以下。可沿 Pasten–Sepúlveda-Manzo 定理 2.2 的线性对数形式入手，按 bc 的素因子个数和最大素因子分区，优先估计一般同时消去对数形式与最大素因子界失效的交界范围。 在定理 1.3 的 log(c/a)≥h^τ max(1,log h) 条件下，得到 h≤exp(Cτ⁻¹√(ρ max(1,log ρ)))。由 H≤h+log 4 得同一族的 Frey 高度上界。用已验收的根基分解对齐全三项根基。弱 abc 仍需要把这个子族压到 O(log rad(abc)) 并处理余族。\n\n可引用全站已经验收的模块。按 verified-imports.json 中登记的名称在顶部各写一行 import。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Let a,b be coprime positive integers. Set c=a+b, h=log c and ρ=log rad(bc). Bound log(c/a)/max(1,log h) by exp(C√(ρ max(1,log ρ))) with one absolute C. Start from the logarithmic form in Theorem 2.2. Group pairs by the number and largest size of the prime factors of bc. Focus on the range where neither separate estimate gives the required bound. The size condition in Theorem 1.3 gives h≤exp(Cτ⁻¹√(ρ max(1,log ρ))). The inequality H≤h+log 4 transfers the bound to Frey height. Use the verified radical factorization to compare with rad(abc). To reach weak abc, reduce this scale to O(log rad(abc)) and cover the other triples.\n\nYou can import verified modules from the platform. Use one import line per module in verified-imports.json. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/2406.05083v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-joshi-abc-radical-support"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.JoshiAbc.RadicalSupport"
+        ],
+        "file": "lean/Conjectures/JoshiAbc/BlueTwoTermRadicalRootBound.lean",
+        "module": "Conjectures.JoshiAbc.BlueTwoTermRadicalRootBound",
+        "track": "07-global-heights",
         "route_source": "07-global-heights"
       },
       {
@@ -32725,6 +33157,36 @@
         "parallel": true,
         "file": "lean/Conjectures/JoshiAbc/RedTeamJointThetaMinors.lean",
         "module": "Conjectures.JoshiAbc.RedTeamJointThetaMinors",
+        "track": "07-global-heights",
+        "route_source": "07-global-heights"
+      },
+      {
+        "id": "L-joshi-abc-red-team-uniform-joint-theta-minors",
+        "statement": "by\n  classical\n  exact\n    ∀ p ℓ : ℕ, ∀ hp : p.Prime, ℓ.Prime → 7 ≤ ℓ → by\n      letI : Fact p.Prime := ⟨hp⟩\n      exact\n        ∀ q : Padic p, 0 < ‖q‖ → ‖q‖ < 1 →\n          let K := PadicComplex p\n          let Q := algebraMap (Padic p) K q\n          let m := (ℓ-1)/2\n          let term := fun (x : K) (n : ℤ) => Q^(n*(n+1)/2) * x^(2*n+1)\n          let theta := fun (x : K) => ∑' n : ℤ, term x n\n          (∃ r z : K, r^(2*ℓ) = Q ∧ IsPrimitiveRoot z ℓ) ∧\n          ∀ r z : K, r^(2*ℓ) = Q → IsPrimitiveRoot z ℓ →\n            Summable (term z) ∧ theta z ≠ 0 ∧\n            (∀ (j : Fin m) (i : Fin ℓ),\n              let x := (r*z^i.val)^(j.val+1)*z\n              Summable (term x) ∧ theta x ≠ 0 ∧ ‖theta z / theta x‖ = ‖r‖^(j.val+1)) ∧\n            ‖1-z‖^(ℓ-1) = (if p=ℓ then (ℓ : ℝ)⁻¹ else 1) ∧\n            ∀ σ : Fin m → Fin ℓ, Function.Injective σ →\n              let M : Matrix (Fin m) (Fin m) K := fun j i =>\n                theta z / theta ((r*z^(σ i).val)^(j.val+1)*z)\n              ‖M.det‖ = ‖r‖^(m*(m+1)/2) * ‖1-z‖^(m*(m-1)/2)",
+        "plain_statement": {
+          "zh": "红队 B · 在所有辅助素数下量出假设反例的联合 Θ 子式。",
+          "en": "Red Team B · Compute simultaneous theta minors for every auxiliary prime."
+        },
+        "brief": {
+          "zh": "对每个素数 ℓ≥7，令 m=(ℓ−1)/2。取同一 Tate 根 r^(2ℓ)=q、本原 ℓ 次单位根 ζ。用 m 个互异旋转 y=rζⁱ 作列且同一列覆盖 j=1,…,m 全部标签。证明实际比值 θ(q,ζ)/θ(q,yʲζ) 的子式绝对值为 |r|^(m(m+1)/2)|1−ζ|^(m(m−1)/2)。在有限循环群代数中，把第 j 行除以领先项后写成单项式加小系数修正。交替性保证每个误差行列式保留同一个 Vandermonde 因子，包括 p=ℓ 时。 除以行数 m 后，坏处 ℓ 的额外损失为 (ℓ−3)log ℓ/(4(ℓ−1))。对平方提升后的同一个三元组，既有质量下界 2ℓQ′≥5h′−10log 2 可转成缺额至少 βℓh′−Oℓ(1)，其中 βℓ=5(ℓ−3)(ℓ+1)/(24ℓ)。固定 ε>0 的假设反例于是迫使缺额越过 βℓ(1+ε/(2+ε))ρ′+K 的任意阈值。最后一步仍须把联合列同时送进实际标记包络。\n\n可引用全站已经验收的模块。按 verified-imports.json 中登记的名称在顶部各写一行 import。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "For each prime ℓ≥7, set m=(ℓ−1)/2. Select m distinct rotations of one root r with r^(2ℓ)=q. Each column uses one rotation in all m labels. Compute each minor of the actual theta ratios. Its absolute value is |r|^(m(m+1)/2)|1−ζ|^(m(m−1)/2). Expand the rows in the cyclic group algebra. Use alternation to keep the Vandermonde factor in every error term, including at p=ℓ. Divide log volume by m. The extra loss at p=ℓ is (ℓ−3)log ℓ/(4(ℓ−1)). The verified square lift gives 2ℓQ′≥5h′−10log 2. It gives a deficit of at least βℓh′−Oℓ(1), with βℓ=5(ℓ−3)(ℓ+1)/(24ℓ). A counterexample family with fixed ε would force this deficit above βℓ(1+ε/(2+ε))ρ′+K for every K. The marked hull still needs a membership proof for each joint column.\n\nYou can import verified modules from the platform. Use one import line per module in verified-imports.json. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/2303.01662",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-joshi-abc-red-team-joint-theta-minors",
+          "L-joshi-abc-red-team-counterexample-theta-volume"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.JoshiAbc.RedTeamJointThetaMinors",
+          "Conjectures.JoshiAbc.RedTeamCounterexampleThetaVolume"
+        ],
+        "file": "lean/Conjectures/JoshiAbc/RedTeamUniformJointThetaMinors.lean",
+        "module": "Conjectures.JoshiAbc.RedTeamUniformJointThetaMinors",
         "track": "07-global-heights",
         "route_source": "07-global-heights"
       },
@@ -33235,6 +33697,12 @@
             "route_source": "06-common-hull-and-szpiro"
           },
           {
+            "id": "L-joshi-abc-red-team-frey-tensor-order-cost",
+            "zh": "红队 A · 计算同根 Θ 三槽在每种系数阶下的张量包络代价。",
+            "en": "Red Team A · Compute the theta hull cost for every allowed coefficient order in three slots.",
+            "route_source": "06-common-hull-and-szpiro"
+          },
+          {
             "id": "L-joshi-abc-red-team-order-saturation",
             "zh": "abc 红队 A · 在已证的同一 Frey 轨道上，求全部中间系数序饱和之后的精确格指数。",
             "en": "ABC red A · Determine the exact lattice index after saturating the verified Frey orbit by every intermediate coefficient order.",
@@ -33263,6 +33731,12 @@
             "id": "L-joshi-abc-auxiliary-coefficient",
             "zh": "新路线 · 全局高度与 abc · JA-0062 · 为每个 ε 选择统一合适大小的辅助素数",
             "en": "New route · Global heights and abc · JA-0062 · Select the size of an auxiliary prime uniformly for each ε",
+            "route_source": "07-global-heights"
+          },
+          {
+            "id": "L-joshi-abc-blue-two-term-radical-root-bound",
+            "zh": "蓝队 · 只用两项的根基，把小加数估计推进到平方根指数。",
+            "en": "Blue · Obtain the square-root exponent with the radical of two terms.",
             "route_source": "07-global-heights"
           },
           {
@@ -33311,6 +33785,12 @@
             "id": "L-joshi-abc-red-team-joint-theta-minors",
             "zh": "abc 红队 B · 用同一根的七次旋转同时生成三个 Θ 槽，确定假设反例族所需的行列式体积。",
             "en": "ABC red B · Use simultaneous rotations of one root in three theta slots and bound the determinant volume required by a counterexample family.",
+            "route_source": "07-global-heights"
+          },
+          {
+            "id": "L-joshi-abc-red-team-uniform-joint-theta-minors",
+            "zh": "红队 B · 在所有辅助素数下量出假设反例的联合 Θ 子式。",
+            "en": "Red Team B · Compute simultaneous theta minors for every auxiliary prime.",
             "route_source": "07-global-heights"
           },
           {
@@ -46381,6 +46861,102 @@
     ],
     "gaps": [
       {
+        "id": "L-odd-perfect-blue-five-start-radical-prefix",
+        "statement": "by\n  classical\n  exact\n    let product := fun A : Finset ℕ => ∏ p ∈ A, (1 - (1 : ℚ) / p)\n    ∀ (A : Finset ℕ) (hne : A.Nonempty),\n      5 ∈ A → (∀ p ∈ A, 5 ≤ p ∧ p.Prime) →\n      product A ≤ 1 / 2 → (1 : ℚ) / 2 < product (A.erase (A.max' hne)) →\n      (∏ p ∈ A, (p : ℚ)) ≤ (8/5 : ℚ) ^ (2 ^ A.card) - (8/5 : ℚ) ^ (2 ^ (A.card - 1))",
+        "plain_statement": {
+          "zh": "蓝队 · 从 5 起步的首个丰度阈值前缀改进根基界",
+          "en": "Blue · Improve the radical bound for the first abundancy crossing that starts at five"
+        },
+        "brief": {
+          "zh": "令 A 为递增奇素数前缀，最小值 5。要求 ∏(1−1/p) 首次降至 1/2 或以下。证明 ∏p≤F_k(8/5)，其中 F_k(t)=t^(2^k)−t^(2^(k−1))、k=|A|。先按第二个素数展开有理差，再利用后续各项必须为奇素数，改进 Stone 的尾端递推。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Let A be an increasing prefix of odd primes starting at 5. Its product of (1−1/p) first reaches 1/2 or below. Prove that ∏p≤F_k(8/5), where F_k(t)=t^(2^k)−t^(2^(k−1)) and k=|A|. Split by the second prime and use the odd-prime condition in the tail recurrence. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://math.colgate.edu/~integers/y114/y114.pdf",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/BlueFiveStartRadicalPrefix.lean",
+        "module": "Conjectures.OddPerfect.BlueFiveStartRadicalPrefix",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-blue-primitive-component-radical",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun n : ℕ => n.divisors.sum id\n    ∀ n : ℕ, 0 < n → 2 * n ≤ sigma n →\n      (∀ d : ℕ, d ∣ n → d < n → sigma d < 2 * d) →\n      ∃ p ∈ n.primeFactors, p ^ (n.factorization p + 1) < 2 * (∏ q ∈ n.primeFactors, q)",
+        "plain_statement": {
+          "zh": "蓝队 · 本原非亏数必有一个素数幂小于其余不同素因子乘积的两倍",
+          "en": "Blue · A primitive non-deficient number has a component below twice the product of its other primes"
+        },
+        "brief": {
+          "zh": "设 n 的每个真因子均为亏数。证明至少一个 p^a∥n 满足 p^(a+1)<2 rad(n)。从 H=∏ p/(p−1) 的精确有理差 H−2 入手，控制其很小的情形。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Assume every proper divisor of n is deficient. Prove p^(a+1)<2 rad(n) for at least one component p^a of n. Start with the exact rational difference H−2 for H=∏ p/(p−1), and control the case where it is small. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/2005.12115v5",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/BluePrimitiveComponentRadical.lean",
+        "module": "Conjectures.OddPerfect.BluePrimitiveComponentRadical",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-blue-smooth-length-stratum",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun n : ℕ => n.divisors.sum id\n    ∀ b d s : ℕ, 0 < d → d < b → b.Coprime d →\n      ∀ P : Finset ℕ, P.Nonempty → (∀ ell ∈ P, ell.Prime) →\n        ∃ K : ℕ, ∀ n : ℕ, Odd n → d * sigma n = b * n →\n          ((n.primeFactors.filter fun p => ∀ ell ∈ P, ¬ ell ∣ n.factorization p + 1).card ≤ s) →\n          n.primeFactors.card ≤ K",
+        "plain_statement": {
+          "zh": "蓝队 · 固定粗源额度时，控制奇有理丰度数的素因子数",
+          "en": "Blue · Bound the support of odd integers of fixed abundancy with a fixed exceptional-source allowance"
+        },
+        "brief": {
+          "zh": "固定既约丰度 b/d>1、有限素数集 P 和额度 s。允许最多 s 个源 p 的指数长度 a+1 不被 P 中任何素数整除。对其余源用同一 Φ_ℓ(p) 筛，证明整个支撑大小一致有界。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Fix a reduced abundancy b/d>1, a finite set P of primes and an allowance s. Allow at most s sources p for which no prime of P divides the exponent length a+1. Sieve the remaining sources using the same Φ_ℓ(p) and bound the whole support uniformly. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/1609.08795v6",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/BlueSmoothLengthStratum.lean",
+        "module": "Conjectures.OddPerfect.BlueSmoothLengthStratum",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-euler-source-nontrivial-order-cap",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let targets := fun (D n : ℕ) (choose : ℕ → ℕ → Prop) =>\n      n.primeFactors.filter fun q => ∃ p ∈ incoming n q,\n        0 < degree p q ∧ degree p q ≤ D ∧ choose p q\n    ∀ D : ℕ, ∃ A : ℕ, ∀ n : ℕ, Odd n → n.Perfect →\n      (targets D n (fun p q => 1 < degree p q ∧ Odd (n.factorization p))).card ≤ A",
+        "plain_statement": {
+          "zh": "蓝队 · 控制由欧拉素因子发出的非一阶短边",
+          "en": "Blue · Bound nontrivial short-order targets from the Euler source"
+        },
+        "brief": {
+          "zh": "只计固定 D 下来自奇数指数源 p 的 2≤ord_q(p)≤D 的不同目标。奇完全数中这种源只有欧拉素因子。先按实际阶 d 分离 Φ_d(p)，再用其入边赋值分摊与 p≡aₚ≡1 (mod 4) 约束其中可以长期保留的异常目标。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Count distinct targets of orders 2 through D from sources p with odd valuation. The Euler prime is the single such source. Split the targets by actual order d into factors of Φ_d(p). Test the valuation sharing into each target together with p≡aₚ≡1 (mod 4). Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/EulerSourceNontrivialOrderCap.lean",
+        "module": "Conjectures.OddPerfect.EulerSourceNontrivialOrderCap",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
         "id": "L-odd-perfect-finiteness",
         "statement": "Set.Finite {n : ℕ | Odd n ∧ n.Perfect}",
         "plain_statement": {
@@ -46407,6 +46983,102 @@
         "route_source": "blue-factor-chains"
       },
       {
+        "id": "L-odd-perfect-order-one-target-cap",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let targets := fun (D n : ℕ) (choose : ℕ → ℕ → Prop) =>\n      n.primeFactors.filter fun q => ∃ p ∈ incoming n q,\n        0 < degree p q ∧ degree p q ≤ D ∧ choose p q\n    ∃ A : ℕ, ∀ n : ℕ, Odd n → n.Perfect →\n      (targets 1 n (fun _ _ => True)).card ≤ A",
+        "plain_statement": {
+          "zh": "蓝队 · 带有一阶入边的目标能否有统一上界？",
+          "en": "Blue · Bound distinct targets of order-one edges"
+        },
+        "brief": {
+          "zh": "对奇完全数 n，设 aₚ=vₚ(n)。若 p≡1 (mod q) 且 q∣aₚ+1，则真实 σ 边 p→q 的阶为 1。对所有源合并重复的 q，求与 n 无关的基数上界。用 LTE 按 q 列出来自 aₚ+1 的赋值，并比较同一 q 上其余圆分入边承接的赋值。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "For an odd perfect n, set aₚ=vₚ(n). An order-one edge p→q has p≡1 (mod q) and q∣aₚ+1. Count each target q once. Seek an absolute bound. Use lifting the exponent to track the valuation from aₚ+1. Compare it with the valuation supplied by the remaining cyclotomic edges into q. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/OrderOneTargetCap.lean",
+        "module": "Conjectures.OddPerfect.OrderOneTargetCap",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-rough-collision-all-sources-below",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let short := fun (D n : ℕ) => n.primeFactors.filter fun q =>\n      ∃ p ∈ incoming n q, 0 < degree p q ∧ degree p q ≤ D\n    let rough := fun (D n p : ℕ) =>\n      ∀ l ∈ (n.factorization p + 1).primeFactors, D < l\n    let long := fun (D n p : ℕ) => n.primeFactors.filter fun q =>\n      p ∈ incoming n q ∧ D < degree p q\n    let relevant := fun (D n q : ℕ) =>\n      (∃ p ∈ incoming n q, rough D n p ∧ q ∈ long D n p) ∧\n      (∀ p ∈ incoming n q, p < q)\n    ∃ D K : ℕ, 5 ≤ D ∧ 0 < K ∧ ∀ n : ℕ, Odd n → n.Perfect →\n      let B : ℕ := n.primeFactors.sum fun q =>\n        @ite ℕ (relevant D n q) (Classical.propDecidable _) ((incoming n q).card - 1) 0\n      12 * B ≤ n.primeFactors.card + K * ((short D n).card + 1)",
+        "plain_statement": {
+          "zh": "蓝队 · 所有入边源都低于目标时的长阶碰撞",
+          "en": "Blue · Bound long-order collisions when all sources are smaller"
+        },
+        "brief": {
+          "zh": "设 U 是接到一个长阶粗指数边的目标。粗指数指源的 aₚ+1 的所有素因子都大于 D。只计 U 中满足大小条件的目标，并在每个目标上计全部真实入边数减一，求 12B≤ω+K(1+C_D)。使用 p<q 时入边源在模 q 下各占不同剩余类。按 q−1 的阶层计算真实赋值。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Let U contain targets of long-order edges from sources whose exponent index has no prime factor at most D. Restrict U to targets with the stated size condition. Count all incoming edges at each target and subtract one. Seek 12B≤ω+K(1+C_D). When p<q, the sources have distinct residues modulo q. Group the valuation contributions by the order dividing q−1. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/RoughCollisionAllSourcesBelow.lean",
+        "module": "Conjectures.OddPerfect.RoughCollisionAllSourcesBelow",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-rough-collision-some-source-above",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let short := fun (D n : ℕ) => n.primeFactors.filter fun q =>\n      ∃ p ∈ incoming n q, 0 < degree p q ∧ degree p q ≤ D\n    let rough := fun (D n p : ℕ) =>\n      ∀ l ∈ (n.factorization p + 1).primeFactors, D < l\n    let long := fun (D n p : ℕ) => n.primeFactors.filter fun q =>\n      p ∈ incoming n q ∧ D < degree p q\n    let relevant := fun (D n q : ℕ) =>\n      (∃ p ∈ incoming n q, rough D n p ∧ q ∈ long D n p) ∧\n      (∃ p ∈ incoming n q, q < p)\n    ∃ D K : ℕ, 5 ≤ D ∧ 0 < K ∧ ∀ n : ℕ, Odd n → n.Perfect →\n      let B : ℕ := n.primeFactors.sum fun q =>\n        @ite ℕ (relevant D n q) (Classical.propDecidable _) ((incoming n q).card - 1) 0\n      12 * B ≤ n.primeFactors.card + K * ((short D n).card + 1)",
+        "plain_statement": {
+          "zh": "蓝队 · 至少一条入边从较大源发出时的长阶碰撞",
+          "en": "Blue · Bound long-order collisions when some source is larger"
+        },
+        "brief": {
+          "zh": "设 U 是接到一个长阶粗指数边的目标。粗指数指源的 aₚ+1 的所有素因子都大于 D。只计 U 中满足大小条件的目标，并在每个目标上计全部真实入边数减一，求 12B≤ω+K(1+C_D)。处理 p>q 时多个源可能位于同一剩余类。把 p 的实际素因数支撑与 q 处赋值总额配对。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Let U contain targets of long-order edges from sources whose exponent index has no prime factor at most D. Restrict U to targets with the stated size condition. Count all incoming edges at each target and subtract one. Seek 12B≤ω+K(1+C_D). Sources above q can have the same residue modulo q. Control the repeated residues using the actual factor support and the q-adic valuation sum. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/RoughCollisionSomeSourceAbove.lean",
+        "module": "Conjectures.OddPerfect.RoughCollisionSomeSourceAbove",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-rough-ramified-singleton-count",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let short := fun (D n : ℕ) => n.primeFactors.filter fun q =>\n      ∃ p ∈ incoming n q, 0 < degree p q ∧ degree p q ≤ D\n    let rough := fun (D n p : ℕ) =>\n      ∀ l ∈ (n.factorization p + 1).primeFactors, D < l\n    let long := fun (D n p : ℕ) => n.primeFactors.filter fun q =>\n      p ∈ incoming n q ∧ D < degree p q\n    ∃ D K : ℕ, 5 ≤ D ∧ 0 < K ∧ ∀ n : ℕ, Odd n → n.Perfect →\n      let special := n.primeFactors.filter fun p =>\n        let l := n.factorization p + 1\n        D < l ∧ l.Prime ∧ p % l = 1 ∧\n        ∃ q, long D n p = {q} ∧ (incoming n q).card = 1 ∧ Even (n.factorization q)\n      special.card ≤ K * ((short D n).card + 1)",
+        "plain_statement": {
+          "zh": "蓝队 · 限制长阶单目标且发生分歧的源",
+          "en": "Blue · Bound ramified rough sources with one long-order target"
+        },
+        "brief": {
+          "zh": "取 aₚ+1=ℓ>D 为奇素数、p≡1 (mod ℓ) 的源 p。要求唯一长阶目标 q 仅有这一条真实入边，且 a_q 为偶数。求这类源的数目 ≤K(1+C_D(n))。此时 Φ_ℓ(p)=ℓ·q^{a_q}，可研究这种圆分平方类与同一个 n 的 ℓ 进项容量。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Take sources p with aₚ+1=ℓ>D prime and p≡1 (mod ℓ). Require the unique long-order target q to receive only this edge and to have even valuation. Seek at most K(1+C_D(n)) such sources. Here Φ_ℓ(p)=ℓ·q^{a_q}. Study that cyclotomic square class and the valuation at ℓ in the same n. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/RoughRamifiedSingletonCount.lean",
+        "module": "Conjectures.OddPerfect.RoughRamifiedSingletonCount",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
         "id": "L-odd-perfect-short-order-cap",
         "statement": "by\n  classical\n  exact\n    let sigma := fun n : ℕ => n.divisors.sum id\n    let captured := fun D n : ℕ => (n.primeFactors.filter fun q =>\n      ∃ p ∈ n.primeFactors, p ≠ q ∧ q ∣ sigma (p ^ n.factorization p) ∧\n        ∃ h ∈ Finset.Icc 1 D, p ^ h % q = 1).card\n    ∀ D : ℕ, ∃ C : ℕ, ∀ n : ℕ, Odd n → n.Perfect → captured D n ≤ C",
         "plain_statement": {
@@ -46424,8 +47096,8 @@
         "reductions": true,
         "imports": [],
         "depends_on": [],
-        "module": "Conjectures.OddPerfect.ShortOrderCap",
         "file": "lean/Conjectures/OddPerfect/ShortOrderCap.lean",
+        "module": "Conjectures.OddPerfect.ShortOrderCap",
         "track": "blue-factor-chains",
         "route_source": "blue-factor-chains"
       },
@@ -46447,10 +47119,82 @@
         "reductions": true,
         "imports": [],
         "depends_on": [],
-        "module": "Conjectures.OddPerfect.ShortOrderCoverage",
         "file": "lean/Conjectures/OddPerfect/ShortOrderCoverage.lean",
+        "module": "Conjectures.OddPerfect.ShortOrderCoverage",
         "track": "blue-factor-chains",
         "route_source": "blue-factor-chains"
+      },
+      {
+        "id": "L-odd-perfect-short-prime-exponent-source-count",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let sources := fun (l n : ℕ) =>\n      n.primeFactors.filter fun p => l ∣ n.factorization p + 1\n    let targets := fun (l n : ℕ) => n.primeFactors.filter fun q =>\n      ∃ p ∈ sources l n, q ∣ sigma (p ^ (l - 1))\n    ∀ l : ℕ, l.Prime → 2 < l → ∃ K : ℕ, 0 < K ∧\n      ∀ n : ℕ, Odd n → n.Perfect → (sources l n).card ≤ K * ((targets l n).card + 1)",
+        "plain_statement": {
+          "zh": "蓝队 · 短素数指数的源素因子能否按目标数线性计数？",
+          "en": "Blue · Count sources with a short prime divisor of the exponent index"
+        },
+        "brief": {
+          "zh": "固定奇素数 ℓ。取所有 ℓ∣aₚ+1 的源 p，记 U_ℓ 为这些源的 Φ_ℓ(p) 的不同素因子并集。求源的总数 ≤K_ℓ(1+|U_ℓ|)。在圆分域中先用两条共轭 p−ζ、p−ζ² 写成 S 单位方程，再保留同一奇完全数的赋值容量和各行的原始除数。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Fix an odd prime ℓ. Take the sources p with ℓ∣aₚ+1. Let U_ℓ be the union of the prime factors of their Φ_ℓ(p). Seek at most K_ℓ(1+|U_ℓ|) sources. Start with the S-unit equation from p−ζ and p−ζ². Use the valuation capacity in the one odd perfect number and the primitive factors of each source. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0409604v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/ShortPrimeExponentSourceCount.lean",
+        "module": "Conjectures.OddPerfect.ShortPrimeExponentSourceCount",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-square-source-downward-order-cap",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let targets := fun (D n : ℕ) (choose : ℕ → ℕ → Prop) =>\n      n.primeFactors.filter fun q => ∃ p ∈ incoming n q,\n        0 < degree p q ∧ degree p q ≤ D ∧ choose p q\n    ∀ D : ℕ, ∃ A : ℕ, ∀ n : ℕ, Odd n → n.Perfect →\n      (targets D n (fun p q => 1 < degree p q ∧ Even (n.factorization p) ∧ q < p)).card ≤ A",
+        "plain_statement": {
+          "zh": "蓝队 · 控制平方部分的下行短阶目标",
+          "en": "Blue · Bound downward short-order targets from the square part"
+        },
+        "brief": {
+          "zh": "对偶数指数源 p，只计 q < p 且真实阶在 [2,D] 中的 σ 边，合并相同目标后求只依赖 D 的上界。在每个目标 q 固定 d，源落在模 q 的 φ(d) 个原根剩余类。大于 q 的源可重复剩余类，因此需要直接控制 n 的素因子支撑在这些剩余类中的重叠，并使用真实 σ 赋值。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use σ-edges from even-exponent sources p with q < p and actual order in [2,D]. Bound the number of distinct targets in terms of D. For each fixed order d and target q, the sources lie in φ(d) primitive residue classes modulo q. Sources above q can repeat a residue. Use the actual support of n and the σ valuations to control these overlaps. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/SquareSourceDownwardOrderCap.lean",
+        "module": "Conjectures.OddPerfect.SquareSourceDownwardOrderCap",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-square-source-upward-order-cap",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun m : ℕ => m.divisors.sum id\n    let incoming := fun (n q : ℕ) => n.primeFactors.filter fun p =>\n      p ≠ q ∧ q ∣ sigma (p ^ n.factorization p)\n    let degree := fun (p q : ℕ) => orderOf (p : ZMod q)\n    let targets := fun (D n : ℕ) (choose : ℕ → ℕ → Prop) =>\n      n.primeFactors.filter fun q => ∃ p ∈ incoming n q,\n        0 < degree p q ∧ degree p q ≤ D ∧ choose p q\n    ∀ D : ℕ, ∃ A : ℕ, ∀ n : ℕ, Odd n → n.Perfect →\n      (targets D n (fun p q => 1 < degree p q ∧ Even (n.factorization p) ∧ p < q)).card ≤ A",
+        "plain_statement": {
+          "zh": "蓝队 · 控制平方部分的上行短阶目标",
+          "en": "Blue · Bound upward short-order targets from the square part"
+        },
+        "brief": {
+          "zh": "对偶数指数源 p，只计 p < q 且真实阶在 [2,D] 中的 σ 边，合并相同目标后求只依赖 D 的上界。先用 Φ_d(p) 的大小限制每个 p 发出的上行边，再用小于 q 的源在模 q 中各占不同剩余类的约束。尝试把两端约束与实际 σ 赋值平衡结合。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Use σ-edges from even-exponent sources p with p < q and actual order in [2,D]. Bound the number of distinct targets in terms of D. First bound the upward edges per source using the size of Φ_d(p). Sources below q also have distinct residues modulo q. Combine these restrictions with the actual σ valuation balance. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/pdf/math/0602485v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/SquareSourceUpwardOrderCap.lean",
+        "module": "Conjectures.OddPerfect.SquareSourceUpwardOrderCap",
+        "track": "blue-factor-chains",
+        "route_source": "blue-factor-chains",
+        "imports": []
       },
       {
         "id": "L-odd-perfect-coprime-square-repair",
@@ -46470,10 +47214,114 @@
         "reductions": true,
         "imports": [],
         "depends_on": [],
-        "module": "Conjectures.OddPerfect.CoprimeSquareRepair",
         "file": "lean/Conjectures/OddPerfect/CoprimeSquareRepair.lean",
+        "module": "Conjectures.OddPerfect.CoprimeSquareRepair",
         "track": "red-escape",
         "route_source": "red-escape"
+      },
+      {
+        "id": "L-odd-perfect-red-a-forced-square-excess",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun n : ℕ => n.divisors.sum id\n    let captured := fun D n : ℕ => (n.primeFactors.filter fun q =>\n      ∃ p ∈ n.primeFactors, p ≠ q ∧ q ∣ sigma (p ^ n.factorization p) ∧\n        ∃ h ∈ Finset.Icc 1 D, p ^ h % q = 1).card\n    let seed := fun j n r : ℕ =>\n      j < n ∧ Odd n ∧ (∃ e a s : ℕ, e.Prime ∧ e % 4 = 1 ∧ e.Coprime s ∧ n = e^(4*a+1)*s^2) ∧\n      r.Prime ∧ j < r ∧ r ∣ n ∧ n ∣ r * sigma n ∧ ¬n ∣ sigma n ∧\n      n < sigma n ∧ sigma n < 2*n ∧ j * (2*n - sigma n) < n ∧\n      2*(j+1)*(captured j n + 1) ≤ n.primeFactors.card\n    let squareMultiple := fun s : ℕ => ∏ q ∈ s.primeFactors, q ^ (2 * ((s.factorization q + 1) / 2))\n\n    ∀ j : ℕ, 0 < j → ∃ n r s : ℕ,\n      seed j n r ∧ s.Coprime n ∧ sigma n = 2 * (n / r) * s ∧\n      (∀ q ∈ s.primeFactors, j < q) ∧\n      sigma s < r ∧ r * squareMultiple s < sigma (squareMultiple s) * s",
+        "plain_statement": {
+          "zh": "红队 A · 构造旧支撑完全对账、但强制平方已经丰度超额的种子族",
+          "en": "Red Team A · Construct exact low-capture seeds whose forced square already exceeds the abundancy budget"
+        },
+        "brief": {
+          "zh": "保留全部原种子约束。令 σ(n)=2(n/r)s 且 (n,s)=1，s 的每个素因子大于 j。设 b 为 s 的最小平方倍数。构造 σ(s)/s<r/s<σ(b)/b 的同族；左侧必须严格成立。寻找按奇次进入 s 的素数，再在同一 CRT 构造里把丰度缺口调进两个阈值之间。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Keep all the seed conditions. Write σ(n)=2(n/r)s with gcd(n,s)=1 and all prime divisors of s above j. Let b be the least square multiple of s. Construct the strict inequalities σ(s)/s<r/s<σ(b)/b. Find a prime with odd valuation in s and tune the deficit between the two thresholds in the same CRT construction. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/bb62ecdf07f1260f5571d9c13ad7974c1ab904e1/lean/Conjectures/OddPerfect/SingleDeficitSeeds.lean#L524",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-odd-perfect-single-deficit-seeds"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.OddPerfect.SingleDeficitSeeds"
+        ],
+        "file": "lean/Conjectures/OddPerfect/RedAForcedSquareExcess.lean",
+        "module": "Conjectures.OddPerfect.RedAForcedSquareExcess",
+        "track": "red-escape",
+        "route_source": "red-escape"
+      },
+      {
+        "id": "L-odd-perfect-red-a-square-budget-room",
+        "statement": "by\n  classical\n  exact\n    let sigma := fun n : ℕ => n.divisors.sum id\n    let captured := fun D n : ℕ => (n.primeFactors.filter fun q =>\n      ∃ p ∈ n.primeFactors, p ≠ q ∧ q ∣ sigma (p ^ n.factorization p) ∧\n        ∃ h ∈ Finset.Icc 1 D, p ^ h % q = 1).card\n    let seed := fun j n r : ℕ =>\n      j < n ∧ Odd n ∧ (∃ e a s : ℕ, e.Prime ∧ e % 4 = 1 ∧ e.Coprime s ∧ n = e^(4*a+1)*s^2) ∧\n      r.Prime ∧ j < r ∧ r ∣ n ∧ n ∣ r * sigma n ∧ ¬n ∣ sigma n ∧\n      n < sigma n ∧ sigma n < 2*n ∧ j * (2*n - sigma n) < n ∧\n      2*(j+1)*(captured j n + 1) ≤ n.primeFactors.card\n    let squareMultiple := fun s : ℕ => ∏ q ∈ s.primeFactors, q ^ (2 * ((s.factorization q + 1) / 2))\n\n    ∀ j : ℕ, 0 < j → ∃ n r s : ℕ,\n      seed j n r ∧ s.Coprime n ∧ sigma n = 2 * (n / r) * s ∧\n      (∀ q ∈ s.primeFactors, j < q) ∧\n      20 * j * sigma (squareMultiple s) * s + s * squareMultiple s ≤ 20 * j * r * squareMultiple s",
+        "plain_statement": {
+          "zh": "红队 A · 构造旧支撑赋值精确且强制平方留有丰度余量的低捕获种子",
+          "en": "Red Team A · Construct low-capture seeds with exact old valuations and room after the forced square"
+        },
+        "brief": {
+          "zh": "在原种子的全部条件上写 σ(n)=2(n/r)s，要求 s 与 n 互素、s 的素因子均大于 j。令 b 为 s 的最小平方倍数。要求 σ(b)/b+1/(20j)≤r/s。先用模 p² 的抬升精确支付旧指数，再控制新分子全部素因子的倒数质量。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Keep all the seed conditions. Write σ(n)=2(n/r)s, require s to be coprime to n, and require its prime factors to exceed j. Let b be the least square multiple of s. Require σ(b)/b+1/(20j)≤r/s. Lift residues modulo p² to pay the old valuations exactly, then bound the reciprocal mass of the primes of s. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/bb62ecdf07f1260f5571d9c13ad7974c1ab904e1/lean/Conjectures/OddPerfect/SingleDeficitSeeds.lean#L524",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [
+          "L-odd-perfect-single-deficit-seeds"
+        ],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "imports": [
+          "Conjectures.OddPerfect.SingleDeficitSeeds"
+        ],
+        "file": "lean/Conjectures/OddPerfect/RedASquareBudgetRoom.lean",
+        "module": "Conjectures.OddPerfect.RedASquareBudgetRoom",
+        "track": "red-escape",
+        "route_source": "red-escape"
+      },
+      {
+        "id": "L-odd-perfect-red-b-euler-top-three-product",
+        "statement": "by\n  classical\n  exact\n    ∀ n a b c : ℕ, Odd n → n.Perfect →\n      a ∈ n.primeFactors → b ∈ n.primeFactors → c ∈ n.primeFactors →\n      a < b → b < c →\n      (∀ p ∈ n.primeFactors, p ≠ b → p ≠ c → p ≤ a) →\n      n.factorization a = 2 → n.factorization b = 2 → n.factorization c = 1 →\n      (a * b * c)^12 < (2*n)^7",
+        "plain_statement": {
+          "zh": "红队 B · 欧拉素数最大时三个最大分量的因子链乘积预算",
+          "en": "Red Team B · A factor-chain product budget when the Euler prime is the largest"
+        },
+        "brief": {
+          "zh": "设 a<b<c 是真实奇完全数 n 的三个最大素因子，指数依次为 2,2,1。证明 (abc)^12<(2n)^7。逐一使用 a、c 是否进入 σ(b²) 和 b 是否进入 c+1 的赋值信息。重点处理旧论证仍只得到 3/5 的重叠分支。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "Let a<b<c be the three largest primes of an odd perfect n, with exponents 2,2,1. Prove (abc)^12<(2n)^7. Track the valuations from σ(b²) at a and c and from c+1 at b. Focus on the overlaps for which the current bound has exponent 3/5. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/1908.09420v3",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/RedBEulerTopThreeProduct.lean",
+        "module": "Conjectures.OddPerfect.RedBEulerTopThreeProduct",
+        "track": "red-escape",
+        "route_source": "red-escape",
+        "imports": []
+      },
+      {
+        "id": "L-odd-perfect-red-b-valuation-load-no-three",
+        "statement": "by\n  classical\n  exact\n    ∀ n : ℕ, Odd n → n.Perfect → ¬ 3 ∣ n →\n      11 * n.primeFactors.card ≤ 4 * (∑ p ∈ n.primeFactors, n.factorization p) + 8",
+        "plain_statement": {
+          "zh": "红队 B · 无 3 的真奇完全数必须承担的总赋值负荷",
+          "en": "Red Team B · Required valuation load for odd perfect numbers coprime to three"
+        },
+        "brief": {
+          "zh": "若 3∤n 且 n 是奇完全数，证明 4Ω(n)+8≥11ω(n)。用 σ(p²) 的三个素因子碰撞、σ(p⁴) 的重边与欧拉因子供给，收紧两种计数在同一靶素数上的组合。 可使用全站已核验模块。在 https://jenkins-hook.goldbach.tech/verified-imports.json 查找模块，逐行导入。gap.imports 列出建议模块。社区模块连同传递依赖最多 16 个。",
+          "en": "If 3∤n and n is odd perfect, prove 4Ω(n)+8≥11ω(n). Tighten the joint count of collisions from σ(p²), repeated edges from σ(p⁴), and the supply from the Euler component at the same target primes. Use verified modules from any desk. Find them at https://jenkins-hook.goldbach.tech/verified-imports.json. Import each module on a separate line. See gap.imports for suggestions. The limit is 16 community modules including transitive dependencies."
+        },
+        "source": "https://arxiv.org/abs/2303.11974v1",
+        "program": "correlation",
+        "parallel": true,
+        "depends_on": [],
+        "role": "target",
+        "challenge_only": false,
+        "claims_closed": false,
+        "file": "lean/Conjectures/OddPerfect/RedBValuationLoadNoThree.lean",
+        "module": "Conjectures.OddPerfect.RedBValuationLoadNoThree",
+        "track": "red-escape",
+        "route_source": "red-escape",
+        "imports": []
       },
       {
         "id": "L-odd-perfect-single-deficit-seeds",
@@ -46493,8 +47341,8 @@
         "reductions": true,
         "imports": [],
         "depends_on": [],
-        "module": "Conjectures.OddPerfect.SingleDeficitSeeds",
         "file": "lean/Conjectures/OddPerfect/SingleDeficitSeeds.lean",
+        "module": "Conjectures.OddPerfect.SingleDeficitSeeds",
         "track": "red-escape",
         "route_source": "red-escape"
       }
@@ -46511,9 +47359,57 @@
         ],
         "tasks": [
           {
+            "id": "L-odd-perfect-blue-five-start-radical-prefix",
+            "zh": "蓝队 · 从 5 起步的首个丰度阈值前缀改进根基界",
+            "en": "Blue · Improve the radical bound for the first abundancy crossing that starts at five",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-blue-primitive-component-radical",
+            "zh": "蓝队 · 本原非亏数必有一个素数幂小于其余不同素因子乘积的两倍",
+            "en": "Blue · A primitive non-deficient number has a component below twice the product of its other primes",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-blue-smooth-length-stratum",
+            "zh": "蓝队 · 固定粗源额度时，控制奇有理丰度数的素因子数",
+            "en": "Blue · Bound the support of odd integers of fixed abundancy with a fixed exceptional-source allowance",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-euler-source-nontrivial-order-cap",
+            "zh": "蓝队 · 控制由欧拉素因子发出的非一阶短边",
+            "en": "Blue · Bound nontrivial short-order targets from the Euler source",
+            "route_source": "blue-factor-chains"
+          },
+          {
             "id": "L-odd-perfect-finiteness",
             "zh": "蓝队终点 · 证明奇完全数集合有限。",
             "en": "Blue endpoint · Prove that the set of odd perfect numbers is finite.",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-order-one-target-cap",
+            "zh": "蓝队 · 带有一阶入边的目标能否有统一上界？",
+            "en": "Blue · Bound distinct targets of order-one edges",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-rough-collision-all-sources-below",
+            "zh": "蓝队 · 所有入边源都低于目标时的长阶碰撞",
+            "en": "Blue · Bound long-order collisions when all sources are smaller",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-rough-collision-some-source-above",
+            "zh": "蓝队 · 至少一条入边从较大源发出时的长阶碰撞",
+            "en": "Blue · Bound long-order collisions when some source is larger",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-rough-ramified-singleton-count",
+            "zh": "蓝队 · 限制长阶单目标且发生分歧的源",
+            "en": "Blue · Bound ramified rough sources with one long-order target",
             "route_source": "blue-factor-chains"
           },
           {
@@ -46526,6 +47422,24 @@
             "id": "L-odd-perfect-short-order-coverage",
             "zh": "蓝队 · 一个固定阶阈值能否覆盖足够多的真实支撑？",
             "en": "Blue · Can one fixed order cutoff cover enough of the actual prime support?",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-short-prime-exponent-source-count",
+            "zh": "蓝队 · 短素数指数的源素因子能否按目标数线性计数？",
+            "en": "Blue · Count sources with a short prime divisor of the exponent index",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-square-source-downward-order-cap",
+            "zh": "蓝队 · 控制平方部分的下行短阶目标",
+            "en": "Blue · Bound downward short-order targets from the square part",
+            "route_source": "blue-factor-chains"
+          },
+          {
+            "id": "L-odd-perfect-square-source-upward-order-cap",
+            "zh": "蓝队 · 控制平方部分的上行短阶目标",
+            "en": "Blue · Bound upward short-order targets from the square part",
             "route_source": "blue-factor-chains"
           }
         ],
@@ -46545,6 +47459,30 @@
             "id": "L-odd-perfect-coprime-square-repair",
             "zh": "红队 · 用互素奇平方补齐一单位缺额，并控制新增短阶捕获。",
             "en": "Red · Repair the missing valuation with an odd coprime square while limiting new short-order captures.",
+            "route_source": "red-escape"
+          },
+          {
+            "id": "L-odd-perfect-red-a-forced-square-excess",
+            "zh": "红队 A · 构造旧支撑完全对账、但强制平方已经丰度超额的种子族",
+            "en": "Red Team A · Construct exact low-capture seeds whose forced square already exceeds the abundancy budget",
+            "route_source": "red-escape"
+          },
+          {
+            "id": "L-odd-perfect-red-a-square-budget-room",
+            "zh": "红队 A · 构造旧支撑赋值精确且强制平方留有丰度余量的低捕获种子",
+            "en": "Red Team A · Construct low-capture seeds with exact old valuations and room after the forced square",
+            "route_source": "red-escape"
+          },
+          {
+            "id": "L-odd-perfect-red-b-euler-top-three-product",
+            "zh": "红队 B · 欧拉素数最大时三个最大分量的因子链乘积预算",
+            "en": "Red Team B · A factor-chain product budget when the Euler prime is the largest",
+            "route_source": "red-escape"
+          },
+          {
+            "id": "L-odd-perfect-red-b-valuation-load-no-three",
+            "zh": "红队 B · 无 3 的真奇完全数必须承担的总赋值负荷",
+            "en": "Red Team B · Required valuation load for odd perfect numbers coprime to three",
             "route_source": "red-escape"
           },
           {
