@@ -18142,6 +18142,127 @@ theorem dilatedModelDiagonalAnnulusEnergy_eventually_linear :
     _ ≤ 3221323776 * (n : ℝ) := by gcongr
     _ ≤ _ := by gcongr; norm_num
 
+/-- The diagonal annulus energy before the final coarsening: the actual scale is
+`n^{1/3} (log n)^{18}`, not `n`. -/
+theorem dilatedModelDiagonalAnnulusEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        3221323776 * ((n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18) := by
+  have hlogsmall : ∀ᶠ n : ℕ in Filter.atTop,
+      2 * Real.log n ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (1 : ℕ)
+      (by norm_num : (0 : ℝ) < 1 / 4)).def (by norm_num : (0 : ℝ) < 1 / 2)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    have hnorm : ‖Real.log n‖ ≤ (1 / 2 : ℝ) * ‖(n : ℝ) ^ (1 / 4 : ℝ)‖ := by
+      simpa only [Real.rpow_natCast, pow_one, one_mul] using hn
+    rw [Real.norm_of_nonneg (Real.log_nonneg hnR),
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _)] at hnorm
+    linarith
+  have hlog18 : ∀ᶠ n : ℕ in Filter.atTop,
+      (Real.log n) ^ 18 ≤ (n : ℝ) ^ (2 / 3 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (18 : ℕ)
+      (by norm_num : (0 : ℝ) < 2 / 3)).def (by norm_num : (0 : ℝ) < 1)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+    simpa only [Real.rpow_natCast, one_mul,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (by positivity : 0 ≤ (Real.log n) ^ 18)] using hn
+  filter_upwards [eventually_n_div_lowCut_ge 1, eventually_power_quarter_le_cutoffH,
+    hlogsmall, hlog18, Filter.eventually_ge_atTop 3]
+    with n hNmin hquarter hlogsmall hnlog hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hH := cutoffH_le_power_log n (by omega)
+  have hRle := longModulusCutoff_le_two_log n hNmin
+  have hlog1 : (1 : ℝ) ≤ Real.log n := by
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn3
+    have hmono := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hRplus : ((longModulusCutoff n : ℝ) + 1) ≤ 3 * Real.log n := by nlinarith
+  have hRreal : (longModulusCutoff n : ℝ) ≤ (cutoffH n : ℝ) :=
+    hRle.trans (hlogsmall.trans hquarter)
+  have hRnat : longModulusCutoff n ≤ cutoffH n := by exact_mod_cast hRreal
+  have hB4 : (lowCut n : ℝ) ^ 4 ≤ (n : ℝ) := by
+    calc
+      _ = ((lowCut n : ℝ) ^ 2) ^ 2 := by ring
+      _ ≤ (Real.sqrt n) ^ 2 := pow_le_pow_left₀ (by positivity) (lowCut_sq_le_sqrt n hn0) 2
+      _ = _ := Real.sq_sqrt (Nat.cast_nonneg n)
+  have hlogplus : 1 + Real.log n ≤ 2 * Real.log n := by linarith
+  have hlogpow : (1 + Real.log n) ^ 15 ≤ (2 * Real.log n) ^ 15 :=
+    pow_le_pow_left₀ (by positivity) hlogplus 15
+  have hpow : (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 ≤ (n : ℝ) := by
+    calc
+      _ ≤ (n : ℝ) ^ (1 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ) :=
+        mul_le_mul_of_nonneg_left hnlog (by positivity)
+      _ = _ := by rw [← Real.rpow_add hnR]; norm_num
+  have hlog3_18 : (Real.log n) ^ 3 ≤ (Real.log n) ^ 18 :=
+    pow_le_pow_right₀ hlog1 (by omega)
+  calc
+    _ ≤ (4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15) *
+        (2 * (((cutoffH n : ℝ) - (longModulusCutoff n : ℝ)) / (n : ℝ))) *
+        ((longModulusCutoff n : ℝ) + 1) :=
+      dilatedModelDiagonalAnnulusEnergy_le_cap n (longModulusCutoff n)
+        (longModulusCutoff n) hn0 hRnat
+    _ ≤ (4 * (n : ℝ) + 4 * (n : ℝ) * (2 * Real.log n) ^ 15) *
+        (2 * ((4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) / (n : ℝ))) *
+        (3 * Real.log n) := by
+      have hC : 4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15 ≤
+          4 * (n : ℝ) + 4 * (n : ℝ) * (2 * Real.log n) ^ 15 := by gcongr
+      have hwidth : 2 * (((cutoffH n : ℝ) - (longModulusCutoff n : ℝ)) / (n : ℝ)) ≤
+          2 * ((4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) / (n : ℝ)) := by
+        have hdiff : (cutoffH n : ℝ) - (longModulusCutoff n : ℝ) ≤
+            4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 := by
+          have hR0 : (0 : ℝ) ≤ longModulusCutoff n := Nat.cast_nonneg _
+          linarith
+        gcongr
+      have hC0 : 0 ≤ 4 * (lowCut n : ℝ) ^ 4 + 4 * (n : ℝ) * (1 + Real.log n) ^ 15 := by
+        positivity
+      have hw0 : 0 ≤ 2 * (((cutoffH n : ℝ) - (longModulusCutoff n : ℝ)) / (n : ℝ)) := by
+        have : (0 : ℝ) ≤ (cutoffH n : ℝ) - (longModulusCutoff n : ℝ) := by linarith
+        positivity
+      exact mul_le_mul (mul_le_mul hC hwidth hw0 (by positivity)) hRplus (by positivity) (by positivity)
+    _ = 98304 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 3 +
+        3221225472 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 := by
+      field_simp
+      ring
+    _ ≤ 98304 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 +
+        3221225472 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18 := by
+      gcongr
+    _ = 3221323776 * ((n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18) := by ring
+
+/-- **The diagonal annulus energy is `o(n)`.**  Sharpening M175's `O(n)` bound.  With the
+M184 heuristic that the *total* skirt model energy may be `Θ(n log log n)`, this turns the
+question of whether `hoff` (the signed off-diagonal annulus energy) can be `O(n)` into a
+decidable one. -/
+theorem dilatedModelDiagonalAnnulusEnergy_eventually_small :
+    ∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n) ≤
+        δ * (n : ℝ) := by
+  intro δ hδ
+  have hlog : ∀ᶠ n : ℕ in Filter.atTop,
+      (Real.log n) ^ 18 ≤ (δ / 3221323776) * (n : ℝ) ^ (2 / 3 : ℝ) := by
+    have h := (isLittleO_log_rpow_rpow_atTop (18 : ℕ)
+      (by norm_num : (0 : ℝ) < 2 / 3)).def (by positivity : (0 : ℝ) < δ / 3221323776)
+    filter_upwards [(tendsto_natCast_atTop_atTop.eventually h),
+      Filter.eventually_ge_atTop 1] with n hn hn1
+    simpa only [Real.rpow_natCast,
+      Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
+      Real.norm_of_nonneg (by positivity : 0 ≤ (Real.log n) ^ 18)] using hn
+  filter_upwards [dilatedModelDiagonalAnnulusEnergy_le_pow_log, hlog,
+    Filter.eventually_ge_atTop 1] with n hcap hnlog hn1
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  calc dilatedModelDiagonalAnnulusEnergy n (longModulusCutoff n) (longModulusCutoff n)
+      ≤ 3221323776 * ((n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18) := hcap
+    _ ≤ 3221323776 * ((n : ℝ) ^ (1 / 3 : ℝ) *
+          ((δ / 3221323776) * (n : ℝ) ^ (2 / 3 : ℝ))) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left hnlog (by positivity)) (by positivity)
+    _ = δ * ((n : ℝ) ^ (1 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ)) := by ring
+    _ = δ * (n : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
+
 /-- Linear off-diagonal annulus energy implies the model-energy premise of M172. -/
 theorem skirtModelEnergy_dilatedPrimeModel_O_of_offDiagonal
     (hoff : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
