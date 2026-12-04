@@ -7612,3 +7612,167 @@ Unchanged by M183, and now sharply delimited:
   describe it as proving (T1), (T2), or `θ → 0`.
 * The crude bound on the harmonic-floor error `E` is only `|E| ≲ 1`; `θ → 0` needs
   cancellation there, not just the Möbius rate.
+
+## Milestone 184: the skirt model-energy criterion — a conditional heuristic, and a redirection
+
+Two commits, both touching only `b1b1_port.lean`: `7686a4b02` (part 1) and `502491e99`
+(part 2).  `b1b1_port.lean` is now 19,898 lines, no `sorry`, clean build
+(`lake env lean`, exit 0, 0 errors).
+
+### 184.0 Status, stated correctly
+
+**This is a conditional negative heuristic, not a refutation.**  Nothing here proves that
+`wideArcModelEnergy = o(n)` is false, that `hmod` is false, or that any route is dead.
+The arithmetic computations are exact; the *implication* to the model energy uses the
+coherent approximation `|P_q(β)| ≈ |θ_q|·min(n, 1/(π|β|))`, whose error is **not**
+controlled — the `(n % a)β`, cotangent, and annulus errors remain part of the proof
+obligation.
+
+### 184.1 The criterion
+
+With M78's numerator-independence the model is `h`-independent, so the `h`-sum is a factor
+`φ(q)`, and the coherent approximation gives
+
+```text
+∫_{-Δ}^{Δ}|P_q|²  ≈  2 θ_q² n (1 + 1/π²)  ≈  2.20 θ_q² n ,
+
+wideArcModelEnergy  ≈  2.20 n · Σ_{q ≤ Q₁} φ(q) θ_q² ,        Q₁ = ⌊n^{1/3}⌋ ,
+```
+
+so `wideArcModelEnergy = o(n)` ⟺ `Σ_{q ≤ Q₁} φ(q) θ_q² = o(1)` — conditional on the
+approximation.
+
+### 184.2 The arithmetic growth is real and reproducible
+
+Exact `θ_q` values (finite sums, no approximation), `S(Q) = Σ_{q≤Q}φ(q)θ_q²`:
+
+| n | U | B₁ | θ | θ² | `S(Q₁)` |
+|---|---|---|---|---|---|
+| 10⁴ | 1 | 10 | −1.9290 | 3.7209 | 7.3154 |
+| 10⁵ | 2 | 17 | −1.0806 | 1.1677 | 3.9971 |
+| 10⁶ | 2 | 31 | −1.3681 | 1.8718 | 6.1795 |
+| 10⁷ | 2 | 56 | −1.6479 | 2.7155 | 9.1735 |
+| 10⁸ | 3 | 100 | −0.5748 | 0.3304 | 9.9700 |
+| 10⁹ | 3 | 177 | −0.6717 | 0.4511 | 13.5470 |
+| 10¹⁰ | 4 | 316 | −0.7677 | 0.5894 | 17.7301 |
+| 10¹¹ | 4 | 562 | −0.8639 | 0.7464 | 22.6013 |
+| 10¹² | 5 | 1000 | +0.2155 | 0.0464 | 32.4971 |
+
+`S(n)` **grows**.  The growth is logarithmic in `Q`: at `n = 10⁸`, `S(Q)/log Q` is
+`1.92, 1.61, 1.57, 1.67, 1.68` for `Q = 30, 100, 300, 1000, 3000`, while `S(Q)/(log Q)²`
+falls (`0.56, 0.35, 0.28, 0.24, 0.21`).  And `q·φ(q)θ_q²` is `O(1)` with spikes, so
+`φ(q)θ_q² ≍ 1/q` on average.
+
+**But the coefficient is not an invariant.**  At `Q = 3000`:
+
+| n | 10⁸ | 10¹⁰ | 10¹² | 10¹⁴ | 10¹⁶ |
+|---|---|---|---|---|---|
+| `S(3000)/log 3000` | 1.6826 | 2.3191 | 3.4931 | 3.1993 | 2.9797 |
+
+It varies by a factor `≈ 2` and is **non-monotone** (peaks at `10¹²`, falls to `10¹⁶`).
+Since `U` and `B₁` move with `n`, the arithmetic inputs are not fixed either.  So the
+"structural constant" is a numerical conjecture; only the logarithmic *growth* is
+established.
+
+### 184.3 The `θ_q` do not vanish with `θ`
+
+| n | `θ_1 = θ` | `θ_2` | `θ_3` |
+|---|---|---|---|
+| 10⁸ | −0.575 | **+1.702** | **+1.133** |
+| 10¹⁰ | −0.768 | **+2.280** | **+1.518** |
+
+The `q ≥ 2` local densities are *larger* than `θ` and do not shrink.  A structural
+observation: `θ_q = 0` exactly whenever no `a ∈ (U,B₁]` gives `q/gcd(a,q)` squarefree —
+e.g. at `n = 10⁸` one has `θ_q = 0` for `q = 128, 256, 384, 512, 768, 1024, 2048`.
+
+### 184.4 `hmod` versus `hoff`
+
+A total-energy argument bears on `hmod` (the **full** model energy) directly.  It does
+**not** by itself bear on `hoff`, which is the **signed off-diagonal** annulus energy
+after the diagonal is subtracted: a lower bound on the total does not refute a one-sided
+bound on the off-diagonal part.
+
+That gap is now closed, because part 1 proves the diagonal is `o(n)`:
+
+```lean
+theorem dilatedModelDiagonalAnnulusEnergy_le_pow_log :
+    ∀ᶠ n, dilatedModelDiagonalAnnulusEnergy n R R ≤
+      3221323776 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 18
+
+theorem dilatedModelDiagonalAnnulusEnergy_eventually_small :
+    ∀ δ > 0, ∀ᶠ n, dilatedModelDiagonalAnnulusEnergy n R R ≤ δ * (n : ℝ)
+```
+
+M175 had only `≤ 3221400000 · n`; the proof actually reaches `n^{1/3}(log n)^{18}` and
+coarsens at the last step.  With `skirtModelEnergy = diagonal + offDiagonal` (M175), the
+heuristic `total ≍ n log log n` now transfers to `offDiagonal` — still conditionally on
+the coherent approximation, but no longer blocked by the diagonal.
+
+### 184.5 The redirection: `n · o(log²n)`, not `O(n)`
+
+M73's inequality needs `(1 + 1/η)·errorEnergy + η·modelEnergy ≤ e·n`, and **η may depend
+on n** — that was never exploited.  M180's proof actually gives an error *rate*, not
+merely `o(n)`:
+
+```lean
+theorem dilatedLongErrorSkirtEnergy_le_log_rate :
+    ∀ᶠ n, dilatedLongErrorSkirtEnergy n R R ≤ 64 * (4 : ℝ) ^ 8 * (n : ℝ) / (Real.log n) ^ 2
+```
+
+With that rate and model energy `C·n·g n` where `g n = o((log n)²)`, the choice
+`η = e/(2(C+1)(g n + 1))` closes the skirt, because `(log log n)^k ≪ log²n`:
+
+```lean
+theorem skirtMajorArcDiscrepancy_of_errorRate_and_modelGrowth
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ) (R H₀ : ℕ → ℕ)
+    (hmodel : ∀ n q h, Continuous (model n q h))
+    (herr : ∃ K ≥ 0, ∀ᶠ n, skirtErrorEnergy n (R n) (H₀ n) … (model n) ≤ K * n / (log n) ^ 2)
+    (hmod : ∃ C ≥ 0, ∃ g, (∀ᶠ n, 0 ≤ g n) ∧ (∀ δ > 0, ∀ᶠ n, g n ≤ δ * (log n) ^ 2) ∧
+                   ∀ᶠ n, skirtModelEnergy n (R n) (H₀ n) (model n) ≤ C * n * g n) :
+    SkirtMajorArcDiscrepancy model R H₀
+```
+
+So the target for the skirt model energy is **`n · o((log n)²)`** — for instance
+`n · log log n`, which is exactly the order §184.2's heuristic says is *true* — and **not**
+`O(n)`, which it says is doubtful.  The `O(n)` target was the wrong target.
+
+That weaker target is plausibly reachable by the **absolute-value** route, which is not a
+signed problem: M177's coherent mechanism gives
+
+```text
+skirtModelEnergy  ≲  n · θ_abs² · log R ,     θ_abs = Σ_a |c_U(a)| / a ,  R ≈ log n ,
+```
+
+so `log R ≈ log log n`, and the only missing input is a bound on `θ_abs`.  The numerics
+put `θ_abs` at `1.93, 1.37, 1.70, 3.08, 2.71, 3.77` for `n = 10⁴ … 10²⁰`, versus the crude
+`θ_abs ≤ Σ_a d(a)/a ≤ log²B₁`.
+
+### 184.6 The skirt's remaining inputs
+
+1. `skirtErrorEnergy ≤ K n/(log n)²` — **discharged for the long part** by
+   `dilatedLongErrorSkirtEnergy_le_log_rate`.  The short and proper-prime-power
+   components (M125, M171) are proved `o(n)` but their *rates* have not been extracted.
+2. `skirtModelEnergy ≤ C·n·g n` with `g = o(log²n)` — the new target; reduces to a
+   magnitude bound on `θ_abs` plus the absolute-value coherent estimate with the
+   `(n % a)β` error controlled.
+
+Neither is a signed problem.  The strategic consequence is that the skirt is **not**
+blocked: M126–M158 remains the primary route for `hmain` (the M181 alternative route is
+doubtful), but the skirt itself has a route that does not require singular-series
+machinery.
+
+### Landmines
+
+* Do **not** record §184.2 as a refutation.  It is a conditional heuristic: the
+  implication to `wideArcModelEnergy` uses the unproved coherent approximation.
+* The coefficient `S(Q)/log Q` is **not** an invariant across `n` (1.68 … 3.49,
+  non-monotone).  An earlier draft generalised from two values of `n` and was wrong.
+  Any claim about a "structural constant" must be checked across the whole range where
+  `U` and `B₁` change, and the spread reported rather than averaged away.
+* `θ_q = 0` exactly for many `q` (those with no `a ≤ B₁` making `q/gcd(a,q)` squarefree),
+  so partial sums over `q` are spiky; do not read a smooth decay law off a few terms.
+* At feasible `n` the coherent approximation is invalid (`H/n = 90.85` at `n = 10⁴`), so
+  the tables measure `θ_q` — exact finite sums — and **not** `wideArcModelEnergy` or
+  `skirtModelEnergy`.  This is the M144/M159 caveat again.
+* A total-energy heuristic does not address `hoff` (the signed off-diagonal part) until
+  the diagonal is separately bounded; §184.4 supplies that bound.
