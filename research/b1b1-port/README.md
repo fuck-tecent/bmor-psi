@@ -9471,3 +9471,147 @@ that approximation.
   `field_simp` needs `Real.pi_ne_zero` and the nonvanishing of `R`, `q`, `n` in context.  In this
   milestone `field_simp` closed both goals outright, so the `try ring` is dead code (the linter
   says so) — kept for safety.
+
+## Milestone 199: assessment of the `hsigned` route — the sharp form is not necessary
+
+**M198's §198.5 was wrong to call the sharp `hsigned` "the one remaining mathematical input".**
+It is one remaining input, but it is **stronger than the skirt needs**, and treating it as the
+bottleneck misdirects the effort.  This milestone records the corrected assessment.  No Lean
+declarations; the route is not yet formalised.
+
+### 199.1 The exact Ramanujan/divisor-fibre identity (checked, not yet formalised)
+
+Define the divisor-fibre sum
+
+```text
+T_n(d)  =  Σ_{a ∈ (U,B], d | a}  w_U(a)/a ,        w_U = lowMoebiusWeight
+```
+
+Then, with `θ_q = dilatedModelLocalDensitySum n q 1`,
+
+```text
+θ_q  =  (1/φ(q)) · Σ_{d | q}  d · μ(q/d) · T_n(d) .
+```
+
+**This is exact, finite and sign-preserving**, and it is the right next Lean milestone.  The
+derivation from what the port already has:
+
+* `dilatedModulus q a = q / gcd(a,q)` and `dilatedNumerator q a h = (a / gcd(a,q)) · h`;
+* `coprime_dilatedNumerator` gives `gcd(dilatedModulus q a, dilatedNumerator q a h) = 1`;
+* `dilatedLocalMean_eq_moebius` gives `dilatedLocalMean q a h = μ(m)/φ(m)`, `m = q/gcd(a,q)`;
+* the classical Ramanujan evaluation `c_q(a) = μ(q/g)·φ(q)/φ(q/g)`, `g = gcd(q,a)`, turns that into
+  `dilatedLocalMean q a 1 = c_q(a)/φ(q) = (1/φ(q)) Σ_{d | gcd(q,a)} d μ(q/d)`;
+* swapping the two divisibility conditions (`d | q` and `d | a`) gives the stated identity.
+
+Checked by hand on `(q,a) = (4,2), (6,2), (6,4), (12,4)` — all four agree.
+
+The weight identity used by the hyperbola step is also correct:
+`lowMoebiusWeight U a = Σ_{d ∈ a.divisors, d > U} μ(d)`, and since `Σ_{d|a} μ(d) = 0` for `a > 1`,
+this equals `-Σ_{e | a, e ≤ U} μ(e)`.  In the port `a ∈ (cutoffU n, lowCut n]` with
+`cutoffU n ≥ 2`, so `a > 1` always.
+
+### 199.2 The weak estimate suffices — the sharp `O(R)` form is not needed
+
+Suppose the fibre analysis yields only `|T_n(d)| ≤ C·τ(d)^A/d` for some fixed `A`.  Then
+`|θ_q| ≤ C'·τ(q)^{A+1}/φ(q)`, so for every fixed `ε > 0`
+
+```text
+Σ_{q ≤ R} q φ(q) |θ_q|²  ≤  C_ε · R^{2+ε}
+```
+
+and M198's main term multiplies this by `n/R`, giving `skirtModelEnergy ≤ C_ε · n · R^{1+ε}`.
+Since `R = longModulusCutoff n = O(log n)`, choosing `0 < ε < 1` gives
+
+```text
+skirtModelEnergy  =  n · o((log n)²)
+```
+
+which is **exactly** the hypothesis M185's
+`skirtMajorArcDiscrepancy_dilatedPrimeModel_of_modelGrowth` /
+`evenSmall_deepIntegral_of_modelGrowth` already accept (`∃ C g, … g n = o((log n)²)`, with `g = 1`
+recovering the `O(n)` case).  So this route does **not** prove the sharp statement in M198's
+`evenSmall_deepIntegral_of_signedDensity`, but it closes the skirt through the existing
+variable-growth theorem, with no new reduction needed.
+
+**Corrected plan:** prove the weak `O_ε(R^{2+ε})` signed-sum growth and feed it to M185.  Do not
+make the sharp `O(R)` estimate the immediate target.
+
+### 199.3 The Möbius input: `O(1/log U)` is sufficient but not necessary
+
+The hyperbola expression for `T_n(d)` produces the **logarithmically weighted** sum
+
+```text
+Σ_{e ≤ U}  μ(e)/e · log(B/e)
+```
+
+not the bare `Σ_{e≤U} μ(e)/e`.  A qualitative `Σ μ(e)/e = o(1)` (all the ported PNT supplies) is
+indeed insufficient — the factor `log B ≍ log U` can eat the `o(1)`.  But the required input is
+weaker than `Σ_{e≤U} μ(e)/e = O(1/log U)`: a **constant** bound on the log-weighted sum suffices,
+and the checkout already contains one, unconditionally:
+
+```lean
+-- Migrated/calr3/ternary-goldbach/TernaryGoldbach/Prelim/MoebiusLog.lean:172
+theorem abs_sum_moebius_div_log_coprime_le {x : ℝ} (hx : 0 < x) {q : ℕ} (hq : 1 ≤ q) :
+    |∑ n ∈ Icc 1 ⌊x⌋₊, (if Nat.Coprime n q then (μ n : ℝ) / n * Real.log (x / n) else 0)| ≤
+      q / Nat.totient q + 2.67
+```
+
+with a `PlattGRH`-conditional sharpening to `1.00303 · q/φ(q)` in `MoebiusLogSharp.lean`.  So the
+first dependency may be **closer than it looks** — the shape needed is already proved somewhere in
+the checkout.  The obstruction is admissibility, not mathematics (see §199.4).
+
+### 199.4 Admissibility: the machinery is in the checkout but **not importable**
+
+Checked directly, not assumed:
+
+| candidate | status |
+|---|---|
+| `TernaryGoldbach.Prelim.MoebiusLog` | **not importable** — `unknown module prefix 'TernaryGoldbach'`; `lakefile.toml` declares no lib with that root |
+| `Migrated.Adapter.GRH` (`plattGRH_of_grh : PlattGRH`) | **not importable** — `unknown module prefix 'Migrated'` |
+| Ramaré quantitative Möbius bounds | in `Conjectures/Cuts/Task*.lean`; the port already records these as inadmissible under the 16-module cap |
+| `standardRamanujan`, `standard_ramanujan_moebius`, `sum_standard_ramanujan_divisors` (`Taskcec2d8d81f75593ed1335124.lean`) | **not reachable** from the port's five imports |
+| `verified-imports.json` | 6 730 modules; **zero** `TernaryGoldbach.*`, `Migrated.*`, `Platt*`, `Ramare*` |
+| `import Main` (GRH lib, `grh_show_term`) | **works**, and AGENTS.md says `Main`/`Statements`/`Lib.*`/`New.*` are open in production |
+
+So step 3 of the route ("port or expose the quantitative coprime Möbius input") is blocked on a
+**maintainer decision**: either extend the import closure, or export a headless single-file
+fragment of `abs_sum_moebius_div_log_coprime_le` into the port.
+
+### 199.5 What *is* reachable now, and the cost of step 1
+
+Reachable from the port's existing five imports, with no new ones:
+
+```lean
+GoldbachMajorArc.unitMean_eq_ram  : a.Coprime q → unitMean q a = ram q 1 / q.totient
+GoldbachMajorArc.ram             : ℕ → ℕ → ℂ
+GoldbachMajorArc.ram_mul         : q.Coprime r → ram (q*r) h = ram q h * ram r h
+GoldbachMajorArc.ram_prime       : p.Prime → ram p h = (if p ∣ h then p else 0) - 1
+GoldbachMajorArc.ram_primePower  : p.Prime → ram (p^(j+1)) h = … - …
+GoldbachMajorArc.ram_unit, GoldbachMajorArc.ram_one, Nat.totient_mul
+```
+
+Mathlib has **no** `ramanujanSum`, and neither `Nat.sum_divisors_moebius_mul_eq` nor
+`ArithmeticFunction.sum_moebius_mul_eq` is available under those names.  So the divisor-sum form
+`ram q h = Σ_{d | gcd(q,h)} d μ(q/d)` must be **derived** from `ram_mul` + `ram_primePower` by
+induction over the prime factorisation of `q`, and then specialised.  That is finite and needs no
+new imports, but it is a real formalisation task, not a one-line rewrite — expect a few hundred
+lines.
+
+### 199.6 Incidental finding, for the maintainer
+
+`b1b1_port.lean` imports `Conjectures.Goldbach.BulkDensityOneDup`, which is **absent** from
+`verified-imports.json` (the other four imports are present).  The file exists
+(`Conjectures/Goldbach/BulkDensityOneDup.lean`, 302 587 bytes).  This may simply be index lag, but
+it bears on the production verdict and is worth checking rather than assuming.
+
+### 199.7 Recommendation
+
+1. **Do not** make the sharp `O(R)` `hsigned` the target.
+2. Formalise the exact identity of §199.1 — unblocked, no new imports, and it is the natural
+   place for the sign-preserving structure to live.
+3. In parallel, get a maintainer decision on §199.4: import closure vs. headless fragment export.
+   That decision gates everything downstream of the fibre estimate.
+4. Then prove the weak `O_ε(R^{2+ε})` growth and feed M185 directly.
+
+The sharp `O(R)` estimate remains a substantial arithmetic problem and is not presently within easy
+reach.  This is now a mathematical formalisation project, not another elaboration cleanup.
