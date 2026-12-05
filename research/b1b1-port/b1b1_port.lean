@@ -24028,4 +24028,102 @@ theorem evenSmall_deepIntegral_of_signedDensity
   evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'
     (skirtModelEnergy_dilatedPrimeModel_le_of_signedDensity hsigned) hlarge hmain
 
+
+/-! ### Milestone 204: the exact Ramanujan/divisor-fibre identity
+
+M199 §199.1 identified the right exact reduction, and M200/M203 made its inputs available: the
+Ramanujan machinery via `Conjectures.Goldbach.B13NondividingResidueReduction` and the coprime
+Möbius bounds via the inlined fragment.
+
+With `θ_q = dilatedModelLocalDensitySum n q 1` and the divisor-fibre sum
+`T_n(d) = Σ_{a ∈ (U,B], d | a} w_U(a)/a`, the identity is
+
+```text
+θ_q  =  (1/φ(q)) · Σ_{e | q}  μ(e) · (q/e) · T_n(q/e)
+```
+
+which is **exact, finite and sign-preserving** — no absolute value, no approximation.  The `e`-form
+is used rather than the `d`-form so that `standard_ramanujan_moebius`'s output can be consumed
+directly, with no `e ↦ q/e` reindexing of `q.divisors`.
+
+The only remaining gap is isolated as a single hypothesis: the classical per-atom evaluation
+`dilatedLocalMean q a 1 = standardRamanujan q (−a)/φ(q)`, i.e. `c_q(a) = μ(q/g)·φ(q)/φ(q/g)` with
+`g = gcd(a,q)`. -/
+
+/-- The divisor-fibre sum `T_n(d) = Σ_{a ∈ (cutoffU n, lowCut n], d | a} w_U(a)/a`. -/
+def dilatedModelTailFibre (n d : ℕ) : ℝ :=
+  ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => d ∣ a),
+    lowMoebiusWeight (cutoffU n) a / (a : ℝ)
+
+/-- **The exact Ramanujan/divisor-fibre identity**, conditional on the per-atom Ramanujan
+evaluation.  Both directions of the sum swap are finite, so this is an identity rather than a
+bound. -/
+theorem dilatedModelLocalDensitySum_eq_divisorFibre_of_ramanujan
+    (n q : ℕ) (hq : 0 < q)
+    (hlocal : ∀ a : ℕ, dilatedLocalMean q a 1 =
+      B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) / (Nat.totient q : ℂ)) :
+    dilatedModelLocalDensitySum n q 1 =
+      (1 / (Nat.totient q : ℂ)) *
+        ∑ e ∈ q.divisors,
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) * ((q / e : ℕ) : ℂ) *
+            (dilatedModelTailFibre n (q / e) : ℂ) := by
+  classical
+  set S := Finset.Icc (cutoffU n + 1) (lowCut n)
+  have h1 : (∑ a ∈ S, (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a 1 / (a : ℂ)) =
+      ∑ a ∈ S, ∑ e ∈ q.divisors,
+        ((1 / (Nat.totient q : ℂ)) * (lowMoebiusWeight (cutoffU n) a : ℂ) / (a : ℂ)) *
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+          (if (q / e) ∣ a then ((q / e : ℕ) : ℂ) else 0) := by
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [hlocal a, B13NondividingResidueReductionProof.standard_ramanujan_moebius hq a]
+    rw [Finset.sum_div]
+    rw [Finset.mul_sum]
+    rw [Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro e _
+    ring
+  have h2 : (∑ a ∈ S, ∑ e ∈ q.divisors,
+        ((1 / (Nat.totient q : ℂ)) * (lowMoebiusWeight (cutoffU n) a : ℂ) / (a : ℂ)) *
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+          (if (q / e) ∣ a then ((q / e : ℕ) : ℂ) else 0)) =
+      (1 / (Nat.totient q : ℂ)) *
+        ∑ e ∈ q.divisors,
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) * ((q / e : ℕ) : ℂ) *
+            (dilatedModelTailFibre n (q / e) : ℂ) := by
+    rw [Finset.sum_comm, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro e _
+    have hrew : (∑ a ∈ S,
+          ((1 / (Nat.totient q : ℂ)) * (lowMoebiusWeight (cutoffU n) a : ℂ) / (a : ℂ)) *
+            (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+            (if (q / e) ∣ a then ((q / e : ℕ) : ℂ) else 0)) =
+        (1 / (Nat.totient q : ℂ)) * (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+          ((q / e : ℕ) : ℂ) *
+          ∑ a ∈ S, (if (q / e) ∣ a then (lowMoebiusWeight (cutoffU n) a : ℂ) / (a : ℂ) else 0) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro a _
+      split_ifs <;> ring
+    have hcast : (∑ a ∈ S.filter (fun a => (q / e) ∣ a),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) / (a : ℂ)) =
+        (dilatedModelTailFibre n (q / e) : ℂ) := by
+      unfold dilatedModelTailFibre
+      rw [Complex.ofReal_sum]
+      apply Finset.sum_congr rfl
+      intro a _
+      exact (Complex.ofReal_div _ _).symm
+    rw [hrew, ← Finset.sum_filter, hcast]
+    ring
+  calc dilatedModelLocalDensitySum n q 1
+      = ∑ a ∈ S, (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a 1 / (a : ℂ) := rfl
+    _ = ∑ a ∈ S, ∑ e ∈ q.divisors,
+          ((1 / (Nat.totient q : ℂ)) * (lowMoebiusWeight (cutoffU n) a : ℂ) / (a : ℂ)) *
+            (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+            (if (q / e) ∣ a then ((q / e : ℕ) : ℂ) else 0) := h1
+    _ = (1 / (Nat.totient q : ℂ)) *
+          ∑ e ∈ q.divisors,
+            (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) * ((q / e : ℕ) : ℂ) *
+              (dilatedModelTailFibre n (q / e) : ℂ) := h2
+
 end B1B1Port
