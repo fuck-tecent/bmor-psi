@@ -8598,6 +8598,96 @@ once, rather than re-elaborating `Real.cot` inside a complex norm.
 * `set y := Real.pi * x` inside `abs_cot_sub_inv_le` means `rw [abs_mul]` unfolds `y`; use
   `abs_mul Real.pi x` with explicit arguments.
 
+## Milestone 191: the coherent-factor Lipschitz bounds — proved; the assembly is not
+
+One commit, touching `b1b1_port.lean` and `README.md`.  **Partial**, like M190: the Lipschitz
+machinery is proved, the assembly is not, and again the reason is elaboration cost.
+
+### 191.1 What is proved
+
+```lean
+theorem phase_sub_eq (x y : ℝ) :
+    phase x - phase y =
+      phase ((x + y) / 2) * (2 * Complex.I * (Real.sin (Real.pi * (x - y)) : ℂ))
+
+theorem norm_phase_sub_le (x y : ℝ) : ‖phase x - phase y‖ ≤ 2 * Real.pi * |x - y|
+
+theorem norm_phase_mul_sin_sub_le (x x' y y' : ℝ) :
+    ‖phase x * (Real.sin (Real.pi * x') : ℂ) - phase y * (Real.sin (Real.pi * y') : ℂ)‖ ≤
+      2 * Real.pi * |x - y| + Real.pi * |x' - y'|
+
+theorem dilatedModelAtomShortSineFactor_norm_le (n a : ℕ) (β : ℝ) :
+    ‖dilatedModelAtomShortSineFactor n a β‖ ≤ Real.pi * (cutoffU n : ℝ) * (a : ℝ) * |β|
+
+theorem abs_cot_le_inv_two_abs {x : ℝ} (hx0 : 0 < |x|) (hx1 : |x| ≤ 1 / 2) :
+    |Real.cot (Real.pi * x)| ≤ 1 / (2 * |x|)
+```
+
+`norm_phase_sub_le` is the `2π`-Lipschitz bound for the phase, proved from the exact identity
+`phase x − phase y = phase((x+y)/2)·2i·sin(π(x−y))` and `|sin t| ≤ |t|`.
+`norm_phase_mul_sin_sub_le` is the product form, using `Real.abs_sin_sub_sin_le` and
+`‖phase‖ = 1`.  `abs_cot_le_inv_two_abs` is stated **real-valued** deliberately: M190 showed
+that `Real.cot` inside a complex norm is what blows the heartbeat budget.
+
+### 191.2 What is not proved, and why
+
+`coherentErrorAssembly_note` records the missing step in the file.  Instantiating
+`norm_phase_mul_sin_sub_le` at `x₁ = (n/a)aβ/2`, `x₂ = (n/a)aβ`, `y₁ = nβ/2`, `y₂ = nβ` and
+using `(n/a)·a = n − n%a`, `n%a ≤ a` gives
+
+```text
+‖S_a − A‖ ≤ 2π(n%a)|β|/2 + π(n%a)|β| = 2π(n%a)|β| ≤ 2πa|β| ,
+```
+
+so with `dilatedModelAtomShortSineFactor_norm_le`,
+
+```text
+‖S_a − S'_a − A‖ ≤ π·a·|β|·(2 + U) .
+```
+
+Then `abs_cot_le_inv_two_abs` makes the `a·β` **cancel**:
+
+```text
+‖(S_a − S'_a − A)·cot(πaβ)‖ ≤ π(2 + U)/2 ,
+```
+
+so `‖E₂‖ ≤ (π/2)(2+U)·B₁²` and `‖E₂‖² ≤ (π²/4)(2+U)²B₁⁴`.  Integrating over the annulus and
+summing over `h` and `q ≤ R`:
+
+```text
+(π²/2)(2+U)²·B₁⁴·cutoffH·R/n  ≤  4096·π²·n^{11/24}·(log n)³  =  o(n) ,
+```
+
+using `U ≤ n^{1/16}` so `(2+U)² ≤ 4n^{1/8}`, and `B₁⁴ ≤ n`.
+
+`dilatedModelAtomSineFactor_sub_coherent_norm_le` was written and exceeded the
+4 000 000-heartbeat budget at `whnf` on the instantiated `norm_phase_mul_sin_sub_le`, whose
+four real arguments are large expressions.  Every ingredient is proved.  The suggested fix,
+recorded in the note: instantiate through `let`-bound abbreviations for `x₁, x₂, y₁, y₂` so
+that `whnf` never sees the unfolded `(n/a)·a·β/2`.
+
+### 191.3 The `a·β` cancellation is the point
+
+The reason the coherent-factor error is `o(n)` despite the `(n % a)β` discrepancy is that the
+discrepancy contributes a factor `a·β` and the cotangent contributes `1/(2|aβ|)`.  **They
+cancel exactly.**  This is why M177's caveat — "coherence is only approximate, with
+discrepancy `(n % a)β ≤ aβ`, and the resulting error is not estimated here" — turns out not to
+be an obstruction: the error is `O(1)` per atom after the cotangent, not `O(aβ)`.
+
+### 191.4 Landmines
+
+* The Lipschitz **bounds** are proved; the coherent-factor **error energy is not**.  Do not
+  write "the coherent-factor error is `o(n)`".
+* `coherentErrorAssembly_note : True` is a placeholder marking an unfinished step, like
+  M188's `annulus_energy_le_coherent_two_sided_note` and M190's `cotangentErrorAssembly_note`.
+* `abs_cot_le_inv_two_abs` is deliberately **real-valued**.  Do not restate it as a complex
+  norm bound — that is the M190 landmine.
+* `norm_phase_mul_sin_sub_le` has four real arguments; instantiating it with large expressions
+  is what exceeded the budget.  Use `let`-bound abbreviations.
+* The constant `4096·π²` in §191.2 comes from `cutoffH ≤ 4096 n^{1/3}(log n)²` and is not
+  optimised.
+
+
 
 
 

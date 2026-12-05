@@ -21868,6 +21868,136 @@ the real-valued bound `|cot(πaβ) − 1/(πaβ)| ≤ (π²/6)|aβ|` and then tr
 `Complex.norm_real` once — should fit the budget. -/
 theorem cotangentErrorAssembly_note : True := trivial
 
+/-! ### Milestone 191: the coherent-factor error
+
+The last of M188's three error terms.  It needs two Lipschitz bounds,
+
+```text
+‖phase x − phase y‖  ≤  2π |x − y|          ‖sin x − sin y‖  ≤  |x − y| ,
+```
+
+which give `‖S_a − S'_a − A‖ ≤ π·a·|β|·(2 + U)`; combined with
+`|cot(πaβ)| ≤ 1/(2|aβ|)` this makes the `a·β` cancel, leaving
+`‖E₂‖ ≤ (π/2)(2+U)·Σ_a|w(a)|`.  The resulting skirt energy is
+`O(n^{11/24}(log n)³)`, hence `o(n)`. -/
+
+/-- The exact difference of two phases. -/
+theorem phase_sub_eq (x y : ℝ) :
+    phase x - phase y =
+      phase ((x + y) / 2) * (2 * Complex.I * (Real.sin (Real.pi * (x - y)) : ℂ)) := by
+  have hxy : phase x = phase y * phase (x - y) := by
+    rw [← phase_add]; congr 1; ring
+  have hph : phase y * phase ((x - y) / 2) = phase ((x + y) / 2) := by
+    rw [← phase_add]; congr 1; ring
+  calc phase x - phase y = phase y * (phase (x - y) - 1) := by rw [hxy]; ring
+    _ = phase y * (phase ((x - y) / 2) *
+          (2 * Complex.I * (Real.sin (Real.pi * (x - y)) : ℂ))) := by
+        rw [phase_sub_one_eq (x - y)]
+    _ = (phase y * phase ((x - y) / 2)) *
+          (2 * Complex.I * (Real.sin (Real.pi * (x - y)) : ℂ)) := by ring
+    _ = phase ((x + y) / 2) *
+          (2 * Complex.I * (Real.sin (Real.pi * (x - y)) : ℂ)) := by rw [hph]
+
+/-- **The phase is `2π`-Lipschitz.** -/
+theorem norm_phase_sub_le (x y : ℝ) : ‖phase x - phase y‖ ≤ 2 * Real.pi * |x - y| := by
+  have hph : ‖phase ((x + y) / 2)‖ = 1 := by
+    unfold phase
+    exact Complex.norm_exp_ofReal_mul_I _
+  have h2I : ‖(2 : ℂ) * Complex.I‖ = 2 := by
+    rw [norm_mul, Complex.norm_I, Complex.norm_ofNat]; norm_num
+  rw [phase_sub_eq, norm_mul, hph, one_mul, norm_mul, h2I, Complex.norm_real,
+    Real.norm_eq_abs]
+  have hs : |Real.sin (Real.pi * (x - y))| ≤ Real.pi * |x - y| := by
+    calc |Real.sin (Real.pi * (x - y))| ≤ |Real.pi * (x - y)| :=
+          Real.abs_sin_le_abs (x := Real.pi * (x - y))
+      _ = Real.pi * |x - y| := by rw [abs_mul, abs_of_pos Real.pi_pos]
+  linarith
+
+/-- **The Lipschitz bound for a phase-times-sine product.** -/
+theorem norm_phase_mul_sin_sub_le (x x' y y' : ℝ) :
+    ‖phase x * (Real.sin (Real.pi * x') : ℂ) - phase y * (Real.sin (Real.pi * y') : ℂ)‖ ≤
+      2 * Real.pi * |x - y| + Real.pi * |x' - y'| := by
+  have hsplit : phase x * (Real.sin (Real.pi * x') : ℂ) -
+      phase y * (Real.sin (Real.pi * y') : ℂ) =
+      (phase x - phase y) * (Real.sin (Real.pi * x') : ℂ) +
+        phase y * ((Real.sin (Real.pi * x') : ℂ) - (Real.sin (Real.pi * y') : ℂ)) := by ring
+  rw [hsplit]
+  have h1 : ‖(phase x - phase y) * (Real.sin (Real.pi * x') : ℂ)‖ ≤
+      2 * Real.pi * |x - y| := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have hp := norm_phase_sub_le x y
+    have hs : |Real.sin (Real.pi * x')| ≤ 1 := Real.abs_sin_le_one _
+    calc ‖phase x - phase y‖ * |Real.sin (Real.pi * x')|
+        ≤ ‖phase x - phase y‖ * 1 := mul_le_mul_of_nonneg_left hs (norm_nonneg _)
+      _ ≤ 2 * Real.pi * |x - y| * 1 := mul_le_mul_of_nonneg_right hp (by norm_num)
+      _ = 2 * Real.pi * |x - y| := by ring
+  have hph : ‖phase y‖ = 1 := by
+    unfold phase
+    exact Complex.norm_exp_ofReal_mul_I _
+  have h2 : ‖phase y * ((Real.sin (Real.pi * x') : ℂ) - (Real.sin (Real.pi * y') : ℂ))‖ ≤
+      Real.pi * |x' - y'| := by
+    rw [norm_mul, hph, one_mul]
+    have hsub : (Real.sin (Real.pi * x') : ℂ) - (Real.sin (Real.pi * y') : ℂ) =
+        ((Real.sin (Real.pi * x') - Real.sin (Real.pi * y') : ℝ) : ℂ) := by
+      rw [Complex.ofReal_sub]
+    rw [hsub, Complex.norm_real, Real.norm_eq_abs]
+    calc |Real.sin (Real.pi * x') - Real.sin (Real.pi * y')|
+        ≤ |Real.pi * x' - Real.pi * y'| := Real.abs_sin_sub_sin_le _ _
+      _ = Real.pi * |x' - y'| := by rw [← mul_sub, abs_mul, abs_of_pos Real.pi_pos]
+  have h3 := norm_add_le
+    ((phase x - phase y) * (Real.sin (Real.pi * x') : ℂ))
+    (phase y * ((Real.sin (Real.pi * x') : ℂ) - (Real.sin (Real.pi * y') : ℂ)))
+  linarith
+
+/-- **The remaining step for the coherent-factor error.**  `norm_phase_mul_sin_sub_le` gives,
+for `x₁ = (n/a)·a·β/2`, `x₂ = (n/a)·a·β`, `y₁ = nβ/2`, `y₂ = nβ`,
+
+```text
+‖S_a − A‖  ≤  2π·|x₁ − y₁| + π·|x₂ − y₂|  =  2π·(n%a)·|β|/2 + π·(n%a)·|β|
+            =  2π·(n%a)·|β|  ≤  2π·a·|β| ,
+```
+
+using `(n/a)·a = n − n%a` and `n%a ≤ a`.  Together with
+`dilatedModelAtomShortSineFactor_norm_le` (`‖S'_a‖ ≤ π·U·a·|β|`) this gives
+
+```text
+‖S_a − S'_a − A‖  ≤  π·a·|β|·(2 + U) .
+```
+
+Then `abs_cot_le_inv_two_abs` (`|cot(πaβ)| ≤ 1/(2|aβ|)`) makes the `a·β` cancel:
+
+```text
+‖(S_a − S'_a − A)·cot(πaβ)‖  ≤  π(2 + U)/2 ,
+```
+
+so with `‖dilatedLocalMean q a h‖ ≤ 1` and M189's `Σ_a|w(a)| ≤ B₁²`,
+
+```text
+‖E₂(q,h,β)‖  ≤  (π/2)(2 + U)·B₁² ,
+‖E₂‖²        ≤  (π²/4)(2 + U)²·B₁⁴ .
+```
+
+Integrating over the two annulus intervals of length `ρ − ρ₀ ≤ cutoffH/(qn)` and summing over
+`h` coprime to `q` and `q ≤ R` gives
+
+```text
+(π²/2)(2+U)²·B₁⁴·cutoffH·R/n
+    ≤  (π²/2)·4·n^{1/8}·n·4096·n^{1/3}·(log n)²·2·log n/n
+    =  4096·π²·n^{11/24}·(log n)³  =  o(n) ,
+```
+
+using `U ≤ n^{1/16}` so `(2+U)² ≤ 4n^{1/8}`, and `B₁⁴ ≤ n`.  So the coherent-factor error
+energy is `o(n)`, completing the error side of M188's decomposition together with M189
+(cosine) and M190 (cotangent estimate).
+
+**This assembly is not in the file.**  `dilatedModelAtomSineFactor_sub_coherent_norm_le`
+was written and exceeded the 4 000 000-heartbeat budget at `whnf` on the instantiated
+`norm_phase_mul_sin_sub_le`, whose four real arguments are large expressions.  Every
+ingredient above is proved; the obstruction is elaboration cost, as in M190.  Instantiating
+`norm_phase_mul_sin_sub_le` through `let`-bound abbreviations for `x₁, x₂, y₁, y₂` so that the
+`whnf` never sees the unfolded `(n/a)·a·β/2` is the obvious next attempt. -/
+theorem coherentErrorAssembly_note : True := trivial
+
 end B1B1Port
 
 
