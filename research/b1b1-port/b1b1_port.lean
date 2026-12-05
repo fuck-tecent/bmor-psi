@@ -24126,4 +24126,171 @@ theorem dilatedModelLocalDensitySum_eq_divisorFibre_of_ramanujan
             (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) * ((q / e : ℕ) : ℂ) *
               (dilatedModelTailFibre n (q / e) : ℂ) := h2
 
+
+/-! ### Milestone 205: Hölder's closed form for `ram`, the bridge, and the unconditional identity
+
+M204 isolated `hlocal` as the only gap.  Rather than proving it through `standard_ramanujan_moebius`
+(which turns it into a divisor-sum manipulation and runs into the two-`moebiusComplex` problem),
+this milestone takes the shorter route:
+
+1. `goldbachRam_eq_moebius_mul_totient` — Hölder's closed form for `GoldbachMajorArc.ram`, by
+   `Nat.recOnPosPrimePosCoprime`.  Proof adapted from
+   `Migrated/lixiang90/AnalyticNumberTheory-Lean/AnalyticNumberTheory/AdditiveNumberTheory/Goldbach.lean`
+   lines 297–365 (`ramanujanSum_eq_moebius_mul_totient`), Apache-2.0, with
+   `ramanujanSum_prime_pow` replaced by `GoldbachMajorArc.ram_primePower` and
+   `ramanujanSum_mul_coprime` by `GoldbachMajorArc.ram_mul`.
+2. `standardRamanujan_neg_eq_ram` — a small standalone bridge: `standardRamanujan q (−a)` is
+   `conj (ram q a)`, and Step 1 makes `ram q a` real.
+3. `dilatedLocalMean_eq_standardRamanujan` — the `hlocal` of M204, now purely algebraic.
+4. `dilatedModelLocalDensitySum_eq_divisorFibre` — M204's identity, unconditional.
+
+Two places the adaptation is **not** verbatim:
+
+* `ramanujanSum_prime_pow` states the full-divisibility case as `(p^k).totient`, whereas
+  `ram_primePower` gives `p^k − p^(k−1)`.  Both `r = k` and `r = k − 1` branches therefore need
+  `Nat.totient_prime_pow_succ`.
+* The migrated proof writes `k = m.succ` before applying `Nat.totient_prime_pow_succ hp m`.  Here
+  the prime-power case is already in the shape `p^(j+1)`, so `Nat.totient_prime_pow_succ hp j`
+  applies directly and the `exists_eq_succ_of_ne_zero` step is unnecessary. -/
+
+/-- **Hölder's closed form for `GoldbachMajorArc.ram`**: for `q ≥ 1`,
+`ram q a = μ(q/gcd a q)·φ(q)/φ(q/gcd a q)`.  Adapted from the `lixiang90` proof of
+`ramanujanSum_eq_moebius_mul_totient`. -/
+theorem goldbachRam_eq_moebius_mul_totient {q : ℕ} (hq : 1 ≤ q) (a : ℕ) :
+    GoldbachMajorArc.ram q a =
+      (μ (q / Nat.gcd a q) : ℂ) * (q.totient : ℂ) / ((q / Nat.gcd a q).totient : ℂ) := by
+  induction q using Nat.recOnPosPrimePosCoprime with
+  | zero => omega
+  | one =>
+      have hg : Nat.gcd a 1 = 1 := Nat.gcd_one_right a
+      rw [GoldbachMajorArc.ram_one a, hg]
+      simp
+  | prime_pow p k hp hk =>
+      clear hq
+      obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, (Nat.sub_add_cancel hk).symm⟩
+      rw [GoldbachMajorArc.ram_primePower p j a hp]
+      obtain ⟨r, hr_le, hd_eq⟩ :=
+        (Nat.dvd_prime_pow hp).mp (Nat.gcd_dvd_right a (p ^ (j + 1)))
+      rw [hd_eq, Nat.pow_div hr_le hp.pos]
+      have hr_iff : ∀ i : ℕ, i ≤ j + 1 → (p ^ i ∣ a ↔ i ≤ r) := by
+        intro i hij
+        have h1 : p ^ i ∣ Nat.gcd a (p ^ (j + 1)) ↔ p ^ i ∣ a ∧ p ^ i ∣ p ^ (j + 1) :=
+          Nat.dvd_gcd_iff
+        rw [hd_eq] at h1
+        exact ⟨fun hia => (Nat.pow_dvd_pow_iff_le_right hp.one_lt).mp
+            (h1.mpr ⟨hia, Nat.pow_dvd_pow p hij⟩),
+          fun hir => (Nat.pow_dvd_pow p hir).trans (hd_eq ▸ Nat.gcd_dvd_left _ _)⟩
+      simp_rw [hr_iff (j + 1) le_rfl, hr_iff j (Nat.le_succ j)]
+      by_cases hrk : j + 1 ≤ r
+      · have heq : r = j + 1 := le_antisymm hr_le hrk
+        rw [heq]
+        simp only [le_rfl, show j ≤ j + 1 by omega, ↓reduceIte, Nat.sub_self, Nat.pow_zero,
+          Nat.div_one, ArithmeticFunction.moebius_apply_one, Nat.totient_one, Nat.cast_one,
+          mul_one, div_one]
+        rw [Nat.totient_prime_pow_succ hp j]
+        push_cast
+        rw [Nat.cast_sub hp.one_le]
+        ring
+      · by_cases hrk1 : j ≤ r
+        · have heq : r = j := by omega
+          rw [heq]
+          simp only [show ¬ (j + 1 ≤ j) by omega, ↓reduceIte, le_rfl,
+            show j + 1 - j = 1 by omega, pow_one,
+            ArithmeticFunction.moebius_apply_prime hp, Nat.totient_prime hp]
+          rw [Nat.totient_prime_pow_succ hp j]
+          have hp1 : ((p - 1 : ℕ) : ℂ) ≠ 0 := by
+            have := hp.two_le; exact_mod_cast (by omega : p - 1 ≠ 0)
+          push_cast
+          field_simp [hp1]
+          ring
+        · have hk_ne0 : j + 1 - r ≠ 0 := by omega
+          have hk_ne1 : j + 1 - r ≠ 1 := by omega
+          have hmu0 : μ (p ^ (j + 1 - r)) = 0 := by
+            rw [ArithmeticFunction.moebius_apply_prime_pow hp hk_ne0]
+            simp [hk_ne1]
+          simp [hrk, hrk1, hmu0]
+  | coprime x y hx hy hcop ihx ihy =>
+      have hx1 : 1 ≤ x := by omega
+      have hy1 : 1 ≤ y := by omega
+      rw [GoldbachMajorArc.ram_mul hx1 hy1 hcop a, ihx hx1, ihy hy1]
+      set dx := Nat.gcd a x
+      set dy := Nat.gcd a y
+      have hgcd : Nat.gcd a (x * y) = dx * dy := Nat.Coprime.gcd_mul a hcop
+      have hdx_dvd : dx ∣ x := Nat.gcd_dvd_right _ _
+      have hdy_dvd : dy ∣ y := Nat.gcd_dvd_right _ _
+      have hdiv_eq : x * y / (dx * dy) = (x / dx) * (y / dy) := by
+        have h1 := Nat.mul_div_cancel' hdx_dvd
+        have h2 := Nat.mul_div_cancel' hdy_dvd
+        have hdx_pos : 0 < dx := Nat.gcd_pos_of_pos_right _ hx1
+        have hdy_pos : 0 < dy := Nat.gcd_pos_of_pos_right _ hy1
+        have hm : x * y = (x / dx * (y / dy)) * (dx * dy) := by
+          calc x * y = (dx * (x / dx)) * (dy * (y / dy)) := by rw [h1, h2]
+            _ = (x / dx * (y / dy)) * (dx * dy) := by ring
+        rw [hm, Nat.mul_div_cancel _ (mul_pos hdx_pos hdy_pos)]
+      have hq_cop : Nat.Coprime (x / dx) (y / dy) :=
+        (hcop.coprime_dvd_left (Nat.div_dvd_of_dvd hdx_dvd)).coprime_dvd_right
+          (Nat.div_dvd_of_dvd hdy_dvd)
+      rw [hgcd, hdiv_eq, ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hq_cop,
+        Nat.totient_mul hcop, Nat.totient_mul hq_cop]
+      push_cast
+      ring
+
+/-- **The bridge.**  `standardRamanujan q (−a) = ram q a`: the `phase` negation gives
+`conj (ram q a)`, and Hölder's closed form makes `ram q a` real. -/
+theorem standardRamanujan_neg_eq_ram {q a : ℕ} (hq : 1 ≤ q) :
+    B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) =
+      GoldbachMajorArc.ram q a := by
+  by_cases hq1 : q = 1
+  · subst hq1
+    simp [B13NondividingResidueReductionProof.standardRamanujan, GoldbachMajorArc.ram_one]
+  · have hq2 : 1 < q := by omega
+    have hconj : B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) =
+        (starRingEnd ℂ) (GoldbachMajorArc.ram q a) := by
+      unfold B13NondividingResidueReductionProof.standardRamanujan
+        B13NondividingResidueReductionProof.DyadicMixedB4ArcCenters.ramanujan
+        GoldbachMajorArc.ram
+      rw [ite_eq_right hq1,
+        B13NondividingResidueReductionProof.DyadicMixedB4Ramanujan.numSet_eq_coprime_filter hq2]
+      rw [map_sum]
+      apply Finset.sum_congr rfl
+      intro x _
+      have harg : (((-(a : ℤ) : ℤ) : ℝ) * ((x : ℝ) / (q : ℝ))) =
+          -(((a : ℝ) * (x : ℝ)) / (q : ℝ)) := by push_cast; ring
+      rw [harg, B13NondividingResidueReductionProof.DyadicMixedB4Ramanujan.phase_neg]
+      rfl
+    have hreal : ∃ t : ℝ, GoldbachMajorArc.ram q a = (t : ℂ) :=
+      ⟨(μ (q / Nat.gcd a q) : ℝ) * (q.totient : ℝ) / ((q / Nat.gcd a q).totient : ℝ), by
+        rw [goldbachRam_eq_moebius_mul_totient hq a]
+        push_cast
+        rfl⟩
+    obtain ⟨t, ht⟩ := hreal
+    rw [hconj, ht, Complex.conj_ofReal]
+
+/-- **The `hlocal` of M204**, now unconditional: the per-atom local mean is the Ramanujan sum
+divided by `φ(q)`.  Purely algebraic once Hölder's closed form and the bridge are in place. -/
+theorem dilatedLocalMean_eq_standardRamanujan {q a : ℕ} (hq : 0 < q) :
+    dilatedLocalMean q a 1 =
+      B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) / (q.totient : ℂ) := by
+  have hq1 : 1 ≤ q := by omega
+  rw [dilatedLocalMean_eq_moebius hq (by simp) a, standardRamanujan_neg_eq_ram hq1,
+    goldbachRam_eq_moebius_mul_totient hq1 a]
+  have hmod : dilatedModulus q a = q / Nat.gcd a q := rfl
+  rw [hmod]
+  have hφq : (q.totient : ℂ) ≠ 0 := by
+    exact_mod_cast (Nat.totient_pos.mpr hq).ne'
+  have hφm : ((q / Nat.gcd a q).totient : ℂ) ≠ 0 := by
+    exact_mod_cast (Nat.totient_pos.mpr (dilatedModulus_pos_dvd hq a).1).ne'
+  field_simp [hφq, hφm]
+
+/-- **The exact Ramanujan/divisor-fibre identity, unconditional.**  M204's
+`dilatedModelLocalDensitySum_eq_divisorFibre_of_ramanujan` with its `hlocal` discharged. -/
+theorem dilatedModelLocalDensitySum_eq_divisorFibre (n q : ℕ) (hq : 0 < q) :
+    dilatedModelLocalDensitySum n q 1 =
+      (1 / (Nat.totient q : ℂ)) *
+        ∑ e ∈ q.divisors,
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+            ((q / e : ℕ) : ℂ) * (dilatedModelTailFibre n (q / e) : ℂ) :=
+  dilatedModelLocalDensitySum_eq_divisorFibre_of_ramanujan n q hq
+    (fun _a => dilatedLocalMean_eq_standardRamanujan hq)
+
 end B1B1Port
