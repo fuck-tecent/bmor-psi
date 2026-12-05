@@ -9714,3 +9714,92 @@ research problem.
 * The Cuts task file is not worth importing.
 * The `TernaryGoldbach.Prelim.MoebiusLog` / `Migrated.Adapter.GRH` question (M199 §199.4) is still
   open and still gates the *quantitative* Möbius input for the fibre bound.
+
+## Milestone 201: the quantitative Möbius input ports as a 390-line Mathlib-only fragment — `PlattGRH` is not needed
+
+Checked and **built**, not just reasoned about.  `b1b1_port.lean` is unchanged; the fragment lives in
+`/tmp/opencode/frag.lean` as a verification artifact.
+
+### 201.1 The suggested `PlattGRH` re-derivation is feasible — but unnecessary
+
+`Migrated.Adapter.GRH` is indeed a short adapter (`plattGRH_of_grh` is ~10 lines from `Main`'s
+`LFunction_eq_zero_re_of_isPrimitive`), `import Main` works, and AGENTS.md says `Main` /
+`Statements` / `Lib.*` / `New.*` are open in production.  So re-deriving `PlattGRH` inside the port
+is possible.
+
+**It buys nothing on this route.**  Evidence:
+
+| file | `PlattGRH` / `Fact` hits |
+|---|---|
+| `TernaryGoldbach/Prelim/MoebiusLog.lean` (260 lines) | **0** |
+| `TernaryGoldbach/Prelim/MoebiusCoprime.lean` (129 lines) | **0** |
+
+`abs_sum_moebius_div_log_coprime_le` is genuinely unconditional.  `PlattGRH` is needed only by the
+`_sharp` variant in `MoebiusLogSharp.lean`, which imports a much larger tree
+(`McheckRSBounds`, `McheckSmall`, `MoebiusLogCoprime`, `RamareMoebius`) and only improves the
+constant from `q/φ(q) + 2.67` to `1.00303·q/φ(q)`.  M199 §199.3 already established that a
+**constant** bound on the log-weighted sum suffices, so the sharp constant shifts `C` in
+`|T_n(d)| ≤ C·τ(d)^A/d` without changing `A` or the `O_ε(R^{2+ε})` conclusion.
+
+Re-deriving it would also mean restating the `PlattGRH` `Prop` verbatim from the non-importable
+`Challenge.lean` — a worse trade than a clean unconditional fragment.
+
+### 201.2 The fragment, verified
+
+`MoebiusLog.lean`'s real dependency is **not** `MertensProduct` (2354 lines).  Scanning the
+identifiers it uses, the only non-Mathlib, non-local one is
+`abs_sum_moebius_div_coprime_le_one`, which lives in **`MoebiusCoprime.lean` — 129 lines, imports
+`Mathlib` only**.  `abs_moebius_le_one` is `ArithmeticFunction.abs_moebius_le_one` from Mathlib, and
+`sum_factored_le` is local to `MoebiusLog.lean`.  One further lemma,
+`div_totient_eq_prod`, comes from `MertensProduct.lean:2129` and is ~15 Mathlib-only lines
+(`q/φ(q) = ∏_{p∣q} p/(p−1)`).
+
+Concatenating those three pieces into one namespace gives a **390-line file whose only import is
+`Mathlib`**, and it compiles clean:
+
+```text
+$ lake env lean /tmp/opencode/frag.lean
+exit=0   errors=0
+
+@TernaryGoldbach.Prelim.abs_sum_moebius_div_log_coprime_le : ∀ {x : ℝ}, 0 < x →
+    ∀ {q : ℕ}, 1 ≤ q →
+      |∑ n ∈ Icc 1 ⌊x⌋₊, if n.Coprime q then ↑(μ n) / ↑n * Real.log (x / ↑n) else 0| ≤
+        ↑q / ↑q.totient + 2.67
+
+TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one : ∀ (x : ℝ) {q : ℕ}, 1 ≤ q →
+    |∑ n ∈ Icc 1 ⌊x⌋₊, if n.Coprime q then ↑(μ n) / ↑n else 0| ≤ 1
+
+@TernaryGoldbach.Prelim.div_totient_eq_prod : ∀ {q : ℕ}, 1 ≤ q →
+    ↑q / ↑q.totient = ∏ p ∈ q.primeFactors, ↑p / (↑p - 1)
+```
+
+So M199 §199.4's blocker is **resolved in the cheap direction**: no import-closure extension, no
+trusted-index question, no `Main` dependency, and **zero** community-closure cost.  The 16-module
+cap is untouched.
+
+### 201.3 Attribution
+
+Source: `Migrated/calr3/ternary-goldbach/TernaryGoldbach/Prelim/{MoebiusCoprime,MoebiusLog}.lean`
+plus `div_totient_eq_prod` from `MertensProduct.lean:2129`, all in-repo under
+`Migrated/calr3/ternary-goldbach/LICENSE` (Apache-2.0).  The mathematical content is
+[H, (2.20)] (Granville–Ramaré [GR96, Lemma 10.2]) and [H, (2.23)].
+
+### 201.4 What this leaves
+
+The remaining gap is no longer a dependency question — it is genuine mathematics:
+
+1. **The hyperbola expression for `T_n(d)`** from `w_U(a) = −Σ_{e|a, e≤U} μ(e)`, producing
+   `Σ_{e≤U} μ(e)/e · log(B/e)` with the coprimality condition that `abs_sum_moebius_div_log_coprime_le`
+   supplies.  This is where the fragment gets *used*.
+2. **The fibre bound** `|T_n(d)| ≤ C·τ(d)^A/d` for any fixed `A`.
+3. **The weak signed-sum growth** `Σ_{q≤R} qφ(q)|θ_q|² ≤ C_ε R^{2+ε}`, fed to M185 (M199 §199.2).
+
+Still open and unaffected: `hlarge`, `hmain`, and M188's stale
+`annulus_energy_le_coherent_two_sided_note` placeholder.
+
+### 201.5 One decision still needed
+
+The fragment costs no closure, but its **form** is a maintainer call: inline it as a headless block
+in `b1b1_port.lean`, or promote it to a proper module.  AGENTS.md sanctions the headless-fragment
+route for the *external* community toolkit; whether the same applies to this repo's own
+`Migrated/calr3` tree is not something I should decide.
