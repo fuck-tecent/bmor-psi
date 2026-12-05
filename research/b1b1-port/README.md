@@ -9870,3 +9870,88 @@ Purely mathematical, in this order:
 
 Plus the still-open, unaffected items: `hlarge`, `hmain`, the §199.1 Ramanujan identity (B13 is
 admissible, M200), and M188's stale `annulus_energy_le_coherent_two_sided_note` placeholder.
+
+## Milestone 204: the exact Ramanujan/divisor-fibre identity, modulo one classical evaluation
+
+### 204.1 What is proved
+
+```lean
+def dilatedModelTailFibre (n d : ℕ) : ℝ :=
+  ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => d ∣ a),
+    lowMoebiusWeight (cutoffU n) a / (a : ℝ)
+
+theorem dilatedModelLocalDensitySum_eq_divisorFibre_of_ramanujan
+    (n q : ℕ) (hq : 0 < q)
+    (hlocal : ∀ a : ℕ, dilatedLocalMean q a 1 =
+      B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) / (Nat.totient q : ℂ)) :
+    dilatedModelLocalDensitySum n q 1 =
+      (1 / (Nat.totient q : ℂ)) *
+        ∑ e ∈ q.divisors,
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+            ((q / e : ℕ) : ℂ) * (dilatedModelTailFibre n (q / e) : ℂ)
+```
+
+This is **exact, finite and sign-preserving** — an identity, not a bound.  No absolute value is
+taken on `w_U(a)` anywhere, which is the whole point of the signed route (M187's obstruction).
+
+The `e`-form is used rather than the `d`-form of M199 §199.1 so that B13's
+`standard_ramanujan_moebius` output can be consumed directly, with no `e ↦ q/e` reindexing of
+`q.divisors`.
+
+### 204.2 The proof
+
+Three steps:
+
+1. Substitute `hlocal` and `standard_ramanujan_moebius hq a`, then distribute `1/φ(q)` and the
+   weight through the double sum: `rw [Finset.sum_div]; rw [Finset.mul_sum]; rw [Finset.sum_div]`.
+2. Swap the sums with `Finset.sum_comm`.
+3. Reindex the inner sum with `← Finset.sum_filter`, then cast `ℝ → ℂ` using `Complex.ofReal_sum`
+   and `Complex.ofReal_div`.
+
+### 204.3 The only remaining gap
+
+The hypothesis `hlocal` is the classical per-atom evaluation
+
+```text
+dilatedLocalMean q a 1  =  standardRamanujan q (−a) / φ(q)
+```
+
+i.e. `c_q(a) = μ(q/g)·φ(q)/φ(q/g)` with `g = gcd(a,q)`.  It is a finite induction, not a research
+problem:
+
+* both sides are multiplicative in `q` for fixed `a` (`ram_mul`, `Nat.totient_mul`, and
+  `gcd(q₁q₂, a) = gcd(q₁,a)·gcd(q₂,a)` for `q₁ ⊥ q₂`);
+* the prime-power case drops out of `GoldbachMajorArc.ram_primePower`:
+
+| `v = v_p(a)` | `ram (p^(j+1)) a` | `μ(p^(j+1−min(j+1,v)))/φ(…)` |
+|---|---|---|
+| `v ≥ j+1` | `p^j(p−1)` | `1` |
+| `v = j` | `−p^j` | `−1/(p−1)` |
+| `v ≤ j−2` | `0` | `0` |
+
+Dividing by `φ(p^(j+1)) = p^j(p−1)` makes the two columns agree.
+
+### 204.4 Landmine: two distinct `moebiusComplex` constants
+
+There are **two** `moebiusComplex` definitions reachable from the port:
+
+```text
+DyadicMixedB4MoebiusGauss.moebiusComplex
+B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex
+```
+
+The statement must use the **fully-qualified nested** one, because that is what
+`standard_ramanujan_moebius` produces.  With the root-level one, `ring` sees two different atoms and
+cannot close the goal — which looks like a mysterious `unsolved goals` rather than a name clash.
+This cost one build to find.
+
+### 204.5 What is next
+
+1. Discharge `hlocal` by the §204.3 induction, giving the unconditional identity.
+2. The hyperbola expression for `T_n(d)` from `w_U(a) = −Σ_{e|a, e≤U} μ(e)`, using the inlined
+   fragment's `abs_sum_moebius_div_log_coprime_le`.
+3. The fibre bound `|T_n(d)| ≤ C·τ(d)^A/d` for any fixed `A`.
+4. The weak signed-sum growth `Σ_{q≤R} qφ(q)|θ_q|² ≤ C_ε R^{2+ε}`, fed to M185 (M199 §199.2).
+
+Still open and unaffected: `hlarge`, `hmain`, and M188's stale
+`annulus_energy_le_coherent_two_sided_note` placeholder.
