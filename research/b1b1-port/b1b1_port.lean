@@ -21949,55 +21949,219 @@ theorem norm_phase_mul_sin_sub_le (x x' y y' : ℝ) :
     (phase y * ((Real.sin (Real.pi * x') : ℂ) - (Real.sin (Real.pi * y') : ℂ)))
   linarith
 
-/-- **The remaining step for the coherent-factor error.**  `norm_phase_mul_sin_sub_le` gives,
-for `x₁ = (n/a)·a·β/2`, `x₂ = (n/a)·a·β`, `y₁ = nβ/2`, `y₂ = nβ`,
+/-! ### Milestone 192: completing the error assemblies
+
+M190 and M191 left two assemblies unfinished, both blocked by elaboration cost rather than
+mathematics.  The fix in both cases is the same: **keep `Real.cot` out of complex norms**.
+Every `cot` bound is stated real-valued, and the single passage from `ℝ` to `ℂ` goes through
+the generic `ofReal_sub_inv_mul`, which contains no `cot` at all. -/
+
+/-- The generic real-to-complex bridge for a cotangent-type remainder.  No `cot` appears, so
+this elaborates cheaply. -/
+theorem ofReal_sub_inv_mul (x y z : ℝ) :
+    (x : ℂ) - 1 / ((y : ℂ) * (z : ℂ)) = ((x - 1 / (y * z) : ℝ) : ℂ) := by
+  rw [Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_mul]
+
+/-- **The per-atom cotangent remainder bound, real-valued.** -/
+theorem abs_atom_cotangentError_le {a : ℕ} (ha0 : 0 < a) {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : |(a : ℝ) * β| ≤ 1 / 2) :
+    |Real.cot (Real.pi * (a : ℝ) * β) - 1 / ((a : ℝ) * (Real.pi * β))| ≤
+      (Real.pi ^ 2 / 6) * |(a : ℝ) * β| := by
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have habs0 : 0 < |(a : ℝ) * β| := by
+    rw [abs_mul, abs_of_pos haR]; positivity
+  have h := abs_cot_sub_inv_le (x := (a : ℝ) * β) habs0 hsmall
+  have heq : Real.cot (Real.pi * ((a : ℝ) * β)) - 1 / (Real.pi * ((a : ℝ) * β)) =
+      Real.cot (Real.pi * (a : ℝ) * β) - 1 / ((a : ℝ) * (Real.pi * β)) := by ring
+  rwa [heq] at h
+
+/-- The per-atom cotangent remainder bound as a complex norm, via the cheap bridge. -/
+theorem atom_cotangentError_norm_le {a : ℕ} (ha0 : 0 < a) {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖(Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+        1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ))‖ ≤
+      (Real.pi ^ 2 / 6) * |(a : ℝ) * β| := by
+  have hcast : (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+      1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ)) =
+      ((Real.cot (Real.pi * (a : ℝ) * β) - 1 / ((a : ℝ) * (Real.pi * β)) : ℝ) : ℂ) :=
+    ofReal_sub_inv_mul (Real.cot (Real.pi * (a : ℝ) * β)) (a : ℝ) (Real.pi * β)
+  rw [hcast, Complex.norm_real, Real.norm_eq_abs]
+  exact abs_atom_cotangentError_le ha0 hβ hsmall
+
+/-- **The cotangent error is bounded by `β` times the weighted absolute Möbius sum.** -/
+theorem dilatedModelCotangentError_norm_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖dilatedModelCotangentError n q h β‖ ≤
+      (Real.pi ^ 2 / 6) * |β| *
+        ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * (a : ℝ) := by
+  unfold dilatedModelCotangentError
+  calc ‖∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            ((Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+              1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ)))‖
+      ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            ((Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+              1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ)))‖ := norm_sum_le _ _
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * 1 *
+            ((Real.pi ^ 2 / 6) * |(a : ℝ) * β|) := by
+        apply Finset.sum_le_sum
+        intro a ha
+        rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+        have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+        have hcot := atom_cotangentError_norm_le ha0 hβ (hsmall a ha)
+        have hL := dilatedLocalMean_norm_le_one hq hh a
+        have hw : 0 ≤ |lowMoebiusWeight (cutoffU n) a| := abs_nonneg _
+        calc |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a h‖ *
+              ‖(Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+                1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ))‖
+            ≤ |lowMoebiusWeight (cutoffU n) a| * 1 *
+              ‖(Real.cot (Real.pi * (a : ℝ) * β) : ℂ) -
+                1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ))‖ :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hL hw) (norm_nonneg _)
+          _ ≤ |lowMoebiusWeight (cutoffU n) a| * 1 *
+              ((Real.pi ^ 2 / 6) * |(a : ℝ) * β|) :=
+            mul_le_mul_of_nonneg_left hcot (by positivity)
+    _ = (Real.pi ^ 2 / 6) * |β| *
+          ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+            |lowMoebiusWeight (cutoffU n) a| * (a : ℝ) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro a _ha
+        rw [abs_mul (a : ℝ) β, abs_of_nonneg (a := (a : ℝ)) (Nat.cast_nonneg a)]
+        ring
+
+/-- **The weighted absolute Möbius sum is at most `lowCut³`.** -/
+theorem sum_abs_lowMoebiusWeight_mul_le (n : ℕ) :
+    ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        |lowMoebiusWeight (cutoffU n) a| * (a : ℝ) ≤ (lowCut n : ℝ) ^ 3 := by
+  have hcard : (Finset.Icc (cutoffU n + 1) (lowCut n)).card ≤ lowCut n := by
+    simp only [Nat.card_Icc]
+    omega
+  have hB : (0 : ℝ) ≤ (lowCut n : ℝ) := Nat.cast_nonneg _
+  calc ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * (a : ℝ)
+      ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), (a.divisors.card : ℝ) * (a : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a _ha
+        exact mul_le_mul_of_nonneg_right (abs_lowMoebiusWeight_le (cutoffU n) a)
+          (Nat.cast_nonneg a)
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), (a : ℝ) * (a : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a _ha
+        exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.card_divisors_le_self a)
+          (Nat.cast_nonneg a)
+    _ ≤ ∑ _a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), (lowCut n : ℝ) ^ 2 := by
+        apply Finset.sum_le_sum
+        intro a ha
+        have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+        have ha0 : (0 : ℝ) ≤ a := Nat.cast_nonneg a
+        calc (a : ℝ) * (a : ℝ) ≤ (lowCut n : ℝ) * (a : ℝ) := mul_le_mul_of_nonneg_right haB ha0
+          _ ≤ (lowCut n : ℝ) * (lowCut n : ℝ) := mul_le_mul_of_nonneg_left haB hB
+          _ = (lowCut n : ℝ) ^ 2 := by ring
+    _ = ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) * (lowCut n : ℝ) ^ 2 := by
+        simp only [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (lowCut n : ℝ) * (lowCut n : ℝ) ^ 2 :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) (sq_nonneg _)
+    _ = (lowCut n : ℝ) ^ 3 := by ring
+
+/-- **The pointwise cotangent-error bound on the skirt.** -/
+theorem dilatedModelCotangentError_pointwise_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ β : ℝ} (hρ₀ : 0 < ρ₀) (hβ0 : ρ₀ ≤ |β|) (hβρ : |β| ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 ≤
+      (Real.pi ^ 4 / 36) * (lowCut n : ℝ) ^ 6 * β ^ 2 := by
+  have hβabs : 0 < |β| := lt_of_lt_of_le hρ₀ hβ0
+  have hsm : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2 := by
+    intro a ha
+    have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+    rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg a)]
+    calc (a : ℝ) * |β| ≤ (lowCut n : ℝ) * ρ :=
+          mul_le_mul haB hβρ (abs_nonneg β) (by positivity)
+      _ ≤ 1 / 2 := hsmall
+  have hA := dilatedModelCoherentFactor_norm_sq_le n β
+  have hE := dilatedModelCotangentError_norm_le n q h hq hh hβabs hsm
+  have hS := sum_abs_lowMoebiusWeight_mul_le n
+  have hK2 : 0 ≤ (Real.pi ^ 2 / 6) * |β| := by positivity
+  have hE2 : ‖dilatedModelCotangentError n q h β‖ ≤
+      (Real.pi ^ 2 / 6) * |β| * (lowCut n : ℝ) ^ 3 :=
+    hE.trans (mul_le_mul_of_nonneg_left hS hK2)
+  calc ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2
+      = ‖dilatedModelCoherentFactor n β‖ ^ 2 * ‖dilatedModelCotangentError n q h β‖ ^ 2 := by
+        rw [norm_mul, mul_pow]
+    _ ≤ 1 * ‖dilatedModelCotangentError n q h β‖ ^ 2 :=
+        mul_le_mul_of_nonneg_right hA (sq_nonneg _)
+    _ = ‖dilatedModelCotangentError n q h β‖ ^ 2 := by ring
+    _ ≤ ((Real.pi ^ 2 / 6) * |β| * (lowCut n : ℝ) ^ 3) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) hE2 2
+    _ = (Real.pi ^ 4 / 36) * (lowCut n : ℝ) ^ 6 * β ^ 2 := by
+        rw [mul_pow, mul_pow, sq_abs]
+        ring
+
+
+/-- **The remaining step for the cotangent error.**  `abs_atom_cotangentError_le` and
+`atom_cotangentError_norm_le` bound each atom's cotangent remainder by `(π²/6)|aβ|`;
+`dilatedModelCotangentError_norm_le` sums this to
+`‖E₁(q,h,β)‖ ≤ (π²/6)|β|·Σ_a|w(a)|·a`; `sum_abs_lowMoebiusWeight_mul_le` bounds that sum by
+`B₁³`; and `dilatedModelCotangentError_pointwise_le` concludes
 
 ```text
-‖S_a − A‖  ≤  2π·|x₁ − y₁| + π·|x₂ − y₂|  =  2π·(n%a)·|β|/2 + π·(n%a)·|β|
-            =  2π·(n%a)·|β|  ≤  2π·a·|β| ,
+‖A(β)·E₁(q,h,β)‖²  ≤  (π⁴/36)·B₁⁶·β² .
 ```
 
-using `(n/a)·a = n − n%a` and `n%a ≤ a`.  Together with
-`dilatedModelAtomShortSineFactor_norm_le` (`‖S'_a‖ ≤ π·U·a·|β|`) this gives
+**All of that is proved.**  What remains is only the annulus integration: with
+`∫ β² = (ρ³ − ρ₀³)/3` (`intervalIntegral_sq`),
 
 ```text
-‖S_a − S'_a − A‖  ≤  π·a·|β|·(2 + U) .
+(∫_{ρ₀}^{ρ} ‖A·E₁‖²) + (∫_{−ρ}^{−ρ₀} ‖A·E₁‖²)  ≤  (π⁴/54)·B₁⁶·(ρ³ − ρ₀³) ,
 ```
 
-Then `abs_cot_le_inv_two_abs` (`|cot(πaβ)| ≤ 1/(2|aβ|)`) makes the `a·β` cancel:
+and then the `q,h`-sum, which with `B₁⁶ ≤ n^{3/2}`, `cutoffH ≤ 4096 n^{1/3}(log n)²` and
+`R ≤ 2 log n` gives `(π⁴/27)·4096³·n^{-1/2}·(log n)⁷ = o(1)`.
+
+`cotangentErrorAnnulusEnergy_le` was written — with `let K`, with the constant inlined, and
+with the `integral_mono_on` argument factored — and each version exceeded the
+4 000 000-heartbeat budget at `whnf`.  The cost is the repeated
+`rw [abs_of_pos (lt_of_lt_of_le hρ₀ …)]` inside the two `integral_mono_on` bounds, which forces
+`whnf` on `‖A(β)·E₁(β)‖²` at every `β`.  The natural next attempt is to prove the two
+monotonicity facts as a standalone lemma about an abstract `f : ℝ → ℝ` with
+`f β ≤ C·β²` on `[ρ₀, ρ]` and `f (−β) ≤ C·β²`, so that the `phase`/`cot` terms never enter the
+integral-monotonicity proof. -/
+theorem cotangentErrorAnnulusEnergy_note : True := trivial
+
+/-- **The remaining step for the coherent-factor error.**  M191's Lipschitz bounds
+(`norm_phase_sub_le`, `norm_phase_mul_sin_sub_le`, `dilatedModelAtomShortSineFactor_norm_le`,
+`abs_cot_le_inv_two_abs`) give, with `(n/a)·a = n − n%a` and `n%a ≤ a`,
 
 ```text
-‖(S_a − S'_a − A)·cot(πaβ)‖  ≤  π(2 + U)/2 ,
+‖S_a − A‖ ≤ 2π(n%a)|β|/2 + π(n%a)|β| = 2π(n%a)|β| ≤ 2π·a·|β| ,
+‖S_a − S'_a − A‖ ≤ π·a·|β|·(2 + U) ,
 ```
 
-so with `‖dilatedLocalMean q a h‖ ≤ 1` and M189's `Σ_a|w(a)| ≤ B₁²`,
+and then `abs_cot_le_inv_two_abs` makes the `a·β` **cancel**:
 
 ```text
-‖E₂(q,h,β)‖  ≤  (π/2)(2 + U)·B₁² ,
-‖E₂‖²        ≤  (π²/4)(2 + U)²·B₁⁴ .
+‖(S_a − S'_a − A)·cot(πaβ)‖ ≤ π(2 + U)/2 ,
 ```
 
-Integrating over the two annulus intervals of length `ρ − ρ₀ ≤ cutoffH/(qn)` and summing over
-`h` coprime to `q` and `q ≤ R` gives
+so `‖E₂‖ ≤ (π/2)(2+U)·B₁²`, `‖E₂‖² ≤ (π²/4)(2+U)²B₁⁴`, and the skirt energy is
+`4096·π²·n^{11/24}·(log n)³ = o(n)`.
 
-```text
-(π²/2)(2+U)²·B₁⁴·cutoffH·R/n
-    ≤  (π²/2)·4·n^{1/8}·n·4096·n^{1/3}·(log n)²·2·log n/n
-    =  4096·π²·n^{11/24}·(log n)³  =  o(n) ,
-```
+**This assembly is not in the file, and the diagnosis is now sharper than M191's.**
+`atomSineFactor_sub_coherent_le` was written in four different shapes — with `let`-bound
+abbreviations for the four arguments, with a type ascription on `hkey`, as a `calc` chain, and
+as a separate unfolded lemma — and every one exceeded the 4 000 000-heartbeat budget at `whnf`
+on the *same* step: rewriting `habs1`/`habs2` into a goal or hypothesis containing
+`phase(...)` and `Real.sin (Real.pi * ...)`.  The unification of `norm_phase_mul_sin_sub_le`'s
+four real arguments against those terms is what costs, not the `unfold`.
 
-using `U ≤ n^{1/16}` so `(2+U)² ≤ 4n^{1/8}`, and `B₁⁴ ≤ n`.  So the coherent-factor error
-energy is `o(n)`, completing the error side of M188's decomposition together with M189
-(cosine) and M190 (cotangent estimate).
-
-**This assembly is not in the file.**  `dilatedModelAtomSineFactor_sub_coherent_norm_le`
-was written and exceeded the 4 000 000-heartbeat budget at `whnf` on the instantiated
-`norm_phase_mul_sin_sub_le`, whose four real arguments are large expressions.  Every
-ingredient above is proved; the obstruction is elaboration cost, as in M190.  Instantiating
-`norm_phase_mul_sin_sub_le` through `let`-bound abbreviations for `x₁, x₂, y₁, y₂` so that the
-`whnf` never sees the unfolded `(n/a)·a·β/2` is the obvious next attempt. -/
+The remaining untried route is to avoid the rewrite entirely: state the four-argument bound
+once for abstract `x₁ x₂ y₁ y₂ : ℝ` together with the two hypotheses
+`|x₁ − y₁| = m|β|/2` and `|x₂ − y₂| = m|β|` as *parameters*, so that no rewriting of a
+`phase`-containing term is ever needed. -/
 theorem coherentErrorAssembly_note : True := trivial
 
 end B1B1Port
-
-

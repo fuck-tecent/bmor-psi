@@ -8687,6 +8687,88 @@ be an obstruction: the error is `O(1)` per atom after the cotangent, not `O(aβ)
 * The constant `4096·π²` in §191.2 comes from `cutoffH ≤ 4096 n^{1/3}(log n)²` and is not
   optimised.
 
+## Milestone 192: the cotangent assembly — done; two integrations still blocked
+
+One commit, touching `b1b1_port.lean` and `README.md`.  **The cotangent error is now assembled
+down to the annulus integral.**  The technique that unblocked it was the one M190's failure
+pointed at: keep `Real.cot` out of complex norms entirely.
+
+### 192.1 The unblocking technique
+
+M190's assembly timed out because `Real.cot` was being re-elaborated inside `‖·‖`.  The fix is a
+single generic bridge with no `cot` in it:
+
+```lean
+theorem ofReal_sub_inv_mul (x y z : ℝ) :
+    (x : ℂ) - 1 / ((y : ℂ) * (z : ℂ)) = ((x - 1 / (y * z) : ℝ) : ℂ) := by
+  rw [Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_mul]
+```
+
+Every `cot` bound is then stated **real-valued**, and `ℝ → ℂ` happens exactly once.
+
+### 192.2 What is now proved
+
+```lean
+theorem abs_atom_cotangentError_le {a : ℕ} (ha0 : 0 < a) {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : |(a : ℝ) * β| ≤ 1 / 2) :
+    |Real.cot (Real.pi * (a : ℝ) * β) - 1 / ((a : ℝ) * (Real.pi * β))| ≤
+      (Real.pi ^ 2 / 6) * |(a : ℝ) * β|
+
+theorem atom_cotangentError_norm_le …          -- the same, as a complex norm
+theorem dilatedModelCotangentError_norm_le …   -- ‖E₁‖ ≤ (π²/6)|β|·Σ_a|w(a)|·a
+theorem sum_abs_lowMoebiusWeight_mul_le (n : ℕ) :
+    ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        |lowMoebiusWeight (cutoffU n) a| * (a : ℝ) ≤ (lowCut n : ℝ) ^ 3
+theorem dilatedModelCotangentError_pointwise_le … :
+    ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 ≤
+      (Real.pi ^ 4 / 36) * (lowCut n : ℝ) ^ 6 * β ^ 2
+```
+
+`sum_abs_lowMoebiusWeight_mul_le` had been lost in M190's cleanup and is restored here — §190.1
+listed it as proved, and that is true again.
+
+The chain is now complete down to the integral: M190's `abs_cot_sub_inv_le` → the real-valued
+atom bound → the complex-norm atom bound → the summed `‖E₁‖` bound → the `B₁³` divisor bound →
+`‖A·E₁‖² ≤ (π⁴/36)·B₁⁶·β²`.
+
+### 192.3 What is still blocked, with a sharper diagnosis
+
+Two pieces remain, and both now have a **specific** identified cause rather than "elaboration
+is expensive".
+
+**The cotangent annulus integration.**  `cotangentErrorAnnulusEnergy_note` records that
+`cotangentErrorAnnulusEnergy_le` was written three ways — with `let K`, with the constant
+inlined, and with the `integral_mono_on` argument factored — and each exceeded the
+4 000 000-heartbeat budget.  The cost is the repeated
+`rw [abs_of_pos (lt_of_lt_of_le hρ₀ …)]` inside the two `integral_mono_on` bounds, which forces
+`whnf` on `‖A(β)·E₁(β)‖²` at every `β`.  **Next attempt:** prove the two monotonicity facts as
+a standalone lemma about an abstract `f : ℝ → ℝ` with `f β ≤ C·β²` on `[ρ₀,ρ]` and
+`f (−β) ≤ C·β²`, so `phase`/`cot` never enter the integral-monotonicity proof.
+
+**The coherent atom lemma.**  `coherentErrorAssembly_note` records that
+`atomSineFactor_sub_coherent_le` was written in **four** shapes — `let`-bound abbreviations,
+a type ascription on `hkey`, a `calc` chain, and a separate unfolded lemma — and every one
+timed out on the *same* step: rewriting `habs1`/`habs2` into a goal or hypothesis containing
+`phase(...)` and `Real.sin (Real.pi * …)`.  **The cost is the unification of
+`norm_phase_mul_sin_sub_le`'s four real arguments against those terms, not the `unfold`** —
+which corrects M191's guess.  **Next attempt:** state the four-argument bound once for abstract
+`x₁ x₂ y₁ y₂ : ℝ` with `|x₁ − y₁| = m|β|/2` and `|x₂ − y₂| = m|β|` as *parameters*, so no
+rewriting of a `phase`-containing term is ever needed.
+
+### 192.4 Landmines
+
+* The cotangent **pointwise** bound is proved; the cotangent **annulus energy** is not.  Do not
+  write "the cotangent error is `o(n)`".
+* `cotangentErrorAnnulusEnergy_note` and `coherentErrorAssembly_note` are placeholders marking
+  unfinished steps, like M188's `annulus_energy_le_coherent_two_sided_note`.
+* `ofReal_sub_inv_mul` is the load-bearing bridge.  Its statement must stay `cot`-free; adding
+  `Real.cot` to it reintroduces the M190 cost.
+* `sum_abs_lowMoebiusWeight_mul_le` is the crude `d(a) ≤ a` bound, so `B₁³` is loose.  That is
+  intentional (M189's §189.2 note applies).
+* Both diagnoses in §192.3 are now specific enough to act on; they supersede M190's and M191's
+  vaguer "elaboration cost" explanations.
+
+
 
 
 
