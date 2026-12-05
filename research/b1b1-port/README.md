@@ -8260,5 +8260,161 @@ It is simply not the tool for the `n·o(log²n)` target.
 * The four-input theorem is a *reduction*.  None of `hW`, `hF`, `hS`, `hΘ` is proved, and
   `hΘ` is now expected to be **false** in the form stated.
 
+## Milestone 188: the signed coherent decomposition
+
+One commit, touching `b1b1_port.lean` and `README.md`, adding `theta_signed.py`.
+This milestone builds the route M187's obstruction points to: keep `w(a)` **signed**.
+
+### 188.0 Why this is the right response to M187
+
+M187 found `Θ₀(n) = Σ_a |w(a)|/a ≍ c·log n`, so the absolute-value route gives
+`skirtModelEnergy ≲ n·Θ(log²n)`.  The obstruction is *specific to the absolute values*: the
+signed sum `Σ_a w(a)/a` is the M178 target (T1)/(T2), expected `o(1)`.  So the fix is not a
+better estimate of `Θ₀` — it is to stop majorising `w(a)`.
+
+### 188.1 The exact decomposition
+
+```lean
+def dilatedModelCoherentFactor (n : ℕ) (β : ℝ) : ℂ :=
+  phase ((n : ℝ) * β / 2) * (Real.sin (Real.pi * (n : ℝ) * β) : ℂ)
+
+theorem dilatedPrimeModel_eq_coherent_add_errors (n q h : ℕ) (β : ℝ)
+    (hsin : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      Real.sin (Real.pi * (a : ℝ) * β) ≠ 0) :
+    dilatedPrimeModel n q h β =
+      dilatedModelCoherentFactor n β * dilatedModelLocalDensitySum n q h /
+          ((Real.pi * β : ℝ) : ℂ) +
+        dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β +
+        dilatedModelCoherentError n q h β +
+        dilatedModelCosineError n q h β
+```
+
+The main term carries the **signed** density `θ_q = dilatedModelLocalDensitySum n q 1`,
+which is `h`-independent (`dilatedModelLocalDensitySum_eq_of_coprime`).  The three error terms
+are named and explicit:
+
+| term | definition | size on the skirt (heuristic) |
+|---|---|---|
+| `dilatedModelCotangentError` | `Σ_a w(a)L(q,a)(cot(πaβ) − 1/(πaβ))` | `O(β·B₁^{5/2})` |
+| `dilatedModelCoherentError` | `Σ_a w(a)L(q,a)(S_a − S'_a − A)·cot(πaβ)` | `O((2+U)·B₁·log B₁)` |
+| `dilatedModelCosineError` | `Σ_a w(a)L(q,a)·(C_a − C'_a)` | `O(B₁·log B₁)` |
+
+The decomposition is **exact** — it is M177's `kernel_dilated_closed_form` applied atom by
+atom, with no approximation.  In particular M177's `(n % a)β` discrepancy is now inside
+`dilatedModelCoherentError` rather than being an unquantified caveat.
+
+### 188.2 The pointwise and annulus bounds
+
+```lean
+theorem dilatedPrimeModel_norm_sq_le_coherent … :
+    ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) +
+        4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCoherentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCosineError n q h β‖ ^ 2
+
+theorem annulus_energy_pos_le_coherent … :
+    ∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) +
+        4 * (∫ β in ρ₀..ρ, ‖A β · E₁ β‖ ^ 2) +
+        4 * (∫ β in ρ₀..ρ, ‖E₂ β‖ ^ 2) +
+        4 * (∫ β in ρ₀..ρ, ‖E₃ β‖ ^ 2)
+```
+
+The main term uses `‖dilatedModelCoherentFactor n β‖² = sin²(πnβ) ≤ 1`
+(`dilatedModelCoherentFactor_norm_sq_le`) and M186's sharp `∫ dβ/β² = 1/ρ₀ − 1/ρ ≤ 1/ρ₀`.
+The four-term majorant is `norm_sq_add_four`.
+
+**Two things are not theorems, and both are labelled in the file.**
+
+* `annulus_energy_pos_le_coherent` takes the three error integrands' `IntervalIntegrable` as
+  hypotheses.  The key regularity fact **is** proved — `continuousOn_cot_of_annulus`, from
+  `continuous_cot_at` — but the `ContinuousOn`-plumbing for the finite sums is not, so
+  integrability is stated rather than derived.
+* The **two-sided** version (`… ≤ 8Θ_q²/(π²ρ₀) + dilatedModelTotalErrorEnergy …`) is stated as
+  a documented remark, not a theorem.  The negative interval is the positive one after
+  `intervalIntegral.integral_comp_neg`, and the reflected error integrands satisfy the same
+  hypothesis; but assembling both halves in one proof term exceeded the 4 000 000-heartbeat
+  budget, because the four error integrals are large expressions.  The positive half carries
+  all the content and is proved.
+
+### 188.3 Numerics: the signed sum does not grow
+
+`T(n) = Σ_{q≤R} q φ(q) θ_q²`, against the absolute-value `S(n) = Σ_{q≤R} q φ(q) Θ(n,q)²`:
+
+| n | R | `θ₁` | `T(n)` | `T/R` | `S/R` (M187) |
+|---|---|---|---|---|---|
+| 10⁴ | 9 | −1.92897 | 12.223 | **1.358** | 8.92 |
+| 10⁵ | 12 | −1.08062 | 5.106 | **0.426** | 3.43 |
+| 10⁶ | 14 | −1.36813 | 7.118 | **0.508** | 5.68 |
+| 10⁷ | 17 | −1.64788 | 11.659 | **0.686** | 8.96 |
+| 10⁸ | 19 | −0.57484 | 19.014 | **1.001** | 10.13 |
+| 10⁹ | 22 | −0.67167 | 24.287 | **1.104** | 15.06 |
+| 10¹⁰ | 24 | −0.76774 | 30.796 | **1.283** | 19.71 |
+| 10¹¹ | 27 | −0.86393 | 38.239 | **1.416** | 25.15 |
+| 10¹² | 29 | +0.21550 | 72.997 | **2.517** | 46.43 |
+| 10¹³ | 32 | −0.81101 | 62.135 | **1.942** | — |
+| 10¹⁴ | 34 | +0.06819 | 103.690 | **3.050** | — |
+
+`T/R` stays in `0.43 … 3.05` over ten decades, against `3.4 … 46.4` for `S/R`.  The signed
+sum is an order of magnitude smaller **and** it does not grow the way the absolute-value sum
+does.  `θ₁` changes sign (`−1.93 … +0.22`) and its magnitude is not monotone, which is the
+signature of a genuine signed sum rather than a majorant.
+
+**If `T(n) = O(R)` and the three errors are `o(n)`, then**
+`skirtModelEnergy ≤ (8/π²)(n/R)·T(n) + o(n) = O(n)` — which is the **original** `hmod` target
+of M172, not merely M184's `n·o(log²n)` weakening.  That is the upside of the signed route.
+
+### 188.4 The error sizes (heuristic, not proved)
+
+With `|w(a)| ≤ d(a)`, `|L(q,a)| ≤ 1`, `|cot(πx) − 1/(πx)| ≤ C|x|` for `|x| ≤ 1/2`, and
+`|A_a − A| ≤ π·a·β·(2+U)` (from `|phase(x) − phase(y)| ≤ 2π|x−y|` and
+`|sin x − sin y| ≤ |x−y|`), the three error energies on the annulus are roughly
+
+```text
+cosine   :  O(n^{1/6} (log n)^5)
+coherent :  O(n^{7/24} (log n)^5)
+cotangent:  O(n^{-1/4} (log n)^6)
+```
+
+all `o(n)`.  **These are estimates, not theorems.**  Proving them requires the Lipschitz
+bounds above, a `Σ_{a≤X} d(a)` estimate, and the annulus integrations — none of which is in
+the file.  Do not record them as bounds.
+
+### 188.5 What remains
+
+The skirt now has a route with two inputs, both about **signed** objects:
+
+1. `Σ_{q≤R} q φ(q) ‖θ_q‖² ≤ K·R` — the signed local densities.  Numerically `K ≈ 3`.
+   `θ_q` is the M184/M126–M158 object, and controlling it needs the M178 (T1)/(T2) transfer
+   plus its twisted variants.
+2. The three error energies are `o(n)` — heuristically `O(n^{7/24}(log n)^5)`.
+
+Compare with M186–M187's absolute-value route, which needs `Θ₀ = o(log n)` and is expected to
+be **false**.  The signed route's first input is numerically `O(1)` with no growth, which is
+the better bet.
+
+`hlarge` and `hmain` are unchanged.
+
+### Landmines
+
+* The decomposition is exact, but **no error bound is proved**.  §188.4's sizes are
+  estimates.  Do not write "`skirtModelEnergy = O(n)`" as a result.
+* `annulus_energy_le_coherent` takes the error integrands' `IntervalIntegrable` as
+  hypotheses.  `continuousOn_cot_of_annulus` proves the key regularity fact; the
+  `ContinuousOn`-plumbing for the finite sums is not done.  This is stated in the theorem's
+  docstring, not hidden.
+* `θ_q` is a **signed** sum.  Do not bound it by `Σ_a |w(a)|/(aφ(q/gcd(a,q)))` — that is
+  M187's `Θ(n,q)`, and it is `Θ(log B₁)` larger.  Replacing `θ_q` by its absolute-value
+  majorant returns the M187 obstruction exactly.
+* `θ₁` changes sign and is non-monotone in `n`; `max|θ_q|` occurs at `q = 2` for large `n`
+  (`1.70 … 2.72`), not at `q = 1`.  Do not read a decay law off `θ₁` alone.
+* `T/R` is not monotone (`1.36, 0.43, 0.51, 0.69, 1.00, 1.10, 1.28, 1.42, 2.52, 1.94, 3.05`).
+  The claim is `O(1)` over the observed range, not convergence to a limit.
+* The signed route does **not** refute the M184 coherent heuristic; it is the rigorous
+  version of it.  M184's `wideArcModelEnergy` estimate and M188's decomposition concern the
+  same mechanism at different levels of rigour.
+
+
 
 

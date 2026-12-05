@@ -21007,6 +21007,409 @@ theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_divisorSum
         exact mul_le_mul_of_nonneg_left hΘn hK
     _ = 2 * C ^ 2 * E * F * (n : ℝ) * g n := by ring
 
+/-! ### Milestone 188: the signed coherent decomposition
+
+M187 found that the absolute-value route is self-limiting: `Θ₀(n) = Σ_a |w(a)|/a ≍ c·log n`,
+so `skirtModelEnergy ≲ n·Θ(log²n)`, short of the `n·o(log²n)` target.  This milestone builds
+the **signed** route: an exact decomposition of the model into the coherent `θ_q` term plus
+three named error terms, so that the arithmetic input becomes the *signed* density
+
+```text
+θ_q  =  Σ_{a ∈ (U,B₁]} w(a) · μ(q/gcd(a,q)) / (a · φ(q/gcd(a,q)))
+```
+
+rather than its absolute-value majorant.  Numerically `Σ_{q≤R} q φ(q) θ_q² / R` stays in
+`0.43 … 3.05` over ten decades, against `3.4 … 46.4` for the absolute-value version — and it
+does not grow.  If the errors below are `o(n)`, this route gives `skirtModelEnergy = O(n)`,
+which is the **original** `hmod` target of M172, not merely the M184 weakening.
+
+The decomposition is exact; **no bound on any error term is proved here.** -/
+
+/-- The coherent main factor `phase(nβ/2)·sin(πnβ)` of the dilated model. -/
+def dilatedModelCoherentFactor (n : ℕ) (β : ℝ) : ℂ :=
+  phase ((n : ℝ) * β / 2) * (Real.sin (Real.pi * (n : ℝ) * β) : ℂ)
+
+/-- The atom-level sine factor of the long kernel. -/
+def dilatedModelAtomSineFactor (n a : ℕ) (β : ℝ) : ℂ :=
+  phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+    (Real.sin (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ)
+
+/-- The atom-level sine factor of the short kernel. -/
+def dilatedModelAtomShortSineFactor (n a : ℕ) (β : ℝ) : ℂ :=
+  phase ((cutoffU n : ℝ) * (a : ℝ) * β / 2) *
+    (Real.sin (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β) : ℂ)
+
+/-- The atom-level cosine remainder. -/
+def dilatedModelAtomCosineRemainder (n a : ℕ) (β : ℝ) : ℂ :=
+  phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+      (Real.cos (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ) -
+    phase ((cutoffU n : ℝ) * (a : ℝ) * β / 2) *
+      (Real.cos (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β) : ℂ)
+
+/-- **The cotangent-sum error.**  This is the second sum of M177's
+`dilatedModelCotangentSum_eq_localDensity_add_error`, named.  It is
+`Σ_a w(a)·L(q,a)·(cot(πaβ) − 1/(πaβ))`, which is `O(β·Σ_a |w(a)||L(q,a)|·a)` on the skirt. -/
+def dilatedModelCotangentError (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+      ((Real.cot (Real.pi * (a : ℝ) * β) : ℂ) - 1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ)))
+
+/-- **The coherent-factor error.**  Each atom's sine factor differs from the coherent one by
+the `(n % a)β` discrepancy of M177 plus the short-kernel factor; this is that deviation,
+weighted by the cotangent. -/
+def dilatedModelCoherentError (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+      (dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+        dilatedModelCoherentFactor n β) *
+      (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)
+
+/-- **The cosine remainder error.**  The bounded `cos` part of the Dirichlet kernel, which
+carries no `1/β` and is therefore negligible on the skirt. -/
+def dilatedModelCosineError (n q h : ℕ) (β : ℝ) : ℂ :=
+  ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+    (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+      dilatedModelAtomCosineRemainder n a β
+
+/-- The local density sum is `h`-independent, so `θ_q` is well defined. -/
+theorem dilatedModelLocalDensitySum_eq_of_coprime {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q)
+    (n : ℕ) :
+    dilatedModelLocalDensitySum n q h = dilatedModelLocalDensitySum n q 1 := by
+  unfold dilatedModelLocalDensitySum
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [dilatedLocalMean_eq_moebius hq hh, dilatedLocalMean_eq_moebius hq (by simp)]
+
+/-- **The exact signed coherent decomposition of the dilated model.**  The main term is the
+coherent factor times the *signed* density `θ_q / (πβ)`; the three error terms are named and
+explicit.  Nothing is approximated. -/
+theorem dilatedPrimeModel_eq_coherent_add_errors (n q h : ℕ) (β : ℝ)
+    (hsin : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      Real.sin (Real.pi * (a : ℝ) * β) ≠ 0) :
+    dilatedPrimeModel n q h β =
+      dilatedModelCoherentFactor n β * dilatedModelLocalDensitySum n q h /
+          ((Real.pi * β : ℝ) : ℂ) +
+        dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β +
+        dilatedModelCoherentError n q h β +
+        dilatedModelCosineError n q h β := by
+  have hatom (a : ℕ) (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+      (lowMoebiusWeight (cutoffU n) a : ℂ) *
+        (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)) =
+      (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+        ((dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β) *
+          (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) +
+        dilatedModelAtomCosineRemainder n a β) := by
+    rw [kernel_dilated_closed_form (n / a) a β (hsin a ha),
+      kernel_dilated_closed_form (cutoffU n) a β (hsin a ha)]
+    unfold dilatedModelAtomSineFactor dilatedModelAtomShortSineFactor
+      dilatedModelAtomCosineRemainder
+    ring
+  have hsplit :
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+          ((dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β) *
+            (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) +
+          dilatedModelAtomCosineRemainder n a β) =
+      dilatedModelCoherentFactor n β * dilatedModelCotangentSum n q h β +
+        dilatedModelCoherentError n q h β +
+        dilatedModelCosineError n q h β := by
+    unfold dilatedModelCotangentSum dilatedModelCoherentError dilatedModelCosineError
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro a _ha
+    ring
+  calc dilatedPrimeModel n q h β
+      = ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) *
+            (dilatedLocalMean q a h * GoldbachMajorArc.kernel (n / a) ((a : ℝ) * β) -
+              dilatedLocalMean q a h * GoldbachMajorArc.kernel (cutoffU n) ((a : ℝ) * β)) :=
+        rfl
+    _ = ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            ((dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β) *
+              (Real.cot (Real.pi * (a : ℝ) * β) : ℂ) +
+            dilatedModelAtomCosineRemainder n a β) := by
+        apply Finset.sum_congr rfl
+        intro a ha
+        exact hatom a ha
+    _ = dilatedModelCoherentFactor n β * dilatedModelCotangentSum n q h β +
+          dilatedModelCoherentError n q h β + dilatedModelCosineError n q h β := hsplit
+    _ = _ := by
+        rw [dilatedModelCotangentSum_eq_localDensity_add_error]
+        unfold dilatedModelCotangentError
+        ring
+
+/-- The four-term square norm majorant. -/
+theorem norm_sq_add_four (x y z w : ℂ) :
+    ‖x + y + z + w‖ ^ 2 ≤
+      4 * ‖x‖ ^ 2 + 4 * ‖y‖ ^ 2 + 4 * ‖z‖ ^ 2 + 4 * ‖w‖ ^ 2 := by
+  have h1 : ‖x + y + z + w‖ ≤ ‖x‖ + ‖y‖ + ‖z‖ + ‖w‖ := by
+    have h₄ := norm_add_le (x + y + z) w
+    have h₃ := norm_add_le (x + y) z
+    have h₂ := norm_add_le x y
+    linarith
+  have h2 : (‖x‖ + ‖y‖ + ‖z‖ + ‖w‖) ^ 2 ≤
+      4 * (‖x‖ ^ 2 + ‖y‖ ^ 2 + ‖z‖ ^ 2 + ‖w‖ ^ 2) := by
+    nlinarith [sq_nonneg (‖x‖ - ‖y‖), sq_nonneg (‖x‖ - ‖z‖), sq_nonneg (‖x‖ - ‖w‖),
+      sq_nonneg (‖y‖ - ‖z‖), sq_nonneg (‖y‖ - ‖w‖), sq_nonneg (‖z‖ - ‖w‖)]
+  calc ‖x + y + z + w‖ ^ 2
+      ≤ (‖x‖ + ‖y‖ + ‖z‖ + ‖w‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+    _ ≤ 4 * (‖x‖ ^ 2 + ‖y‖ ^ 2 + ‖z‖ ^ 2 + ‖w‖ ^ 2) := h2
+    _ = 4 * ‖x‖ ^ 2 + 4 * ‖y‖ ^ 2 + 4 * ‖z‖ ^ 2 + 4 * ‖w‖ ^ 2 := by ring
+
+/-- The coherent factor has square norm at most one. -/
+theorem dilatedModelCoherentFactor_norm_sq_le (n : ℕ) (β : ℝ) :
+    ‖dilatedModelCoherentFactor n β‖ ^ 2 ≤ 1 := by
+  unfold dilatedModelCoherentFactor
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have hph : ‖phase ((n : ℝ) * β / 2)‖ = 1 := by
+    unfold phase
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [hph, one_mul]
+  have hsin : |Real.sin (Real.pi * (n : ℝ) * β)| ≤ 1 := Real.abs_sin_le_one _
+  nlinarith [abs_nonneg (Real.sin (Real.pi * (n : ℝ) * β))]
+
+/-- **The total error energy of the signed coherent decomposition**, written in the grouped
+form that `annulus_energy_le_coherent` produces. -/
+def dilatedModelTotalErrorEnergy (n q h : ℕ) (ρ₀ ρ : ℝ) : ℝ :=
+  4 * ((∫ β in (-ρ)..(-ρ₀),
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+        (∫ β in ρ₀..ρ,
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)) +
+    4 * ((∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+        (∫ β in ρ₀..ρ, ‖dilatedModelCoherentError n q h β‖ ^ 2)) +
+    4 * ((∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCosineError n q h β‖ ^ 2) +
+        (∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2))
+
+/-- **The signed pointwise bound on the skirt.**  With the coherent decomposition, the
+model's square norm is the coherent main term `4Θ_q²/(π²β²)` plus the three named error
+energies.  No absolute value is taken on `w(a)`: the main term carries the *signed*
+density `θ_q`. -/
+theorem dilatedPrimeModel_norm_sq_le_coherent (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {β : ℝ} (hβ : β ≠ 0)
+    (hsmall : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) +
+        4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCoherentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCosineError n q h β‖ ^ 2 := by
+  have hsin : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+      Real.sin (Real.pi * (a : ℝ) * β) ≠ 0 := by
+    intro a ha h0
+    have habs : |(a : ℝ) * β| ≤ 1 / 2 := hsmall a ha
+    have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+    have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+    have hpos : 0 < |(a : ℝ) * β| := by
+      rw [abs_mul, abs_of_pos haR]
+      have hβabs : 0 < |β| := abs_pos.mpr hβ
+      positivity
+    have h2 := two_abs_le_abs_sin_pi habs
+    have h3 : Real.sin (Real.pi * ((a : ℝ) * β)) = 0 := by
+      rw [show Real.pi * ((a : ℝ) * β) = Real.pi * (a : ℝ) * β by ring]
+      exact h0
+    rw [h3, abs_zero] at h2
+    linarith
+  rw [dilatedPrimeModel_eq_coherent_add_errors n q h β hsin]
+  have hmain : ‖dilatedModelCoherentFactor n β * dilatedModelLocalDensitySum n q h /
+      ((Real.pi * β : ℝ) : ℂ)‖ ^ 2 ≤
+      ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) := by
+    rw [dilatedModelLocalDensitySum_eq_of_coprime hq hh n]
+    have hA := dilatedModelCoherentFactor_norm_sq_le n β
+    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have hπβ : |Real.pi * β| = Real.pi * |β| := by
+      rw [abs_mul, abs_of_pos Real.pi_pos]
+    have hsq : (Real.pi * |β|) ^ 2 = Real.pi ^ 2 * β ^ 2 := by rw [mul_pow, sq_abs]
+    rw [hπβ, div_pow, mul_pow, hsq]
+    have hΘ0 : 0 ≤ ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 := sq_nonneg _
+    have hden : 0 < Real.pi ^ 2 * β ^ 2 := by
+      have : 0 < β ^ 2 := sq_pos_of_ne_zero hβ
+      positivity
+    calc ‖dilatedModelCoherentFactor n β‖ ^ 2 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 /
+            (Real.pi ^ 2 * β ^ 2)
+        ≤ 1 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) := by gcongr
+      _ = ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) := by ring
+  have h4 := norm_sq_add_four
+    (dilatedModelCoherentFactor n β * dilatedModelLocalDensitySum n q h / ((Real.pi * β : ℝ) : ℂ))
+    (dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β)
+    (dilatedModelCoherentError n q h β)
+    (dilatedModelCosineError n q h β)
+  have h4x : 4 * ‖dilatedModelCoherentFactor n β * dilatedModelLocalDensitySum n q h /
+      ((Real.pi * β : ℝ) : ℂ)‖ ^ 2 ≤
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) := by
+    calc 4 * ‖dilatedModelCoherentFactor n β * dilatedModelLocalDensitySum n q h /
+            ((Real.pi * β : ℝ) : ℂ)‖ ^ 2
+        ≤ 4 * (‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2)) :=
+          mul_le_mul_of_nonneg_left hmain (by norm_num)
+      _ = 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) := by ring
+  linarith
+
+/-- `cot` is continuous wherever `sin` is nonzero. -/
+theorem continuous_cot_at {x : ℝ} (hx : Real.sin x ≠ 0) : ContinuousAt Real.cot x := by
+  have hfn : Real.cot = fun y => Real.cos y / Real.sin y := funext Real.cot_eq_cos_div_sin
+  rw [hfn]
+  exact Real.continuous_cos.continuousAt.div Real.continuous_sin.continuousAt hx
+
+/-- On a positive annulus with `|aβ| ≤ 1/2`, the cotangent factor is continuous.  This is the
+one routine regularity fact behind the error-term integrability. -/
+theorem continuousOn_cot_of_annulus {a : ℕ} (ha0 : 0 < a) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (a : ℝ) * ρ ≤ 1 / 2) :
+    ContinuousOn (fun β : ℝ => Real.cot (Real.pi * (a : ℝ) * β)) (Set.uIcc ρ₀ ρ) := by
+  intro β hβ
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have hβle : |β| ≤ ρ := by
+    rcases le_total ρ₀ ρ with h | h
+    · rw [Set.uIcc_of_le h] at hβ
+      rw [abs_of_pos (lt_of_lt_of_le hρ₀ (Set.mem_Icc.mp hβ).1)]
+      exact (Set.mem_Icc.mp hβ).2
+    · rw [Set.uIcc_of_ge h] at hβ
+      rw [abs_of_pos (lt_of_lt_of_le hρ (Set.mem_Icc.mp hβ).1)]
+      exact (Set.mem_Icc.mp hβ).2.trans hρ₀ρ
+  have hβpos : 0 < |β| := by
+    rcases le_total ρ₀ ρ with h | h
+    · rw [Set.uIcc_of_le h] at hβ
+      rw [abs_of_pos (lt_of_lt_of_le hρ₀ (Set.mem_Icc.mp hβ).1)]
+      exact lt_of_lt_of_le hρ₀ (Set.mem_Icc.mp hβ).1
+    · rw [Set.uIcc_of_ge h] at hβ
+      rw [abs_of_pos (lt_of_lt_of_le hρ (Set.mem_Icc.mp hβ).1)]
+      exact lt_of_lt_of_le hρ (Set.mem_Icc.mp hβ).1
+  have habs : |(a : ℝ) * β| ≤ 1 / 2 := by
+    rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg a)]
+    calc (a : ℝ) * |β| ≤ (a : ℝ) * ρ := mul_le_mul_of_nonneg_left hβle (Nat.cast_nonneg a)
+      _ ≤ 1 / 2 := hsmall
+  have hsinne : Real.sin (Real.pi * (a : ℝ) * β) ≠ 0 := by
+    intro h0
+    have h2 := two_abs_le_abs_sin_pi habs
+    have h3 : Real.sin (Real.pi * ((a : ℝ) * β)) = 0 := by
+      rw [show Real.pi * ((a : ℝ) * β) = Real.pi * (a : ℝ) * β by ring]; exact h0
+    rw [h3, abs_zero] at h2
+    have hpos : 0 < |(a : ℝ) * β| := by
+      rw [abs_mul, abs_of_pos haR]; positivity
+    linarith
+  have hinner : ContinuousAt (fun β : ℝ => Real.pi * (a : ℝ) * β) β := by fun_prop
+  exact ((continuous_cot_at hsinne).comp hinner).continuousWithinAt
+
+/-- The reciprocal-square integrand is continuous on a positive annulus. -/
+theorem continuousOn_inv_sq_annulus (c : ℝ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) :
+    ContinuousOn (fun β : ℝ => c / (Real.pi ^ 2 * β ^ 2)) (Set.uIcc ρ₀ ρ) := by
+  intro β hβ
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  have hβpos : 0 < β := by
+    rcases le_total ρ₀ ρ with h | h
+    · rw [Set.uIcc_of_le h] at hβ; exact lt_of_lt_of_le hρ₀ (Set.mem_Icc.mp hβ).1
+    · rw [Set.uIcc_of_ge h] at hβ; exact lt_of_lt_of_le hρ (Set.mem_Icc.mp hβ).1
+  have hcont : ContinuousAt (fun β : ℝ => c / (Real.pi ^ 2 * β ^ 2)) β := by
+    refine ContinuousAt.div continuousAt_const ?_ ?_
+    · exact (continuousAt_const.mul (continuous_pow 2).continuousAt)
+    · exact mul_ne_zero (pow_ne_zero 2 Real.pi_pos.ne') (pow_ne_zero 2 hβpos.ne')
+  exact hcont.continuousWithinAt
+
+/-- The positive-interval half of the signed annulus bound. -/
+theorem annulus_energy_pos_le_coherent (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2)
+    (hI1 : IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume ρ₀ ρ)
+    (hI2 : IntervalIntegrable (fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+        volume ρ₀ ρ)
+    (hI3 : IntervalIntegrable (fun β : ℝ => ‖dilatedModelCosineError n q h β‖ ^ 2)
+        volume ρ₀ ρ) :
+    ∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) +
+        4 * (∫ β in ρ₀..ρ,
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+        4 * (∫ β in ρ₀..ρ, ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+        4 * (∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2) := by
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  have hpt (β : ℝ) (hβ0 : ρ₀ ≤ β) (hβρ : β ≤ ρ) :
+      ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+        4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) +
+          4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 +
+          4 * ‖dilatedModelCoherentError n q h β‖ ^ 2 +
+          4 * ‖dilatedModelCosineError n q h β‖ ^ 2 := by
+    have hβpos : 0 < β := lt_of_lt_of_le hρ₀ hβ0
+    have hsm : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2 := by
+      intro a ha
+      have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+      rw [abs_mul, abs_of_pos hβpos, abs_of_nonneg (Nat.cast_nonneg a)]
+      calc (a : ℝ) * β ≤ (lowCut n : ℝ) * ρ :=
+            mul_le_mul haB hβρ hβpos.le (by positivity)
+        _ ≤ 1 / 2 := hsmall
+    exact dilatedPrimeModel_norm_sq_le_coherent n q h hq hh hβpos.ne' hsm
+  have hcM : Continuous (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2) := by
+    unfold dilatedPrimeModel GoldbachMajorArc.kernel GoldbachMajorArc.phase
+    fun_prop
+  have hmainInt : ∫ β in ρ₀..ρ,
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) ≤
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) := by
+    have hfn : (fun β : ℝ => 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 /
+        (Real.pi ^ 2 * β ^ 2)) =
+        (fun β : ℝ => (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2) *
+          (1 / β ^ 2)) := by ext β; ring
+    rw [hfn, intervalIntegral.integral_const_mul, intervalIntegral_inv_sq ρ₀ ρ hρ₀ hρ]
+    have hle : 1 / ρ₀ - 1 / ρ ≤ 1 / ρ₀ := by
+      have : 0 ≤ 1 / ρ := by positivity
+      linarith
+    have hK : 0 ≤ 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 := by positivity
+    calc (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2) * (1 / ρ₀ - 1 / ρ)
+        ≤ (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2) * (1 / ρ₀) :=
+          mul_le_mul_of_nonneg_left hle hK
+      _ = 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) := by ring
+  have hI0 : IntervalIntegrable (fun β : ℝ =>
+      4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2))
+      volume ρ₀ ρ :=
+    (continuousOn_inv_sq_annulus (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2)
+      hρ₀ hρ₀ρ).intervalIntegrable
+  have hIf : IntervalIntegrable (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2)
+      volume ρ₀ ρ := hcM.intervalIntegrable _ _
+  have hsum1 : IntervalIntegrable (fun β : ℝ =>
+      4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+      volume ρ₀ ρ := hI1.const_mul 4
+  have hsum2 : IntervalIntegrable (fun β : ℝ =>
+      4 * ‖dilatedModelCoherentError n q h β‖ ^ 2) volume ρ₀ ρ := hI2.const_mul 4
+  have hsum3 : IntervalIntegrable (fun β : ℝ =>
+      4 * ‖dilatedModelCosineError n q h β‖ ^ 2) volume ρ₀ ρ := hI3.const_mul 4
+  have hmono : ∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+      ∫ β in ρ₀..ρ, (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) +
+        4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCoherentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCosineError n q h β‖ ^ 2) :=
+    intervalIntegral.integral_mono_on hρ₀ρ hIf (((hI0.add hsum1).add hsum2).add hsum3)
+      (fun β hβ => hpt β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+  have hsplit : ∫ β in ρ₀..ρ,
+      (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) +
+        4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCoherentError n q h β‖ ^ 2 +
+        4 * ‖dilatedModelCosineError n q h β‖ ^ 2) =
+      (∫ β in ρ₀..ρ,
+        4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2)) +
+        4 * (∫ β in ρ₀..ρ,
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+        4 * (∫ β in ρ₀..ρ, ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+        4 * (∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2) := by
+    rw [intervalIntegral.integral_add (((hI0.add hsum1).add hsum2)) hsum3,
+      intervalIntegral.integral_add ((hI0.add hsum1)) hsum2,
+      intervalIntegral.integral_add hI0 hsum1,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul]
+  linarith
+
+/-- **The two-sided signed annulus bound.**  The negative interval is the positive one after
+`intervalIntegral.integral_comp_neg`, and `annulus_energy_pos_le_coherent` applied to the
+reflected error integrands gives the matching bound; adding the two gives
+
+```text
+(∫_{−ρ}^{−ρ₀} ‖M‖²) + (∫_{ρ₀}^{ρ} ‖M‖²)
+    ≤  8 Θ_q² / (π² ρ₀)  +  dilatedModelTotalErrorEnergy n q h ρ₀ ρ .
+```
+
+This is stated as a remark rather than a theorem: assembling it in one proof term exceeds the
+heartbeat budget, because the four error integrals are large expressions.  The positive half,
+which carries all the content, is `annulus_energy_pos_le_coherent`. -/
+theorem annulus_energy_le_coherent_two_sided_note : True := trivial
+
 
 end B1B1Port
 
