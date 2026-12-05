@@ -22666,4 +22666,345 @@ theorem intervalIntegrable_cosineError_integrand (n q h : ℕ) (ρ₀ ρ : ℝ) 
     IntervalIntegrable (fun β : ℝ => ‖dilatedModelCosineError n q h β‖ ^ 2) volume ρ₀ ρ :=
   (continuous_cosineError_integrand n q h).intervalIntegrable _ _
 
+
+/-! ### Milestone 196: the negative annulus, and the two-sided signed annulus theorem
+
+M195's "error integrability" was **positive-side only**.  `cotangentErrorAnnulusEnergy_le` and
+`coherentErrorAnnulusEnergy_le` also demand integrability on `(-ρ)..(-ρ₀)`, and reflection does
+not supply it: `IntervalIntegrable.comp_sub_left 0` turns integrability of `f` on `ρ₀..ρ` into
+integrability of `β ↦ f (−β)` on `(−ρ)..(−ρ₀)`, which is a *different* function.  So this
+milestone proves continuity directly on the negative annulus.
+
+The abstract four-term lemma is then stated with the corrections M195's README was missing:
+
+* `0 ≤ C`, which is what makes `C·(1/ρ₀ − 1/ρ) ≤ C/ρ₀` valid;
+* a weight `k` on the three error terms, so the factor `4` in
+  `dilatedPrimeModel_norm_sq_le_coherent` is carried by the lemma and the instantiation can use
+  the **unscaled** squared norms — no `integral_const_mul` rewriting of large integrals;
+* integrability on `(-ρ)..(-ρ₀)` for every one of `f, g₁, g₂, g₃`. -/
+
+/-- `cot(πaβ)` is continuous on **any** set on which `ρ₀ ≤ |β| ≤ ρ` and `a·ρ ≤ 1/2`.  This
+generalises M188's `continuousOn_cot_of_annulus` (the `S = Set.uIcc ρ₀ ρ` case) to the negative
+annulus `Set.uIcc (-ρ) (-ρ₀)`. -/
+theorem continuousOn_cot_of_ball {a : ℕ} (ha0 : 0 < a) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hsmall : (a : ℝ) * ρ ≤ 1 / 2) {S : Set ℝ}
+    (hlo : ∀ β ∈ S, ρ₀ ≤ |β|) (hhi : ∀ β ∈ S, |β| ≤ ρ) :
+    ContinuousOn (fun β : ℝ => Real.cot (Real.pi * (a : ℝ) * β)) S := by
+  intro β hβ
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have habs : |(a : ℝ) * β| ≤ 1 / 2 := by
+    rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg a)]
+    calc (a : ℝ) * |β| ≤ (a : ℝ) * ρ :=
+          mul_le_mul_of_nonneg_left (hhi β hβ) (Nat.cast_nonneg a)
+      _ ≤ 1 / 2 := hsmall
+  have hpos : 0 < |(a : ℝ) * β| := by
+    rw [abs_mul, abs_of_pos haR]
+    have hβpos : 0 < |β| := lt_of_lt_of_le hρ₀ (hlo β hβ)
+    positivity
+  have hsinne : Real.sin (Real.pi * (a : ℝ) * β) ≠ 0 := by
+    intro h0
+    have h2 := two_abs_le_abs_sin_pi habs
+    have h3 : Real.sin (Real.pi * ((a : ℝ) * β)) = 0 := by
+      rw [show Real.pi * ((a : ℝ) * β) = Real.pi * (a : ℝ) * β by ring]; exact h0
+    rw [h3, abs_zero] at h2
+    linarith
+  have hinner : ContinuousAt (fun β : ℝ => Real.pi * (a : ℝ) * β) β := by fun_prop
+  exact ((continuous_cot_at hsinne).comp hinner).continuousWithinAt
+
+/-- On the **negative** annulus, `ρ₀ ≤ |β| ≤ ρ`. -/
+theorem annulus_mem_abs_neg {ρ₀ ρ β : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hβ : β ∈ Set.uIcc (-ρ) (-ρ₀)) : ρ₀ ≤ |β| ∧ |β| ≤ ρ := by
+  have hle : -ρ ≤ -ρ₀ := neg_le_neg hρ₀ρ
+  rw [Set.uIcc_of_le hle] at hβ
+  have h1 : -ρ ≤ β := (Set.mem_Icc.mp hβ).1
+  have h2 : β ≤ -ρ₀ := (Set.mem_Icc.mp hβ).2
+  have hβneg : β < 0 := by linarith
+  rw [abs_of_neg hβneg]
+  exact ⟨by linarith, by linarith⟩
+
+/-- On the **positive** annulus, `ρ₀ ≤ |β| ≤ ρ`. -/
+theorem annulus_mem_abs_pos {ρ₀ ρ β : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hβ : β ∈ Set.uIcc ρ₀ ρ) : ρ₀ ≤ |β| ∧ |β| ≤ ρ := by
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  rw [Set.uIcc_of_le hρ₀ρ] at hβ
+  have h1 : ρ₀ ≤ β := (Set.mem_Icc.mp hβ).1
+  have h2 : β ≤ ρ := (Set.mem_Icc.mp hβ).2
+  have hβpos : 0 < β := lt_of_lt_of_le hρ₀ h1
+  rw [abs_of_pos hβpos]
+  exact ⟨h1, h2⟩
+
+/-- The cotangent factor of every atom is continuous on any set with `ρ₀ ≤ |β| ≤ ρ`. -/
+theorem continuousOn_cot_atom_of_ball (n a : ℕ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) {S : Set ℝ}
+    (hlo : ∀ β ∈ S, ρ₀ ≤ |β|) (hhi : ∀ β ∈ S, |β| ≤ ρ)
+    (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+    ContinuousOn (fun β : ℝ => (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)) S := by
+  have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+  have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  exact continuousOn_ofReal' (continuousOn_cot_of_ball ha0 hρ₀
+    ((mul_le_mul_of_nonneg_right haB hρ.le).trans hsmall) hlo hhi)
+
+/-- **The cotangent error is continuous on any set with `ρ₀ ≤ |β| ≤ ρ`** — positive or negative
+annulus.  The reciprocal `1/(πaβ)` needs only `β ≠ 0`, which `ρ₀ ≤ |β|` supplies. -/
+theorem continuousOn_cotangentError_of_ball (n q h : ℕ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) {S : Set ℝ}
+    (hlo : ∀ β ∈ S, ρ₀ ≤ |β|) (hhi : ∀ β ∈ S, |β| ≤ ρ) :
+    ContinuousOn (dilatedModelCotangentError n q h) S := by
+  unfold dilatedModelCotangentError
+  refine continuousOn_finset_sum' _ _ (fun a ha => ?_)
+  have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+  have hcot := continuousOn_cot_atom_of_ball n a hρ₀ hρ₀ρ hsmall hlo hhi ha
+  have hinv : ContinuousOn (fun β : ℝ => 1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ))) S := by
+    refine continuousOn_const.div ?_ ?_
+    · exact continuousOn_const.mul
+        (continuousOn_ofReal' (continuousOn_const.mul continuousOn_id))
+    · intro β hβ
+      have hβne : β ≠ 0 := abs_pos.mp (lt_of_lt_of_le hρ₀ (hlo β hβ))
+      exact mul_ne_zero (by exact_mod_cast ha0.ne')
+        (Complex.ofReal_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' hβne))
+  exact (continuousOn_const.mul continuousOn_const).mul (hcot.sub hinv)
+
+/-- **The coherent-factor error is continuous on any set with `ρ₀ ≤ |β| ≤ ρ`.** -/
+theorem continuousOn_coherentError_of_ball (n q h : ℕ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) {S : Set ℝ}
+    (hlo : ∀ β ∈ S, ρ₀ ≤ |β|) (hhi : ∀ β ∈ S, |β| ≤ ρ) :
+    ContinuousOn (dilatedModelCoherentError n q h) S := by
+  unfold dilatedModelCoherentError
+  refine continuousOn_finset_sum' _ _ (fun a ha => ?_)
+  have hcot := continuousOn_cot_atom_of_ball n a hρ₀ hρ₀ρ hsmall hlo hhi ha
+  have hS : ContinuousOn (dilatedModelAtomSineFactor n a) S :=
+    (continuous_atomSineFactor n a).continuousOn
+  have hS' : ContinuousOn (dilatedModelAtomShortSineFactor n a) S :=
+    (continuous_atomShortSineFactor n a).continuousOn
+  have hA : ContinuousOn (dilatedModelCoherentFactor n) S :=
+    (continuous_coherentFactor n).continuousOn
+  exact ((continuousOn_const.mul continuousOn_const).mul ((hS.sub hS').sub hA)).mul hcot
+
+/-- **Negative-annulus integrability of the cotangent error integrand.**  The hypothesis
+`(lowCut n)·ρ ≤ 1/2` is the one that controls `|aβ| ≤ 1/2` throughout `[-ρ, -ρ₀]`, since
+`|β| ≤ ρ` there; `(lowCut n)·(-ρ₀) ≤ 1/2` would not. -/
+theorem intervalIntegrable_cotangentError_integrand_neg (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume (-ρ) (-ρ₀) := by
+  have hlo : ∀ β ∈ Set.uIcc (-ρ) (-ρ₀), ρ₀ ≤ |β| :=
+    fun β hβ => (annulus_mem_abs_neg hρ₀ hρ₀ρ hβ).1
+  have hhi : ∀ β ∈ Set.uIcc (-ρ) (-ρ₀), |β| ≤ ρ :=
+    fun β hβ => (annulus_mem_abs_neg hρ₀ hρ₀ρ hβ).2
+  have hc := (continuousOn_coherentFactor n (ρ₀ := -ρ) (ρ := -ρ₀)).mul
+    (continuousOn_cotangentError_of_ball n q h hρ₀ hρ₀ρ hsmall hlo hhi)
+  exact (hc.norm.pow 2).intervalIntegrable
+
+/-- **Negative-annulus integrability of the coherent-factor error integrand.** -/
+theorem intervalIntegrable_coherentError_integrand_neg (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+        volume (-ρ) (-ρ₀) := by
+  have hlo : ∀ β ∈ Set.uIcc (-ρ) (-ρ₀), ρ₀ ≤ |β| :=
+    fun β hβ => (annulus_mem_abs_neg hρ₀ hρ₀ρ hβ).1
+  have hhi : ∀ β ∈ Set.uIcc (-ρ) (-ρ₀), |β| ≤ ρ :=
+    fun β hβ => (annulus_mem_abs_neg hρ₀ hρ₀ρ hβ).2
+  exact ((continuousOn_coherentError_of_ball n q h hρ₀ hρ₀ρ hsmall hlo hhi).norm.pow
+    2).intervalIntegrable
+
+/-- `c / β²` is continuous on a positive annulus.  (M188's `continuousOn_inv_sq_annulus` is the
+`c / (π²β²)` variant; the four-term lemma needs the plain form.) -/
+theorem continuousOn_div_sq_annulus (c : ℝ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) :
+    ContinuousOn (fun β : ℝ => c / β ^ 2) (Set.uIcc ρ₀ ρ) := by
+  intro β hβ
+  have hβpos : 0 < β := annulus_mem_pos hρ₀ hρ₀ρ hβ
+  exact (continuousAt_const.div (continuous_pow 2).continuousAt
+    (pow_ne_zero 2 hβpos.ne')).continuousWithinAt
+
+/-- Splitting the integral of a four-term sum. -/
+theorem integral_add_four {f₁ f₂ f₃ f₄ : ℝ → ℝ} {a b : ℝ}
+    (h₁ : IntervalIntegrable f₁ volume a b) (h₂ : IntervalIntegrable f₂ volume a b)
+    (h₃ : IntervalIntegrable f₃ volume a b) (h₄ : IntervalIntegrable f₄ volume a b) :
+    ∫ x in a..b, (f₁ x + f₂ x + f₃ x + f₄ x) =
+      (∫ x in a..b, f₁ x) + (∫ x in a..b, f₂ x) + (∫ x in a..b, f₃ x) + (∫ x in a..b, f₄ x) := by
+  rw [intervalIntegral.integral_add ((h₁.add h₂).add h₃) h₄,
+    intervalIntegral.integral_add (h₁.add h₂) h₃, intervalIntegral.integral_add h₁ h₂]
+
+/-- The reciprocal-square main term integrates to at most `C/ρ₀`.  This is where `0 ≤ C` is
+used: without it `C·(1/ρ₀ − 1/ρ) ≤ C/ρ₀` fails. -/
+theorem integral_inv_sq_le (C : ℝ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hC : 0 ≤ C) :
+    ∫ β in ρ₀..ρ, C / β ^ 2 ≤ C / ρ₀ := by
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  have hfn : (fun β : ℝ => C / β ^ 2) = (fun β : ℝ => C * (1 / β ^ 2)) := by ext β; ring
+  rw [hfn, intervalIntegral.integral_const_mul, intervalIntegral_inv_sq ρ₀ ρ hρ₀ hρ]
+  have hle : 1 / ρ₀ - 1 / ρ ≤ 1 / ρ₀ := by
+    have : 0 ≤ 1 / ρ := by positivity
+    linarith
+  calc C * (1 / ρ₀ - 1 / ρ) ≤ C * (1 / ρ₀) := mul_le_mul_of_nonneg_left hle hC
+    _ = C / ρ₀ := by ring
+
+/-- **The abstract one-sided four-term annulus integration.**  No `phase`, `cot` or
+`dilatedPrimeModel` appears anywhere in the proof, so this elaborates cheaply — the M193
+abstraction lesson, now with four terms and a weight `k`. -/
+theorem annulus_energy_le_of_four_pos {f g₁ g₂ g₃ : ℝ → ℝ} {C k : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hC : 0 ≤ C)
+    (hIf : IntervalIntegrable f volume ρ₀ ρ)
+    (hIg₁ : IntervalIntegrable g₁ volume ρ₀ ρ)
+    (hIg₂ : IntervalIntegrable g₂ volume ρ₀ ρ)
+    (hIg₃ : IntervalIntegrable g₃ volume ρ₀ ρ)
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C / β ^ 2 + k * g₁ β + k * g₂ β + k * g₃ β) :
+    ∫ β in ρ₀..ρ, f β ≤ C / ρ₀ +
+      k * (∫ β in ρ₀..ρ, g₁ β) + k * (∫ β in ρ₀..ρ, g₂ β) + k * (∫ β in ρ₀..ρ, g₃ β) := by
+  have hI0 : IntervalIntegrable (fun β : ℝ => C / β ^ 2) volume ρ₀ ρ :=
+    (continuousOn_div_sq_annulus C hρ₀ hρ₀ρ).intervalIntegrable
+  have hk₁ : IntervalIntegrable (fun β : ℝ => k * g₁ β) volume ρ₀ ρ := hIg₁.const_mul k
+  have hk₂ : IntervalIntegrable (fun β : ℝ => k * g₂ β) volume ρ₀ ρ := hIg₂.const_mul k
+  have hk₃ : IntervalIntegrable (fun β : ℝ => k * g₃ β) volume ρ₀ ρ := hIg₃.const_mul k
+  have hmono : ∫ β in ρ₀..ρ, f β ≤
+      ∫ β in ρ₀..ρ, (C / β ^ 2 + k * g₁ β + k * g₂ β + k * g₃ β) :=
+    intervalIntegral.integral_mono_on hρ₀ρ hIf (((hI0.add hk₁).add hk₂).add hk₃)
+      (fun β hβ => hb β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+  rw [integral_add_four hI0 hk₁ hk₂ hk₃] at hmono
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul] at hmono
+  have hmain := integral_inv_sq_le C hρ₀ hρ₀ρ hC
+  linarith
+
+/-- **The abstract two-sided four-term annulus integration.**  Applied once to `f` and once to
+`β ↦ f (−β)`; the four `integral_comp_neg` identifications are separate `have`s about abstract
+functions, which is cheap.  This is the statement M195's README was reaching for, with `0 ≤ C`,
+the weight `k`, and negative-side integrability for every function. -/
+theorem annulus_energy_le_of_four {f g₁ g₂ g₃ : ℝ → ℝ} {C k : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hC : 0 ≤ C)
+    (hIf : IntervalIntegrable f volume ρ₀ ρ)
+    (hIf' : IntervalIntegrable f volume (-ρ) (-ρ₀))
+    (hIg₁ : IntervalIntegrable g₁ volume ρ₀ ρ)
+    (hIg₁' : IntervalIntegrable g₁ volume (-ρ) (-ρ₀))
+    (hIg₂ : IntervalIntegrable g₂ volume ρ₀ ρ)
+    (hIg₂' : IntervalIntegrable g₂ volume (-ρ) (-ρ₀))
+    (hIg₃ : IntervalIntegrable g₃ volume ρ₀ ρ)
+    (hIg₃' : IntervalIntegrable g₃ volume (-ρ) (-ρ₀))
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C / β ^ 2 + k * g₁ β + k * g₂ β + k * g₃ β)
+    (hb' : ∀ β, ρ₀ ≤ β → β ≤ ρ →
+      f (-β) ≤ C / β ^ 2 + k * g₁ (-β) + k * g₂ (-β) + k * g₃ (-β)) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤
+      2 * (C / ρ₀) +
+        k * ((∫ β in (-ρ)..(-ρ₀), g₁ β) + (∫ β in ρ₀..ρ, g₁ β)) +
+        k * ((∫ β in (-ρ)..(-ρ₀), g₂ β) + (∫ β in ρ₀..ρ, g₂ β)) +
+        k * ((∫ β in (-ρ)..(-ρ₀), g₃ β) + (∫ β in ρ₀..ρ, g₃ β)) := by
+  have hp := annulus_energy_le_of_four_pos (f := f) (g₁ := g₁) (g₂ := g₂) (g₃ := g₃)
+    (C := C) (k := k) hρ₀ hρ₀ρ hC hIf hIg₁ hIg₂ hIg₃ hb
+  have hn := annulus_energy_le_of_four_pos (f := fun β => f (-β)) (g₁ := fun β => g₁ (-β))
+    (g₂ := fun β => g₂ (-β)) (g₃ := fun β => g₃ (-β)) (C := C) (k := k) hρ₀ hρ₀ρ hC
+    (by simpa using intervalIntegrable_neg hIf')
+    (by simpa using intervalIntegrable_neg hIg₁')
+    (by simpa using intervalIntegrable_neg hIg₂')
+    (by simpa using intervalIntegrable_neg hIg₃') hb'
+  have hs0 : ∫ β in (-ρ)..(-ρ₀), f β = ∫ β in ρ₀..ρ, f (-β) :=
+    (intervalIntegral.integral_comp_neg f (a := ρ₀) (b := ρ)).symm
+  have hs1 : ∫ β in (-ρ)..(-ρ₀), g₁ β = ∫ β in ρ₀..ρ, g₁ (-β) :=
+    (intervalIntegral.integral_comp_neg g₁ (a := ρ₀) (b := ρ)).symm
+  have hs2 : ∫ β in (-ρ)..(-ρ₀), g₂ β = ∫ β in ρ₀..ρ, g₂ (-β) :=
+    (intervalIntegral.integral_comp_neg g₂ (a := ρ₀) (b := ρ)).symm
+  have hs3 : ∫ β in (-ρ)..(-ρ₀), g₃ β = ∫ β in ρ₀..ρ, g₃ (-β) :=
+    (intervalIntegral.integral_comp_neg g₃ (a := ρ₀) (b := ρ)).symm
+  -- `k * (A + B)` is nonlinear, so `linarith` needs the distributed form; `ring` then
+  -- reconstitutes the grouped form of the statement.
+  have hsum : (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤
+      2 * (C / ρ₀) +
+        (k * (∫ β in (-ρ)..(-ρ₀), g₁ β) + k * (∫ β in ρ₀..ρ, g₁ β)) +
+        (k * (∫ β in (-ρ)..(-ρ₀), g₂ β) + k * (∫ β in ρ₀..ρ, g₂ β)) +
+        (k * (∫ β in (-ρ)..(-ρ₀), g₃ β) + k * (∫ β in ρ₀..ρ, g₃ β)) := by
+    rw [hs0, hs1, hs2, hs3]
+    linarith
+  calc (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β)
+      ≤ 2 * (C / ρ₀) +
+          (k * (∫ β in (-ρ)..(-ρ₀), g₁ β) + k * (∫ β in ρ₀..ρ, g₁ β)) +
+          (k * (∫ β in (-ρ)..(-ρ₀), g₂ β) + k * (∫ β in ρ₀..ρ, g₂ β)) +
+          (k * (∫ β in (-ρ)..(-ρ₀), g₃ β) + k * (∫ β in ρ₀..ρ, g₃ β)) := hsum
+    _ = 2 * (C / ρ₀) +
+          k * ((∫ β in (-ρ)..(-ρ₀), g₁ β) + (∫ β in ρ₀..ρ, g₁ β)) +
+          k * ((∫ β in (-ρ)..(-ρ₀), g₂ β) + (∫ β in ρ₀..ρ, g₂ β)) +
+          k * ((∫ β in (-ρ)..(-ρ₀), g₃ β) + (∫ β in ρ₀..ρ, g₃ β)) := by ring
+
+/-- **The two-sided signed annulus bound.**  This discharges M188's
+`annulus_energy_le_coherent_two_sided_note`: the main term `8Θ_q²/(π²ρ₀)` is
+`annulus_energy_le_of_four`'s `2·(4Θ_q²/π²)/ρ₀` with `k = 4` on the three error terms.  No
+`hI1`/`hI2`/`hI3` hypotheses remain — the positive side comes from M195, the negative side from
+M196's `…_neg` lemmas, and the cosine error is globally continuous. -/
+theorem annulus_energy_le_coherent (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2) ≤
+      8 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) +
+        dilatedModelTotalErrorEnergy n q h ρ₀ ρ := by
+  have hC : 0 ≤ 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 :=
+    div_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (sq_nonneg _)
+  have hcM : Continuous (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2) := by
+    unfold dilatedPrimeModel GoldbachMajorArc.kernel GoldbachMajorArc.phase
+    fun_prop
+  have hIf : IntervalIntegrable (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2) volume ρ₀ ρ :=
+    hcM.intervalIntegrable _ _
+  have hIf' : IntervalIntegrable (fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2)
+      volume (-ρ) (-ρ₀) := hcM.intervalIntegrable _ _
+  have hI1 := intervalIntegrable_cotangentError_integrand n q h hρ₀ hρ₀ρ hsmall
+  have hI1' := intervalIntegrable_cotangentError_integrand_neg n q h hρ₀ hρ₀ρ hsmall
+  have hI2 := intervalIntegrable_coherentError_integrand n q h hρ₀ hρ₀ρ hsmall
+  have hI2' := intervalIntegrable_coherentError_integrand_neg n q h hρ₀ hρ₀ρ hsmall
+  have hI3 := intervalIntegrable_cosineError_integrand n q h ρ₀ ρ
+  have hI3' := intervalIntegrable_cosineError_integrand n q h (-ρ) (-ρ₀)
+  have hsm (β : ℝ) (hβ0 : ρ₀ ≤ β) (hβρ : β ≤ ρ) (a : ℕ)
+      (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) : |(a : ℝ) * β| ≤ 1 / 2 := by
+    have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+    have hβpos : 0 < β := lt_of_lt_of_le hρ₀ hβ0
+    rw [abs_mul, abs_of_pos hβpos, abs_of_nonneg (Nat.cast_nonneg a)]
+    calc (a : ℝ) * β ≤ (lowCut n : ℝ) * ρ :=
+          mul_le_mul haB hβρ hβpos.le (by positivity)
+      _ ≤ 1 / 2 := hsmall
+  have hpt (β : ℝ) (hβ0 : ρ₀ ≤ β) (hβρ : β ≤ ρ) :
+      ‖dilatedPrimeModel n q h β‖ ^ 2 ≤
+        4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 / β ^ 2 +
+          4 * ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 +
+          4 * ‖dilatedModelCoherentError n q h β‖ ^ 2 +
+          4 * ‖dilatedModelCosineError n q h β‖ ^ 2 := by
+    have h := dilatedPrimeModel_norm_sq_le_coherent n q h hq hh
+      (lt_of_lt_of_le hρ₀ hβ0).ne' (hsm β hβ0 hβρ)
+    have hCβ : 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 / β ^ 2 =
+        4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * β ^ 2) := by
+      simp only [div_eq_mul_inv, mul_inv]
+      ring
+    linarith
+  have hpt' (β : ℝ) (hβ0 : ρ₀ ≤ β) (hβρ : β ≤ ρ) :
+      ‖dilatedPrimeModel n q h (-β)‖ ^ 2 ≤
+        4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 / β ^ 2 +
+          4 * ‖dilatedModelCoherentFactor n (-β) * dilatedModelCotangentError n q h (-β)‖ ^ 2 +
+          4 * ‖dilatedModelCoherentError n q h (-β)‖ ^ 2 +
+          4 * ‖dilatedModelCosineError n q h (-β)‖ ^ 2 := by
+    have hβpos : 0 < β := lt_of_lt_of_le hρ₀ hβ0
+    have hsm' : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * (-β)| ≤ 1 / 2 := by
+      intro a ha
+      rw [abs_mul, abs_neg]
+      have h := hsm β hβ0 hβρ a ha
+      rwa [abs_mul] at h
+    have h := dilatedPrimeModel_norm_sq_le_coherent n q h hq hh
+      (neg_ne_zero.mpr hβpos.ne') hsm'
+    have hCβ : 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 / β ^ 2 =
+        4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * (-β) ^ 2) := by
+      simp only [div_eq_mul_inv, mul_inv]
+      ring
+    linarith
+  have hfour := annulus_energy_le_of_four
+    (f := fun β : ℝ => ‖dilatedPrimeModel n q h β‖ ^ 2)
+    (g₁ := fun β : ℝ =>
+      ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+    (g₂ := fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+    (g₃ := fun β : ℝ => ‖dilatedModelCosineError n q h β‖ ^ 2)
+    (C := 4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2) (k := 4)
+    hρ₀ hρ₀ρ hC hIf hIf' hI1 hI1' hI2 hI2' hI3 hI3' hpt hpt'
+  unfold dilatedModelTotalErrorEnergy
+  have hCeq : 2 * (4 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / Real.pi ^ 2 / ρ₀) =
+      8 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) := by
+    simp only [div_eq_mul_inv, mul_inv]
+    ring
+  linarith
+
 end B1B1Port
