@@ -9340,3 +9340,134 @@ main term `8Θ_q²/(π²ρ₀)` of M196's `annulus_energy_le_coherent` still has
 * `gcongr` handles the "substitute three bounds into a product" steps, but the expression must be
   shaped as a product of nonnegative factors — which is why the intermediate `hsum` bounds keep
   `lowCut`, `cutoffH` and `longModulusCutoff` separate rather than pre-simplifying.
+
+## Milestone 198: the model-energy reduction, and the capstone
+
+### 198.1 What is proved
+
+```lean
+theorem skirtModelEnergy_dilatedPrimeModel_le_coherent (n : ℕ) (hn : 0 < n)
+    (hR : 0 < longModulusCutoff n) (hH : longModulusCutoff n ≤ cutoffH n)
+    (hsmall : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n) (dilatedPrimeModel n) ≤
+      (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+          (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 +
+      4 * dilatedModelCotangentErrorSkirtEnergy n +
+      4 * dilatedModelCoherentErrorSkirtEnergy n +
+      4 * dilatedModelCosineErrorSkirtEnergy n
+
+theorem skirtModelEnergy_dilatedPrimeModel_le_of_signedDensity
+    (hsigned : ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n, Σ_{q ≤ R} q φ(q) ‖θ_q‖² ≤ K · R) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n, skirtModelEnergy n R R (dilatedPrimeModel n) ≤ C * n
+
+theorem evenSmall_deepIntegral_of_signedDensity
+    (hsigned : …) (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral
+```
+
+### 198.2 The reduction, and why the arithmetic input is exactly `Σ qφ(q)‖θ_q‖²`
+
+M196's `annulus_energy_le_coherent` bounds one `(q, h)` cell by
+
+```text
+8Θ_q² / (π² ρ₀)  +  dilatedModelTotalErrorEnergy n q h ρ₀ ρ ,     ρ₀ = R/(qn),  ρ = cutoffH/(qn)
+```
+
+Since `1/ρ₀ = qn/R`, the main term is `(8n/(π²R))·q·‖Θ_q‖²`.  There are `φ(q)` residues `h`
+coprime to `q`, and M188's `dilatedModelLocalDensitySum_eq_of_coprime` makes `Θ_q` independent of
+`h`.  Summing over `h` and then over `q ≤ R`:
+
+```text
+Σ_{q ≤ R} Σ_{h} 8Θ_q²/(π²ρ₀)  =  (8n/(π²R)) · Σ_{q ≤ R} q φ(q) ‖Θ_q‖² .
+```
+
+So the model energy is `O(n)` **exactly** when `Σ_{q≤R} qφ(q)‖θ_q‖² ≤ K·R`, with `C = 8K/π²`
+plus the `o(n)` error contribution.  In the Lean statement `θ_q` is
+`dilatedModelLocalDensitySum n q 1` and `φ(q)` is
+`((Finset.range q).filter (fun h => h.Coprime q)).card`.
+
+`theta_signed.py` measures `Σ_{q≤R} qφ(q)θ_q²/R ∈ [0.43, 3.05]` over ten decades with no growth,
+so `K ≈ 3` is the expected value.  **That is a conditional heuristic, not a proof**, and it is the
+one remaining mathematical input on the skirt side.
+
+### 198.3 The three error terms
+
+`dilatedModelTotalErrorEnergy` is exactly `4·(cotangent cell) + 4·(coherent cell) + 4·(cosine
+cell)`, so the summed error term is `4·E₁ + 4·E₂ + 4·E₃` in terms of M197's skirt energies.  The
+identification is a standalone lemma, `sum_dilatedModelTotalErrorEnergy_eq n R`, whose proof is
+just
+
+```lean
+  unfold dilatedModelTotalErrorEnergy
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+```
+
+All three are `o(n)` (M189 for the cosine, M197 for the other two), so with `δ = 1/12` each,
+`4·E₁ + 4·E₂ + 4·E₃ ≤ n`, and `C = 8K/π² + 1` works.
+
+### 198.3a Why the reduction is split into three lemmas
+
+The first attempt inlined the cell bound, the main-term sum identity and the error-sum identity as
+`have`s inside `skirtModelEnergy_dilatedPrimeModel_le_coherent`.  That **exceeded the 4 000 000
+heartbeat budget** at `whnf` with no tactic-level blame.  Splitting them into
+
+```lean
+theorem dilatedPrimeModel_skirt_cell_le_coherent   -- one (q, h) cell
+theorem sum_skirt_mainTerm_eq                      -- Σ_q Σ_h C·q‖Θ_q‖² = C·Σ_q q·φ(q)·‖Θ_q‖²
+theorem sum_dilatedModelTotalErrorEnergy_eq        -- Σ_q Σ_h totalError = 4·E₁ + 4·E₂ + 4·E₃
+```
+
+gives each its own budget, and the assembled theorem then needs only
+`Finset.sum_le_sum` twice plus `simp only [Finset.sum_add_distrib]; rw […]; unfold …; ring`.
+
+This is the same lesson as M193/M194/M196: **abstract the expensive positions into separate
+declarations** rather than fighting the heartbeat counter.
+
+### 198.4 What the capstone dominates
+
+`evenSmall_deepIntegral_of_signedDensity` strictly dominates M185's
+`evenSmall_deepIntegral_of_modelGrowth`, whose input was an *uninterpreted* model-energy bound
+`C·n·g n` with `g n = o((log n)²)`.  Here `g = 1` and `C` is explicit in `K`.  It goes through
+M185's `evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'` (the `g = 1` specialisation), so
+nothing downstream changed.
+
+### 198.5 What remains
+
+The skirt is finished modulo `hsigned`.  Open:
+
+| item | status |
+|---|---|
+| `hsigned` — `Σ_{q≤R} qφ(q)‖θ_q‖² ≤ K·R` | **open**; the one remaining skirt input |
+| `hlarge` — `LargeMajorArcDiscrepancy` | open, unchanged |
+| `hmain` — `ModelMainTerm` | open, unchanged; M126–M158 singular-series route remains primary |
+| M188's `annulus_energy_le_coherent_two_sided_note` placeholder | still in the file with a now-false docstring |
+
+The `hsigned` statement is a signed second moment of `θ_q` over the reduced residues, weighted by
+`qφ(q)`.  The absolute-value version of the same sum grows (M187's obstruction), which is why the
+signed route matters.  Do **not** try to prove it from `θ_q ≈ μ(q)θ/q`: M188's own script refutes
+that approximation.
+
+### 198.6 Landmines
+
+* `innerArcRadius n q H₀ = min (H₀/(qn)) (cutoffH/(qn))`, so the cell bound must first rewrite it
+  to `R/(qn)` with `innerArcRadius_eq_of_le` (needs `R ≤ cutoffH n`, which is M186's
+  `eventually_longModulusCutoff_le_cutoffH`).
+* **Binder bug that cost a build.**  In the sum `∑ _a ∈ (Finset.range q).filter (fun a => …), …`,
+  writing the binder as `_a` while the *body* uses `a` produces
+  `error: Unknown identifier 'a'` — and the resulting malformed term also triggered a spurious
+  `whnf` timeout at the declaration level.  Use `∑ a ∈` whenever the body refers to the index, and
+  `∑ _a ∈` only when it does not.
+* `set R := longModulusCutoff n` before `unfold skirtModelEnergy`; the skirt-energy definitions
+  also contain `longModulusCutoff n`, and `set` rewrites the goal so both sides agree.
+* The main-term sum identity is `rw [Finset.mul_sum]; apply Finset.sum_congr rfl; …; simp only
+  [Finset.sum_const, nsmul_eq_mul]; ring` — the same shape as M186's
+  `skirtModelEnergy_dilatedPrimeModel_le_tailDensity`.
+* `linarith` needs `(8K/π² + 1)·n = (8K/π²)·n + n` supplied explicitly as a `have` proved by
+  `ring`; it does not distribute the product on its own.
+* `field_simp; try ring` for the `1/ρ₀ = qn/R` and `(8n/(π²R))·(K·R) = (8K/π²)·n` identities —
+  `field_simp` needs `Real.pi_ne_zero` and the nonvanishing of `R`, `q`, `n` in context.  In this
+  milestone `field_simp` closed both goals outright, so the `try ring` is dead code (the linter
+  says so) — kept for safety.
