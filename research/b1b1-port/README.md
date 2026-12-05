@@ -9225,3 +9225,118 @@ the abstraction plus the weight `k`, which removed every `rw` on a large integra
   reducing `|(a:ℝ) * (−β)|`, and remember `Real.pi_pos.ne'` for the reciprocal's nonvanishing.
 * `hC` is `div_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (sq_nonneg _)` rather than
   `positivity`, which does not know about `‖·‖` in general.
+
+## Milestone 197: the cotangent and coherent skirt energies
+
+### 197.1 What is proved
+
+M189 proved the **cosine** error's skirt energy is `o(n)`.  This milestone does the same for the
+other two errors of M188's signed decomposition, so the **error side is now closed**:
+
+```lean
+theorem dilatedModelCotangentErrorSkirtEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCotangentErrorSkirtEnergy n ≤
+        (Real.pi ^ 4 / 27) * 4096 ^ 3 * (n : ℝ) ^ (-1 / 2 : ℝ) * (Real.log n) ^ 7
+
+theorem dilatedModelCotangentErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop, dilatedModelCotangentErrorSkirtEnergy n ≤ δ * (n : ℝ)
+
+theorem dilatedModelCoherentErrorSkirtEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCoherentErrorSkirtEnergy n ≤
+        16384 * Real.pi ^ 2 * (n : ℝ) ^ (11 / 24 : ℝ) * (Real.log n) ^ 3
+
+theorem dilatedModelCoherentErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop, dilatedModelCoherentErrorSkirtEnergy n ≤ δ * (n : ℝ)
+```
+
+| error | two-sided annulus bound | skirt energy |
+|---|---|---|
+| `E₃` cosine (M189) | `8·B₁⁴·(ρ − ρ₀)` | `65536·n^{1/3}·(log n)³` |
+| `E₁` cotangent | `(π⁴/54)·B₁⁶·(ρ³ − ρ₀³)` | `(π⁴/27)·4096³·n^{-1/2}·(log n)⁷` |
+| `E₂` coherent | `(π²/2)·(2+U)²·B₁⁴·(ρ − ρ₀)` | `16384·π²·n^{11/24}·(log n)³` |
+
+### 197.2 The cotangent error: where the negative power of `n` comes from
+
+The cotangent error is not merely `o(n)` but `o(1)`.  The reason is the annulus factor: M193's
+two-sided bound is `(π⁴/54)·B₁⁶·(ρ³ − ρ₀³)`, and the skirt radius is `ρ = cutoffH/(qn) ≈ n^{-2/3}`,
+so `ρ³ ≈ n^{-2}`.  Against that, `B₁⁶ ≤ n^{3/2}` and `cutoffH³ ≤ 4096³·n·(log n)⁶`, and the
+`q,h` sum costs only `Σ_q φ(q)·q^{-3} ≤ Σ_q q^{-2}`, i.e. a bounded factor.  Altogether
+
+```text
+(π⁴/54) · n^{3/2} · 4096³ n (log n)⁶ / n³ · 2 log n
+    =  (π⁴/27) · 4096³ · n^{-1/2} · (log n)⁷  →  0 .
+```
+
+The `q`-dependence is handled by `q · (cutoffH/(qn))³ = cutoffH³/(q² n³) ≤ cutoffH³/n³`, which is
+`div_le_self` after a `field_simp` rewrite — no `Σ q^{-2}` estimate is needed.
+
+### 197.3 The coherent error, and a corrected constant
+
+The predicted constant for the coherent error was `4096·π²`.  **That is off by a factor of 4.**
+The pointwise bound is `(π²/2)·(2 + cutoffU n)²·B₁⁴`, and `cutoffU n = ⌊n^{1/16}⌋₊`, so
+
+```text
+(2 + U)²  ≤  (2·n^{1/16})²  =  4·n^{1/8}       (using 2 ≤ n^{1/16} for n ≥ 2¹⁶)
+```
+
+not `n^{1/8}`.  The exponent is unaffected — `n^{1/8}·n^{1/3} = n^{11/24}`, and `11/24 < 1` — but
+the constant is `16384 = 4·4096`.  Recorded here rather than quietly absorbed.
+
+The `2 ≤ n^{1/16}` step needs `n ≥ 65536`, so the theorem filters on
+`Filter.eventually_ge_atTop 65536`; this is the only place in the milestone where the threshold is
+larger than `3`.
+
+### 197.4 The `hsmall` discharge
+
+Both two-sided annulus bounds need `(lowCut n : ℝ)·ρ ≤ 1/2` at the skirt radius
+`ρ = cutoffH/(qn)`.  M186's `eventually_lowCut_mul_cutoffH_le` gives
+`lowCut·cutoffH ≤ n/2`, and one small lemma converts that to every `q ≥ 1`:
+
+```lean
+theorem lowCut_mul_skirtRadius_le {n q : ℕ} (hn : 0 < n) (hq : 1 ≤ q)
+    (hBH : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    (lowCut n : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ≤ 1 / 2
+```
+
+Note this is the *positive* `hsmall`; the negative annulus needs the same inequality, not
+`(lowCut n)·(−ρ₀) ≤ 1/2` — the M196 correction applies here too.
+
+The inner radius `ρ₀ = longModulusCutoff/(qn)` is positive by M186's
+`eventually_longModulusCutoff_pos`, and `ρ₀ ≤ ρ` by `eventually_longModulusCutoff_le_cutoffH`.
+
+### 197.5 What remains
+
+With the cosine, cotangent and coherent errors all `o(n)`, the skirt's error side is closed and
+the remaining mathematical input is the **signed `θ_q` estimate**
+
+```text
+Σ_{q ≤ R} q φ(q) ‖θ_q‖²  ≤  K · R
+```
+
+which M188's `theta_signed.py` measures at `K ≈ 3` with no growth over ten decades.  The coherent
+main term `8Θ_q²/(π²ρ₀)` of M196's `annulus_energy_le_coherent` still has to be summed over `q,h`
+— that is the `Σ_{q≤R} qφ(q)‖θ_q‖²` side, and it is the next milestone's target.
+
+`hlarge` and `hmain` are unchanged and open.
+
+### 197.6 Landmines
+
+* `div_le_self (ha : 0 ≤ a) (hb : 1 ≤ b) : a / b ≤ a` is the cheap way to absorb a `q`-factor into
+  a denominator: rewrite `q·(c/(qn))³ = (c³/n³)/q²` with `field_simp`, then apply it.
+* `field_simp` frequently closes its goal outright, so a following `ring` errors "No goals to be
+  solved".  Write `field_simp; try ring` when a `ring` may or may not be needed.
+* `rpow` arithmetic: `x ^ (5/2) / x ^ (3 : ℝ) = x ^ (-1/2)` needs `rw [← Real.rpow_sub hnR]` and
+  `norm_num`, and the numerator must already be a single `x ^ _` — so combine
+  `x ^ (3/2) * x` into `x ^ (5/2)` **first** (`rw [← Real.rpow_one, ← Real.rpow_add]`), in an
+  isolated `have` so the `rw` cannot hit the wrong occurrence of `x`.
+  **And the isolated `have` is not enough on its own**: `rw [← Real.rpow_one (n : ℝ)]` on
+  `(n : ℝ) * (n : ℝ) ^ (3 / 2 : ℝ)` rewrites *both* the bare factor and the **base** of the
+  `rpow`, giving `n ^ 1 * (n ^ 1) ^ (3 / 2)`, after which `← Real.rpow_add` no longer matches.
+  Use `nth_rw 1 [← Real.rpow_one (n : ℝ)]` to pin the occurrence.  This was the milestone's only
+  compile error.
+* `(cutoffU n : ℝ) ≤ n^{1/16}` is `Nat.floor_le (by positivity)`, exactly as for `lowCut`.
+* `gcongr` handles the "substitute three bounds into a product" steps, but the expression must be
+  shaped as a product of nonnegative factors — which is why the intermediate `hsum` bounds keep
+  `lowCut`, `cutoffH` and `longModulusCutoff` separate rather than pre-simplifying.
