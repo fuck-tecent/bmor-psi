@@ -23402,4 +23402,218 @@ theorem dilatedModelCoherentErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
           try ring
     _ = δ * (n : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
 
+
+/-! ### Milestone 198: the model-energy reduction, and the capstone
+
+M196 gave the two-sided signed annulus bound; M197 gave the three error skirt energies.  This
+milestone sums M196 over `q, h`, identifies the error sum with M197's three energies, and isolates
+the **single** remaining arithmetic input: the signed density sum
+
+```text
+Σ_{q ≤ R} q · φ(q) · ‖θ_q‖²  ≤  K · R ,        R = longModulusCutoff n .
+```
+
+`θ_q` is `dilatedModelLocalDensitySum n q 1` (M188's `dilatedModelLocalDensitySum_eq_of_coprime`
+makes it `h`-independent), and `φ(q)` is `((Finset.range q).filter (fun h => h.Coprime q)).card`.
+M188's `theta_signed.py` measures `Σ qφ(q)θ_q²/R ∈ [0.43, 3.05]` over ten decades, with no growth,
+so `K ≈ 3` is the expected value — but that is a **conditional heuristic**, not a proof.
+
+The three pieces of the reduction are separate declarations so that each gets its own heartbeat
+budget; the assembled theorem exceeds 4 000 000 heartbeats if they are inlined as `have`s. -/
+
+/-- **One `(q, h)` skirt cell, from M196's two-sided bound.**  With `ρ₀ = R/(qn)` the main term
+`8Θ_q²/(π²ρ₀)` becomes `(8n/(π²R))·q·‖Θ_q‖²`. -/
+theorem dilatedPrimeModel_skirt_cell_le_coherent (n q a R : ℕ) (hn : 0 < n) (hq : 1 ≤ q)
+    (hacop : a.Coprime q) (hR : 0 < R) (hH : R ≤ cutoffH n)
+    (hsmall : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-innerArcRadius n q R),
+        ‖dilatedPrimeModel n q a β‖ ^ 2) +
+      (∫ β in innerArcRadius n q R..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+        ‖dilatedPrimeModel n q a β‖ ^ 2)) ≤
+      (8 * (n : ℝ) / (Real.pi ^ 2 * (R : ℝ))) *
+        ((q : ℝ) * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) +
+      dilatedModelTotalErrorEnergy n q a ((R : ℝ) / ((q : ℝ) * (n : ℝ)))
+        ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hRR : (0 : ℝ) < R := by exact_mod_cast hR
+  have hq0 : 0 < q := by omega
+  have hqR : (0 : ℝ) < q := by exact_mod_cast hq0
+  have hρ₀ : innerArcRadius n q R = (R : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+    innerArcRadius_eq_of_le n q R hn hq0 hH
+  have hρ₀pos : 0 < (R : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+  have hρ₀ρ : (R : ℝ) / ((q : ℝ) * (n : ℝ)) ≤ (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+    div_le_div_of_nonneg_right (by exact_mod_cast hH) (by positivity)
+  have hsm := lowCut_mul_skirtRadius_le hn hq hsmall
+  have h := annulus_energy_le_coherent n q a hq0 hacop hρ₀pos hρ₀ρ hsm
+  rw [hρ₀]
+  calc _ ≤ 8 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 /
+          (Real.pi ^ 2 * ((R : ℝ) / ((q : ℝ) * (n : ℝ)))) +
+        dilatedModelTotalErrorEnergy n q a ((R : ℝ) / ((q : ℝ) * (n : ℝ)))
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := h
+    _ = (8 * (n : ℝ) / (Real.pi ^ 2 * (R : ℝ))) *
+          ((q : ℝ) * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) +
+        dilatedModelTotalErrorEnergy n q a ((R : ℝ) / ((q : ℝ) * (n : ℝ)))
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+        have hRR' : (R : ℝ) ≠ 0 := hRR.ne'
+        have hqq : (q : ℝ) ≠ 0 := hqR.ne'
+        have hnn : (n : ℝ) ≠ 0 := hnR.ne'
+        have hπ : Real.pi ≠ 0 := Real.pi_ne_zero
+        field_simp
+        try ring
+
+/-- The main-term double sum collapses to the `q·φ(q)·‖Θ_q‖²` single sum. -/
+theorem sum_skirt_mainTerm_eq (n R : ℕ) :
+    (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+      ∑ _a ∈ (Finset.range q).filter (fun a => a.Coprime q),
+        (8 * (n : ℝ) / (Real.pi ^ 2 * (R : ℝ))) *
+          ((q : ℝ) * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2)) =
+    (8 * (n : ℝ) / (Real.pi ^ 2 * (R : ℝ))) *
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        (q : ℝ) * (((Finset.range q).filter (fun a => a.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q _hq
+  simp only [Finset.sum_const, nsmul_eq_mul]
+  ring
+
+/-- **The summed total error energy splits into M197's three skirt energies.**  At
+`R = longModulusCutoff n` the three double sums on the right are definitionally
+`dilatedModelCotangentErrorSkirtEnergy n`, `dilatedModelCoherentErrorSkirtEnergy n` and
+`dilatedModelCosineErrorSkirtEnergy n`. -/
+theorem sum_dilatedModelTotalErrorEnergy_eq (n R : ℕ) :
+    (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+      ∑ a ∈ (Finset.range q).filter (fun a => a.Coprime q),
+        dilatedModelTotalErrorEnergy n q a ((R : ℝ) / ((q : ℝ) * (n : ℝ)))
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) =
+    4 * (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+      ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((R : ℝ) / ((q : ℝ) * (n : ℝ)))),
+            ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+          (∫ β in ((R : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+            ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2))) +
+      4 * (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+      ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((R : ℝ) / ((q : ℝ) * (n : ℝ)))),
+            ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+          (∫ β in ((R : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+            ‖dilatedModelCoherentError n q h β‖ ^ 2))) +
+      4 * (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+      ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((R : ℝ) / ((q : ℝ) * (n : ℝ)))),
+            ‖dilatedModelCosineError n q h β‖ ^ 2) +
+          (∫ β in ((R : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+            ‖dilatedModelCosineError n q h β‖ ^ 2))) := by
+  unfold dilatedModelTotalErrorEnergy
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+
+/-- **The skirt model energy, reduced to the signed density sum plus three `o(n)` errors.**  The
+main term is M196's `8Θ_q²/(π²ρ₀)` at `ρ₀ = R/(qn)`, which is `(8n/(π²R))·q·‖Θ_q‖²`; summing over
+the `φ(q)` residues coprime to `q` gives `(8n/(π²R))·Σ_q qφ(q)‖Θ_q‖²`.  The three error terms are
+M197's skirt energies, each `o(n)`. -/
+theorem skirtModelEnergy_dilatedPrimeModel_le_coherent (n : ℕ) (hn : 0 < n)
+    (hR : 0 < longModulusCutoff n) (hH : longModulusCutoff n ≤ cutoffH n)
+    (hsmall : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n) (dilatedPrimeModel n) ≤
+      (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+        ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+          (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 +
+      4 * dilatedModelCotangentErrorSkirtEnergy n +
+      4 * dilatedModelCoherentErrorSkirtEnergy n +
+      4 * dilatedModelCosineErrorSkirtEnergy n := by
+  classical
+  set R := longModulusCutoff n
+  unfold skirtModelEnergy
+  calc _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+          ∑ a ∈ (Finset.range q).filter (fun a => a.Coprime q),
+            ((8 * (n : ℝ) / (Real.pi ^ 2 * (R : ℝ))) *
+              ((q : ℝ) * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) +
+            dilatedModelTotalErrorEnergy n q a ((R : ℝ) / ((q : ℝ) * (n : ℝ)))
+              ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+        apply Finset.sum_le_sum
+        intro q hq
+        apply Finset.sum_le_sum
+        intro a ha
+        exact dilatedPrimeModel_skirt_cell_le_coherent n q a R hn
+          (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1 (Finset.mem_filter.mp ha).2 hR hH hsmall
+    _ = (8 * (n : ℝ) / (Real.pi ^ 2 * (R : ℝ))) *
+          ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+            (q : ℝ) * (((Finset.range q).filter (fun a => a.Coprime q)).card : ℝ) *
+              ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 +
+        4 * dilatedModelCotangentErrorSkirtEnergy n +
+        4 * dilatedModelCoherentErrorSkirtEnergy n +
+        4 * dilatedModelCosineErrorSkirtEnergy n := by
+        simp only [Finset.sum_add_distrib]
+        rw [sum_skirt_mainTerm_eq n R, sum_dilatedModelTotalErrorEnergy_eq n R]
+        unfold dilatedModelCotangentErrorSkirtEnergy dilatedModelCoherentErrorSkirtEnergy
+          dilatedModelCosineErrorSkirtEnergy
+        ring
+
+/-- **The model-energy hypothesis, from the signed density estimate.**  The three error energies
+are `o(n)` (M189, M197), so the whole skirt model energy is `O(n)` as soon as
+`Σ_{q≤R} qφ(q)‖θ_q‖² ≤ K·R`. -/
+theorem skirtModelEnergy_dilatedPrimeModel_le_of_signedDensity
+    (hsigned : ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤ K * (longModulusCutoff n : ℝ)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+        (dilatedPrimeModel n) ≤ C * (n : ℝ) := by
+  obtain ⟨K, hK, hS⟩ := hsigned
+  refine ⟨8 * K / Real.pi ^ 2 + 1, by positivity, ?_⟩
+  filter_upwards [hS, eventually_longModulusCutoff_pos,
+    eventually_longModulusCutoff_le_cutoffH, eventually_lowCut_mul_cutoffH_le,
+    Filter.eventually_ge_atTop 1,
+    dilatedModelCotangentErrorSkirtEnergy_small (1 / 12) (by norm_num),
+    dilatedModelCoherentErrorSkirtEnergy_small (1 / 12) (by norm_num),
+    dilatedModelCosineErrorSkirtEnergy_small (1 / 12) (by norm_num)] with
+    n hSn hR hH hsm hn1 hcot hcoh hcos
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hRR : (0 : ℝ) < longModulusCutoff n := by exact_mod_cast hR
+  have hmain := skirtModelEnergy_dilatedPrimeModel_le_coherent n hn0 hR hH hsm
+  have hK1 : (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+      (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) ≤
+      (8 * K / Real.pi ^ 2) * (n : ℝ) := by
+    have h1 : (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+        (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+          (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) ≤
+        (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+          (K * (longModulusCutoff n : ℝ)) :=
+      mul_le_mul_of_nonneg_left hSn (by positivity)
+    have h2 : (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+        (K * (longModulusCutoff n : ℝ)) = (8 * K / Real.pi ^ 2) * (n : ℝ) := by
+      have hπ : Real.pi ≠ 0 := Real.pi_ne_zero
+      have hRR' : (longModulusCutoff n : ℝ) ≠ 0 := hRR.ne'
+      field_simp
+      try ring
+    linarith
+  have herr : 4 * dilatedModelCotangentErrorSkirtEnergy n +
+      4 * dilatedModelCoherentErrorSkirtEnergy n +
+      4 * dilatedModelCosineErrorSkirtEnergy n ≤ (n : ℝ) := by linarith
+  have hgoal : (8 * K / Real.pi ^ 2 + 1) * (n : ℝ) =
+      (8 * K / Real.pi ^ 2) * (n : ℝ) + (n : ℝ) := by ring
+  linarith
+
+/-- **Capstone.**  With the three error energies closed (M189, M197) and the signed density
+estimate, the skirt is finished: `EvenSmall deepIntegral` now follows from `hlarge` and `hmain`
+alone.  This strictly dominates M185's `evenSmall_deepIntegral_of_modelGrowth`, whose input was an
+uninterpreted `C·n·g n` model-energy bound with `g n = o((log n)²)`; here `g = 1` and `C` is
+explicit in `K`. -/
+theorem evenSmall_deepIntegral_of_signedDensity
+    (hsigned : ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤ K * (longModulusCutoff n : ℝ))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_longErrorEnergy_modelEnergy'
+    (skirtModelEnergy_dilatedPrimeModel_le_of_signedDensity hsigned) hlarge hmain
+
 end B1B1Port
