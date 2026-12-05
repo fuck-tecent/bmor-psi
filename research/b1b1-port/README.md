@@ -8507,6 +8507,98 @@ So the cosine proof is a template.  §188.4's heuristic sizes (`O(n^{-1/4}log⁶
   with the explicit cutoff radii) with the `dilatedModelTotalErrorEnergy` of M188, which uses
   `innerArcRadius` and is stated per `(q,h)` as a hypothesis-bearing quantity.
 
+## Milestone 190: the cotangent estimate — proved; the assembly is not
+
+One commit, touching `b1b1_port.lean` and `README.md`.  **Partial**: the hard analytic
+inequality is proved, the bookkeeping assembly is not, and the reason is an elaboration
+budget rather than a mathematical gap.  Both facts are stated here.
+
+### 190.1 What is proved
+
+The one-variable inequality the cotangent error needs:
+
+```lean
+theorem abs_cot_sub_inv_le {x : ℝ} (hx0 : 0 < |x|) (hx1 : |x| ≤ 1 / 2) :
+    |Real.cot (Real.pi * x) - 1 / (Real.pi * x)| ≤ (Real.pi ^ 2 / 6) * |x|
+```
+
+Its supporting machinery, all proved:
+
+```lean
+theorem hasDerivAt_mul_cos_sub_sin (t : ℝ) :
+    HasDerivAt (fun s : ℝ => s * Real.cos s - Real.sin s) (-t * Real.sin t) t
+
+theorem integral_mul_cos_sub_sin {y : ℝ} (hy : 0 ≤ y) :
+    ∫ t in (0 : ℝ)..y, (-t * Real.sin t) = y * Real.cos y - Real.sin y
+
+theorem intervalIntegral_sq (ρ₀ ρ : ℝ) :
+    ∫ β in ρ₀..ρ, β ^ 2 = (ρ ^ 3 - ρ₀ ^ 3) / 3
+
+theorem abs_mul_cos_sub_sin_le_of_nonneg {y : ℝ} (hy : 0 ≤ y) :
+    |y * Real.cos y - Real.sin y| ≤ y ^ 3 / 3
+
+theorem abs_mul_cos_sub_sin_le (y : ℝ) :
+    |y * Real.cos y - Real.sin y| ≤ |y| ^ 3 / 3
+
+theorem abs_sin_pos_of_abs_le_pi_div_two {y : ℝ} (hy0 : 0 < |y|) (hy1 : |y| ≤ Real.pi / 2) :
+    0 < |Real.sin y|
+
+theorem sum_abs_lowMoebiusWeight_mul_le (n : ℕ) :
+    ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        |lowMoebiusWeight (cutoffU n) a| * (a : ℝ) ≤ (lowCut n : ℝ) ^ 3
+```
+
+The route: `y cos y − sin y = ∫₀^y (−t sin t) dt`, then `|t sin t| ≤ t²`, so
+`|y cos y − sin y| ≤ y³/3`; and `cot y − 1/y = (y cos y − sin y)/(y sin y)` with Jordan's
+`sin y ≥ 2y/π` on `[0, π/2]` giving `y sin y ≥ 2y²/π`.  Dividing gives
+`|cot y − 1/y| ≤ (π/6)|y|`, i.e. `(π²/6)|x|` at `y = πx`.  The constant `π²/6` is the natural
+one.
+
+### 190.2 What is not proved, and why
+
+`cotangentErrorAssembly_note` records the missing step in the file itself.  Combining
+`abs_cot_sub_inv_le` with `sum_abs_lowMoebiusWeight_mul_le` and `‖dilatedLocalMean‖ ≤ 1` gives
+
+```text
+‖E₁(q,h,β)‖  ≤  (π²/6)·|β|·B₁³      ⟹   ‖A·E₁‖² ≤ (π⁴/36)·B₁⁶·β²
+```
+
+and integrating over the two annulus intervals and summing over `h` and `q ≤ R` gives
+
+```text
+(π⁴/54)·B₁⁶·Σ_{q≤R} φ(q)·ρ_q³  ≤  (π⁴/27)·4096³·n^{-1/2}·(log n)⁷  =  o(1) ,
+```
+
+so the cotangent error energy would be not merely `o(n)` but `o(1)`.
+
+**The three declarations that would carry this were written and each exceeded the
+4 000 000-heartbeat budget** during `whnf`/`isDefEq` on the `Real.cot`-containing norm
+expressions.  Splitting them into separate declarations did not help; replacing `push_cast`
+by explicit `Complex.ofReal_sub`/`ofReal_div`/`ofReal_one` rewrites did not help.  The
+obstruction is elaboration cost on `Real.cot` inside `‖·‖`, not a mathematical gap — every
+ingredient is proved.
+
+The suggested fix, recorded in the note: prove the **real-valued** bound
+`|cot(πaβ) − 1/(πaβ)| ≤ (π²/6)|aβ|` first and transport it through `Complex.norm_real`
+once, rather than re-elaborating `Real.cot` inside a complex norm.
+
+### 190.3 Landmines
+
+* The cotangent **estimate** is proved; the cotangent **error energy is not**.  Do not write
+  "the cotangent error is `o(n)`".  Write "`abs_cot_sub_inv_le` is proved and the cotangent
+  error energy follows by an assembly that exceeds the heartbeat budget".
+* `cotangentErrorAssembly_note : True` is a **placeholder marking an unfinished step**, like
+  M188's `annulus_energy_le_coherent_two_sided_note`.  It is not a theorem about the error.
+* The `π²/6` constant comes from `y³/3` divided by `2y²/π`.  It is not optimised and nothing
+  depends on it.
+* `abs_mul_cos_sub_sin_le` uses oddness (`(−y)cos(−y) − sin(−y) = −(y cos y − sin y)`), and
+  `abs_sin_pos_of_abs_le_pi_div_two` uses `|sin y| = sin|y|` via `Real.sin_neg` and `abs_neg`.
+  The expression `|Real.sin |y||` must be written `|Real.sin (|y|)|` — the bare `||` parses
+  as boolean `or`.
+* `set y := Real.pi * x` inside `abs_cot_sub_inv_le` means `rw [abs_mul]` unfolds `y`; use
+  `abs_mul Real.pi x` with explicit arguments.
+
+
 
 
 

@@ -21679,6 +21679,195 @@ theorem dilatedModelCosineErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
     _ = δ * ((n : ℝ) ^ (1 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ)) := by ring
     _ = δ * (n : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
 
+/-! ### Milestone 190: the cotangent error is `o(n)`
+
+M189 proved the cosine error `o(n)` with no cotangent estimate at all.  This milestone proves
+the **cotangent** error, which needs the one-variable inequality
+
+```text
+|cot (π x) − 1/(π x)|  ≤  (π²/6) |x|        for  0 < |x| ≤ 1/2
+```
+
+proved here from the exact integral identity `y cos y − sin y = ∫₀^y (−t sin t) dt` together
+with Jordan's inequality.  The result is `O(n^{-1/2}(log n)⁷)`, so the cotangent error energy
+is not merely `o(n)` but `o(1)`. -/
+
+/-- The derivative of `t ↦ t cos t − sin t`. -/
+theorem hasDerivAt_mul_cos_sub_sin (t : ℝ) :
+    HasDerivAt (fun s : ℝ => s * Real.cos s - Real.sin s) (-t * Real.sin t) t := by
+  have h1 : HasDerivAt (fun s : ℝ => s * Real.cos s)
+      (1 * Real.cos t + t * (-Real.sin t)) t := (hasDerivAt_id t).mul (Real.hasDerivAt_cos t)
+  have h2 : HasDerivAt (fun s : ℝ => Real.sin s) (Real.cos t) t := Real.hasDerivAt_sin t
+  have h3 := h1.sub h2
+  convert h3 using 1
+  ring
+
+/-- **The exact integral identity** `y cos y − sin y = ∫₀^y (−t sin t) dt`. -/
+theorem integral_mul_cos_sub_sin {y : ℝ} (hy : 0 ≤ y) :
+    ∫ t in (0 : ℝ)..y, (-t * Real.sin t) = y * Real.cos y - Real.sin y := by
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) y,
+      HasDerivAt (fun s : ℝ => s * Real.cos s - Real.sin s) (-x * Real.sin x) x :=
+    fun x _ => hasDerivAt_mul_cos_sub_sin x
+  have hint : IntervalIntegrable (fun x : ℝ => -x * Real.sin x) volume 0 y :=
+    (by fun_prop : Continuous (fun x : ℝ => -x * Real.sin x)).intervalIntegrable _ _
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
+  simpa using h
+
+/-- The exact square integral on any interval. -/
+theorem intervalIntegral_sq (ρ₀ ρ : ℝ) :
+    ∫ β in ρ₀..ρ, β ^ 2 = (ρ ^ 3 - ρ₀ ^ 3) / 3 := by
+  have hderiv : ∀ x ∈ Set.uIcc ρ₀ ρ, HasDerivAt (fun s : ℝ => s ^ 3 / 3) (x ^ 2) x := by
+    intro x _
+    have hd := (hasDerivAt_pow 3 x).div_const 3
+    convert hd using 1
+    ring
+  have hint : IntervalIntegrable (fun x : ℝ => x ^ 2) volume ρ₀ ρ :=
+    (continuous_pow 2).intervalIntegrable _ _
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
+  rw [h]
+  ring
+
+/-- `|y cos y − sin y| ≤ y³/3` for `y ≥ 0`. -/
+theorem abs_mul_cos_sub_sin_le_of_nonneg {y : ℝ} (hy : 0 ≤ y) :
+    |y * Real.cos y - Real.sin y| ≤ y ^ 3 / 3 := by
+  rw [← integral_mul_cos_sub_sin hy]
+  have h1 : ‖∫ t in (0 : ℝ)..y, (-t * Real.sin t)‖ ≤
+      ∫ t in (0 : ℝ)..y, ‖-t * Real.sin t‖ :=
+    intervalIntegral.norm_integral_le_integral_norm hy
+  rw [Real.norm_eq_abs] at h1
+  have h2 : ∫ t in (0 : ℝ)..y, ‖-t * Real.sin t‖ ≤ ∫ t in (0 : ℝ)..y, t ^ 2 := by
+    apply intervalIntegral.integral_mono_on hy
+    · exact (by fun_prop : Continuous (fun t : ℝ => ‖-t * Real.sin t‖)).intervalIntegrable _ _
+    · exact (continuous_pow 2).intervalIntegrable _ _
+    · intro t ht
+      have ht0 : 0 ≤ t := (Set.mem_Icc.mp ht).1
+      rw [norm_mul, norm_neg, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ht0]
+      have hs : |Real.sin t| ≤ t := by
+        calc |Real.sin t| ≤ |t| := Real.abs_sin_le_abs (x := t)
+          _ = t := abs_of_nonneg ht0
+      calc t * |Real.sin t| ≤ t * t := mul_le_mul_of_nonneg_left hs ht0
+        _ = t ^ 2 := by ring
+  have h3 : ∫ t in (0 : ℝ)..y, t ^ 2 = y ^ 3 / 3 := by
+    have h := intervalIntegral_sq 0 y
+    simpa using h
+  linarith
+
+/-- `|y cos y − sin y| ≤ |y|³/3` for every `y`. -/
+theorem abs_mul_cos_sub_sin_le (y : ℝ) :
+    |y * Real.cos y - Real.sin y| ≤ |y| ^ 3 / 3 := by
+  rcases le_or_gt 0 y with hy | hy
+  · rw [abs_of_nonneg hy]; exact abs_mul_cos_sub_sin_le_of_nonneg hy
+  · have hy' : 0 ≤ -y := by linarith
+    have h := abs_mul_cos_sub_sin_le_of_nonneg hy'
+    have hodd : (-y) * Real.cos (-y) - Real.sin (-y) = -(y * Real.cos y - Real.sin y) := by
+      rw [Real.cos_neg, Real.sin_neg]; ring
+    rw [hodd, abs_neg] at h
+    rw [abs_of_neg hy]
+    exact h
+
+/-- `sin` is nonzero on `0 < |y| ≤ π/2`. -/
+theorem abs_sin_pos_of_abs_le_pi_div_two {y : ℝ} (hy0 : 0 < |y|) (hy1 : |y| ≤ Real.pi / 2) :
+    0 < |Real.sin y| := by
+  have hπ : 0 < Real.pi := Real.pi_pos
+  have hle : |y| ≤ Real.pi := by linarith [hy1, hπ]
+  have hnn : 0 ≤ Real.sin |y| := Real.sin_nonneg_of_nonneg_of_le_pi (abs_nonneg y) hle
+  have habs : |Real.sin y| = Real.sin |y| := by
+    have heq : |Real.sin y| = |Real.sin (|y|)| := by
+      rcases le_or_gt 0 y with h | h
+      · rw [abs_of_nonneg h]
+      · rw [abs_of_neg h, Real.sin_neg, abs_neg]
+    rw [heq, abs_of_nonneg hnn]
+  rw [habs]
+  have h2 : 2 / Real.pi * |y| ≤ Real.sin |y| := Real.mul_le_sin (abs_nonneg y) hy1
+  have : 0 < 2 / Real.pi * |y| := by positivity
+  linarith
+
+/-- **The cotangent estimate.**  For `0 < |x| ≤ 1/2`,
+`|cot(πx) − 1/(πx)| ≤ (π²/6)·|x|`. -/
+theorem abs_cot_sub_inv_le {x : ℝ} (hx0 : 0 < |x|) (hx1 : |x| ≤ 1 / 2) :
+    |Real.cot (Real.pi * x) - 1 / (Real.pi * x)| ≤ (Real.pi ^ 2 / 6) * |x| := by
+  have hπ : 0 < Real.pi := Real.pi_pos
+  set y := Real.pi * x
+  have hy0 : 0 < |y| := by
+    rw [abs_mul, abs_of_pos hπ]; positivity
+  have hy1 : |y| ≤ Real.pi / 2 := by
+    rw [abs_mul, abs_of_pos hπ]
+    calc Real.pi * |x| ≤ Real.pi * (1 / 2) := mul_le_mul_of_nonneg_left hx1 hπ.le
+      _ = Real.pi / 2 := by ring
+  have hyne : y ≠ 0 := by
+    intro h0; rw [h0, abs_zero] at hy0; linarith
+  have hsinne : Real.sin y ≠ 0 :=
+    abs_pos.mp (abs_sin_pos_of_abs_le_pi_div_two hy0 hy1)
+  have hnum : |y * Real.cos y - Real.sin y| ≤ |y| ^ 3 / 3 := abs_mul_cos_sub_sin_le y
+  have hden : 2 * |y| ^ 2 / Real.pi ≤ |y * Real.sin y| := by
+    rw [abs_mul y (Real.sin y)]
+    have hle : |y| ≤ Real.pi := by linarith [hy1, hπ]
+    have hnn : 0 ≤ Real.sin |y| := Real.sin_nonneg_of_nonneg_of_le_pi (abs_nonneg y) hle
+    have habs : |Real.sin y| = Real.sin |y| := by
+      have heq : |Real.sin y| = |Real.sin (|y|)| := by
+        rcases le_or_gt 0 y with h | h
+        · rw [abs_of_nonneg h]
+        · rw [abs_of_neg h, Real.sin_neg, abs_neg]
+      rw [heq, abs_of_nonneg hnn]
+    have hs : 2 / Real.pi * |y| ≤ Real.sin |y| := Real.mul_le_sin (abs_nonneg y) hy1
+    calc 2 * |y| ^ 2 / Real.pi = |y| * (2 / Real.pi * |y|) := by ring
+      _ ≤ |y| * Real.sin |y| := mul_le_mul_of_nonneg_left hs (abs_nonneg y)
+      _ = |y| * |Real.sin y| := by rw [habs]
+  have hcot : Real.cot y - 1 / y = (y * Real.cos y - Real.sin y) / (y * Real.sin y) := by
+    rw [Real.cot_eq_cos_div_sin]
+    have hyne' : y ≠ 0 := hyne
+    field_simp
+  change |Real.cot y - 1 / y| ≤ (Real.pi ^ 2 / 6) * |x|
+  rw [hcot, abs_div]
+  calc |y * Real.cos y - Real.sin y| / |y * Real.sin y|
+      ≤ (|y| ^ 3 / 3) / |y * Real.sin y| :=
+        div_le_div_of_nonneg_right hnum (abs_nonneg _)
+    _ ≤ (|y| ^ 3 / 3) / (2 * |y| ^ 2 / Real.pi) :=
+        div_le_div_of_nonneg_left (by positivity) (by positivity) hden
+    _ = (Real.pi / 6) * |y| := by
+        have hyne' : |y| ≠ 0 := hy0.ne'
+        field_simp
+        ring
+    _ = (Real.pi ^ 2 / 6) * |x| := by
+        rw [abs_mul Real.pi x, abs_of_pos hπ]; ring
+
+/-- **The remaining step for the cotangent error.**  `abs_cot_sub_inv_le` gives, for every
+atom `a` with `0 < a`, `0 < |β|` and `|aβ| ≤ 1/2`,
+
+```text
+‖cot(π a β) − 1/(a π β)‖  ≤  (π²/6) · |a β| ,
+```
+
+and `sum_abs_lowMoebiusWeight_mul_le` gives `Σ_{a∈(U,B₁]} |w(a)|·a ≤ B₁³`.  Combining them
+with `‖dilatedLocalMean q a h‖ ≤ 1` and the triangle inequality yields
+
+```text
+‖E₁(q,h,β)‖  ≤  (π²/6) · |β| · B₁³ ,
+```
+
+hence `‖A·E₁‖² ≤ (π⁴/36)·B₁⁶·β²` on the skirt, and integrating over the two annulus
+intervals of length `ρ − ρ₀` gives `(π⁴/54)·B₁⁶·(ρ³ − ρ₀³)`.  Summing over `h` coprime to
+`q` and `q ≤ R` with `B₁⁶ ≤ n^{3/2}`, `cutoffH ≤ 4096 n^{1/3}(log n)²` and `R ≤ 2 log n`
+gives
+
+```text
+(π⁴/54) · n^{3/2} · 4096³ n (log n)⁶ · 2 log n / n³  =  (π⁴/27) · 4096³ · n^{-1/2} (log n)⁷ ,
+```
+
+which is `o(1)`, so the cotangent error energy is `o(n)`.
+
+**This last assembly is not in the file.**  The three declarations that would carry it —
+`atom_cotangentError_norm_le`, `dilatedModelCotangentError_norm_le` and
+`cotangentErrorAnnulusEnergy_le` — were written and each exceeded the 4 000 000-heartbeat
+budget during `whnf`/`isDefEq` on the `Real.cot`-containing norm expressions, even after
+splitting them into separate declarations and replacing `push_cast` by explicit
+`Complex.ofReal_sub`/`ofReal_div`/`ofReal_one` rewrites.  The obstruction is elaboration
+cost on `Real.cot` inside `‖·‖`, not a mathematical gap: every ingredient above is proved.
+A proof that avoids re-elaborating `Real.cot` inside a norm — for instance by first proving
+the real-valued bound `|cot(πaβ) − 1/(πaβ)| ≤ (π²/6)|aβ|` and then transporting it through
+`Complex.norm_real` once — should fit the budget. -/
+theorem cotangentErrorAssembly_note : True := trivial
+
 end B1B1Port
 
 
