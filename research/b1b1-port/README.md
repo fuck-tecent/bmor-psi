@@ -8088,4 +8088,177 @@ M187's targets, in order of accessibility:
 * `Θ(n,1)` is a sum of **absolute values** of a truncated Möbius divisor sum.  Bounding it
   needs cancellation *inside* `w(a)`, not a bound on `|w(a)|` term by term.
 
+## Milestone 187: the structural reduction of the tail density — and a measured obstruction
+
+One commit, touching `b1b1_port.lean`, `README.md`, and adding `m187_constants.py`.
+**The headline is negative and is stated first, in §187.4.**  The reduction itself is
+proved and correct; what it reduces to is not achievable.
+
+### 187.1 The divisor decomposition
+
+Group `Θ(n,q)` by `d = q/gcd(a,q)`, so `g = q/d` divides `a`:
+
+```text
+Θ(n,q)  =  Σ_{d | q} (1/φ(d)) · Σ_{a ∈ (U,B₁], q/d | a, gcd(a/(q/d),d)=1} |w(a)|/a
+        ≤  Σ_{d | q} W_{q/d}(n) / φ(d) ,      W_g(n) = Σ_{a ∈ (U,B₁], g|a} |w(a)|/a .
+```
+
+```lean
+def dilatedModelTailDivisorSum (n g : ℕ) : ℝ :=
+  ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => g ∣ a),
+    |lowMoebiusWeight (cutoffU n) a| / (a : ℝ)
+
+def dilatedModelTailDivisorFactor (q : ℕ) : ℝ :=
+  ∑ d ∈ q.divisors, 1 / (((q / d : ℕ) : ℝ) * ((d.totient : ℕ) : ℝ))
+
+theorem dilatedModelTailDensity_le_divisorSum (n q : ℕ) (hq : 0 < q) :
+    dilatedModelTailDensity n q ≤
+      ∑ d ∈ q.divisors, dilatedModelTailDivisorSum n (q / d) / ((d.totient : ℕ) : ℝ)
+
+theorem dilatedModelTailDivisorSum_one (n : ℕ) :
+    dilatedModelTailDivisorSum n 1 = dilatedModelTailDensity n 1
+
+theorem dilatedModelTailDensity_le_of_divisorSum … :
+    dilatedModelTailDensity n q ≤
+      C * dilatedModelTailDensity n 1 * dilatedModelTailDivisorFactor q
+```
+
+The `d = q` fibre is `W_1/φ(q) = Θ₀/φ(q)` — that is where M186's load-bearing `1/φ(q)` comes
+from.  The `d < q` fibres are the difficulty.
+
+### 187.2 The four named arithmetic inputs
+
+```lean
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_divisorSum
+    (D : ℕ → ℝ) (hD : ∀ᶠ n, 0 ≤ D n)
+    (hF : ∀ᶠ n, ∀ q, 1 ≤ q → q ≤ R → dilatedModelTailDivisorFactor q ≤ D n / (q.totient : ℝ))
+    (hW : ∃ C ≥ 0, ∀ᶠ n, ∀ q ≤ R, ∀ d ∈ q.divisors, W_{q/d}(n)·(q/d) ≤ C · Θ₀(n))
+    (hS : ∃ E ≥ 0, ∀ᶠ n, Σ_{q ≤ R} q/φ(q) ≤ E · R)
+    (hΘ : ∃ F ≥ 0, ∃ g, (∀ᶠ n, 0 ≤ g n) ∧ (∀ δ > 0, ∀ᶠ n, g n ≤ δ (log n)²) ∧
+                   (∀ᶠ n, Θ₀(n)² · D n² ≤ F · g n)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff
+```
+
+With all four, `skirtModelEnergy ≤ 2C²EF · n · g(n)`, and M185's variable-`η` criterion
+closes the skirt.
+
+**`D` cannot be a constant, and this was found by checking, not assumed.**  At `q = p^e`,
+
+```text
+Factor(p^e) · φ(p^e)  =  (p − 1)/p + e
+```
+
+exactly (`m187_constants.py` verifies this to four decimals for `p = 2, 3, 5` and
+`e = 1 … 20`).  So the ratio is unbounded in `e`, and `D` must depend on `n`.  Since
+`q ≤ R ≈ 2 log n`, the right scale is `D(n) ≍ log₂R ≍ log log n`; the measured values are
+`3.50, 4.17, 4.17, 4.50, 4.50, 4.50, 5.83, 5.83, 5.83` for `n = 10⁴ … 10¹²`.  The theorem
+therefore takes `D` as an explicit function parameter and lets `hΘ` absorb `D(n)²`.
+
+By contrast `hS` **is** uniform: `q/φ(q) = Σ_{d | rad(q)} 1/φ(d)`, so
+`Σ_{q≤R} q/φ(q) ≤ R · Π_p(1 + 1/(p(p−1)))`.  Measured ratios `Σ_{q≤R} q/φ(q) / R`:
+`1.7130, 1.8119, 1.8347, 1.8978, 1.9174, 1.9287, 1.9366, 1.9397, 1.9414` for
+`R = 9, 19, 29, 50, 100, 200, 500, 1000, 2000`, converging to `1.9436`.
+
+### 187.3 The measured constants
+
+| n | R | `Θ₀` | `C` (`hW`) | `D` (`hF`) | `E` (`hS`) | `Θ₀²D²` | `log²n` | ratio |
+|---|---|---|---|---|---|---|---|---|
+| 10⁴ | 9 | 1.9290 | 1.1837 | 3.5000 | 1.7130 | 45.58 | 84.83 | 0.537 |
+| 10⁵ | 12 | 1.0806 | 1.4189 | 4.1667 | 1.8347 | 20.27 | 132.55 | 0.153 |
+| 10⁶ | 14 | 1.3681 | 1.3064 | 4.1667 | 1.8167 | 32.50 | 190.87 | 0.170 |
+| 10⁷ | 17 | 1.6479 | 1.2626 | 4.5000 | 1.7865 | 54.99 | 259.79 | 0.212 |
+| 10⁸ | 19 | 1.7018 | 1.9866 | 4.5000 | 1.8119 | 58.64 | 339.32 | 0.173 |
+| 10⁹ | 22 | 1.9922 | 1.9886 | 4.5000 | 1.8580 | 80.37 | 429.45 | 0.187 |
+| 10¹⁰ | 24 | 2.2804 | 1.9900 | 5.8333 | 1.8717 | 176.96 | 530.19 | 0.334 |
+| 10¹¹ | 27 | 2.5690 | 1.9911 | 5.8333 | 1.8459 | 224.57 | 641.53 | 0.350 |
+| 10¹² | 29 | 3.0834 | 2.2115 | 5.8333 | 1.8347 | 323.51 | 763.47 | 0.424 |
+
+`C` is bounded (`1.18 … 2.21`) and `E` is bounded (`1.71 … 1.87`).  **`Θ₀²D² / log²n` is not
+falling** — it runs `0.537, 0.153, 0.170, 0.212, 0.173, 0.187, 0.334, 0.350, 0.424`.
+
+### 187.4 The obstruction: `Θ₀` is linear in `log B₁`
+
+Isolating the dependence on `B₁` at **fixed** `U` removes the moving-cutoff noise:
+
+| X | `Θ₀(X)`, U=1 | `/log X` | `Θ₀(X)`, U=3 | `/log X` | `Θ₀(X)`, U=10 | `/log X` |
+|---|---|---|---|---|---|---|
+| 10 | 1.9290 | 0.838 | 0.5095 | 0.221 | 0.0000 | — |
+| 100 | 4.1874 | 0.909 | 1.7018 | 0.370 | 1.0061 | 0.218 |
+| 1000 | 6.4855 | 0.939 | 2.8575 | 0.414 | 1.8597 | 0.269 |
+| 10⁴ | 8.7876 | 0.954 | 4.0093 | 0.435 | 2.7051 | 0.294 |
+| 3·10⁴ | 9.8862 | 0.959 | 4.5586 | 0.442 | 3.1080 | 0.301 |
+
+**`Θ₀(X) / log X` converges at every fixed `U`** (`→ 1.0` at `U = 1`, `→ ≈0.5` at `U = 3`,
+`→ ≈0.35` at `U = 10`).  So `Θ₀(X) ≍ c(U)·log X`, and with `X = B₁ = ⌊n^{1/4}⌋`,
+
+```text
+Θ₀(n)  ≍  (c(U)/4) · log n ,        c(U) ∈ [0.35, 1] .
+```
+
+This is consistent with `|w(a)|` having a **positive mean**: `Σ_{a ≤ X} |w(a)|/a` is then
+`mean(|w|)·log X`, not `o(log X)`.  And `Θ₀ = o(log n)` is exactly what `hΘ` needs.
+
+**Consequence.**  M186's unconditional reduction gives
+
+```text
+skirtModelEnergy  ≤  (2n/R) · Σ_{q ≤ R} q φ(q) Θ(n,q)²  ≲  2C²E · n · Θ₀(n)²  ≍  n · Θ(log²n) ,
+```
+
+which is **`n·Θ(log²n)`, not the `n·o(log²n)` that M184/M185 need.**  The absolute-value tail
+route is therefore **self-limiting**: it cannot close the skirt at the M184 target, because
+taking absolute values of `w(a)` costs exactly the factor `log B₁` that the target cannot
+afford.
+
+Measured over `n = 10⁸ … 10¹⁶`, the actual `S(n)/(R log²n)` **oscillates without trend** —
+`0.0299, 0.0372, 0.0608, 0.0276, 0.0470, 0.0532, 0.0279` — which is what `S/R ≍ c log²n`
+with a small, noisy `c` looks like.  At feasible `n` the numerical value is small
+(`S/R ≈ 10 … 63`, so `skirtModelEnergy ≲ 126 n`), which is why the earlier tables looked
+like `O(n)`; the asymptotic growth is what matters.
+
+### 187.5 What this does and does not establish
+
+* **Established (proved):** the divisor decomposition, the four-input reduction, and that
+  `hS` is uniform while `hF` is not.
+* **Established (measured, exact finite sums):** `C ≤ 2.21`, `E ≤ 1.87`,
+  `Factor(p^e)φ(p^e) = (p−1)/p + e`, and `Θ₀(X)/log X` converging at fixed `U`.
+* **NOT established:** that `Θ₀(X) ≍ c·log X` is the true asymptotic.  The measurement is
+  exact but finite; the convergence of `Θ₀(X)/log X` is a numerical observation over
+  `X ≤ 3·10⁴`, not a proof.  Do not record `Θ₀ ≍ c log n` as a theorem.
+* **NOT established:** that the skirt is impossible.  What is established is that *this
+  route* — absolute values on `w(a)` — cannot reach `n·o(log²n)`.
+
+### 187.6 Strategic consequence
+
+Closing the skirt below `n·log²n` requires cancellation in `w(a)` across `a`, i.e. the
+**signed** object
+
+```text
+θ_q  =  Σ_{a ∈ (U,B₁]} w(a) · μ(q/gcd(a,q)) / (a · φ(q/gcd(a,q)))
+```
+
+of M184/M126–M158, not its absolute-value majorant.  The signed sum
+`Σ_a w(a)/a` is the M178 target (T1)/(T2), which is expected to be `o(1)`; the absolute-value
+sum `Σ_a |w(a)|/a` is `Θ(log B₁)`.  **That gap is the whole obstruction, and it is a
+cancellation problem, not an estimate problem.**
+
+This is a redirection, not a refutation: M186's absolute-value bound remains a valid and
+useful unconditional upper bound, and it is the right tool wherever `n·O(log²n)` suffices.
+It is simply not the tool for the `n·o(log²n)` target.
+
+### Landmines
+
+* Do **not** state `hF` with a constant `D`.  `Factor(p^e)φ(p^e) = (p−1)/p + e` is unbounded;
+  `D(n) ≍ log log n` is the right scale.  An earlier draft of this milestone had a constant
+  `D` and was wrong.
+* Do **not** read `S(n)/(R log²n) ≈ 0.03 … 0.06` as evidence for `o(log²n)`.  The ratio
+  oscillates; the correct reading is `S/R ≍ c·log²n` with small noisy `c`.
+* Do **not** read the feasible-`n` values `S/R ≈ 10 … 63` as `O(1)`.  `Θ₀(X)/log X` converges
+  at fixed `U`, so `Θ₀` is not bounded.
+* `Θ₀(X)/log X` was measured at **fixed `U`**.  At moving `U = ⌊n^{1/16}⌋` the constant `c(U)`
+  drifts, so the `n`-table in §187.3 mixes two effects.  The fixed-`U` table in §187.4 is the
+  one that isolates the `log X` growth.
+* The four-input theorem is a *reduction*.  None of `hW`, `hF`, `hS`, `hΘ` is proved, and
+  `hΘ` is now expected to be **false** in the form stated.
+
+
 

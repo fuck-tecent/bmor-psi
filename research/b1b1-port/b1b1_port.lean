@@ -20692,6 +20692,322 @@ theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_tailDensitySum
   have hn : 0 < n := by omega
   exact (skirtModelEnergy_dilatedPrimeModel_le_tailDensity n hn hR hH hsm).trans hS
 
+/-! ### Milestone 187: the structural reduction of the tail density
+
+M186 reduced the skirt to a bound on `Σ_{q ≤ R} q φ(q) Θ(n,q)²`.  This milestone takes the
+next structural step: it decomposes `Θ(n,q)` over the divisors of `q`, exposing the
+`1/φ(q/gcd(a,q))` factor that M186 identified as load-bearing, and reduces the whole skirt to
+four named arithmetic statements — two classical, two conjectural.
+
+The grouping is by `d = q/gcd(a,q)`, so `g = q/d` divides `a`:
+
+```text
+Θ(n,q)  =  Σ_{d | q} (1/φ(d)) · Σ_{a ∈ (U,B₁], q/d | a, gcd(a/(q/d), d) = 1} |w(a)|/a
+        ≤  Σ_{d | q} W_{q/d}(n) / φ(d) ,        W_g(n) = Σ_{a ∈ (U,B₁], g | a} |w(a)|/a .
+```
+
+The `d = q` fibre is `W_1(n)/φ(q) = Θ₀(n)/φ(q)`, which is where the `1/φ(q)` comes from.
+The other fibres are controlled by `W_g(n)·g ≤ C·Θ₀(n)` — numerically `C ≈ 2.2`. -/
+
+/-- The absolute-value tail density restricted to atoms divisible by `g`. -/
+def dilatedModelTailDivisorSum (n g : ℕ) : ℝ :=
+  ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => g ∣ a),
+    |lowMoebiusWeight (cutoffU n) a| / (a : ℝ)
+
+theorem dilatedModelTailDivisorSum_nonneg (n g : ℕ) : 0 ≤ dilatedModelTailDivisorSum n g :=
+  Finset.sum_nonneg (fun a _ => by positivity)
+
+/-- **The divisor-weighted reciprocal-totient factor**
+`Σ_{d|q} 1/((q/d)·φ(d)) = (1/q)·Σ_{d|q} d/φ(d)`.  For squarefree `q` this is exactly
+`1/φ(q)`; for `q = p^e` it is `(1 + e·p/(p−1))/p^e`. -/
+def dilatedModelTailDivisorFactor (q : ℕ) : ℝ :=
+  ∑ d ∈ q.divisors, 1 / (((q / d : ℕ) : ℝ) * ((d.totient : ℕ) : ℝ))
+
+theorem dilatedModelTailDivisorFactor_nonneg (q : ℕ) : 0 ≤ dilatedModelTailDivisorFactor q :=
+  Finset.sum_nonneg (fun d _ => by positivity)
+
+/-- The absolute value of a Möbius value as a real number. -/
+theorem norm_moebius_cast (m : ℕ) :
+    ‖((ArithmeticFunction.moebius m : ℤ) : ℂ)‖ = |((ArithmeticFunction.moebius m : ℤ) : ℝ)| := by
+  have h : ((ArithmeticFunction.moebius m : ℤ) : ℂ) =
+      (((ArithmeticFunction.moebius m : ℤ) : ℝ) : ℂ) := rfl
+  rw [h, Complex.norm_real, Real.norm_eq_abs]
+
+/-- **The tail density decomposes over the divisors of `q`.**  This is the structural step:
+it makes the `1/φ(q/gcd(a,q))` factor of M186 explicit and isolates `W_{q/d}` as the only
+remaining arithmetic quantity. -/
+theorem dilatedModelTailDensity_le_divisorSum (n q : ℕ) (hq : 0 < q) :
+    dilatedModelTailDensity n q ≤
+      ∑ d ∈ q.divisors, dilatedModelTailDivisorSum n (q / d) / ((d.totient : ℕ) : ℝ) := by
+  classical
+  let I := Finset.Icc (cutoffU n + 1) (lowCut n)
+  have hL (a : ℕ) : ‖dilatedLocalMean q a 1‖ =
+      |((ArithmeticFunction.moebius (q / Nat.gcd a q) : ℤ) : ℝ)| /
+        (((q / Nat.gcd a q).totient : ℕ) : ℝ) := by
+    have h1 := dilatedLocalMean_eq_moebius hq (by simp : (1 : ℕ).Coprime q) a
+    unfold dilatedModulus at h1
+    rw [h1, norm_div, Complex.norm_natCast, norm_moebius_cast]
+  have hterm (a : ℕ) :
+      |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / (a : ℝ) ≤
+        |lowMoebiusWeight (cutoffU n) a| /
+          (((q / Nat.gcd a q).totient : ℕ) : ℝ) / (a : ℝ) := by
+    rw [hL a]
+    have hμ : |((ArithmeticFunction.moebius (q / Nat.gcd a q) : ℤ) : ℝ)| ≤ 1 := by
+      exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+    have hφ : (0 : ℝ) < (((q / Nat.gcd a q).totient : ℕ) : ℝ) := by
+      have hpos : 0 < (q / Nat.gcd a q).totient :=
+        Nat.totient_pos.mpr (Nat.div_pos (Nat.le_of_dvd hq (Nat.gcd_dvd_right a q))
+          (Nat.gcd_pos_of_pos_right a hq))
+      exact_mod_cast hpos
+    have ha : (0 : ℝ) ≤ a := Nat.cast_nonneg a
+    calc |lowMoebiusWeight (cutoffU n) a| *
+            (|((ArithmeticFunction.moebius (q / Nat.gcd a q) : ℤ) : ℝ)| /
+              (((q / Nat.gcd a q).totient : ℕ) : ℝ)) / (a : ℝ)
+        ≤ |lowMoebiusWeight (cutoffU n) a| *
+            (1 / (((q / Nat.gcd a q).totient : ℕ) : ℝ)) / (a : ℝ) := by
+          gcongr
+      _ = |lowMoebiusWeight (cutoffU n) a| /
+            (((q / Nat.gcd a q).totient : ℕ) : ℝ) / (a : ℝ) := by ring
+  have hmaps : ∀ a ∈ I, q / Nat.gcd a q ∈ q.divisors := by
+    intro a _ha
+    rw [Nat.mem_divisors]
+    exact ⟨Nat.div_dvd_of_dvd (Nat.gcd_dvd_right a q), hq.ne'⟩
+  unfold dilatedModelTailDensity
+  calc
+    ∑ a ∈ I, |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a 1‖ / (a : ℝ)
+      ≤ ∑ a ∈ I, |lowMoebiusWeight (cutoffU n) a| /
+            (((q / Nat.gcd a q).totient : ℕ) : ℝ) / (a : ℝ) :=
+        Finset.sum_le_sum (fun a _ => hterm a)
+    _ = ∑ d ∈ q.divisors, ∑ a ∈ I.filter (fun a => q / Nat.gcd a q = d),
+          |lowMoebiusWeight (cutoffU n) a| /
+            (((q / Nat.gcd a q).totient : ℕ) : ℝ) / (a : ℝ) :=
+        (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+    _ = ∑ d ∈ q.divisors, ∑ a ∈ I.filter (fun a => q / Nat.gcd a q = d),
+          |lowMoebiusWeight (cutoffU n) a| / (((d.totient : ℕ) : ℝ) * (a : ℝ)) := by
+        apply Finset.sum_congr rfl
+        intro d _hd
+        apply Finset.sum_congr rfl
+        intro a ha
+        have hd : q / Nat.gcd a q = d := (Finset.mem_filter.mp ha).2
+        rw [hd]
+        ring
+    _ ≤ ∑ d ∈ q.divisors, ∑ a ∈ I.filter (fun a => q / d ∣ a),
+          |lowMoebiusWeight (cutoffU n) a| / (((d.totient : ℕ) : ℝ) * (a : ℝ)) := by
+        apply Finset.sum_le_sum
+        intro d hd
+        have hd0 : 0 < d := by
+          rcases Nat.eq_zero_or_pos d with rfl | hpos
+          · have h1 := (Nat.mem_divisors.mp hd).1
+            have h2 := (Nat.mem_divisors.mp hd).2
+            simp at h1
+            exact absurd h1 h2
+          · exact hpos
+        have hφ : (0 : ℝ) < ((d.totient : ℕ) : ℝ) := by
+          exact_mod_cast Nat.totient_pos.mpr hd0
+        apply Finset.sum_le_sum_of_subset_of_nonneg
+        · intro a ha
+          have hqd : q / Nat.gcd a q = d := (Finset.mem_filter.mp ha).2
+          have hga : Nat.gcd a q = q / d := by
+            calc Nat.gcd a q = q / (q / Nat.gcd a q) :=
+                  (Nat.div_div_self (Nat.gcd_dvd_right a q) hq.ne').symm
+              _ = q / d := by rw [hqd]
+          rw [Finset.mem_filter]
+          refine ⟨(Finset.mem_filter.mp ha).1, ?_⟩
+          rw [← hga]
+          exact Nat.gcd_dvd_left a q
+        · intro a _ _
+          exact div_nonneg (abs_nonneg _) (mul_nonneg hφ.le (Nat.cast_nonneg a))
+    _ = ∑ d ∈ q.divisors, dilatedModelTailDivisorSum n (q / d) / ((d.totient : ℕ) : ℝ) := by
+        apply Finset.sum_congr rfl
+        intro d _hd
+        unfold dilatedModelTailDivisorSum
+        rw [Finset.sum_div]
+        apply Finset.sum_congr rfl
+        intro a _ha
+        ring
+
+/-- At `g = 1` the divisor sum is the full tail density `Θ₀`. -/
+theorem dilatedModelTailDivisorSum_one (n : ℕ) :
+    dilatedModelTailDivisorSum n 1 = dilatedModelTailDensity n 1 := by
+  unfold dilatedModelTailDivisorSum dilatedModelTailDensity
+  have hfilter : (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => 1 ∣ a) =
+      Finset.Icc (cutoffU n + 1) (lowCut n) := by
+    apply Finset.filter_eq_self.mpr
+    intro a _; exact one_dvd a
+  rw [hfilter]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [dilatedLocalMean_one a 1]
+  simp
+
+/-- **The tail density is controlled by `Θ₀` through the divisor factor.**  The hypothesis
+`W_{q/d}·(q/d) ≤ C·Θ₀` is the structural statement the numerics support with `C ≈ 2.2`. -/
+theorem dilatedModelTailDensity_le_of_divisorSum (n q : ℕ) (hq : 0 < q) {C : ℝ}
+    (hW : ∀ d ∈ q.divisors,
+      dilatedModelTailDivisorSum n (q / d) * ((q / d : ℕ) : ℝ) ≤
+        C * dilatedModelTailDensity n 1) :
+    dilatedModelTailDensity n q ≤
+      C * dilatedModelTailDensity n 1 * dilatedModelTailDivisorFactor q := by
+  refine (dilatedModelTailDensity_le_divisorSum n q hq).trans ?_
+  unfold dilatedModelTailDivisorFactor
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro d hd
+  have hd0 : 0 < d := by
+    rcases Nat.eq_zero_or_pos d with rfl | hpos
+    · have h1 := (Nat.mem_divisors.mp hd).1
+      have h2 := (Nat.mem_divisors.mp hd).2
+      simp at h1
+      exact absurd h1 h2
+    · exact hpos
+  have hqd : 0 < q / d :=
+    Nat.div_pos (Nat.le_of_dvd hq (Nat.mem_divisors.mp hd).1) hd0
+  have hqdR : (0 : ℝ) < ((q / d : ℕ) : ℝ) := by exact_mod_cast hqd
+  have hφ : (0 : ℝ) < ((d.totient : ℕ) : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hd0
+  have hWd := hW d hd
+  calc dilatedModelTailDivisorSum n (q / d) / ((d.totient : ℕ) : ℝ)
+      = dilatedModelTailDivisorSum n (q / d) * ((q / d : ℕ) : ℝ) /
+          (((q / d : ℕ) : ℝ) * ((d.totient : ℕ) : ℝ)) := by
+        have hne : ((q / d : ℕ) : ℝ) ≠ 0 := hqdR.ne'
+        field_simp
+    _ ≤ C * dilatedModelTailDensity n 1 /
+          (((q / d : ℕ) : ℝ) * ((d.totient : ℕ) : ℝ)) :=
+        div_le_div_of_nonneg_right hWd (by positivity)
+    _ = C * dilatedModelTailDensity n 1 *
+          (1 / (((q / d : ℕ) : ℝ) * ((d.totient : ℕ) : ℝ))) := by ring
+
+/-- **The tail-density sum is controlled by `Θ₀²` and `Σ_{q≤R} q/φ(q)`.**  This is where the
+`1/φ(q)` of M186 pays off: `q φ(q) Θ(n,q)² ≤ C²D²Θ₀²·q/φ(q)`. -/
+theorem tailDensitySum_le_of_divisorSum (n R : ℕ) {C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D)
+    (hW : ∀ q : ℕ, 1 ≤ q → q ≤ R → ∀ d ∈ q.divisors,
+      dilatedModelTailDivisorSum n (q / d) * ((q / d : ℕ) : ℝ) ≤
+        C * dilatedModelTailDensity n 1)
+    (hF : ∀ q : ℕ, 1 ≤ q → q ≤ R → dilatedModelTailDivisorFactor q ≤ D / ((q.totient : ℕ) : ℝ)) :
+    (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          dilatedModelTailDensity n q ^ 2) ≤
+      C ^ 2 * D ^ 2 * dilatedModelTailDensity n 1 ^ 2 *
+        ∑ q ∈ Finset.Icc 1 R, (q : ℝ) / ((q.totient : ℕ) : ℝ) := by
+  have hΘ0 : 0 ≤ dilatedModelTailDensity n 1 := dilatedModelTailDensity_nonneg n 1
+  have hrow (q : ℕ) (hq1 : 1 ≤ q) (hqR : q ≤ R) :
+      (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          dilatedModelTailDensity n q ^ 2 ≤
+        C ^ 2 * D ^ 2 * dilatedModelTailDensity n 1 ^ 2 * ((q : ℝ) / ((q.totient : ℕ) : ℝ)) := by
+    have hcard : ((Finset.range q).filter (fun h => h.Coprime q)).card = q.totient := by
+      rw [Nat.totient_eq_card_coprime]
+      congr 1
+      ext h
+      simp only [Finset.mem_filter, Nat.coprime_comm]
+    have hq0 : 0 < q := by omega
+    have hφ : (0 : ℝ) < ((q.totient : ℕ) : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hq0
+    have hΘq := dilatedModelTailDensity_le_of_divisorSum n q hq0 (hW q hq1 hqR)
+    have hFq := hF q hq1 hqR
+    have hCD : 0 ≤ C * dilatedModelTailDensity n 1 := by positivity
+    have hFq0 : 0 ≤ dilatedModelTailDivisorFactor q := dilatedModelTailDivisorFactor_nonneg q
+    have hΘq2 : dilatedModelTailDensity n q ^ 2 ≤
+        (C * dilatedModelTailDensity n 1 * (D / ((q.totient : ℕ) : ℝ))) ^ 2 := by
+      calc dilatedModelTailDensity n q ^ 2
+          ≤ (C * dilatedModelTailDensity n 1 * dilatedModelTailDivisorFactor q) ^ 2 :=
+            pow_le_pow_left₀ (dilatedModelTailDensity_nonneg n q) hΘq 2
+        _ ≤ (C * dilatedModelTailDensity n 1 * (D / ((q.totient : ℕ) : ℝ))) ^ 2 := by
+            gcongr
+    calc (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            dilatedModelTailDensity n q ^ 2
+        = (q : ℝ) * ((q.totient : ℕ) : ℝ) * dilatedModelTailDensity n q ^ 2 := by
+          rw [hcard]
+      _ ≤ (q : ℝ) * ((q.totient : ℕ) : ℝ) *
+            (C * dilatedModelTailDensity n 1 * (D / ((q.totient : ℕ) : ℝ))) ^ 2 := by
+          gcongr
+      _ = C ^ 2 * D ^ 2 * dilatedModelTailDensity n 1 ^ 2 * ((q : ℝ) / ((q.totient : ℕ) : ℝ)) := by
+          have hφ' : ((q.totient : ℕ) : ℝ) ≠ 0 := hφ.ne'
+          field_simp
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+          C ^ 2 * D ^ 2 * dilatedModelTailDensity n 1 ^ 2 * ((q : ℝ) / ((q.totient : ℕ) : ℝ)) := by
+        apply Finset.sum_le_sum
+        intro q hq
+        exact hrow q (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1 (Finset.mem_filter.mp hq).2
+    _ = C ^ 2 * D ^ 2 * dilatedModelTailDensity n 1 ^ 2 *
+          ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+            (q : ℝ) / ((q.totient : ℕ) : ℝ) := by
+        rw [← Finset.mul_sum]
+    _ ≤ C ^ 2 * D ^ 2 * dilatedModelTailDensity n 1 ^ 2 *
+          ∑ q ∈ Finset.Icc 1 R, (q : ℝ) / ((q.totient : ℕ) : ℝ) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        apply Finset.sum_le_sum_of_subset_of_nonneg
+        · intro q hq
+          exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+            (Finset.mem_filter.mp hq).2⟩
+        · intro q _ _
+          exact div_nonneg (Nat.cast_nonneg q) (Nat.cast_nonneg _)
+
+/-- **M187: the skirt reduces to four named arithmetic statements.**
+
+* `hW` — the **structural** input: `W_g(n)·g ≤ C·Θ₀(n)` for every divisor `g` of every
+  `q ≤ R`.  Numerically `C ≈ 2.2`.  This is the statement that carries the `1/φ(q)`.
+* `hF` — the divisor-factor bound `Σ_{d|q} 1/((q/d)φ(d)) ≤ D(n)/φ(q)`.  **The constant `D`
+  cannot be independent of `n`**: at `q = 2^e` the ratio is `(p−1)/p + e = 1/2 + e`, which
+  grows without bound.  Since `q ≤ R ≈ 2 log n`, the right scale is `D(n) ≍ log log n`; the
+  numerics give `D ≈ 5.8` for `q ≤ 29`.  `D` is therefore an explicit parameter here.
+* `hS` — the **classical** mean-value bound `Σ_{q≤R} q/φ(q) ≤ E·R`.  This one *is* uniform:
+  `q/φ(q) = Σ_{d | rad(q)} 1/φ(d)`, so the sum is `≤ R·Π_p(1 + 1/(p(p−1))) ≈ 1.94·R`.
+* `hΘ` — the **magnitude** input: `Θ₀(n)²·D(n)² ≤ F·g(n)` with `g = o(log²n)`, where
+  `Θ₀(n) = Σ_{a∈(U,B₁]}|w(a)|/a`.  This is the `θ_abs` question of §184.5, and it is the
+  hardest of the four.
+
+With all four, the skirt model energy is `≤ 2C²EF · n · g(n)`, and M185's variable-`η`
+criterion closes the skirt. -/
+theorem skirtMajorArcDiscrepancy_dilatedPrimeModel_of_divisorSum
+    (D : ℕ → ℝ)
+    (hD : ∀ᶠ n : ℕ in Filter.atTop, 0 ≤ D n)
+    (hF : ∀ᶠ n : ℕ in Filter.atTop, ∀ q : ℕ, 1 ≤ q → q ≤ longModulusCutoff n →
+      dilatedModelTailDivisorFactor q ≤ D n / ((q.totient : ℕ) : ℝ))
+    (hW : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ q : ℕ, 1 ≤ q → q ≤ longModulusCutoff n → ∀ d ∈ q.divisors,
+        dilatedModelTailDivisorSum n (q / d) * ((q / d : ℕ) : ℝ) ≤
+          C * dilatedModelTailDensity n 1)
+    (hS : ∃ E : ℝ, 0 ≤ E ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      (∑ q ∈ Finset.Icc 1 (longModulusCutoff n), (q : ℝ) / ((q.totient : ℕ) : ℝ)) ≤
+        E * (longModulusCutoff n : ℝ))
+    (hΘ : ∃ F : ℝ, 0 ≤ F ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop, dilatedModelTailDensity n 1 ^ 2 * D n ^ 2 ≤ F * g n)) :
+    SkirtMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff longModulusCutoff := by
+  obtain ⟨C, hC, hW'⟩ := hW
+  obtain ⟨E, hE, hS'⟩ := hS
+  obtain ⟨F, hF0, g, hg0, hgsmall, hΘ'⟩ := hΘ
+  apply skirtMajorArcDiscrepancy_dilatedPrimeModel_of_tailDensitySum
+  refine ⟨2 * C ^ 2 * E * F, by positivity, g, hg0, hgsmall, ?_⟩
+  filter_upwards [hD, hF, hW', hS', hΘ', eventually_longModulusCutoff_pos,
+    Filter.eventually_ge_atTop 1] with n hDn hFn hWn hSn hΘn hR hn1
+  have hsum := tailDensitySum_le_of_divisorSum n (longModulusCutoff n) hC hDn
+    (fun q hq1 hqR => hWn q hq1 hqR) (fun q hq1 hqR => hFn q hq1 hqR)
+  have hRR : (0 : ℝ) < (longModulusCutoff n : ℝ) := by exact_mod_cast hR
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  calc (2 * (n : ℝ) / (longModulusCutoff n : ℝ)) *
+        (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+          (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            dilatedModelTailDensity n q ^ 2)
+      ≤ (2 * (n : ℝ) / (longModulusCutoff n : ℝ)) *
+          (C ^ 2 * D n ^ 2 * dilatedModelTailDensity n 1 ^ 2 *
+            ∑ q ∈ Finset.Icc 1 (longModulusCutoff n),
+              (q : ℝ) / ((q.totient : ℕ) : ℝ)) :=
+        mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ ≤ (2 * (n : ℝ) / (longModulusCutoff n : ℝ)) *
+          (C ^ 2 * D n ^ 2 * dilatedModelTailDensity n 1 ^ 2 *
+            (E * (longModulusCutoff n : ℝ))) := by
+        gcongr
+    _ = 2 * C ^ 2 * E * (n : ℝ) * (dilatedModelTailDensity n 1 ^ 2 * D n ^ 2) := by
+        have hne : (longModulusCutoff n : ℝ) ≠ 0 := hRR.ne'
+        field_simp
+    _ ≤ 2 * C ^ 2 * E * (n : ℝ) * (F * g n) := by
+        have hK : 0 ≤ 2 * C ^ 2 * E * (n : ℝ) := by positivity
+        exact mul_le_mul_of_nonneg_left hΘn hK
+    _ = 2 * C ^ 2 * E * F * (n : ℝ) * g n := by ring
+
+
 end B1B1Port
 
 
