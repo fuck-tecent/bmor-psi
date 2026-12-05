@@ -9035,13 +9035,193 @@ grouped form.
 * Declaration order again: `annulus_energy_le_coherent` must come **after** the three
   `intervalIntegrable_…_integrand` lemmas.
 
+## Milestone 196: the negative annulus, and the two-sided signed annulus theorem
 
+### 196.0 Correction to M195's record
 
+M195's section heading claimed "error integrability — done".  **That was too strong.**  The three
+lemmas of §195.1 prove integrability on `ρ₀..ρ` only, while
 
+```lean
+theorem cotangentErrorAnnulusEnergy_le  … (hIneg : IntervalIntegrable … volume (-ρ) (-ρ₀))
+theorem coherentErrorAnnulusEnergy_le   … (hIneg : IntervalIntegrable … volume (-ρ) (-ρ₀))
+```
 
+also demand the **negative** interval.  Reflection does not close this: `comp_sub_left 0` turns
+integrability of `f` on `ρ₀..ρ` into integrability of `β ↦ f (−β)` on `(−ρ)..(−ρ₀)`, which is a
+*different* function.  The cosine error is exempt (its integrand is globally continuous), but the
+cotangent and coherent errors were genuinely open.
 
+Three further corrections to §195.2's proposed abstraction, all now implemented:
 
+| §195.2 as written | corrected here |
+|---|---|
+| no `0 ≤ C` hypothesis | `0 ≤ C` is required: it is what makes `C·(1/ρ₀ − 1/ρ) ≤ C/ρ₀` valid |
+| `gᵢ` = the unscaled squared norms | `dilatedPrimeModel_norm_sq_le_coherent` has `4·‖·‖²`, so the weight must be carried; the lemma now takes a parameter `k` and the instantiation uses the **unscaled** norms with `k = 4` — no `integral_const_mul` rewriting of large integrals |
+| `hsmall` on the negative side as `(lowCut n)·(−ρ₀) ≤ 1/2` | the needed condition is `(lowCut n)·ρ ≤ 1/2` throughout: for `β ∈ [−ρ, −ρ₀]` one uses `|β| ≤ ρ`, so `|aβ| ≤ lowCut·ρ` |
 
+### 196.1 Negative-annulus continuity (proved)
 
+The clean route is continuity *directly* on the negative annulus rather than reflection.  One
+`cot`-regularity lemma, stated for an arbitrary set, covers both sides:
 
+```lean
+theorem continuousOn_cot_of_ball {a : ℕ} (ha0 : 0 < a) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hsmall : (a : ℝ) * ρ ≤ 1 / 2) {S : Set ℝ}
+    (hlo : ∀ β ∈ S, ρ₀ ≤ |β|) (hhi : ∀ β ∈ S, |β| ≤ ρ) :
+    ContinuousOn (fun β : ℝ => Real.cot (Real.pi * (a : ℝ) * β)) S
+```
 
+`S = Set.uIcc ρ₀ ρ` recovers M188's `continuousOn_cot_of_annulus`; `S = Set.uIcc (-ρ) (-ρ₀)` is the
+new case.  The two membership facts feeding `hlo`/`hhi` are
+
+```lean
+theorem annulus_mem_abs_neg (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hβ : β ∈ Set.uIcc (-ρ) (-ρ₀)) :
+    ρ₀ ≤ |β| ∧ |β| ≤ ρ
+theorem annulus_mem_abs_pos (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hβ : β ∈ Set.uIcc ρ₀ ρ) :
+    ρ₀ ≤ |β| ∧ |β| ≤ ρ
+```
+
+and the two error-continuity lemmas are restated for arbitrary `S`:
+
+```lean
+theorem continuousOn_cotangentError_of_ball (n q h : ℕ) … {S : Set ℝ} (hlo …) (hhi …) :
+    ContinuousOn (dilatedModelCotangentError n q h) S
+theorem continuousOn_coherentError_of_ball  (n q h : ℕ) … {S : Set ℝ} (hlo …) (hhi …) :
+    ContinuousOn (dilatedModelCoherentError n q h) S
+```
+
+Only the `cot` and reciprocal factors need the annulus hypothesis; the atom sine factors and the
+coherent factor are globally continuous (M195's `fun_prop` lemmas), so they are fed in as
+`.continuousOn` at any `S`.
+
+This closes the gap, with no integrability hypotheses left to discharge:
+
+```lean
+theorem intervalIntegrable_cotangentError_integrand_neg (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume (-ρ) (-ρ₀)
+
+theorem intervalIntegrable_coherentError_integrand_neg (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+        volume (-ρ) (-ρ₀)
+```
+
+### 196.2 The abstract four-term lemma (proved)
+
+Stated and proved entirely for abstract `f g₁ g₂ g₃ : ℝ → ℝ`, so the proof contains no `phase`,
+`cot` or `dilatedPrimeModel` — the M193/M194 lesson.  Three small helpers first:
+
+```lean
+theorem continuousOn_div_sq_annulus (c : ℝ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) :
+    ContinuousOn (fun β : ℝ => c / β ^ 2) (Set.uIcc ρ₀ ρ)
+
+theorem integral_add_four {f₁ f₂ f₃ f₄ : ℝ → ℝ} {a b : ℝ} (h₁ …) (h₂ …) (h₃ …) (h₄ …) :
+    ∫ x in a..b, (f₁ x + f₂ x + f₃ x + f₄ x) =
+      (∫ x in a..b, f₁ x) + (∫ x in a..b, f₂ x) + (∫ x in a..b, f₃ x) + (∫ x in a..b, f₄ x)
+
+theorem integral_inv_sq_le (C : ℝ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hC : 0 ≤ C) :
+    ∫ β in ρ₀..ρ, C / β ^ 2 ≤ C / ρ₀
+```
+
+`integral_inv_sq_le` is exactly where `0 ≤ C` is consumed.
+
+The one-sided version:
+
+```lean
+theorem annulus_energy_le_of_four_pos {f g₁ g₂ g₃ : ℝ → ℝ} {C k : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hC : 0 ≤ C)
+    (hIf : IntervalIntegrable f volume ρ₀ ρ)
+    (hIg₁ : IntervalIntegrable g₁ volume ρ₀ ρ)
+    (hIg₂ : IntervalIntegrable g₂ volume ρ₀ ρ)
+    (hIg₃ : IntervalIntegrable g₃ volume ρ₀ ρ)
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C / β ^ 2 + k * g₁ β + k * g₂ β + k * g₃ β) :
+    ∫ β in ρ₀..ρ, f β ≤ C / ρ₀ +
+      k * (∫ β in ρ₀..ρ, g₁ β) + k * (∫ β in ρ₀..ρ, g₂ β) + k * (∫ β in ρ₀..ρ, g₃ β)
+```
+
+and the two-sided version, which applies it once to `f` and once to `β ↦ f (−β)`:
+
+```lean
+theorem annulus_energy_le_of_four {f g₁ g₂ g₃ : ℝ → ℝ} {C k : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hC : 0 ≤ C)
+    (hIf : IntervalIntegrable f volume ρ₀ ρ) (hIf' : IntervalIntegrable f volume (-ρ) (-ρ₀))
+    (hIg₁ : …) (hIg₁' : …) (hIg₂ : …) (hIg₂' : …) (hIg₃ : …) (hIg₃' : …)
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C / β ^ 2 + k * g₁ β + k * g₂ β + k * g₃ β)
+    (hb' : ∀ β, ρ₀ ≤ β → β ≤ ρ →
+      f (-β) ≤ C / β ^ 2 + k * g₁ (-β) + k * g₂ (-β) + k * g₃ (-β)) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤
+      2 * (C / ρ₀) +
+        k * ((∫ β in (-ρ)..(-ρ₀), g₁ β) + (∫ β in ρ₀..ρ, g₁ β)) +
+        k * ((∫ β in (-ρ)..(-ρ₀), g₂ β) + (∫ β in ρ₀..ρ, g₂ β)) +
+        k * ((∫ β in (-ρ)..(-ρ₀), g₃ β) + (∫ β in ρ₀..ρ, g₃ β))
+```
+
+The four `integral_comp_neg` identifications are separate `have`s about abstract functions
+(`hs0 … hs3`), which is cheap; the reflected integrabilities come from `intervalIntegrable_neg`
+applied to the negative-side hypotheses.
+
+**The proof cannot end in `linarith` on the grouped form.**  `k * (A + B)` with `k` a *variable* is
+nonlinear, so `linarith` sees it as one opaque atom that does not match `hp`'s `k * A` and `k * B`.
+The proof therefore goes through an intermediate distributed inequality and then `ring`s it into
+the grouped form:
+
+```lean
+  have hsum : … ≤ 2 * (C / ρ₀) +
+        (k * (∫ β in (-ρ)..(-ρ₀), g₁ β) + k * (∫ β in ρ₀..ρ, g₁ β)) + … := by
+    rw [hs0, hs1, hs2, hs3]
+    linarith
+  calc … ≤ 2 * (C / ρ₀) + (k * (∫neg g₁) + k * (∫pos g₁)) + … := hsum
+    _ = 2 * (C / ρ₀) + k * ((∫neg g₁) + (∫pos g₁)) + … := by ring
+```
+
+This was the only failure in the whole milestone, and it is worth recording: `linarith` handles
+`2 * (C / ρ₀)` fine (numeral × atom) but not `k * (A + B)` (variable × sum).
+
+### 196.3 The two-sided signed annulus theorem (proved)
+
+```lean
+theorem annulus_energy_le_coherent (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedPrimeModel n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedPrimeModel n q h β‖ ^ 2) ≤
+      8 * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 / (Real.pi ^ 2 * ρ₀) +
+        dilatedModelTotalErrorEnergy n q h ρ₀ ρ
+```
+
+Instantiation: `C := 4Θ_q²/π²` (so `hC` is `div_nonneg` of two squares), `k := 4`, and `gᵢ` the
+**unscaled** squared error norms.  The main term matches because
+
+```text
+2 · (4Θ_q²/π²)/ρ₀  =  8Θ_q²/(π²ρ₀)
+```
+
+and the error group matches `dilatedModelTotalErrorEnergy`'s definition term by term, so
+`dilatedModelTotalErrorEnergy` is unfolded only at the final `linarith`.  **No `hI1`/`hI2`/`hI3`
+hypotheses remain.**
+
+This is the theorem M188 recorded as the placeholder
+`annulus_energy_le_coherent_two_sided_note : True := trivial`, and the step M188 and M195 both
+reported as exceeding the 4 000 000-heartbeat budget.  The fix was not a heartbeat bump: it was
+the abstraction plus the weight `k`, which removed every `rw` on a large integral expression.
+
+### 196.4 Landmines
+
+* `simp only [div_eq_mul_inv, mul_inv]; ring` is the reliable way to prove
+  `4X/π²/β² = 4X/(π²β²)`.  Plain `ring` fails (it does not know `(ab)⁻¹ = a⁻¹b⁻¹`), and `field_simp`
+  often closes the goal outright, so a following `ring` then errors "No goals to be solved".
+* The abstract lemma's conclusion is written `2 * (C / ρ₀)`, **not** `2 * C / ρ₀`, so that
+  `linarith` sees `C/ρ₀ + C/ρ₀` and `2 * (C/ρ₀)` as the same linear combination.
+* `linarith` cannot close the **grouped** error form `k * (A + B)` when `k` is a variable: it is
+  nonlinear.  Prove the distributed form, then `ring` into the grouped form (see §196.2).
+* `‖dilatedPrimeModel n q h β‖ ^ 2` is globally continuous; `fun_prop` is applied to the
+  `Continuous` goal and `hcM.intervalIntegrable _ _` then gives integrability on **both**
+  intervals from one proof.  `fun_prop` is not asked to prove `IntervalIntegrable` directly.
+* `|cot|-free` mistakes to avoid on the negative side: `abs_mul` before `abs_neg` when
+  reducing `|(a:ℝ) * (−β)|`, and remember `Real.pi_pos.ne'` for the reciprocal's nonvanishing.
+* `hC` is `div_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (sq_nonneg _)` rather than
+  `positivity`, which does not know about `‖·‖` in general.
