@@ -9803,3 +9803,70 @@ The fragment costs no closure, but its **form** is a maintainer call: inline it 
 in `b1b1_port.lean`, or promote it to a proper module.  AGENTS.md sanctions the headless-fragment
 route for the *external* community toolkit; whether the same applies to this repo's own
 `Migrated/calr3` tree is not something I should decide.
+
+## Milestone 202: the fragment's size and axiom footprint — fully characterised
+
+Completes M201.  `b1b1_port.lean` unchanged.
+
+### 202.1 Size
+
+| piece | bytes | lines | needed? |
+|---|---|---|---|
+| `MoebiusCoprime.lean` | 6 160 | 129 | **yes**, whole body |
+| `MoebiusLog.lean` | 13 053 | 260 | **yes**, whole body |
+| `MertensProduct.lean` | 134 046 | 2 354 | **no** — only `div_totient_eq_prod`, ~15 lines |
+| **assembled fragment** | **19 150** | **389** | — |
+
+The assembled fragment is **19 150 bytes ≈ 18.7 KiB**, i.e. **0.91 %** of the 2 MiB single-file
+limit (2 097 152 bytes) that AGENTS.md sets for a proof PR.  So the size objection to inlining it
+does not exist: it is an order of magnitude below the cap, and two orders below what would make
+`b1b1_port.lean` (currently 23 619 lines) unwieldy.
+
+The useful contrast is with `MertensProduct.lean` at 134 KiB / 2 354 lines.  Importing that
+module — which is what `MoebiusLog.lean`'s `import` line *looks* like it requires — would have been
+7× the necessary payload.  The 15-line `div_totient_eq_prod` extraction is what avoids it.
+
+### 202.2 Axiom footprint — clean
+
+```text
+'TernaryGoldbach.Prelim.abs_sum_moebius_div_log_coprime_le' depends on axioms:
+    [propext, Classical.choice, Quot.sound]
+'TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one' depends on axioms:
+    [propext, Classical.choice, Quot.sound]
+'TernaryGoldbach.Prelim.div_totient_eq_prod' depends on axioms:
+    [propext, Classical.choice, Quot.sound]
+```
+
+That is the standard Mathlib-only axiom set.  **No `sorryAx`, no `Lean.ofReduceBool`, no
+`Lean.trustCompiler`.**  Confirmed independently: both source files contain **zero** `sorry`, zero
+`native_decide` and zero `decide`.
+
+So the fragment is not merely "it compiles" — it is a fully verified, Mathlib-only, axiom-clean
+block.  It would survive a `#print axioms` audit in a judged proof.
+
+### 202.3 Consequence for the route
+
+The quantitative Möbius input for the fibre bound is now **settled in every respect except its
+form**:
+
+* no new imports, so the 16-module community-closure cap is untouched;
+* no trusted-index (`verified-imports.json`) question, because nothing new is imported;
+* no `Main` / GRH dependency, so no `PlattGRH` re-derivation is needed (M201 §201.1);
+* 18.7 KiB, so the 2 MiB single-file cap is irrelevant;
+* axiom-clean, so it is admissible as verified content.
+
+The only remaining choice is whether to inline the 389 lines as a headless block or promote them to
+a proper module — and that is a maintainer call about this repo's own `Migrated/calr3` tree, not
+something the port should decide for itself.
+
+### 202.4 What is then left
+
+Purely mathematical, in this order:
+
+1. The hyperbola expression for `T_n(d)` from `w_U(a) = −Σ_{e|a, e≤U} μ(e)`, producing
+   `Σ_{e≤U} μ(e)/e · log(B/e)` with the coprimality condition the fragment supplies.
+2. The fibre bound `|T_n(d)| ≤ C·τ(d)^A/d` for any fixed `A`.
+3. The weak signed-sum growth `Σ_{q≤R} qφ(q)|θ_q|² ≤ C_ε R^{2+ε}`, fed to M185 (M199 §199.2).
+
+Plus the still-open, unaffected items: `hlarge`, `hmain`, the §199.1 Ramanujan identity (B13 is
+admissible, M200), and M188's stale `annulus_energy_le_coherent_two_sided_note` placeholder.
