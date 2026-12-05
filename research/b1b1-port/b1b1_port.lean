@@ -23007,4 +23007,399 @@ theorem annulus_energy_le_coherent (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
     ring
   linarith
 
+
+/-! ### Milestone 197: the cotangent and coherent skirt energies
+
+M189 proved the **cosine** error's skirt energy is `o(n)`.  This milestone does the same for the
+other two errors of M188's decomposition, using the two-sided annulus bounds of M193/M194 and the
+negative-annulus integrability of M196.  No new analytic ingredient is needed: both are the cosine
+template with a different pointwise constant and a different annulus factor.
+
+| error | two-sided annulus bound | skirt energy |
+|---|---|---|
+| `E₁` cotangent | `(π⁴/54)·B₁⁶·(ρ³ − ρ₀³)` | `(π⁴/27)·4096³·n^{-1/2}·(log n)⁷` |
+| `E₂` coherent | `(π²/2)·(2+U)²·B₁⁴·(ρ − ρ₀)` | `16384·π²·n^{11/24}·(log n)³` |
+
+Both are `o(n)`, so after this milestone the **error side** of the signed decomposition is closed
+and the skirt has exactly one remaining mathematical input, the signed `θ_q` estimate. -/
+
+/-- The skirt annulus lies in the `|aβ| ≤ 1/2` regime for every atom: `lowCut·cutoffH ≤ n/2`
+implies it for every `q ≥ 1`.  This discharges the `hsmall` hypothesis of the two-sided annulus
+bounds at the skirt radii. -/
+theorem lowCut_mul_skirtRadius_le {n q : ℕ} (hn : 0 < n) (hq : 1 ≤ q)
+    (hBH : (lowCut n : ℝ) * (cutoffH n : ℝ) ≤ (n : ℝ) / 2) :
+    (lowCut n : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ≤ 1 / 2 := by
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  have h1 : (lowCut n : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) =
+      ((lowCut n : ℝ) * (cutoffH n : ℝ)) / ((q : ℝ) * (n : ℝ)) := by ring
+  rw [h1]
+  have h2 : ((lowCut n : ℝ) * (cutoffH n : ℝ)) / ((q : ℝ) * (n : ℝ)) ≤
+      ((n : ℝ) / 2) / ((q : ℝ) * (n : ℝ)) :=
+    div_le_div_of_nonneg_right hBH (by positivity)
+  have h3 : ((n : ℝ) / 2) / ((q : ℝ) * (n : ℝ)) ≤ 1 / 2 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  linarith
+
+/-- The total cotangent-error energy on the small-modulus skirt. -/
+def dilatedModelCotangentErrorSkirtEnergy (n : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))),
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+        (∫ β in ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2))
+
+/-- **The cotangent error energy is `O(n^{-1/2}(log n)⁷)`** — not merely `o(n)` but `o(1)`.
+The `ρ³ − ρ₀³` annulus factor is what buys the negative power of `n`: the skirt radius is
+`cutoffH/(qn) ≈ n^{-2/3}`, so its cube is `n^{-2}`. -/
+theorem dilatedModelCotangentErrorSkirtEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCotangentErrorSkirtEnergy n ≤
+        (Real.pi ^ 4 / 27) * 4096 ^ 3 * (n : ℝ) ^ (-1 / 2 : ℝ) * (Real.log n) ^ 7 := by
+  filter_upwards [eventually_n_div_lowCut_ge 1, eventually_longModulusCutoff_le_cutoffH,
+    eventually_lowCut_mul_cutoffH_le, eventually_longModulusCutoff_pos,
+    Filter.eventually_ge_atTop 3] with n hNmin hRH hBH hRpos hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hB1 : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hH : (cutoffH n : ℝ) ≤ 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 :=
+    cutoffH_le_power_log n (by omega)
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n := longModulusCutoff_le_two_log n hNmin
+  have hcell (q h : ℕ) (hq : 1 ≤ q) (hacop : h.Coprime q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))),
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+        (∫ β in ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)) ≤
+        (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 := by
+    have hq0 : 0 < q := by omega
+    have hρ₀ : 0 < (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+      have : (0 : ℝ) < longModulusCutoff n := by exact_mod_cast hRpos
+      positivity
+    have hρ₀ρ : (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤
+        (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+      div_le_div_of_nonneg_right (by exact_mod_cast hRH) (by positivity)
+    have hsmall := lowCut_mul_skirtRadius_le hn0 hq hBH
+    have h := cotangentErrorAnnulusEnergy_le n q h hq0 hacop hρ₀ hρ₀ρ hsmall
+      (intervalIntegrable_cotangentError_integrand n q h hρ₀ hρ₀ρ hsmall)
+      (intervalIntegrable_cotangentError_integrand_neg n q h hρ₀ hρ₀ρ hsmall)
+    calc _ ≤ (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+          (((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 -
+            ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3) := h
+      _ ≤ (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 := by
+          have hK : 0 ≤ (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 := by positivity
+          have hsub : ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 -
+              ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 ≤
+              ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 := by
+            have : 0 ≤ ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 := by positivity
+            linarith
+          exact mul_le_mul_of_nonneg_left hsub hK
+  set Q := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n)
+  have hsum : dilatedModelCotangentErrorSkirtEnergy n ≤
+      (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 * (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3 *
+        (longModulusCutoff n : ℝ) := by
+    unfold dilatedModelCotangentErrorSkirtEnergy
+    calc _ ≤ ∑ q ∈ Q, ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+             (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+               ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 := by
+          apply Finset.sum_le_sum
+          intro q hq
+          apply Finset.sum_le_sum
+          intro h hh
+          exact hcell q h (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+            (Finset.mem_filter.mp hh).2
+      _ = ∑ q ∈ Q, (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+               ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3) := by
+          apply Finset.sum_congr rfl
+          intro q _hq
+          simp only [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ q ∈ Q, (q : ℝ) *
+            ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+               ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3) := by
+          apply Finset.sum_le_sum
+          intro q _hq
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+      _ ≤ ∑ _q ∈ Q, (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+            (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3 := by
+          apply Finset.sum_le_sum
+          intro q hq
+          have hq0 : 0 < q := by
+            have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1; omega
+          have hqR' : (0 : ℝ) < q := by exact_mod_cast hq0
+          have hK : 0 ≤ (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 := by positivity
+          have hstep : (q : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 ≤
+              (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3 := by
+            have hqe : (q : ℝ) ≠ 0 := hqR'.ne'
+            have hne : (n : ℝ) ≠ 0 := hnR.ne'
+            have hrew : (q : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3 =
+                ((cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3) / (q : ℝ) ^ 2 := by
+              field_simp
+              try ring
+            rw [hrew]
+            have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq0
+            exact div_le_self (by positivity) (by nlinarith)
+          calc (q : ℝ) * ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+                  ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3)
+              = ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6) *
+                  ((q : ℝ) * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) ^ 3) := by ring
+            _ ≤ ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6) *
+                  ((cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3) :=
+                mul_le_mul_of_nonneg_left hstep hK
+            _ = (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+                  (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3 := by ring
+      _ = (Q.card : ℝ) * ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+            (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3) := by
+          simp only [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (longModulusCutoff n : ℝ) * ((Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 *
+            (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          have hsub : Q ⊆ Finset.Icc 1 (longModulusCutoff n) := by
+            intro q hq
+            exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+              (Finset.mem_filter.mp hq).2⟩
+          have hc : Q.card ≤ longModulusCutoff n := by
+            have hle := Finset.card_le_card hsub
+            simp only [Nat.card_Icc] at hle
+            omega
+          exact_mod_cast hc
+      _ = (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 * (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3 *
+            (longModulusCutoff n : ℝ) := by ring
+  have hB6 : (lowCut n : ℝ) ^ 6 ≤ (n : ℝ) ^ (3 / 2 : ℝ) := by
+    calc (lowCut n : ℝ) ^ 6 ≤ ((n : ℝ) ^ (1 / 4 : ℝ)) ^ 6 :=
+          pow_le_pow_left₀ (Nat.cast_nonneg _) hB1 6
+      _ = (n : ℝ) ^ (3 / 2 : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+          push_cast
+          rw [show (1 / 4 : ℝ) * 6 = 3 / 2 by norm_num]
+  have hH3 : (cutoffH n : ℝ) ^ 3 ≤ 4096 ^ 3 * (n : ℝ) * (Real.log n) ^ 6 := by
+    calc (cutoffH n : ℝ) ^ 3
+        ≤ (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) ^ 3 :=
+          pow_le_pow_left₀ (Nat.cast_nonneg _) hH 3
+      _ = 4096 ^ 3 * ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 3 * ((Real.log n) ^ 2) ^ 3 := by ring
+      _ = 4096 ^ 3 * (n : ℝ) * (Real.log n) ^ 6 := by
+          have hn1 : ((n : ℝ) ^ (1 / 3 : ℝ)) ^ 3 = (n : ℝ) := by
+            rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+            push_cast
+            rw [show (1 / 3 : ℝ) * 3 = 1 by norm_num, Real.rpow_one]
+          rw [hn1]
+          ring
+  have hnpow : (n : ℝ) ^ (3 / 2 : ℝ) * (n : ℝ) / (n : ℝ) ^ 3 = (n : ℝ) ^ (-1 / 2 : ℝ) := by
+    have h3 : (n : ℝ) ^ 3 = (n : ℝ) ^ (3 : ℝ) := (Real.rpow_natCast (n : ℝ) 3).symm
+    have h1 : (n : ℝ) * (n : ℝ) ^ (3 / 2 : ℝ) = (n : ℝ) ^ (5 / 2 : ℝ) := by
+      nth_rw 1 [← Real.rpow_one (n : ℝ)]
+      rw [← Real.rpow_add hnR]
+      rw [show (1 : ℝ) + 3 / 2 = 5 / 2 by norm_num]
+    calc (n : ℝ) ^ (3 / 2 : ℝ) * (n : ℝ) / (n : ℝ) ^ 3
+        = (n : ℝ) * (n : ℝ) ^ (3 / 2 : ℝ) / (n : ℝ) ^ 3 := by ring
+      _ = (n : ℝ) ^ (5 / 2 : ℝ) / (n : ℝ) ^ (3 : ℝ) := by rw [h1, h3]
+      _ = (n : ℝ) ^ (-1 / 2 : ℝ) := by
+          rw [← Real.rpow_sub hnR]
+          norm_num
+  calc dilatedModelCotangentErrorSkirtEnergy n
+      ≤ (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 * (cutoffH n : ℝ) ^ 3 / (n : ℝ) ^ 3 *
+          (longModulusCutoff n : ℝ) := hsum
+    _ ≤ (Real.pi ^ 4 / 54) * (n : ℝ) ^ (3 / 2 : ℝ) *
+          (4096 ^ 3 * (n : ℝ) * (Real.log n) ^ 6) / (n : ℝ) ^ 3 * (2 * Real.log n) := by gcongr
+    _ = (Real.pi ^ 4 / 27) * 4096 ^ 3 *
+          ((n : ℝ) ^ (3 / 2 : ℝ) * (n : ℝ) / (n : ℝ) ^ 3) * (Real.log n) ^ 7 := by
+          have hne : (n : ℝ) ≠ 0 := hnR.ne'
+          field_simp
+          try ring
+    _ = (Real.pi ^ 4 / 27) * 4096 ^ 3 * (n : ℝ) ^ (-1 / 2 : ℝ) * (Real.log n) ^ 7 := by
+          rw [hnpow]
+
+/-- **The cotangent error energy is `o(n)`** — in fact `o(1)`. -/
+theorem dilatedModelCotangentErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCotangentErrorSkirtEnergy n ≤ δ * (n : ℝ) := by
+  filter_upwards [dilatedModelCotangentErrorSkirtEnergy_le_pow_log,
+    GoldbachGRHBudget.eventually_log_pow_le 7 (3 / 2 : ℝ)
+      (δ / ((Real.pi ^ 4 / 27) * 4096 ^ 3)) (by norm_num) (by positivity),
+    Filter.eventually_ge_atTop 1] with n hE hlog hn1
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  calc dilatedModelCotangentErrorSkirtEnergy n
+      ≤ (Real.pi ^ 4 / 27) * 4096 ^ 3 * (n : ℝ) ^ (-1 / 2 : ℝ) * (Real.log n) ^ 7 := hE
+    _ ≤ (Real.pi ^ 4 / 27) * 4096 ^ 3 * (n : ℝ) ^ (-1 / 2 : ℝ) *
+          ((δ / ((Real.pi ^ 4 / 27) * 4096 ^ 3)) * (n : ℝ) ^ (3 / 2 : ℝ)) := by gcongr
+    _ = δ * ((n : ℝ) ^ (-1 / 2 : ℝ) * (n : ℝ) ^ (3 / 2 : ℝ)) := by
+          have hK : ((Real.pi ^ 4 / 27) * 4096 ^ 3 : ℝ) ≠ 0 := by positivity
+          field_simp
+          try ring
+    _ = δ * (n : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
+
+/-- The total coherent-factor-error energy on the small-modulus skirt. -/
+def dilatedModelCoherentErrorSkirtEnergy (n : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))),
+          ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+        (∫ β in ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedModelCoherentError n q h β‖ ^ 2))
+
+/-- **The coherent-factor error energy is `O(n^{11/24}(log n)³)`.**
+
+The constant is `16384 = 4·4096`, not `4096`: the pointwise bound carries `(2 + cutoffU n)²`, and
+`cutoffU n = ⌊n^{1/16}⌋₊` gives `(2 + U)² ≤ 4·n^{1/8}`, not `n^{1/8}`.  The exponent is unaffected:
+`n^{1/8}·n^{1/3} = n^{11/24}`, and `11/24 < 1`. -/
+theorem dilatedModelCoherentErrorSkirtEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCoherentErrorSkirtEnergy n ≤
+        16384 * Real.pi ^ 2 * (n : ℝ) ^ (11 / 24 : ℝ) * (Real.log n) ^ 3 := by
+  filter_upwards [eventually_n_div_lowCut_ge 1, eventually_longModulusCutoff_le_cutoffH,
+    eventually_lowCut_mul_cutoffH_le, eventually_longModulusCutoff_pos,
+    Filter.eventually_ge_atTop 65536] with n hNmin hRH hBH hRpos hn65536
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hB1 : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hH : (cutoffH n : ℝ) ≤ 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 :=
+    cutoffH_le_power_log n (by omega)
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n := longModulusCutoff_le_two_log n hNmin
+  have hcell (q h : ℕ) (hq : 1 ≤ q) (hacop : h.Coprime q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))),
+          ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+        (∫ β in ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedModelCoherentError n q h β‖ ^ 2)) ≤
+        (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+    have hq0 : 0 < q := by omega
+    have hρ₀ : 0 < (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+      have : (0 : ℝ) < longModulusCutoff n := by exact_mod_cast hRpos
+      positivity
+    have hρ₀ρ : (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤
+        (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+      div_le_div_of_nonneg_right (by exact_mod_cast hRH) (by positivity)
+    have hsmall := lowCut_mul_skirtRadius_le hn0 hq hBH
+    have h := coherentErrorAnnulusEnergy_le n q h hq0 hacop hρ₀ hρ₀ρ hsmall
+      (intervalIntegrable_coherentError_integrand n q h hρ₀ hρ₀ρ hsmall)
+      (intervalIntegrable_coherentError_integrand_neg n q h hρ₀ hρ₀ρ hsmall)
+    calc _ ≤ (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) -
+            (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ))) := h
+      _ ≤ (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+          have hK : 0 ≤ (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 := by
+            positivity
+          have hsub : (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) -
+              (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤
+              (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+            have : 0 ≤ (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+            linarith
+          exact mul_le_mul_of_nonneg_left hsub hK
+  set Q := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n)
+  have hsum : dilatedModelCoherentErrorSkirtEnergy n ≤
+      (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+        (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := by
+    unfold dilatedModelCoherentErrorSkirtEnergy
+    calc _ ≤ ∑ q ∈ Q, ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+             (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+               ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+          apply Finset.sum_le_sum
+          intro q hq
+          apply Finset.sum_le_sum
+          intro h hh
+          exact hcell q h (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+            (Finset.mem_filter.mp hh).2
+      _ = ∑ q ∈ Q, (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            ((Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+               ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+          apply Finset.sum_congr rfl
+          intro q _hq
+          simp only [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ q ∈ Q, (q : ℝ) *
+            ((Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+               ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)))) := by
+          apply Finset.sum_le_sum
+          intro q _hq
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+      _ = ∑ _q ∈ Q, (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+            (cutoffH n : ℝ) / (n : ℝ) := by
+          apply Finset.sum_congr rfl
+          intro q hq
+          have hq0 : 0 < q := by
+            have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1; omega
+          have hqe : (q : ℝ) ≠ 0 := by exact_mod_cast hq0.ne'
+          have hne : (n : ℝ) ≠ 0 := hnR.ne'
+          field_simp
+      _ = (Q.card : ℝ) * ((Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+            (cutoffH n : ℝ) / (n : ℝ)) := by
+          simp only [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (longModulusCutoff n : ℝ) * ((Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 *
+            (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ)) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          have hsub : Q ⊆ Finset.Icc 1 (longModulusCutoff n) := by
+            intro q hq
+            exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+              (Finset.mem_filter.mp hq).2⟩
+          have hc : Q.card ≤ longModulusCutoff n := by
+            have hle := Finset.card_le_card hsub
+            simp only [Nat.card_Icc] at hle
+            omega
+          exact_mod_cast hc
+      _ = (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+            (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := by ring
+  have hB4 : (lowCut n : ℝ) ^ 4 ≤ (n : ℝ) := by
+    calc (lowCut n : ℝ) ^ 4 ≤ ((n : ℝ) ^ (1 / 4 : ℝ)) ^ 4 :=
+          pow_le_pow_left₀ (Nat.cast_nonneg _) hB1 4
+      _ = (n : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+          push_cast
+          rw [show (1 / 4 : ℝ) * 4 = 1 by norm_num, Real.rpow_one]
+  have hUPow : (cutoffU n : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := Nat.floor_le (by positivity)
+  have h2 : (2 : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := by
+    have hn16 : (2 : ℝ) ^ (16 : ℕ) ≤ (n : ℝ) := by exact_mod_cast hn65536
+    have hp : (2 : ℝ) = ((2 : ℝ) ^ (16 : ℕ)) ^ (1 / 16 : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+      norm_num
+    rw [hp]
+    exact Real.rpow_le_rpow (by positivity) hn16 (by norm_num)
+  have h2U : (2 + (cutoffU n : ℝ)) ^ 2 ≤ 4 * (n : ℝ) ^ (1 / 8 : ℝ) := by
+    have hsum2 : (2 + (cutoffU n : ℝ)) ≤ 2 * (n : ℝ) ^ (1 / 16 : ℝ) := by linarith
+    calc (2 + (cutoffU n : ℝ)) ^ 2
+        ≤ (2 * (n : ℝ) ^ (1 / 16 : ℝ)) ^ 2 := pow_le_pow_left₀ (by positivity) hsum2 2
+      _ = 4 * ((n : ℝ) ^ (1 / 16 : ℝ)) ^ 2 := by ring
+      _ = 4 * (n : ℝ) ^ (1 / 8 : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+          push_cast
+          rw [show (1 / 16 : ℝ) * 2 = 1 / 8 by norm_num]
+  have hnpow : (n : ℝ) ^ (1 / 8 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ) = (n : ℝ) ^ (11 / 24 : ℝ) := by
+    rw [← Real.rpow_add hnR]
+    norm_num
+  calc dilatedModelCoherentErrorSkirtEnergy n
+      ≤ (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 *
+          (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := hsum
+    _ ≤ (Real.pi ^ 2 / 2) * (4 * (n : ℝ) ^ (1 / 8 : ℝ)) * (n : ℝ) *
+          (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) / (n : ℝ) *
+          (2 * Real.log n) := by gcongr
+    _ = 16384 * Real.pi ^ 2 * ((n : ℝ) ^ (1 / 8 : ℝ) * (n : ℝ) ^ (1 / 3 : ℝ)) *
+          (Real.log n) ^ 3 := by
+          have hne : (n : ℝ) ≠ 0 := hnR.ne'
+          field_simp
+          try ring
+    _ = 16384 * Real.pi ^ 2 * (n : ℝ) ^ (11 / 24 : ℝ) * (Real.log n) ^ 3 := by rw [hnpow]
+
+/-- **The coherent-factor error energy is `o(n)`.** -/
+theorem dilatedModelCoherentErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCoherentErrorSkirtEnergy n ≤ δ * (n : ℝ) := by
+  filter_upwards [dilatedModelCoherentErrorSkirtEnergy_le_pow_log,
+    GoldbachGRHBudget.eventually_log_pow_le 3 (13 / 24 : ℝ) (δ / (16384 * Real.pi ^ 2))
+      (by norm_num) (by positivity),
+    Filter.eventually_ge_atTop 1] with n hE hlog hn1
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  calc dilatedModelCoherentErrorSkirtEnergy n
+      ≤ 16384 * Real.pi ^ 2 * (n : ℝ) ^ (11 / 24 : ℝ) * (Real.log n) ^ 3 := hE
+    _ ≤ 16384 * Real.pi ^ 2 * (n : ℝ) ^ (11 / 24 : ℝ) *
+          ((δ / (16384 * Real.pi ^ 2)) * (n : ℝ) ^ (13 / 24 : ℝ)) := by gcongr
+    _ = δ * ((n : ℝ) ^ (11 / 24 : ℝ) * (n : ℝ) ^ (13 / 24 : ℝ)) := by
+          have hK : (16384 * Real.pi ^ 2 : ℝ) ≠ 0 := by positivity
+          field_simp
+          try ring
+    _ = δ * (n : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
+
 end B1B1Port
