@@ -22164,4 +22164,160 @@ once for abstract `x₁ x₂ y₁ y₂ : ℝ` together with the two hypotheses
 `phase`-containing term is ever needed. -/
 theorem coherentErrorAssembly_note : True := trivial
 
+/-! ### Milestone 193: the abstract annulus integration, and the coherent assembly
+
+The two remaining blocks both came from the same cause: `phase`/`cot` terms appearing inside
+`integral_mono_on` bounds and inside `rw` targets.  Both are removed here by abstracting:
+
+* `annulus_energy_le_of_sq_bound` integrates an **abstract** `f : ℝ → ℝ` with `f β ≤ C·β²`, so
+  the integral-monotonicity proof contains no `phase` or `cot` at all;
+* `norm_phase_mul_sin_sub_le_of_abs` takes the absolute-difference identities as **parameters**,
+  so no rewriting of a `phase`-containing term is ever needed. -/
+
+/-- Integrability transfers to the reflected integrand on the reflected interval. -/
+theorem intervalIntegrable_neg {f : ℝ → ℝ} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) :
+    IntervalIntegrable (fun x => f (-x)) volume (-b) (-a) := by
+  have h := hf.comp_sub_left 0
+  simpa using h.symm
+
+/-- **The abstract two-sided annulus integration.**  If `f β ≤ C·β²` on `[ρ₀, ρ]` and the same
+holds for `f(−β)`, the two-sided annulus energy is at most `2C(ρ³ − ρ₀³)/3`.  No `phase` or
+`cot` appears, so this elaborates cheaply — which is exactly what M192's diagnosis asked for. -/
+theorem annulus_energy_le_of_sq_bound {f : ℝ → ℝ} {C : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ρ : ρ₀ ≤ ρ)
+    (hIpos : IntervalIntegrable f volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable f volume (-ρ) (-ρ₀))
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C * β ^ 2)
+    (hb' : ∀ β, ρ₀ ≤ β → β ≤ ρ → f (-β) ≤ C * β ^ 2) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤
+      2 * C * (ρ ^ 3 - ρ₀ ^ 3) / 3 := by
+  have hI0 : IntervalIntegrable (fun β : ℝ => C * β ^ 2) volume ρ₀ ρ :=
+    (continuous_const.mul (continuous_pow 2)).intervalIntegrable _ _
+  have hIneg' : IntervalIntegrable (fun β : ℝ => f (-β)) volume ρ₀ ρ := by
+    simpa using intervalIntegrable_neg hIneg
+  have hp : ∫ β in ρ₀..ρ, f β ≤ C * (ρ ^ 3 - ρ₀ ^ 3) / 3 := by
+    calc ∫ β in ρ₀..ρ, f β
+        ≤ ∫ β in ρ₀..ρ, C * β ^ 2 :=
+          intervalIntegral.integral_mono_on hρ₀ρ hIpos hI0
+            (fun β hβ => hb β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+      _ = C * ∫ β in ρ₀..ρ, β ^ 2 := intervalIntegral.integral_const_mul C _
+      _ = C * (ρ ^ 3 - ρ₀ ^ 3) / 3 := by rw [intervalIntegral_sq]; ring
+  have hsym : ∫ β in (-ρ)..(-ρ₀), f β = ∫ β in ρ₀..ρ, f (-β) :=
+    (intervalIntegral.integral_comp_neg f (a := ρ₀) (b := ρ)).symm
+  have hn : ∫ β in (-ρ)..(-ρ₀), f β ≤ C * (ρ ^ 3 - ρ₀ ^ 3) / 3 := by
+    rw [hsym]
+    calc ∫ β in ρ₀..ρ, f (-β)
+        ≤ ∫ β in ρ₀..ρ, C * β ^ 2 :=
+          intervalIntegral.integral_mono_on hρ₀ρ hIneg' hI0
+            (fun β hβ => hb' β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+      _ = C * ∫ β in ρ₀..ρ, β ^ 2 := intervalIntegral.integral_const_mul C _
+      _ = C * (ρ ^ 3 - ρ₀ ^ 3) / 3 := by rw [intervalIntegral_sq]; ring
+  linarith
+
+/-- **The cotangent error's two-sided annulus energy.**  This is the application of
+`annulus_energy_le_of_sq_bound` to M192's `dilatedModelCotangentError_pointwise_le`. -/
+theorem cotangentErrorAnnulusEnergy_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2)
+    (hIpos : IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume (-ρ) (-ρ₀)) :
+    (∫ β in (-ρ)..(-ρ₀),
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ,
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2) ≤
+      (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 * (ρ ^ 3 - ρ₀ ^ 3) := by
+  have hpt : ∀ β : ℝ, ρ₀ ≤ |β| → |β| ≤ ρ →
+      ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2 ≤
+        (Real.pi ^ 4 / 36) * (lowCut n : ℝ) ^ 6 * β ^ 2 :=
+    fun β hβ0 hβρ =>
+      dilatedModelCotangentError_pointwise_le n q h hq hh hρ₀ hβ0 hβρ hsmall
+  have h := annulus_energy_le_of_sq_bound
+    (f := fun β : ℝ =>
+      ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+    (C := (Real.pi ^ 4 / 36) * (lowCut n : ℝ) ^ 6) hρ₀ρ hIpos hIneg
+    (fun β hβ0 hβρ => hpt β
+      (by rw [abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβ0)
+      (by rw [abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβρ))
+    (fun β hβ0 hβρ => by
+      have hh := hpt (-β)
+        (by rw [abs_neg, abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβ0)
+        (by rw [abs_neg, abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβρ)
+      rwa [show (-β) ^ 2 = β ^ 2 by ring] at hh)
+  calc _ ≤ 2 * ((Real.pi ^ 4 / 36) * (lowCut n : ℝ) ^ 6) * (ρ ^ 3 - ρ₀ ^ 3) / 3 := h
+    _ = (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 * (ρ ^ 3 - ρ₀ ^ 3) := by ring
+
+/-- **The four-argument phase/sine bound with the absolute-difference identities as
+parameters.**  Because `x x' y y'` are abstract, no rewriting of a `phase`-containing term is
+needed — this is the route M192's diagnosis pointed to. -/
+theorem norm_phase_mul_sin_sub_le_of_abs (x x' y y' m M b : ℝ)
+    (h1 : |x - y| = m * b / 2) (h2 : |x' - y'| = m * b)
+    (hm : m ≤ M) (hb : 0 ≤ b) :
+    ‖phase x * (Real.sin (Real.pi * x') : ℂ) - phase y * (Real.sin (Real.pi * y') : ℂ)‖ ≤
+      2 * Real.pi * M * b := by
+  have hkey := norm_phase_mul_sin_sub_le x x' y y'
+  rw [h1, h2] at hkey
+  have hmb : m * b ≤ M * b := mul_le_mul_of_nonneg_right hm hb
+  calc ‖phase x * (Real.sin (Real.pi * x') : ℂ) - phase y * (Real.sin (Real.pi * y') : ℂ)‖
+      ≤ 2 * Real.pi * (m * b / 2) + Real.pi * (m * b) := hkey
+    _ = 2 * Real.pi * (m * b) := by ring
+    _ ≤ 2 * Real.pi * (M * b) := mul_le_mul_of_nonneg_left hmb (by positivity)
+    _ = 2 * Real.pi * M * b := by ring
+
+/-- The unfolded form of the atom/coherent difference bound.  Stated without
+`dilatedModelAtomSineFactor`, so the proof needs no `unfold`. -/
+theorem atomSineFactor_sub_coherent_le (n a : ℕ) (ha0 : 0 < a) (β : ℝ) :
+    ‖phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+        (Real.sin (Real.pi * (((n / a : ℕ) : ℝ) * (a : ℝ) * β)) : ℂ) -
+      phase ((n : ℝ) * β / 2) * (Real.sin (Real.pi * ((n : ℝ) * β)) : ℂ)‖ ≤
+      2 * Real.pi * (a : ℝ) * |β| := by
+  have hNa : ((n / a : ℕ) : ℝ) * (a : ℝ) = (n : ℝ) - ((n % a : ℕ) : ℝ) := by
+    have h : (n : ℝ) = (a : ℝ) * ((n / a : ℕ) : ℝ) + ((n % a : ℕ) : ℝ) := by
+      exact_mod_cast (Nat.div_add_mod n a).symm
+    linarith
+  have hm : ((n % a : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast (Nat.mod_lt n ha0).le
+  have habs1 : |((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2 - (n : ℝ) * β / 2| =
+      ((n % a : ℕ) : ℝ) * |β| / 2 := by
+    have harg : ((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2 - (n : ℝ) * β / 2 =
+        -(((n % a : ℕ) : ℝ) * β / 2) := by rw [hNa]; ring
+    rw [harg, abs_neg]
+    have hrew : ((n % a : ℕ) : ℝ) * β / 2 = ((n % a : ℕ) : ℝ) * (β * (1 / 2)) := by ring
+    rw [hrew, abs_mul ((n % a : ℕ) : ℝ) (β * (1 / 2)), abs_mul β (1 / 2),
+      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2), abs_of_nonneg (Nat.cast_nonneg (n % a))]
+    ring
+  have habs2 : |((n / a : ℕ) : ℝ) * (a : ℝ) * β - (n : ℝ) * β| =
+      ((n % a : ℕ) : ℝ) * |β| := by
+    have harg : ((n / a : ℕ) : ℝ) * (a : ℝ) * β - (n : ℝ) * β =
+        -(((n % a : ℕ) : ℝ) * β) := by rw [hNa]; ring
+    rw [harg, abs_neg, abs_mul ((n % a : ℕ) : ℝ) β, abs_of_nonneg (Nat.cast_nonneg (n % a))]
+  have hkey := norm_phase_mul_sin_sub_le_of_abs
+    (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2)
+    (((n / a : ℕ) : ℝ) * (a : ℝ) * β)
+    ((n : ℝ) * β / 2)
+    ((n : ℝ) * β)
+    ((n % a : ℕ) : ℝ) (a : ℝ) |β|
+    habs1 habs2 hm (abs_nonneg β)
+  exact hkey
+
+/-- **The atom's sine factor differs from the coherent one by `2π·a·|β|`.**  This quantifies
+M177's `(n % a)β` discrepancy, and it is the lemma M191/M192 could not assemble. -/
+theorem dilatedModelAtomSineFactor_sub_coherent_norm_le (n a : ℕ) (ha0 : 0 < a) (β : ℝ) :
+    ‖dilatedModelAtomSineFactor n a β - dilatedModelCoherentFactor n β‖ ≤
+      2 * Real.pi * (a : ℝ) * |β| := by
+  have h := atomSineFactor_sub_coherent_le n a ha0 β
+  unfold dilatedModelAtomSineFactor dilatedModelCoherentFactor
+  have heq : phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+        (Real.sin (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ) -
+      phase ((n : ℝ) * β / 2) * (Real.sin (Real.pi * (n : ℝ) * β) : ℂ) =
+      phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+        (Real.sin (Real.pi * (((n / a : ℕ) : ℝ) * (a : ℝ) * β)) : ℂ) -
+      phase ((n : ℝ) * β / 2) * (Real.sin (Real.pi * ((n : ℝ) * β)) : ℂ) := by
+    simp only [mul_assoc]
+  rw [heq]
+  exact h
+
 end B1B1Port

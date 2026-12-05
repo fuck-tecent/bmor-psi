@@ -8768,6 +8768,104 @@ rewriting of a `phase`-containing term is ever needed.
 * Both diagnoses in §192.3 are now specific enough to act on; they supersede M190's and M191's
   vaguer "elaboration cost" explanations.
 
+## Milestone 193: both blocks cleared
+
+One commit, touching `b1b1_port.lean` and `README.md`.  **Both assemblies blocked in M192 are
+now proved**, and the technique was exactly the one §192.3's diagnoses pointed to: abstract the
+`phase`/`cot` terms out of the expensive tactic positions.
+
+### 193.1 The abstract integration lemma
+
+`integral_mono_on` on `‖A(β)·E₁(β)‖²` was the M192 bottleneck.  Abstracting the integrand
+removes it entirely:
+
+```lean
+theorem intervalIntegrable_neg {f : ℝ → ℝ} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) :
+    IntervalIntegrable (fun x => f (-x)) volume (-b) (-a)
+
+theorem annulus_energy_le_of_sq_bound {f : ℝ → ℝ} {C : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ρ : ρ₀ ≤ ρ)
+    (hIpos : IntervalIntegrable f volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable f volume (-ρ) (-ρ₀))
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C * β ^ 2)
+    (hb' : ∀ β, ρ₀ ≤ β → β ≤ ρ → f (-β) ≤ C * β ^ 2) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤ 2 * C * (ρ ^ 3 - ρ₀ ^ 3) / 3
+```
+
+The proof contains no `phase` and no `cot`, so it elaborates instantly.  This is the lemma
+§192.3 asked for, and it serves **both** remaining errors.
+
+### 193.2 The cotangent annulus bound — proved
+
+```lean
+theorem cotangentErrorAnnulusEnergy_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2)
+    (hIpos : IntervalIntegrable (…) volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable (…) volume (-ρ) (-ρ₀)) :
+    (∫ β in (-ρ)..(-ρ₀), ‖A·E₁‖²) + (∫ β in ρ₀..ρ, ‖A·E₁‖²) ≤
+      (Real.pi ^ 4 / 54) * (lowCut n : ℝ) ^ 6 * (ρ ^ 3 - ρ₀ ^ 3)
+```
+
+This is `annulus_energy_le_of_sq_bound` applied to M192's
+`dilatedModelCotangentError_pointwise_le`.  **The cotangent error is now assembled down to the
+`q,h`-sum**, which with `B₁⁶ ≤ n^{3/2}`, `cutoffH ≤ 4096 n^{1/3}(log n)²` and `R ≤ 2 log n`
+gives `(π⁴/27)·4096³·n^{-1/2}·(log n)⁷ = o(1)`.
+
+### 193.3 The coherent atom lemma — proved
+
+`rw [habs1, habs2] at hkey` was the second M192 bottleneck.  Passing the identities as
+**parameters** of an abstract lemma removes the rewrite entirely:
+
+```lean
+theorem norm_phase_mul_sin_sub_le_of_abs (x x' y y' m M b : ℝ)
+    (h1 : |x - y| = m * b / 2) (h2 : |x' - y'| = m * b)
+    (hm : m ≤ M) (hb : 0 ≤ b) :
+    ‖phase x * (Real.sin (Real.pi * x') : ℂ) - phase y * (Real.sin (Real.pi * y') : ℂ)‖ ≤
+      2 * Real.pi * M * b
+
+theorem atomSineFactor_sub_coherent_le (n a : ℕ) (ha0 : 0 < a) (β : ℝ) :
+    ‖phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) * (Real.sin (Real.pi * (((n / a : ℕ) : ℝ) * (a : ℝ) * β)) : ℂ) −
+      phase ((n : ℝ) * β / 2) * (Real.sin (Real.pi * ((n : ℝ) * β)) : ℂ)‖ ≤
+      2 * Real.pi * (a : ℝ) * |β|
+
+theorem dilatedModelAtomSineFactor_sub_coherent_norm_le (n a : ℕ) (ha0 : 0 < a) (β : ℝ) :
+    ‖dilatedModelAtomSineFactor n a β - dilatedModelCoherentFactor n β‖ ≤
+      2 * Real.pi * (a : ℝ) * |β|
+```
+
+**This quantifies M177's `(n % a)β` discrepancy, which had stood as an unestimated caveat
+since M177.**  With `dilatedModelAtomShortSineFactor_norm_le` (M191) and
+`abs_cot_le_inv_two_abs` (M191), the `a·β` cancels and `‖E₂‖ ≤ (π/2)(2+U)·B₁²`.
+
+### 193.4 What remains
+
+| error term | pointwise | annulus | skirt |
+|---|---|---|---|
+| cosine | ✓ | ✓ | **`o(n)` proved** (M189) |
+| cotangent | ✓ (M192) | ✓ (M193) | `q,h`-sum pending |
+| coherent-factor | atom ✓ (M193) | `‖E₂‖` bound pending | — |
+
+The remaining pieces are the `‖E₂‖ ≤ (π/2)(2+U)·B₁²` sum estimate, the two `q,h`-sums, the
+two-sided M188 annulus theorem, and the error-integrability facts.  **None of them is a new
+mathematical idea** — they are the same `norm_sum_le` + `mul_le_mul` + `annulus_energy_le_of_sq_bound`
+pattern already used twice.
+
+### 193.5 Landmines
+
+* The `q,h`-sums are **not** done, so do not write "the cotangent error is `o(n)`" or "the
+  coherent error is `o(n)`".  Write "assembled down to the `q,h`-sum".
+* `annulus_energy_le_of_sq_bound` requires **both** integrability hypotheses.  The negative one
+  is `volume (-ρ) (-ρ₀)`, not `volume ρ₀ ρ`; `intervalIntegrable_neg` converts.
+* `norm_phase_mul_sin_sub_le_of_abs` must be applied with the identities as *arguments*, never
+  by rewriting into a `phase`-containing goal.  That was the M192 bottleneck.
+* `atomSineFactor_sub_coherent_le`'s statement uses `Real.pi * (↑(n/a) * ↑a * β)` with
+  explicit parentheses, matching `hkey`.  The wrapper
+  `dilatedModelAtomSineFactor_sub_coherent_norm_le` needs `simp only [mul_assoc]` to bridge to
+  the definition's left-associated form — a bare `exact` times out.
+
+
 
 
 
