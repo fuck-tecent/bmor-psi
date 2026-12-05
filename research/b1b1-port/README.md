@@ -8952,6 +8952,90 @@ none of which is a new mathematical idea.
   they must come after them.  An out-of-order insert produces "unsolved goals" rather than an
   unknown-identifier error.
 
+## Milestone 195: error integrability — done; the two-sided theorem still blocked
+
+### 195.1 Step 1 — the three error integrability lemmas (proved)
+
+The three error integrands of M188's decomposition are now `IntervalIntegrable` on the skirt
+annulus, so the `hI1`/`hI2`/`hI3` hypotheses of `annulus_energy_pos_le_coherent`,
+`cotangentErrorAnnulusEnergy_le` and `coherentErrorAnnulusEnergy_le` are dischargeable:
+
+```lean
+theorem intervalIntegrable_cotangentError_integrand (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume ρ₀ ρ
+
+theorem intervalIntegrable_coherentError_integrand …   -- ‖E₂‖²
+theorem intervalIntegrable_cosineError_integrand …     -- ‖E₃‖², no hypotheses
+```
+
+Supporting regularity:
+
+```lean
+continuousOn_finset_sum'      -- by Finset.induction; Mathlib has no continuousOn_finset_sum
+annulus_mem_pos               -- β > 0 on a positive annulus
+continuousOn_ofReal'          -- ContinuousOn transports a real function into ℂ
+continuousOn_exp_ofReal_mul_I' / continuousOn_phase_comp / continuousOn_ofReal_sin_comp
+continuousOn_cot_atom         -- via M188's continuousOn_cot_of_annulus
+continuousOn_cotangentError / continuousOn_coherentError
+continuous_atomSineFactor / continuous_atomShortSineFactor / continuous_coherentFactor
+```
+
+Two techniques were needed:
+
+1. **Mathlib has no `continuousOn_finset_sum`, `ContinuousWithinAt.finset_sum` or
+   `ContinuousOn.finset_sum`**, so `continuousOn_finset_sum'` is proved by
+   `Finset.induction_on`.
+2. Building `ContinuousOn` for the atom sine factors by hand **timed out at `whnf`** on the
+   `ContinuousOn.comp` chains.  They contain no `cot`, so they are globally `Continuous` and
+   `fun_prop` discharges them; the `ContinuousOn` wrappers are then one-liners.  This is the
+   M193 abstraction lesson applied to regularity.
+
+### 195.2 Step 2 — the two-sided theorem: still blocked, with a concrete route
+
+`annulus_energy_le_coherent` (replacing M188's placeholder) was written and exceeded the
+4 000 000-heartbeat budget at `whnf` on the same step M188 identified:
+`rw [hsym, hs1, hs2, hs3] at hnegpos ⊢`, which rewrites four large integral expressions
+simultaneously in a hypothesis and in the goal.
+
+**The concrete route, and why it should work:** M193's `annulus_energy_le_of_sq_bound` and
+M194's `annulus_energy_le_of_const_bound` succeeded precisely because they integrate an
+*abstract* `f`.  The two-sided assembly should be stated the same way — a four-term abstract
+lemma
+
+```text
+annulus_energy_le_of_four {f g₁ g₂ g₃ : ℝ → ℝ} {C : ℝ} {ρ₀ ρ : ℝ}
+    (hIf : IntervalIntegrable f volume ρ₀ ρ) (hIg₁ …) (hIg₂ …) (hIg₃ …)
+    (hb  : ∀ β ∈ [ρ₀,ρ], f β  ≤ C/β² + g₁ β  + g₂ β  + g₃ β)
+    (hb' : ∀ β ∈ [ρ₀,ρ], f (−β) ≤ C/β² + g₁ (−β) + g₂ (−β) + g₃ (−β)) :
+    (∫_{−ρ}^{−ρ₀} f) + (∫_{ρ₀}^{ρ} f) ≤ 2C/ρ₀ + Σᵢ ((∫_{−ρ}^{−ρ₀} gᵢ) + (∫_{ρ₀}^{ρ} gᵢ))
+```
+
+whose proof contains no `phase`, `cot` or `dilatedPrimeModel`, and which is then applied to
+`f = ‖M‖²`, `g₁ = ‖A·E₁‖²`, `g₂ = ‖E₂‖²`, `g₃ = ‖E₃‖²`.  The four `integral_comp_neg`
+identifications become separate `have`s about abstract `gᵢ`, which is cheap.
+
+**Everything else in the two-sided statement is already proved**: the positive half
+(`annulus_energy_pos_le_coherent`, M188), the reflected integrability (§195.1), the negative
+`hsmall` (`(lowCut n)·(−ρ₀) ≤ 1/2`, immediate from `ρ₀ > 0`), and `dilatedModelTotalErrorEnergy`'s
+grouped form.
+
+### 195.3 Landmines
+
+* `ContinuousOn.comp` takes a `Set.MapsTo` argument, so the third argument must be
+  `fun _ _ => Set.mem_univ _`, **not** `trivial`.
+* `Real.continuous_cot` **does not exist**.  The cotangent's continuity comes only from M188's
+  `continuousOn_cot_of_annulus`, which needs `0 < a` and `(a : ℝ)·ρ ≤ 1/2`.
+* `intervalIntegrable_…_integrand` at `(ρ₀ := -ρ) (ρ := -ρ₀)` needs `0 < -ρ`, which is false;
+  the reflected integrability instead comes from `.comp_sub_left 0` applied to the integrability
+  on `volume (-ρ) (-ρ₀)`.  Do not try to instantiate the positive-annulus lemma at negative
+  radii.
+* Declaration order again: `annulus_energy_le_coherent` must come **after** the three
+  `intervalIntegrable_…_integrand` lemmas.
+
+
 
 
 
