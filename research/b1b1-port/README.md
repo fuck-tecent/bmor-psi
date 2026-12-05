@@ -9615,3 +9615,102 @@ it bears on the production verdict and is worth checking rather than assuming.
 
 The sharp `O(R)` estimate remains a substantial arithmetic problem and is not presently within easy
 reach.  This is now a mathematical formalisation project, not another elaboration cleanup.
+
+## Milestone 200: import check for the Ramanujan machinery — B13 is admissible, the Cuts file is not worth it
+
+Checked directly against the checkout.  **`b1b1_port.lean` is unchanged**; the import was tested on a
+throwaway copy.
+
+### 200.1 `Conjectures.Goldbach.B13NondividingResidueReduction` — ✅ importable, recommended
+
+| check | result |
+|---|---|
+| in `verified-imports.json` | **yes**, `sha=e5a98ee7baa7b8fc30c749bc9ad4d5ab323ba8d5f5e6ade9599f912d334b83d6` |
+| `.olean` built | **yes** |
+| its own imports | `Mathlib` only |
+| community-closure cost | **+1** (10 → 11; cap 16, so 5 spare) |
+| full port compiles with it added | **yes** — `lake env lean`, exit 0, 0 errors |
+| namespace | `B13NondividingResidueReductionProof` |
+
+### 200.2 `Conjectures.Cuts.Taskcec2d8d81f75593ed1335124` — trusted but redundant
+
+In `verified-imports.json` (`sha=9e7d98d8…`), but:
+
+* its `.olean` is **not** built;
+* two of its dependencies are **not** built either — `Conjectures.Goldbach.CentralSieveUpper` and
+  `Conjectures.Goldbach.FareyInitialSieveLower` — and it also pulls `Main` (the GRH lib);
+* it carries the *same* Ramanujan declarations as B13 (it even does
+  `open B13NondividingResidueReductionProof (standardRamanujan sum_standard_ramanujan_divisors)`).
+
+So it would cost a build plus a larger closure for no gain.  **Use B13.**
+
+### 200.3 What B13 provides, and how it changes the M199 cost estimate
+
+Namespace `B13NondividingResidueReductionProof`:
+
+```lean
+def ramanujan (q : ℕ) (k : ℤ) : ℂ := ∑ a ∈ numSet q, phase ((k : ℝ) * ((a : ℝ) / q))
+def standardRamanujan (q : ℕ) (k : ℤ) : ℂ := if q = 1 then 1 else ramanujan q k
+
+theorem ramanujan_moebius {q : ℕ} [NeZero q] (qLower : 1 < q) (k : ℕ) :
+    ramanujan q (k : ℤ) = ∑ e ∈ q.divisors,
+      moebiusComplex e * if (q / e) ∣ k then ((q / e : ℕ) : ℂ) else 0
+
+theorem standard_ramanujan_moebius {q : ℕ} (hq : 0 < q) (n : ℕ) :
+    standardRamanujan q (-(n : ℤ)) = ∑ e ∈ q.divisors,
+      moebiusComplex e * if (q / e) ∣ n then ((q / e : ℕ) : ℂ) else 0
+
+theorem sum_standard_ramanujan_divisors (n g : ℕ) :
+    (∑ q ∈ g.divisors, standardRamanujan q (-(n : ℤ))) = if g ∣ n then (g : ℂ) else 0
+```
+
+Substituting `d = q/e` in `ramanujan_moebius` gives, immediately,
+
+```text
+c_q(k)  =  Σ_{d | gcd(q,k)}  d · μ(q/d)
+```
+
+**So the divisor-sum form of the Ramanujan sum is free — no induction over prime factorisations
+needed.**  That deletes most of the cost M199 §199.5 estimated ("derive
+`ram q h = Σ_{d | gcd(q,h)} d μ(q/d)` from `ram_mul` + `ram_primePower`").  M199 §199.5 was written
+before this import was known to be admissible.
+
+The bridge to the port's own notation is also cheap:
+`numSet q = (range q).filter (fun a => a.Coprime q)` for `q > 1`
+(`numSet_eq_coprime_filter`), while `GoldbachMajorArc.ram q h = Σ a ∈ (range q).filter
+(a.Coprime q), phase (h·a/q)`, and `ram_one : ram 1 h = 1`.  Hence
+
+```text
+standardRamanujan q (h : ℤ)  =  ram q h        for every q ≥ 1
+```
+
+### 200.4 What is still real work for the §199.1 identity
+
+With B13 in the closure the identity reduces to one classical evaluation:
+
+```text
+dilatedLocalMean q a 1  =  μ(q/g)/φ(q/g)                       [dilatedLocalMean_eq_moebius, g = gcd(a,q)]
+                        =  standardRamanujan q (-(a:ℤ)) / φ(q) [classical: c_q(a) = μ(q/g)φ(q)/φ(q/g)]
+θ_q  =  (1/φ(q)) · Σ_{d | q}  d · μ(q/d) · T_n(d)              [swap d|q and d|a]
+```
+
+The middle step is the only substantial one.  Both sides are multiplicative in `q` for fixed `a`
+(`ram_mul`, `Nat.totient_mul`, and `gcd(q₁q₂, a) = gcd(q₁,a)·gcd(q₂,a)` for `q₁ ⊥ q₂`), and the
+prime-power case follows directly from `GoldbachMajorArc.ram_primePower`:
+
+| `v = v_p(a)` vs `j` | `ram (p^(j+1)) a` | `μ(p^(j+1−min(j+1,v)))/φ(…)` |
+|---|---|---|
+| `v ≥ j+1` | `p^j(p−1)` | `1` (since `q/g = 1`) |
+| `v = j` | `−p^j` | `−1/(p−1)` |
+| `v < j` | `0` | `0` (two or more prime factors) |
+
+Dividing by `φ(p^(j+1)) = p^j(p−1)` makes the two columns agree.  That is a finite induction, not a
+research problem.
+
+### 200.5 Status
+
+* B13 is admissible and sufficient for the Ramanujan step.  **Not yet added to
+  `b1b1_port.lean`** — the import was verified on a copy only.
+* The Cuts task file is not worth importing.
+* The `TernaryGoldbach.Prelim.MoebiusLog` / `Migrated.Adapter.GRH` question (M199 §199.4) is still
+  open and still gates the *quantitative* Möbius input for the fibre bound.
