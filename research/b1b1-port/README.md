@@ -9955,3 +9955,100 @@ This cost one build to find.
 
 Still open and unaffected: `hlarge`, `hmain`, and M188's stale
 `annulus_energy_le_coherent_two_sided_note` placeholder.
+
+## Milestone 205: Hölder's closed form for `ram`, the bridge, and the unconditional identity
+
+### 205.1 What is proved
+
+M204 isolated `hlocal` as the only gap in the Ramanujan/divisor-fibre identity.  Following the
+review's recommendation, this milestone proves it through **Hölder's closed form** for
+`GoldbachMajorArc.ram` rather than through `standard_ramanujan_moebius` — which avoids the
+divisor-sum manipulation entirely, and with it the two-`moebiusComplex` problem of M204 §204.4.
+
+```lean
+theorem goldbachRam_eq_moebius_mul_totient {q : ℕ} (hq : 1 ≤ q) (a : ℕ) :
+    GoldbachMajorArc.ram q a =
+      (μ (q / Nat.gcd a q) : ℂ) * (q.totient : ℂ) / ((q / Nat.gcd a q).totient : ℂ)
+
+theorem standardRamanujan_neg_eq_ram {q a : ℕ} (hq : 1 ≤ q) :
+    B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) =
+      GoldbachMajorArc.ram q a
+
+theorem dilatedLocalMean_eq_standardRamanujan {q a : ℕ} (hq : 0 < q) :
+    dilatedLocalMean q a 1 =
+      B13NondividingResidueReductionProof.standardRamanujan q (-(a : ℤ)) / (q.totient : ℂ)
+
+theorem dilatedModelLocalDensitySum_eq_divisorFibre (n q : ℕ) (hq : 0 < q) :
+    dilatedModelLocalDensitySum n q 1 =
+      (1 / (Nat.totient q : ℂ)) *
+        ∑ e ∈ q.divisors,
+          (B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss.moebiusComplex e) *
+            ((q / e : ℕ) : ℂ) * (dilatedModelTailFibre n (q / e) : ℂ)
+```
+
+**M204's identity is now unconditional.**
+
+### 205.2 Step 1 — the adaptation, and where it is not verbatim
+
+Adapted from `Migrated/lixiang90/AnalyticNumberTheory-Lean/AnalyticNumberTheory/AdditiveNumberTheory/Goldbach.lean`
+lines 297–365 (`ramanujanSum_eq_moebius_mul_totient`), Apache-2.0.  The structure carries over
+intact: `Nat.recOnPosPrimePosCoprime`, with the prime-power case from `Nat.dvd_prime_pow` +
+`Nat.pow_div` split into `r = k`, `r = k−1`, `r < k−1`, and the coprime case from
+`Nat.Coprime.gcd_mul` + `Nat.mul_div_cancel'` +
+`ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime` + `Nat.totient_mul`.
+`ramanujanSum_prime_pow` → `GoldbachMajorArc.ram_primePower`,
+`ramanujanSum_mul_coprime` → `GoldbachMajorArc.ram_mul`.
+
+Two places are **not** verbatim:
+
+1. `ramanujanSum_prime_pow` states the full-divisibility case as `(p^k).totient`, whereas
+   `ram_primePower` gives `p^k − p^(k−1)`.  So **both** the `r = k` and `r = k−1` branches need
+   `Nat.totient_prime_pow_succ`, and the `r = k` branch additionally needs
+   `Nat.cast_sub hp.one_le`, because the goal becomes
+   `p * p^j − p^j = p^j * (p − 1)` with a **cast natural subtraction** that `push_cast` leaves
+   alone and `ring` cannot see through.
+2. The migrated proof writes `k = m.succ` before applying `totient_prime_pow_succ hp m`.  Here the
+   prime-power case already has the shape `p^(j+1)`, so `totient_prime_pow_succ hp j` applies
+   directly and `exists_eq_succ_of_ne_zero` is unnecessary.  Translating it literally would have
+   been **wrong**: the migrated `k ≠ 0` corresponds to `j + 1 ≠ 0`, not `j ≠ 0`, and `j = 0` is
+   genuinely possible in that branch.
+
+### 205.3 Step 2 — the bridge
+
+`phase_neg` gives `standardRamanujan q (−a) = conj (ram q a)`, and Step 1 exhibits `ram q a` as a
+real number, so `conj` is the identity.  Kept as a small standalone lemma rather than mixed into
+the induction, as recommended.
+
+### 205.4 Step 3 — `hlocal`
+
+Purely algebraic: rewrite with `dilatedLocalMean_eq_moebius`, the bridge, and Hölder; then
+`field_simp` with the two totient nonvanishing facts
+(`Nat.totient_pos.mpr hq` and `Nat.totient_pos.mpr (dilatedModulus_pos_dvd hq a).1`).
+
+One wrinkle: `dilatedModulus q a` and `q / Nat.gcd a q` are **defeq but not syntactically equal**,
+so `have hmod : dilatedModulus q a = q / Nat.gcd a q := rfl; rw [hmod]` is needed before
+`field_simp`, or `ring` sees two different atoms.
+
+### 205.5 Landmines
+
+* The B13 declarations live in **three different nested namespaces**:
+  `…DyadicMixedB4ArcCenters.ramanujan`, `…DyadicMixedB4ArcGeometry.numSet`,
+  `…DyadicMixedB4Ramanujan.numSet_eq_coprime_filter` and `…DyadicMixedB4Ramanujan.phase_neg`.
+  Guessing the wrong one costs a build.
+* There are **two distinct `phase` constants** — `…DyadicMixedB4Geometric.phase` and
+  `GoldbachMajorArc.phase` — with identical bodies (`exp(2πi x)`), so the bridge closes with `rfl`.
+* `unfold` **order** matters: `numSet_eq_coprime_filter` can only fire *after* `ramanujan` is
+  unfolded, since `numSet` appears inside it.
+* `field_simp` closed the `hlocal` goal outright, so a following `ring` errors "No goals to be
+  solved" — the recurring landmine.
+
+### 205.6 What is next
+
+1. The hyperbola expression for `T_n(d)` from `w_U(a) = −Σ_{e|a, e≤U} μ(e)`, producing
+   `Σ_{e≤U} μ(e)/e · log(B/e)` — this is where the inlined fragment's
+   `abs_sum_moebius_div_log_coprime_le` finally gets used.
+2. The fibre bound `|T_n(d)| ≤ C·τ(d)^A/d` for any fixed `A`.
+3. The weak signed-sum growth `Σ_{q≤R} qφ(q)|θ_q|² ≤ C_ε R^{2+ε}`, fed to M185 (M199 §199.2).
+
+Still open and unaffected: `hlarge`, `hmain`, and M188's stale
+`annulus_energy_le_coherent_two_sided_note` placeholder.
