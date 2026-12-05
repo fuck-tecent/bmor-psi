@@ -8415,6 +8415,99 @@ the better bet.
   version of it.  M184's `wideArcModelEnergy` estimate and M188's decomposition concern the
   same mechanism at different levels of rigour.
 
+## Milestone 189: the cosine error is `o(n)` — proved
+
+One commit, touching `b1b1_port.lean` and `README.md`.
+
+### 189.1 What is proved
+
+M188 named three error terms with heuristic sizes.  The **cosine** one is now proved `o(n)`,
+and it is the most self-contained of the three: it needs no cotangent estimate at all.
+
+```lean
+theorem dilatedModelAtomCosineRemainder_norm_le (n a : ℕ) (β : ℝ) :
+    ‖dilatedModelAtomCosineRemainder n a β‖ ≤ 2
+
+theorem dilatedLocalMean_norm_le_one {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q) (a : ℕ) :
+    ‖dilatedLocalMean q a h‖ ≤ 1
+
+theorem dilatedModelCosineError_norm_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q) (β : ℝ) :
+    ‖dilatedModelCosineError n q h β‖ ≤
+      2 * ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |lowMoebiusWeight (cutoffU n) a|
+
+theorem sum_abs_lowMoebiusWeight_le (n : ℕ) :
+    ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |lowMoebiusWeight (cutoffU n) a| ≤
+      (lowCut n : ℝ) ^ 2
+
+theorem cosineErrorAnnulusEnergy_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ρ : ρ₀ ≤ ρ) :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCosineError n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2) ≤
+      8 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀)
+
+theorem dilatedModelCosineErrorSkirtEnergy_le_pow_log :
+    ∀ᶠ n, dilatedModelCosineErrorSkirtEnergy n ≤ 65536 * n ^ (1/3 : ℝ) * (Real.log n) ^ 3
+
+theorem dilatedModelCosineErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n, dilatedModelCosineErrorSkirtEnergy n ≤ δ * (n : ℝ)
+```
+
+### 189.2 The chain, and where the slack is
+
+```text
+‖E₃(β)‖  ≤  2 · Σ_{a ∈ (U,B₁]} |w(a)|          [‖cosine remainder‖ ≤ 2, ‖local mean‖ ≤ 1]
+         ≤  2 · Σ_{a ≤ B₁} d(a)                  [|w(a)| ≤ d(a)]
+         ≤  2 · Σ_{a ≤ B₁} a  ≤  2 B₁²           [d(a) ≤ a — deliberately crude]
+```
+
+so `‖E₃‖² ≤ 4B₁⁴`, and the two-sided annulus energy is `≤ 8B₁⁴(ρ − ρ₀)`.  With
+`ρ − ρ₀ ≤ cutoffH/(qn)`, summing over `h` coprime to `q` and `q ≤ R` gives
+
+```text
+8 B₁⁴ · cutoffH/n · Σ_{q ≤ R} φ(q)/q  ≤  8 B₁⁴ · cutoffH · R / n
+                                       ≤  8 · n · 4096 n^{1/3}(log n)² · 2 log n / n
+                                       =  65536 · n^{1/3} (log n)³  =  o(n) .
+```
+
+The divisor bound `d(a) ≤ a` is far cruder than `d(a) ≤ 2√a` or `Σ_{a≤X}d(a) ≲ X log X`, but
+it is already enough: the cosine error only has to be `o(n)`, and `B₁⁴ = n` is the only place
+it enters.  **This is worth noting for the other two errors** — a crude divisor bound is
+often enough, because the annulus factor `cutoffH/n ≈ n^{-2/3}` is so small.
+
+### 189.3 What this does not cover
+
+The other two errors of M188 remain unproved:
+
+| term | what it needs |
+|---|---|
+| `dilatedModelCotangentError` | `\|cot(πx) − 1/(πx)\| ≤ C\|x\|` for `\|x\| ≤ 1/2`, then `Σ_a \|w(a)\|·a` |
+| `dilatedModelCoherentError` | `\|A_a − A\| ≤ π·a·β·(2+U)` — the Lipschitz bounds `\|phase(x) − phase(y)\| ≤ 2π\|x−y\|` and `\|sin x − sin y\| ≤ \|x−y\|` — then `Σ_a \|w(a)\|` |
+
+Both reduce to the *same* shape as the cosine error: a pointwise bound on the atom factor,
+times `Σ_a |w(a)|` or `Σ_a |w(a)|·a`, integrated over an annulus of length `≈ cutoffH/(qn)`.
+So the cosine proof is a template.  §188.4's heuristic sizes (`O(n^{-1/4}log⁶n)` and
+`O(n^{7/24}log⁵n)`) suggest both are also `o(n)`, but neither is proved.
+
+### 189.4 Landmines
+
+* The cosine error is `o(n)`; the other two are **not** proved.  Do not write "the errors are
+  `o(n)`" — write "the cosine error is `o(n)` and the other two are unproved".
+* `sum_abs_lowMoebiusWeight_le` uses `d(a) ≤ a`, which is much weaker than the truth.  Its
+  statement is `Σ_a |w(a)| ≤ lowCut²`, and the constant `8 B₁⁴` in `cosineErrorAnnulusEnergy_le`
+  is correspondingly loose.  This is intentional and is recorded here so the constant is not
+  mistaken for a sharp one.
+* The `o(n)` conclusion uses `n^{1/3}(log n)³ = o(n)`, i.e. `(log n)³ = o(n^{2/3})`, via
+  `GoldbachGRHBudget.eventually_log_pow_le 3 (2/3) (δ/65536)`.  The constant `65536` is
+  `8 · 4096 · 2` from `cutoffH ≤ 4096 n^{1/3}(log n)²` and `R ≤ 2 log n`.
+* The `h`-independence of `θ_q` (`dilatedModelLocalDensitySum_eq_of_coprime`) is **not** used
+  here: `cosineErrorAnnulusEnergy_le` is stated for arbitrary `h` coprime to `q`, because the
+  cosine error genuinely depends on `h` through `dilatedLocalMean q a h`.  Only the *main*
+  term is `h`-independent.
+* Do not conflate `dilatedModelCosineErrorSkirtEnergy` (this milestone's `q,h`-summed energy
+  with the explicit cutoff radii) with the `dilatedModelTotalErrorEnergy` of M188, which uses
+  `innerArcRadius` and is stated per `(q,h)` as a hypothesis-bearing quantity.
+
+
 
 
 

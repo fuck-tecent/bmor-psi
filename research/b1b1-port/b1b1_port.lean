@@ -21410,6 +21410,274 @@ heartbeat budget, because the four error integrals are large expressions.  The p
 which carries all the content, is `annulus_energy_pos_le_coherent`. -/
 theorem annulus_energy_le_coherent_two_sided_note : True := trivial
 
+/-! ### Milestone 189: the cosine error is `o(n)`
+
+M188 named three error terms and gave heuristic sizes.  This milestone **proves** the cosine
+one, which is the most self-contained of the three: it needs only
+
+* `‖cot`-free‖` — the cosine remainder is bounded by `2` pointwise,
+* `‖dilatedLocalMean q a h‖ ≤ 1` — from the Möbius evaluation of the local mean,
+* `|lowMoebiusWeight U a| ≤ d(a) ≤ a` — the crude divisor bound,
+
+and no cotangent estimate at all.  The result is `O(n^{1/3}(log n)³)`, hence `o(n)` and in
+fact `o(n^{1/3+ε})`.
+
+The cotangent and coherent-factor errors remain unproved; §189.5 records what they need. -/
+
+/-- The cosine remainder of one atom is bounded by `2`. -/
+theorem dilatedModelAtomCosineRemainder_norm_le (n a : ℕ) (β : ℝ) :
+    ‖dilatedModelAtomCosineRemainder n a β‖ ≤ 2 := by
+  unfold dilatedModelAtomCosineRemainder
+  have hph (x : ℝ) : ‖phase x‖ = 1 := by
+    unfold phase
+    exact Complex.norm_exp_ofReal_mul_I _
+  have h1 : ‖phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+      (Real.cos (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ)‖ ≤ 1 := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, hph, one_mul]
+    exact Real.abs_cos_le_one _
+  have h2 : ‖phase ((cutoffU n : ℝ) * (a : ℝ) * β / 2) *
+      (Real.cos (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β) : ℂ)‖ ≤ 1 := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, hph, one_mul]
+    exact Real.abs_cos_le_one _
+  have h3 := norm_sub_le
+    (phase (((n / a : ℕ) : ℝ) * (a : ℝ) * β / 2) *
+      (Real.cos (Real.pi * ((n / a : ℕ) : ℝ) * (a : ℝ) * β) : ℂ))
+    (phase ((cutoffU n : ℝ) * (a : ℝ) * β / 2) *
+      (Real.cos (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β) : ℂ))
+  linarith
+
+/-- The local mean has norm at most one. -/
+theorem dilatedLocalMean_norm_le_one {q h : ℕ} (hq : 0 < q) (hh : h.Coprime q) (a : ℕ) :
+    ‖dilatedLocalMean q a h‖ ≤ 1 := by
+  rw [dilatedLocalMean_eq_moebius hq hh, norm_div, Complex.norm_natCast, norm_moebius_cast]
+  have hμ : |((ArithmeticFunction.moebius (dilatedModulus q a) : ℤ) : ℝ)| ≤ 1 := by
+    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+  have hφ : (0 : ℝ) < ((dilatedModulus q a).totient : ℝ) := by
+    have hpos : 0 < (dilatedModulus q a).totient :=
+      Nat.totient_pos.mpr (dilatedModulus_pos_dvd hq a).1
+    exact_mod_cast hpos
+  rw [div_le_one hφ]
+  have hφ1 : (1 : ℝ) ≤ ((dilatedModulus q a).totient : ℝ) := by
+    have hpos : 0 < (dilatedModulus q a).totient :=
+      Nat.totient_pos.mpr (dilatedModulus_pos_dvd hq a).1
+    exact_mod_cast hpos
+  linarith
+
+/-- **The cosine error is bounded by the absolute Möbius weights.** -/
+theorem dilatedModelCosineError_norm_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q) (β : ℝ) :
+    ‖dilatedModelCosineError n q h β‖ ≤
+      2 * ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        |lowMoebiusWeight (cutoffU n) a| := by
+  unfold dilatedModelCosineError
+  calc ‖∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            dilatedModelAtomCosineRemainder n a β‖
+      ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            dilatedModelAtomCosineRemainder n a β‖ := norm_sum_le _ _
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * 1 * 2 := by
+        apply Finset.sum_le_sum
+        intro a _ha
+        rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+        have hL := dilatedLocalMean_norm_le_one hq hh a
+        have hC := dilatedModelAtomCosineRemainder_norm_le n a β
+        gcongr
+    _ = 2 * ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro a _ha
+        ring
+
+/-- **The absolute Möbius weights sum to at most `lowCut²`.**  This is the crude
+`d(a) ≤ a` divisor bound, and it is enough: the cosine error only needs `o(n)`. -/
+theorem sum_abs_lowMoebiusWeight_le (n : ℕ) :
+    ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |lowMoebiusWeight (cutoffU n) a| ≤
+      (lowCut n : ℝ) ^ 2 := by
+  have hcard : (Finset.Icc (cutoffU n + 1) (lowCut n)).card ≤ lowCut n := by
+    simp only [Nat.card_Icc]
+    omega
+  have hB : (0 : ℝ) ≤ (lowCut n : ℝ) := Nat.cast_nonneg _
+  calc ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |lowMoebiusWeight (cutoffU n) a|
+      ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), (a.divisors.card : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a _ha
+        exact abs_lowMoebiusWeight_le (cutoffU n) a
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), (a : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a _ha
+        exact_mod_cast Nat.card_divisors_le_self a
+    _ ≤ ∑ _a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), (lowCut n : ℝ) := by
+        apply Finset.sum_le_sum
+        intro a ha
+        exact_mod_cast (Finset.mem_Icc.mp ha).2
+    _ = ((Finset.Icc (cutoffU n + 1) (lowCut n)).card : ℝ) * (lowCut n : ℝ) := by
+        simp only [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (lowCut n : ℝ) * (lowCut n : ℝ) :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) hB
+    _ = (lowCut n : ℝ) ^ 2 := by ring
+
+/-- **The cosine error's two-sided annulus energy.** -/
+theorem cosineErrorAnnulusEnergy_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ρ : ρ₀ ≤ ρ) :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCosineError n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2) ≤
+      8 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by
+  have hK : ∀ β : ℝ, ‖dilatedModelCosineError n q h β‖ ^ 2 ≤ 4 * (lowCut n : ℝ) ^ 4 := by
+    intro β
+    have h1 := dilatedModelCosineError_norm_le n q h hq hh β
+    have h2 := sum_abs_lowMoebiusWeight_le n
+    have h3 : ‖dilatedModelCosineError n q h β‖ ≤ 2 * (lowCut n : ℝ) ^ 2 := by linarith
+    calc ‖dilatedModelCosineError n q h β‖ ^ 2
+        ≤ (2 * (lowCut n : ℝ) ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h3 2
+      _ = 4 * (lowCut n : ℝ) ^ 4 := by ring
+  have hc : Continuous (fun β : ℝ => ‖dilatedModelCosineError n q h β‖ ^ 2) := by
+    unfold dilatedModelCosineError dilatedModelAtomCosineRemainder phase
+    fun_prop
+  have hpos : ∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2 ≤
+      4 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by
+    calc ∫ β in ρ₀..ρ, ‖dilatedModelCosineError n q h β‖ ^ 2
+        ≤ ∫ _β in ρ₀..ρ, (4 * (lowCut n : ℝ) ^ 4) :=
+          intervalIntegral.integral_mono_on hρ₀ρ (hc.intervalIntegrable _ _)
+            (continuous_const.intervalIntegrable _ _) (fun β _ => hK β)
+      _ = 4 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by
+          rw [intervalIntegral.integral_const]; ring
+  have hneg : ∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCosineError n q h β‖ ^ 2 ≤
+      4 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by
+    have hle : -ρ ≤ -ρ₀ := by linarith
+    calc ∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCosineError n q h β‖ ^ 2
+        ≤ ∫ _β in (-ρ)..(-ρ₀), (4 * (lowCut n : ℝ) ^ 4) :=
+          intervalIntegral.integral_mono_on hle (hc.intervalIntegrable _ _)
+            (continuous_const.intervalIntegrable _ _) (fun β _ => hK β)
+      _ = 4 * (lowCut n : ℝ) ^ 4 * ((-ρ₀) - (-ρ)) := by
+          rw [intervalIntegral.integral_const]; ring
+      _ = 4 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by ring
+  linarith
+
+/-- The total cosine-error energy on the small-modulus skirt. -/
+def dilatedModelCosineErrorSkirtEnergy (n : ℕ) : ℝ :=
+  ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+    ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))),
+          ‖dilatedModelCosineError n q h β‖ ^ 2) +
+        (∫ β in ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedModelCosineError n q h β‖ ^ 2))
+
+/-- **The cosine error energy is `O(n^{1/3}(log n)³)`.** -/
+theorem dilatedModelCosineErrorSkirtEnergy_le_pow_log :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCosineErrorSkirtEnergy n ≤
+        65536 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 3 := by
+  filter_upwards [eventually_n_div_lowCut_ge 1, eventually_longModulusCutoff_le_cutoffH,
+    Filter.eventually_ge_atTop 3] with n hNmin hRH hn3
+  have hn0 : 0 < n := by omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
+  have hB1 : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := Nat.floor_le (by positivity)
+  have hH : (cutoffH n : ℝ) ≤ 4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2 :=
+    cutoffH_le_power_log n (by omega)
+  have hRle : (longModulusCutoff n : ℝ) ≤ 2 * Real.log n := longModulusCutoff_le_two_log n hNmin
+  have hcell (q h : ℕ) (hq : 1 ≤ q) (hacop : h.Coprime q) :
+      ((∫ β in (-((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))))..(-((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))),
+          ‖dilatedModelCosineError n q h β‖ ^ 2) +
+        (∫ β in ((longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)))..((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))),
+          ‖dilatedModelCosineError n q h β‖ ^ 2)) ≤
+        8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+    have hq0 : 0 < q := by omega
+    have hρ₀ρ : (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤
+        (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) :=
+      div_le_div_of_nonneg_right (by exact_mod_cast hRH) (by positivity)
+    have h := cosineErrorAnnulusEnergy_le n q h hq0 hacop hρ₀ρ
+    calc _ ≤ 8 * (lowCut n : ℝ) ^ 4 *
+          ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) -
+            (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ))) := h
+      _ ≤ 8 * (lowCut n : ℝ) ^ 4 * ((cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+          have hK : 0 ≤ 8 * (lowCut n : ℝ) ^ 4 := by positivity
+          have hsub : (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) -
+              (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) ≤
+              (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+            have : 0 ≤ (longModulusCutoff n : ℝ) / ((q : ℝ) * (n : ℝ)) := by positivity
+            linarith
+          exact mul_le_mul_of_nonneg_left hsub hK
+      _ = 8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by ring
+  set Q := (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n)
+  have hsum : dilatedModelCosineErrorSkirtEnergy n ≤
+      8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := by
+    unfold dilatedModelCosineErrorSkirtEnergy
+    calc _ ≤ ∑ q ∈ Q, ∑ _h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+            8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ)) := by
+          apply Finset.sum_le_sum
+          intro q hq
+          apply Finset.sum_le_sum
+          intro h hh
+          exact hcell q h (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1
+            (Finset.mem_filter.mp hh).2
+      _ = ∑ q ∈ Q, (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+            (8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+          apply Finset.sum_congr rfl
+          intro q _hq
+          simp only [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ q ∈ Q, (q : ℝ) *
+            (8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / ((q : ℝ) * (n : ℝ))) := by
+          apply Finset.sum_le_sum
+          intro q _hq
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range q)
+      _ = ∑ _q ∈ Q, 8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ) := by
+          apply Finset.sum_congr rfl
+          intro q hq
+          have hq0 : 0 < q := by
+            have := (Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1; omega
+          have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq0.ne'
+          have hnR' : (n : ℝ) ≠ 0 := hnR.ne'
+          field_simp
+      _ = (Q.card : ℝ) * (8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ)) := by
+          simp only [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (longModulusCutoff n : ℝ) * (8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ)) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          have hsub : Q ⊆ Finset.Icc 1 (longModulusCutoff n) := by
+            intro q hq
+            exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+              (Finset.mem_filter.mp hq).2⟩
+          have hc : Q.card ≤ longModulusCutoff n := by
+            have hle := Finset.card_le_card hsub
+            simp only [Nat.card_Icc] at hle
+            omega
+          exact_mod_cast hc
+      _ = 8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := by
+          ring
+  have hB4 : (lowCut n : ℝ) ^ 4 ≤ (n : ℝ) := by
+    calc (lowCut n : ℝ) ^ 4 ≤ ((n : ℝ) ^ (1 / 4 : ℝ)) ^ 4 :=
+          pow_le_pow_left₀ (Nat.cast_nonneg _) hB1 4
+      _ = (n : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hnR.le]
+          push_cast
+          rw [show (1 / 4 : ℝ) * 4 = 1 by norm_num, Real.rpow_one]
+  calc dilatedModelCosineErrorSkirtEnergy n
+      ≤ 8 * (lowCut n : ℝ) ^ 4 * (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := hsum
+    _ ≤ 8 * (n : ℝ) * (cutoffH n : ℝ) / (n : ℝ) * (longModulusCutoff n : ℝ) := by gcongr
+    _ ≤ 8 * (n : ℝ) * (4096 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 2) / (n : ℝ) *
+          (2 * Real.log n) := by gcongr
+    _ = 65536 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 3 := by
+        have hne : (n : ℝ) ≠ 0 := hnR.ne'
+        field_simp
+        ring
+
+/-- **The cosine error energy is `o(n)`.**  This discharges, for the cosine term, the error
+hypothesis that M188's decomposition needs. -/
+theorem dilatedModelCosineErrorSkirtEnergy_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      dilatedModelCosineErrorSkirtEnergy n ≤ δ * (n : ℝ) := by
+  filter_upwards [dilatedModelCosineErrorSkirtEnergy_le_pow_log,
+    GoldbachGRHBudget.eventually_log_pow_le 3 (2 / 3 : ℝ) (δ / 65536 : ℝ)
+      (by norm_num) (by positivity),
+    Filter.eventually_ge_atTop 1] with n hE hlog hn1
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  calc dilatedModelCosineErrorSkirtEnergy n
+      ≤ 65536 * (n : ℝ) ^ (1 / 3 : ℝ) * (Real.log n) ^ 3 := hE
+    _ ≤ 65536 * (n : ℝ) ^ (1 / 3 : ℝ) * ((δ / 65536) * (n : ℝ) ^ (2 / 3 : ℝ)) := by gcongr
+    _ = δ * ((n : ℝ) ^ (1 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ)) := by ring
+    _ = δ * (n : ℝ) := by rw [← Real.rpow_add hnR]; norm_num
 
 end B1B1Port
 
