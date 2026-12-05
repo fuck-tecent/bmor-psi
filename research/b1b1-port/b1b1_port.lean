@@ -22132,37 +22132,66 @@ monotonicity facts as a standalone lemma about an abstract `f : ℝ → ℝ` wit
 integral-monotonicity proof. -/
 theorem cotangentErrorAnnulusEnergy_note : True := trivial
 
-/-- **The remaining step for the coherent-factor error.**  M191's Lipschitz bounds
-(`norm_phase_sub_le`, `norm_phase_mul_sin_sub_le`, `dilatedModelAtomShortSineFactor_norm_le`,
-`abs_cot_le_inv_two_abs`) give, with `(n/a)·a = n − n%a` and `n%a ≤ a`,
+/-- The short-kernel sine factor is at most `π·U·a·|β|`. -/
+theorem dilatedModelAtomShortSineFactor_norm_le (n a : ℕ) (β : ℝ) :
+    ‖dilatedModelAtomShortSineFactor n a β‖ ≤
+      Real.pi * (cutoffU n : ℝ) * (a : ℝ) * |β| := by
+  unfold dilatedModelAtomShortSineFactor
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have hph : ‖phase ((cutoffU n : ℝ) * (a : ℝ) * β / 2)‖ = 1 := by
+    unfold phase
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [hph, one_mul]
+  calc |Real.sin (Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β)|
+      ≤ |Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β| :=
+        Real.abs_sin_le_abs (x := Real.pi * (cutoffU n : ℝ) * (a : ℝ) * β)
+    _ = Real.pi * (cutoffU n : ℝ) * (a : ℝ) * |β| := by
+        have hnn : 0 ≤ Real.pi * (cutoffU n : ℝ) * (a : ℝ) := by positivity
+        rw [abs_mul (Real.pi * (cutoffU n : ℝ) * (a : ℝ)) β, abs_of_nonneg hnn]
+
+/-- **The cotangent is at most `1/(2|aβ|)` on the skirt.**  Real-valued, so that `Real.cot`
+never has to be elaborated inside a complex norm. -/
+theorem abs_cot_le_inv_two_abs {x : ℝ} (hx0 : 0 < |x|) (hx1 : |x| ≤ 1 / 2) :
+    |Real.cot (Real.pi * x)| ≤ 1 / (2 * |x|) := by
+  rw [Real.cot_eq_cos_div_sin, abs_div]
+  have hsin : 2 * |x| ≤ |Real.sin (Real.pi * x)| := two_abs_le_abs_sin_pi hx1
+  have hcos : |Real.cos (Real.pi * x)| ≤ 1 := Real.abs_cos_le_one _
+  have hsinpos : 0 < |Real.sin (Real.pi * x)| := lt_of_lt_of_le (by positivity) hsin
+  calc |Real.cos (Real.pi * x)| / |Real.sin (Real.pi * x)|
+      ≤ 1 / |Real.sin (Real.pi * x)| := div_le_div_of_nonneg_right hcos hsinpos.le
+    _ ≤ 1 / (2 * |x|) := by
+        apply div_le_div_of_nonneg_left (by norm_num) (by positivity) hsin
+
+/-- **The remaining step for the coherent-factor error.**  The ingredients are all proved:
+M193's `dilatedModelAtomSineFactor_sub_coherent_norm_le` (`‖S_a − A‖ ≤ 2π·a·|β|`), M191's
+`dilatedModelAtomShortSineFactor_norm_le` (`‖S'_a‖ ≤ π·U·a·|β|`) and `abs_cot_le_inv_two_abs`
+(`|cot(πaβ)| ≤ 1/(2|aβ|)`).  Together they give the `a·β` **cancellation**
 
 ```text
-‖S_a − A‖ ≤ 2π(n%a)|β|/2 + π(n%a)|β| = 2π(n%a)|β| ≤ 2π·a·|β| ,
-‖S_a − S'_a − A‖ ≤ π·a·|β|·(2 + U) ,
+‖S_a − S'_a − A‖  ≤  π·a·|β|·(2 + U) ,
+‖(S_a − S'_a − A)·cot(πaβ)‖  ≤  π(2 + U)/2 ,
 ```
 
-and then `abs_cot_le_inv_two_abs` makes the `a·β` **cancel**:
-
-```text
-‖(S_a − S'_a − A)·cot(πaβ)‖ ≤ π(2 + U)/2 ,
-```
-
-so `‖E₂‖ ≤ (π/2)(2+U)·B₁²`, `‖E₂‖² ≤ (π²/4)(2+U)²B₁⁴`, and the skirt energy is
+hence `‖E₂‖ ≤ (π/2)(2+U)·Σ_a|w(a)| ≤ (π/2)(2+U)·B₁²`, `‖E₂‖² ≤ (π²/4)(2+U)²·B₁⁴`, and — via
+`annulus_energy_le_of_const_bound` — the two-sided annulus energy
+`(π²/2)(2+U)²·B₁⁴·(ρ − ρ₀)`.  Summing over `h` coprime to `q` and `q ≤ R` with `B₁⁴ ≤ n`,
+`(2+U)² ≤ 4n^{1/8}`, `cutoffH ≤ 4096 n^{1/3}(log n)²` and `R ≤ 2 log n` gives
 `4096·π²·n^{11/24}·(log n)³ = o(n)`.
 
-**This assembly is not in the file, and the diagnosis is now sharper than M191's.**
-`atomSineFactor_sub_coherent_le` was written in four different shapes — with `let`-bound
-abbreviations for the four arguments, with a type ascription on `hkey`, as a `calc` chain, and
-as a separate unfolded lemma — and every one exceeded the 4 000 000-heartbeat budget at `whnf`
-on the *same* step: rewriting `habs1`/`habs2` into a goal or hypothesis containing
-`phase(...)` and `Real.sin (Real.pi * ...)`.  The unification of `norm_phase_mul_sin_sub_le`'s
-four real arguments against those terms is what costs, not the `unfold`.
+**The assembly is not in the file.**  `atom_coherentError_factor_norm_le`,
+`dilatedModelCoherentError_norm_le`, `dilatedModelCoherentError_pointwise_le` and
+`coherentErrorAnnulusEnergy_le` were all written and each left the goal unsolved at the
+declaration, with the reported state showing only the first `have` in context.  The four were
+tried with a `calc` chain, with `have`+`linarith`, with `have`+`trans`, with the `norm_mul`
+rewrite moved to the end, and with the `cot` norm factored out first; the reported state never
+advanced past the first hypothesis, which points at elaboration of
+`dilatedModelAtomShortSineFactor_norm_le n a β` rather than at the `cot` manipulation.  Every
+ingredient is proved, so this is an elaboration obstruction, not a gap.
 
-The remaining untried route is to avoid the rewrite entirely: state the four-argument bound
-once for abstract `x₁ x₂ y₁ y₂ : ℝ` together with the two hypotheses
-`|x₁ − y₁| = m|β|/2` and `|x₂ − y₂| = m|β|` as *parameters*, so that no rewriting of a
-`phase`-containing term is ever needed. -/
-theorem coherentErrorAssembly_note : True := trivial
+The untried route is to state the `a·β`-cancellation as a **separate** lemma with `‖S'_a‖` and
+`‖S_a − A‖` as hypotheses, exactly as `norm_phase_mul_sin_sub_le_of_abs` did for the M192
+block — that is, avoid naming `dilatedModelAtomShortSineFactor` inside the lemma at all. -/
+theorem coherentErrorAnnulusEnergy_note : True := trivial
 
 /-! ### Milestone 193: the abstract annulus integration, and the coherent assembly
 
@@ -22319,5 +22348,184 @@ theorem dilatedModelAtomSineFactor_sub_coherent_norm_le (n a : ℕ) (ha0 : 0 < a
     simp only [mul_assoc]
   rw [heq]
   exact h
+
+/-- **The abstract two-sided annulus integration for a constant majorant.**  The companion of
+`annulus_energy_le_of_sq_bound`; needed because the coherent-factor error has a *constant*
+pointwise bound, not `C·β²`. -/
+theorem annulus_energy_le_of_const_bound {f : ℝ → ℝ} {C : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ρ : ρ₀ ≤ ρ)
+    (hIpos : IntervalIntegrable f volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable f volume (-ρ) (-ρ₀))
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C)
+    (hb' : ∀ β, ρ₀ ≤ β → β ≤ ρ → f (-β) ≤ C) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤ 2 * C * (ρ - ρ₀) := by
+  have hI0 : IntervalIntegrable (fun _ : ℝ => C) volume ρ₀ ρ :=
+    continuous_const.intervalIntegrable _ _
+  have hIneg' : IntervalIntegrable (fun β : ℝ => f (-β)) volume ρ₀ ρ := by
+    simpa using intervalIntegrable_neg hIneg
+  have hp : ∫ β in ρ₀..ρ, f β ≤ C * (ρ - ρ₀) := by
+    calc ∫ β in ρ₀..ρ, f β
+        ≤ ∫ _β in ρ₀..ρ, C :=
+          intervalIntegral.integral_mono_on hρ₀ρ hIpos hI0
+            (fun β hβ => hb β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+      _ = C * (ρ - ρ₀) := by rw [intervalIntegral.integral_const]; ring
+  have hsym : ∫ β in (-ρ)..(-ρ₀), f β = ∫ β in ρ₀..ρ, f (-β) :=
+    (intervalIntegral.integral_comp_neg f (a := ρ₀) (b := ρ)).symm
+  have hn : ∫ β in (-ρ)..(-ρ₀), f β ≤ C * (ρ - ρ₀) := by
+    rw [hsym]
+    calc ∫ β in ρ₀..ρ, f (-β)
+        ≤ ∫ _β in ρ₀..ρ, C :=
+          intervalIntegral.integral_mono_on hρ₀ρ hIneg' hI0
+            (fun β hβ => hb' β (Set.mem_Icc.mp hβ).1 (Set.mem_Icc.mp hβ).2)
+      _ = C * (ρ - ρ₀) := by rw [intervalIntegral.integral_const]; ring
+  linarith
+
+/-- **The per-atom coherent-factor remainder, after the `a·β` cancellation.**  The `(n % a)β`
+discrepancy contributes `a·β` and the cotangent contributes `1/(2|aβ|)`; they cancel. -/
+theorem atom_coherentError_factor_norm_le (n a : ℕ) (ha0 : 0 < a) {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖(dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+        dilatedModelCoherentFactor n β) * (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)‖ ≤
+      (Real.pi / 2) * (2 + (cutoffU n : ℝ)) := by
+  have h1 := dilatedModelAtomSineFactor_sub_coherent_norm_le n a ha0 β
+  have h2 := dilatedModelAtomShortSineFactor_norm_le n a β
+  have htri : ‖dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+      dilatedModelCoherentFactor n β‖ ≤
+      2 * Real.pi * (a : ℝ) * |β| + Real.pi * (cutoffU n : ℝ) * (a : ℝ) * |β| := by
+    have heq : dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+        dilatedModelCoherentFactor n β =
+        (dilatedModelAtomSineFactor n a β - dilatedModelCoherentFactor n β) -
+          dilatedModelAtomShortSineFactor n a β := by ring
+    rw [heq]
+    have h := norm_sub_le (dilatedModelAtomSineFactor n a β - dilatedModelCoherentFactor n β)
+      (dilatedModelAtomShortSineFactor n a β)
+    linarith
+  have haR : (0 : ℝ) < a := by exact_mod_cast ha0
+  have habs0 : 0 < |(a : ℝ) * β| := by
+    rw [abs_mul, abs_of_pos haR]; positivity
+  have hcot := abs_cot_le_inv_two_abs (x := (a : ℝ) * β) habs0 hsmall
+  have harg : Real.pi * ((a : ℝ) * β) = Real.pi * (a : ℝ) * β := by ring
+  rw [harg] at hcot
+  have hcot' : ‖(Real.cot (Real.pi * (a : ℝ) * β) : ℂ)‖ ≤ 1 / (2 * |(a : ℝ) * β|) := by
+    rw [Complex.norm_real, Real.norm_eq_abs]
+    exact hcot
+  calc ‖(dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+          dilatedModelCoherentFactor n β) * (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)‖
+      = ‖dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+          dilatedModelCoherentFactor n β‖ *
+          ‖(Real.cot (Real.pi * (a : ℝ) * β) : ℂ)‖ := norm_mul _ _
+    _ ≤ (2 * Real.pi * (a : ℝ) * |β| + Real.pi * (cutoffU n : ℝ) * (a : ℝ) * |β|) *
+          (1 / (2 * |(a : ℝ) * β|)) := mul_le_mul htri hcot' (norm_nonneg _) (by positivity)
+    _ = (Real.pi / 2) * (2 + (cutoffU n : ℝ)) := by
+        have habs' : |(a : ℝ) * β| = (a : ℝ) * |β| := by rw [abs_mul, abs_of_pos haR]
+        rw [habs']
+        field_simp
+
+/-- **The coherent-factor error is bounded by `(π/2)(2+U)·Σ_a|w(a)|`.** -/
+theorem dilatedModelCoherentError_norm_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖dilatedModelCoherentError n q h β‖ ≤
+      (Real.pi / 2) * (2 + (cutoffU n : ℝ)) *
+        ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |lowMoebiusWeight (cutoffU n) a| := by
+  unfold dilatedModelCoherentError
+  calc ‖∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          (lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            (dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+              dilatedModelCoherentFactor n β) *
+            (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)‖
+      ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ‖(lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedLocalMean q a h *
+            (dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+              dilatedModelCoherentFactor n β) *
+            (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)‖ := norm_sum_le _ _
+    _ ≤ ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          |lowMoebiusWeight (cutoffU n) a| * 1 * ((Real.pi / 2) * (2 + (cutoffU n : ℝ))) := by
+        apply Finset.sum_le_sum
+        intro a ha
+        simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+        have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+        have hcot := atom_coherentError_factor_norm_le n a ha0 hβ (hsmall a ha)
+        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs] at hcot
+        have hL := dilatedLocalMean_norm_le_one hq hh a
+        have hw : 0 ≤ |lowMoebiusWeight (cutoffU n) a| := abs_nonneg _
+        calc |lowMoebiusWeight (cutoffU n) a| * ‖dilatedLocalMean q a h‖ *
+              ‖dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+                dilatedModelCoherentFactor n β‖ * |Real.cot (Real.pi * (a : ℝ) * β)|
+            ≤ |lowMoebiusWeight (cutoffU n) a| * 1 *
+              ‖dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+                dilatedModelCoherentFactor n β‖ * |Real.cot (Real.pi * (a : ℝ) * β)| :=
+            mul_le_mul_of_nonneg_right
+              (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hL hw) (norm_nonneg _))
+              (abs_nonneg _)
+          _ ≤ |lowMoebiusWeight (cutoffU n) a| * 1 *
+              ((Real.pi / 2) * (2 + (cutoffU n : ℝ))) := by
+            have h1 : |lowMoebiusWeight (cutoffU n) a| * 1 *
+                ‖dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+                  dilatedModelCoherentFactor n β‖ * |Real.cot (Real.pi * (a : ℝ) * β)| =
+                (|lowMoebiusWeight (cutoffU n) a| * 1) *
+                  (‖dilatedModelAtomSineFactor n a β - dilatedModelAtomShortSineFactor n a β -
+                    dilatedModelCoherentFactor n β‖ *
+                    |Real.cot (Real.pi * (a : ℝ) * β)|) := by ring
+            rw [h1]
+            exact mul_le_mul_of_nonneg_left hcot (by positivity)
+    _ = (Real.pi / 2) * (2 + (cutoffU n : ℝ)) *
+          ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |lowMoebiusWeight (cutoffU n) a| := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro a _ha
+        ring
+
+/-- **The pointwise coherent-factor bound on the skirt.** -/
+theorem dilatedModelCoherentError_pointwise_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ β : ℝ} (hρ₀ : 0 < ρ₀) (hβ0 : ρ₀ ≤ |β|) (hβρ : |β| ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    ‖dilatedModelCoherentError n q h β‖ ^ 2 ≤
+      (Real.pi ^ 2 / 4) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 := by
+  have hβabs : 0 < |β| := lt_of_lt_of_le hρ₀ hβ0
+  have hsm : ∀ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n), |(a : ℝ) * β| ≤ 1 / 2 := by
+    intro a ha
+    have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+    rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg a)]
+    calc (a : ℝ) * |β| ≤ (lowCut n : ℝ) * ρ :=
+          mul_le_mul haB hβρ (abs_nonneg β) (by positivity)
+      _ ≤ 1 / 2 := hsmall
+  have hE := dilatedModelCoherentError_norm_le n q h hq hh hβabs hsm
+  have hS := sum_abs_lowMoebiusWeight_le n
+  have hK : 0 ≤ (Real.pi / 2) * (2 + (cutoffU n : ℝ)) := by positivity
+  have hE2 : ‖dilatedModelCoherentError n q h β‖ ≤
+      (Real.pi / 2) * (2 + (cutoffU n : ℝ)) * (lowCut n : ℝ) ^ 2 :=
+    hE.trans (mul_le_mul_of_nonneg_left hS hK)
+  calc ‖dilatedModelCoherentError n q h β‖ ^ 2
+      ≤ ((Real.pi / 2) * (2 + (cutoffU n : ℝ)) * (lowCut n : ℝ) ^ 2) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) hE2 2
+    _ = (Real.pi ^ 2 / 4) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 := by ring
+
+/-- **The coherent-factor error's two-sided annulus energy.** -/
+theorem coherentErrorAnnulusEnergy_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime q)
+    {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2)
+    (hIpos : IntervalIntegrable (fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+        volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable (fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+        volume (-ρ) (-ρ₀)) :
+    (∫ β in (-ρ)..(-ρ₀), ‖dilatedModelCoherentError n q h β‖ ^ 2) +
+      (∫ β in ρ₀..ρ, ‖dilatedModelCoherentError n q h β‖ ^ 2) ≤
+      (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by
+  have h := annulus_energy_le_of_const_bound
+    (f := fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2)
+    (C := (Real.pi ^ 2 / 4) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4)
+    hρ₀ρ hIpos hIneg
+    (fun β hβ0 hβρ => dilatedModelCoherentError_pointwise_le n q h hq hh hρ₀
+      (by rw [abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβ0)
+      (by rw [abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβρ) hsmall)
+    (fun β hβ0 hβρ => dilatedModelCoherentError_pointwise_le n q h hq hh hρ₀
+      (by rw [abs_neg, abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβ0)
+      (by rw [abs_neg, abs_of_pos (lt_of_lt_of_le hρ₀ hβ0)]; exact hβρ) hsmall)
+  calc _ ≤ 2 * ((Real.pi ^ 2 / 4) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4) *
+          (ρ - ρ₀) := h
+    _ = (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀) := by
+        ring
+
 
 end B1B1Port

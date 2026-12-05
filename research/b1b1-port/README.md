@@ -8865,6 +8865,94 @@ pattern already used twice.
   `dilatedModelAtomSineFactor_sub_coherent_norm_le` needs `simp only [mul_assoc]` to bridge to
   the definition's left-associated form — a bare `exact` times out.
 
+## Milestone 194: the coherent assembly — done, and a correction to M191's record
+
+One commit, touching `b1b1_port.lean` and `README.md`.
+
+### 194.0 A correction: two M191 lemmas were never committed
+
+**`dilatedModelAtomShortSineFactor_norm_le` and `abs_cot_le_inv_two_abs` were absent from
+every commit, although §191.1 lists them as proved.**  They were lost during an M191/M192 block
+cleanup, and `git show cfcea2774:…` confirms they are in none of `cfcea2774`, `ee4bceccd` or
+`b771db8e3`.  This is exactly what blocked the coherent assembly: the proof's second line,
+`have h2 := dilatedModelAtomShortSineFactor_norm_le n a β`, referenced a non-existent constant,
+which is why every attempt reported "unsolved goals" with only the *first* hypothesis in
+context.  The diagnosis in §192.3 — "the cost is the unification of
+`norm_phase_mul_sin_sub_le`'s four arguments" — was **wrong**; the real cause was a missing
+declaration.
+
+Both are now restored and proved:
+
+```lean
+theorem dilatedModelAtomShortSineFactor_norm_le (n a : ℕ) (β : ℝ) :
+    ‖dilatedModelAtomShortSineFactor n a β‖ ≤ Real.pi * (cutoffU n : ℝ) * (a : ℝ) * |β|
+
+theorem abs_cot_le_inv_two_abs {x : ℝ} (hx0 : 0 < |x|) (hx1 : |x| ≤ 1 / 2) :
+    |Real.cot (Real.pi * x)| ≤ 1 / (2 * |x|)
+```
+
+**Lesson for the record:** a lemma can be silently lost by a text-block splice.  Every
+milestone should `grep -c "^theorem <name>"` for each lemma it claims, before committing.
+
+### 194.1 The coherent assembly — proved
+
+```lean
+theorem annulus_energy_le_of_const_bound {f : ℝ → ℝ} {C : ℝ} {ρ₀ ρ : ℝ}
+    (hρ₀ρ : ρ₀ ≤ ρ)
+    (hIpos : IntervalIntegrable f volume ρ₀ ρ)
+    (hIneg : IntervalIntegrable f volume (-ρ) (-ρ₀))
+    (hb : ∀ β, ρ₀ ≤ β → β ≤ ρ → f β ≤ C)
+    (hb' : ∀ β, ρ₀ ≤ β → β ≤ ρ → f (-β) ≤ C) :
+    (∫ β in (-ρ)..(-ρ₀), f β) + (∫ β in ρ₀..ρ, f β) ≤ 2 * C * (ρ - ρ₀)
+
+theorem atom_coherentError_factor_norm_le (n a : ℕ) (ha0 : 0 < a) {β : ℝ} (hβ : 0 < |β|)
+    (hsmall : |(a : ℝ) * β| ≤ 1 / 2) :
+    ‖(S_a − S'_a − A) · cot(πaβ)‖ ≤ (Real.pi / 2) * (2 + (cutoffU n : ℝ))
+
+theorem dilatedModelCoherentError_norm_le … :
+    ‖dilatedModelCoherentError n q h β‖ ≤
+      (Real.pi / 2) * (2 + (cutoffU n : ℝ)) * Σ_a |lowMoebiusWeight (cutoffU n) a|
+
+theorem dilatedModelCoherentError_pointwise_le … :
+    ‖dilatedModelCoherentError n q h β‖ ^ 2 ≤
+      (Real.pi ^ 2 / 4) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4
+
+theorem coherentErrorAnnulusEnergy_le … :
+    (∫ β in (-ρ)..(-ρ₀), ‖E₂‖²) + (∫ β in ρ₀..ρ, ‖E₂‖²) ≤
+      (Real.pi ^ 2 / 2) * (2 + (cutoffU n : ℝ)) ^ 2 * (lowCut n : ℝ) ^ 4 * (ρ - ρ₀)
+```
+
+`annulus_energy_le_of_const_bound` is the constant-majorant companion of M193's
+`annulus_energy_le_of_sq_bound` — the coherent error has a *constant* pointwise bound, not
+`C·β²`.
+
+### 194.2 State of the error side
+
+| error term | pointwise | annulus | skirt |
+|---|---|---|---|
+| cosine | ✓ | ✓ | **`o(n)` proved** (M189) |
+| cotangent | ✓ (M192) | ✓ (M193) | `q,h`-sum pending |
+| coherent-factor | ✓ (M194) | ✓ (M194) | `q,h`-sum pending |
+
+All three error terms now have their pointwise **and** annulus bounds proved.  What remains is
+the two `q,h`-sums, the two-sided M188 annulus theorem, and the error-integrability facts —
+none of which is a new mathematical idea.
+
+### 194.3 Landmines
+
+* The two restored M191 lemmas must be present for the coherent assembly to elaborate.  If a
+  future block-splice removes them again, the coherent lemmas will fail with the misleading
+  "unsolved goals with one hypothesis in context" symptom.
+* `annulus_energy_le_of_const_bound` requires **both** integrability hypotheses, with the
+  negative one at `volume (-ρ) (-ρ₀)`.
+* The `a·β` cancellation in `atom_coherentError_factor_norm_le` uses
+  `|(a:ℝ)*β| = (a:ℝ)*|β|` explicitly; a bare `rw [abs_mul]` picks the wrong `|·|`.
+* Declaration **order** matters: the coherent lemmas depend on
+  `dilatedModelAtomSineFactor_sub_coherent_norm_le` and `annulus_energy_le_of_const_bound`, so
+  they must come after them.  An out-of-order insert produces "unsolved goals" rather than an
+  unknown-identifier error.
+
+
 
 
 
