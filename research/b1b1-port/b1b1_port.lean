@@ -22528,4 +22528,142 @@ theorem coherentErrorAnnulusEnergy_le (n q h : ℕ) (hq : 0 < q) (hh : h.Coprime
         ring
 
 
+/-! ### Milestone 195: error integrability, the two-sided theorem, and the two skirt energies -/
+
+/-- `ContinuousOn` for a finite sum, by induction.  Mathlib has no `continuousOn_finset_sum`. -/
+theorem continuousOn_finset_sum' {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℂ) {S : Set ℝ}
+    (hf : ∀ i ∈ s, ContinuousOn (f i) S) :
+    ContinuousOn (fun x => ∑ i ∈ s, f i x) S := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using (continuousOn_const : ContinuousOn (fun _ : ℝ => (0 : ℂ)) S)
+  | insert a t hat ih =>
+    simp only [Finset.sum_insert hat]
+    exact (hf a (Finset.mem_insert_self a t)).add
+      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
+
+/-- `β` is positive on a positive annulus. -/
+theorem annulus_mem_pos {ρ₀ ρ β : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hβ : β ∈ Set.uIcc ρ₀ ρ) : 0 < β := by
+  rcases le_total ρ₀ ρ with h | h
+  · rw [Set.uIcc_of_le h] at hβ; exact lt_of_lt_of_le hρ₀ (Set.mem_Icc.mp hβ).1
+  · rw [Set.uIcc_of_ge h] at hβ
+    exact lt_of_lt_of_le (lt_of_lt_of_le hρ₀ hρ₀ρ) (Set.mem_Icc.mp hβ).1
+
+/-- `ContinuousOn` transports a real function into `ℂ`. -/
+theorem continuousOn_ofReal' {f : ℝ → ℝ} {S : Set ℝ} (hf : ContinuousOn f S) :
+    ContinuousOn (fun β : ℝ => (f β : ℂ)) S :=
+  Complex.continuous_ofReal.continuousOn.comp hf (fun _ _ => Set.mem_univ _)
+
+/-- `ContinuousOn` for `exp(↑(·)·I)`. -/
+theorem continuousOn_exp_ofReal_mul_I' {f : ℝ → ℝ} {S : Set ℝ} (hf : ContinuousOn f S) :
+    ContinuousOn (fun β : ℝ => Complex.exp ((f β : ℂ) * Complex.I)) S :=
+  Complex.continuous_exp.continuousOn.comp ((continuousOn_ofReal' hf).mul continuousOn_const)
+    (fun _ _ => Set.mem_univ _)
+
+/-- `ContinuousOn` for `phase (f β)`. -/
+theorem continuousOn_phase_comp {f : ℝ → ℝ} {S : Set ℝ} (hf : ContinuousOn f S) :
+    ContinuousOn (fun β : ℝ => phase (f β)) S := by
+  have h : (fun β : ℝ => phase (f β)) =
+      (fun β : ℝ => Complex.exp (((2 * Real.pi * f β : ℝ) : ℂ) * Complex.I)) := by
+    funext β; unfold phase; rfl
+  rw [h]
+  exact continuousOn_exp_ofReal_mul_I' (continuousOn_const.mul hf)
+
+/-- `ContinuousOn` for `↑(sin (f β))`. -/
+theorem continuousOn_ofReal_sin_comp {f : ℝ → ℝ} {S : Set ℝ} (hf : ContinuousOn f S) :
+    ContinuousOn (fun β : ℝ => (Real.sin (f β) : ℂ)) S :=
+  continuousOn_ofReal' (Real.continuous_sin.continuousOn.comp hf (fun _ _ => Set.mem_univ _))
+
+/-- The cotangent factor is continuous on the annulus for every atom. -/
+theorem continuousOn_cot_atom (n a : ℕ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) (ha : a ∈ Finset.Icc (cutoffU n + 1) (lowCut n)) :
+    ContinuousOn (fun β : ℝ => (Real.cot (Real.pi * (a : ℝ) * β) : ℂ)) (Set.uIcc ρ₀ ρ) := by
+  have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+  have haB : (a : ℝ) ≤ lowCut n := by exact_mod_cast (Finset.mem_Icc.mp ha).2
+  have hρ : 0 < ρ := lt_of_lt_of_le hρ₀ hρ₀ρ
+  exact continuousOn_ofReal' (continuousOn_cot_of_annulus ha0 hρ₀ hρ₀ρ
+    ((mul_le_mul_of_nonneg_right haB hρ.le).trans hsmall))
+
+/-- **The cotangent error is continuous on the skirt annulus.** -/
+theorem continuousOn_cotangentError (n q h : ℕ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    ContinuousOn (dilatedModelCotangentError n q h) (Set.uIcc ρ₀ ρ) := by
+  unfold dilatedModelCotangentError
+  refine continuousOn_finset_sum' _ _ (fun a ha => ?_)
+  have ha0 : 0 < a := by have := (Finset.mem_Icc.mp ha).1; omega
+  have hcot := continuousOn_cot_atom n a hρ₀ hρ₀ρ hsmall ha
+  have hinv : ContinuousOn (fun β : ℝ => 1 / ((a : ℂ) * ((Real.pi * β : ℝ) : ℂ)))
+      (Set.uIcc ρ₀ ρ) := by
+    refine continuousOn_const.div ?_ ?_
+    · exact continuousOn_const.mul
+        (continuousOn_ofReal' (continuousOn_const.mul continuousOn_id))
+    · intro β hβ
+      have hβpos := annulus_mem_pos hρ₀ hρ₀ρ hβ
+      exact mul_ne_zero (by exact_mod_cast ha0.ne')
+        (Complex.ofReal_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' hβpos.ne'))
+  exact (continuousOn_const.mul continuousOn_const).mul (hcot.sub hinv)
+
+/-- The atom-level sine factors and the coherent factor are globally continuous. -/
+theorem continuous_atomSineFactor (n a : ℕ) : Continuous (dilatedModelAtomSineFactor n a) := by
+  unfold dilatedModelAtomSineFactor phase
+  fun_prop
+
+theorem continuous_atomShortSineFactor (n a : ℕ) :
+    Continuous (dilatedModelAtomShortSineFactor n a) := by
+  unfold dilatedModelAtomShortSineFactor phase
+  fun_prop
+
+theorem continuous_coherentFactor (n : ℕ) : Continuous (dilatedModelCoherentFactor n) := by
+  unfold dilatedModelCoherentFactor phase
+  fun_prop
+
+theorem continuousOn_atomSineFactor (n a : ℕ) {ρ₀ ρ : ℝ} :
+    ContinuousOn (dilatedModelAtomSineFactor n a) (Set.uIcc ρ₀ ρ) :=
+  (continuous_atomSineFactor n a).continuousOn
+
+theorem continuousOn_atomShortSineFactor (n a : ℕ) {ρ₀ ρ : ℝ} :
+    ContinuousOn (dilatedModelAtomShortSineFactor n a) (Set.uIcc ρ₀ ρ) :=
+  (continuous_atomShortSineFactor n a).continuousOn
+
+theorem continuousOn_coherentFactor (n : ℕ) {ρ₀ ρ : ℝ} :
+    ContinuousOn (dilatedModelCoherentFactor n) (Set.uIcc ρ₀ ρ) :=
+  (continuous_coherentFactor n).continuousOn
+
+/-- **The coherent-factor error is continuous on the skirt annulus.** -/
+theorem continuousOn_coherentError (n q h : ℕ) {ρ₀ ρ : ℝ} (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ)
+    (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    ContinuousOn (dilatedModelCoherentError n q h) (Set.uIcc ρ₀ ρ) := by
+  unfold dilatedModelCoherentError
+  refine continuousOn_finset_sum' _ _ (fun a ha => ?_)
+  have hcot := continuousOn_cot_atom n a hρ₀ hρ₀ρ hsmall ha
+  have hS := continuousOn_atomSineFactor n a (ρ₀ := ρ₀) (ρ := ρ)
+  have hS' := continuousOn_atomShortSineFactor n a (ρ₀ := ρ₀) (ρ := ρ)
+  have hA := continuousOn_coherentFactor n (ρ₀ := ρ₀) (ρ := ρ)
+  exact ((continuousOn_const.mul continuousOn_const).mul ((hS.sub hS').sub hA)).mul hcot
+
+/-- The cosine error integrand is continuous. -/
+theorem continuous_cosineError_integrand (n q h : ℕ) :
+    Continuous (fun β : ℝ => ‖dilatedModelCosineError n q h β‖ ^ 2) := by
+  unfold dilatedModelCosineError dilatedModelAtomCosineRemainder phase
+  fun_prop
+
+/-- **Integrability of the three error integrands on the skirt annulus.** -/
+theorem intervalIntegrable_cotangentError_integrand (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ =>
+        ‖dilatedModelCoherentFactor n β * dilatedModelCotangentError n q h β‖ ^ 2)
+        volume ρ₀ ρ :=
+  (((continuousOn_coherentFactor n (ρ₀ := ρ₀) (ρ := ρ)).mul
+    (continuousOn_cotangentError n q h hρ₀ hρ₀ρ hsmall)).norm.pow 2).intervalIntegrable
+
+theorem intervalIntegrable_coherentError_integrand (n q h : ℕ) {ρ₀ ρ : ℝ}
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : ρ₀ ≤ ρ) (hsmall : (lowCut n : ℝ) * ρ ≤ 1 / 2) :
+    IntervalIntegrable (fun β : ℝ => ‖dilatedModelCoherentError n q h β‖ ^ 2) volume ρ₀ ρ :=
+  ((continuousOn_coherentError n q h hρ₀ hρ₀ρ hsmall).norm.pow 2).intervalIntegrable
+
+theorem intervalIntegrable_cosineError_integrand (n q h : ℕ) (ρ₀ ρ : ℝ) :
+    IntervalIntegrable (fun β : ℝ => ‖dilatedModelCosineError n q h β‖ ^ 2) volume ρ₀ ρ :=
+  (continuous_cosineError_integrand n q h).intervalIntegrable _ _
+
 end B1B1Port
