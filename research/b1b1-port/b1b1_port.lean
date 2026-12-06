@@ -24293,4 +24293,211 @@ theorem dilatedModelLocalDensitySum_eq_divisorFibre (n q : ℕ) (hq : 0 < q) :
   dilatedModelLocalDensitySum_eq_divisorFibre_of_ramanujan n q hq
     (fun _a => dilatedLocalMean_eq_standardRamanujan hq)
 
+
+/-! ### Milestone 208: the exact hyperbola formula for the divisor fibre
+
+M207's conclusion was that the decisive next step is the exact hyperbola derivation, not more
+numerics.  This milestone does it.
+
+For `d > 0`, with `U = cutoffU n`, `B = lowCut n` and `L = lcm(d,e)`:
+
+```text
+T_n(d)  =  −Σ_{e ≤ U}  μ(e)/L · ( H(⌊B/L⌋) − H(⌊U/L⌋) )
+```
+
+This is the `(U,B]` form, and it is **exact with no correction term**.
+
+The review's stated target was the `[1,B]` form `−Σ_{e≤U} μ(e)/L · H(⌊B/L⌋)`.  That form is off by
+exactly `1` at `d = 1`, and the reason is instructive: `lowMoebiusWeight_eq_neg_small` needs
+`1 < a`, and at `a = 1` we have `lowMoebiusWeight U 1 = 0` while `−Σ_{e|1, e≤U} μ(e) = −μ(1) = −1`.
+So extending the `a`-sum to `[1,B]` and *then* rewriting is wrong at the single point `a = 1`, which
+contributes precisely when `d ∣ 1`, i.e. `d = 1`.
+
+Numerically verified (`n = 10¹⁶`, `U = 10`, `B = 10⁴`) to 1e-15 for `d = 1,2,3,5,7,11`. -/
+
+/-- `Σ_{j=1}^m 1/j` is Mathlib's `harmonic m`. -/
+theorem sum_Icc_one_div_eq_harmonic (m : ℕ) :
+    (∑ j ∈ Finset.Icc 1 m, (1 : ℝ) / (j : ℝ)) = (harmonic m : ℝ) := by
+  induction m with
+  | zero => simp [harmonic]
+  | succ m ih =>
+      rw [Finset.sum_Icc_succ_top (by omega), ih]
+      unfold harmonic
+      rw [Finset.sum_range_succ]
+      push_cast
+      ring
+
+/-- The sum over the multiples of `L` in `[1,B]`, as a harmonic number.  The bijection is
+`a ↦ a/L`. -/
+theorem sum_Icc_filter_dvd_eq_harmonic {B L : ℕ} (hL : 0 < L) :
+    (∑ a ∈ (Finset.Icc 1 B).filter (fun a => L ∣ a), (1 : ℝ) / (a : ℝ)) =
+      (1 / (L : ℝ)) * (harmonic (B / L) : ℝ) := by
+  have hbij : (∑ a ∈ (Finset.Icc 1 B).filter (fun a => L ∣ a), (1 : ℝ) / (a : ℝ)) =
+      ∑ j ∈ Finset.Icc 1 (B / L), (1 : ℝ) / ((j : ℝ) * (L : ℝ)) := by
+    refine Finset.sum_nbij (fun a => a / L) ?_ ?_ ?_ ?_
+    · intro a ha
+      obtain ⟨haI, haL⟩ := Finset.mem_filter.mp ha
+      obtain ⟨ha1, haB⟩ := Finset.mem_Icc.mp haI
+      have haLe : L ≤ a := Nat.le_of_dvd (by omega) haL
+      have hpos : 0 < a / L := Nat.div_pos haLe hL
+      exact Finset.mem_Icc.mpr ⟨by omega, Nat.div_le_div_right haB⟩
+    · intro a₁ ha₁ a₂ ha₂ h
+      obtain ⟨_, hL1⟩ := Finset.mem_filter.mp ha₁
+      obtain ⟨_, hL2⟩ := Finset.mem_filter.mp ha₂
+      calc a₁ = a₁ / L * L := (Nat.div_mul_cancel hL1).symm
+        _ = a₂ / L * L := by rw [show a₁ / L = a₂ / L from h]
+        _ = a₂ := Nat.div_mul_cancel hL2
+    · intro b hb
+      obtain ⟨hb1, hbB⟩ := Finset.mem_Icc.mp hb
+      have hbL : 1 ≤ b * L := by
+        have : 0 < b * L := Nat.mul_pos (by omega) hL
+        omega
+      refine ⟨b * L, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hbL, ?_⟩,
+        Nat.dvd_mul_left L b⟩, Nat.mul_div_cancel b hL⟩
+      exact le_trans (Nat.mul_le_mul_right L hbB) (Nat.div_mul_le_self B L)
+    · intro a ha
+      obtain ⟨_, haL⟩ := Finset.mem_filter.mp ha
+      have hcast : (a : ℝ) = ((a / L : ℕ) : ℝ) * (L : ℝ) := by
+        have h := Nat.div_mul_cancel haL
+        exact_mod_cast h.symm
+      rw [hcast]
+  rw [hbij]
+  have hLne : (L : ℝ) ≠ 0 := by exact_mod_cast hL.ne'
+  have hsum : (∑ j ∈ Finset.Icc 1 (B / L), (1 : ℝ) / ((j : ℝ) * (L : ℝ))) =
+      (1 / (L : ℝ)) * ∑ j ∈ Finset.Icc 1 (B / L), (1 : ℝ) / (j : ℝ) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    field_simp
+  rw [hsum, sum_Icc_one_div_eq_harmonic]
+
+/-- The sum over the multiples of `L` in `(U,B]`, as a *difference* of harmonic numbers. -/
+theorem sum_Icc_filter_dvd_eq_harmonic_sub {U B L : ℕ} (hL : 0 < L) (hUB : U ≤ B) :
+    (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => L ∣ a), (1 : ℝ) / (a : ℝ)) =
+      (1 / (L : ℝ)) * ((harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ)) := by
+  have hsplit : (Finset.Icc 1 B).filter (fun a => L ∣ a) =
+      (Finset.Icc 1 U).filter (fun a => L ∣ a) ∪
+        (Finset.Icc (U + 1) B).filter (fun a => L ∣ a) := by
+    ext a
+    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_union]
+    constructor
+    · rintro ⟨⟨ha1, haB⟩, haL⟩
+      by_cases h : a ≤ U
+      · exact Or.inl ⟨⟨ha1, h⟩, haL⟩
+      · exact Or.inr ⟨⟨by omega, haB⟩, haL⟩
+    · rintro (⟨⟨ha1, haU⟩, haL⟩ | ⟨⟨_, haB⟩, haL⟩)
+      · exact ⟨⟨ha1, le_trans haU hUB⟩, haL⟩
+      · exact ⟨⟨by omega, haB⟩, haL⟩
+  have hdisj : Disjoint ((Finset.Icc 1 U).filter (fun a => L ∣ a))
+      ((Finset.Icc (U + 1) B).filter (fun a => L ∣ a)) := by
+    rw [Finset.disjoint_left]
+    intro a ha1 ha2
+    simp only [Finset.mem_filter, Finset.mem_Icc] at ha1 ha2
+    omega
+  have h1 := sum_Icc_filter_dvd_eq_harmonic (B := B) hL
+  rw [hsplit, Finset.sum_union hdisj] at h1
+  rw [sum_Icc_filter_dvd_eq_harmonic (B := U) hL] at h1
+  calc (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => L ∣ a), (1 : ℝ) / (a : ℝ))
+      = (1 / (L : ℝ)) * (harmonic (B / L) : ℝ) -
+          (1 / (L : ℝ)) * (harmonic (U / L) : ℝ) := by linarith
+    _ = (1 / (L : ℝ)) * ((harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ)) := by ring
+
+/-- Step 1 of the hyperbola derivation, as a standalone lemma: the weight is minus the sum over
+the small divisors. -/
+theorem sum_fibre_weight_eq (U B d : ℕ) (hU : 2 ≤ U) :
+    (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => d ∣ a),
+      lowMoebiusWeight U a / (a : ℝ)) =
+    - ∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => d ∣ a),
+      ∑ e ∈ (Finset.Icc 1 U).filter (fun e => e ∣ a), (μ e : ℝ) / (a : ℝ) := by
+  rw [← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro a ha
+  obtain ⟨haI, _⟩ := Finset.mem_filter.mp ha
+  have ha1 : 1 < a := by have := (Finset.mem_Icc.mp haI).1; omega
+  have ha0 : 0 < a := by omega
+  have hdiv : a.divisors.filter (fun e => e ≤ U) =
+      (Finset.Icc 1 U).filter (fun e => e ∣ a) := by
+    ext e
+    simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
+    constructor
+    · rintro ⟨⟨hea, _⟩, heU⟩
+      exact ⟨⟨by have := Nat.pos_of_dvd_of_pos hea ha0; omega, heU⟩, hea⟩
+    · rintro ⟨⟨_, heU⟩, hea⟩
+      exact ⟨⟨hea, by have := Nat.pos_of_dvd_of_pos hea ha0; omega⟩, heU⟩
+  rw [lowMoebiusWeight_eq_neg_small U a ha1, hdiv, neg_div, Finset.sum_div]
+
+/-- Step 2 of the hyperbola derivation, as a standalone lemma: interchange the two divisibility
+conditions, using `d ∣ a ∧ e ∣ a ↔ lcm d e ∣ a`. -/
+theorem sum_fibre_swap_eq (U B d : ℕ) :
+    (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => d ∣ a),
+      ∑ e ∈ (Finset.Icc 1 U).filter (fun e => e ∣ a), (μ e : ℝ) / (a : ℝ)) =
+    ∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) *
+      ∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => Nat.lcm d e ∣ a), (1 : ℝ) / (a : ℝ) := by
+  have hswap : (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => d ∣ a),
+        ∑ e ∈ (Finset.Icc 1 U).filter (fun e => e ∣ a), (μ e : ℝ) / (a : ℝ)) =
+      ∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => d ∣ a),
+        ∑ e ∈ Finset.Icc 1 U, (if e ∣ a then (μ e : ℝ) / (a : ℝ) else 0) := by
+    apply Finset.sum_congr rfl
+    intro a _
+    exact Finset.sum_filter _ _
+  rw [hswap, Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro e _
+  have hL : (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => d ∣ a),
+        (if e ∣ a then (μ e : ℝ) / (a : ℝ) else 0)) =
+      ∑ a ∈ Finset.Icc (U + 1) B,
+        (if d ∣ a ∧ e ∣ a then (μ e : ℝ) / (a : ℝ) else 0) := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro a _
+    by_cases h1 : d ∣ a <;> by_cases h2 : e ∣ a <;> simp [h1, h2]
+  have hR : (∑ a ∈ Finset.Icc (U + 1) B,
+        (if d ∣ a ∧ e ∣ a then (μ e : ℝ) / (a : ℝ) else 0)) =
+      ∑ a ∈ Finset.Icc (U + 1) B,
+        (if Nat.lcm d e ∣ a then (μ e : ℝ) / (a : ℝ) else 0) := by
+    apply Finset.sum_congr rfl
+    intro a _
+    have hiff : (d ∣ a ∧ e ∣ a) ↔ Nat.lcm d e ∣ a :=
+      ⟨fun ⟨h1, h2⟩ => Nat.lcm_dvd h1 h2,
+        fun h => ⟨dvd_trans (Nat.dvd_lcm_left d e) h, dvd_trans (Nat.dvd_lcm_right d e) h⟩⟩
+    simp [hiff]
+  rw [hL, hR, ← Finset.sum_filter, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro a _
+  ring
+
+/-- `cutoffU n ≤ lowCut n`, since `n^{1/16} ≤ n^{1/4}` for `n ≥ 1`. -/
+theorem cutoffU_le_lowCut (n : ℕ) (hn : 1 ≤ n) : cutoffU n ≤ lowCut n := by
+  unfold cutoffU lowCut
+  apply Nat.floor_mono
+  exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hn) (by norm_num)
+
+/-- Step 3 of the hyperbola derivation, as a standalone lemma: evaluate the inner multiple sum as a
+difference of harmonic numbers. -/
+theorem sum_fibre_harmonic_eq (U B d : ℕ) (hd : 0 < d) (hUB : U ≤ B) :
+    (∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) *
+      ∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => Nat.lcm d e ∣ a), (1 : ℝ) / (a : ℝ)) =
+    ∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+      ((harmonic (B / Nat.lcm d e) : ℝ) - (harmonic (U / Nat.lcm d e) : ℝ)) := by
+  apply Finset.sum_congr rfl
+  intro e he
+  have he1 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+  have hle : 0 < Nat.lcm d e := Nat.lcm_pos hd he1
+  rw [sum_Icc_filter_dvd_eq_harmonic_sub hle hUB]
+  ring
+
+/-- **The exact hyperbola formula for the divisor fibre**, in the `(U,B]` form.  Exact, with no
+logarithm, no error term and no correction. -/
+theorem dilatedModelTailFibre_eq_hyperbola (n d : ℕ) (hd : 0 < d) (hn : 1 ≤ n)
+    (hU : 2 ≤ cutoffU n) :
+    dilatedModelTailFibre n d =
+      - ∑ e ∈ Finset.Icc 1 (cutoffU n),
+          (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+            ((harmonic (lowCut n / Nat.lcm d e) : ℝ) -
+              (harmonic (cutoffU n / Nat.lcm d e) : ℝ)) := by
+  unfold dilatedModelTailFibre
+  rw [sum_fibre_weight_eq (cutoffU n) (lowCut n) d hU,
+    sum_fibre_swap_eq (cutoffU n) (lowCut n) d,
+    sum_fibre_harmonic_eq (cutoffU n) (lowCut n) d hd (cutoffU_le_lowCut n hn)]
+
 end B1B1Port
