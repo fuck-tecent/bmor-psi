@@ -10161,3 +10161,107 @@ rather than factoring it out.
   prime-`d` slope is stable, so `n`-independence of `C` is very unlikely.
 * `w_U(a)` is computed exactly from `lowMoebiusWeight`'s definition, and `θ_q` was cross-checked
   two ways to 1e-15, so the measurement is not an artefact of a wrong formula.
+
+## Milestone 207: correction to M206 — the fibre route is **doubtful, not refuted**
+
+M206's headline claim ("the fibre bound with `n`-independent `C` is **false**") is **not
+established** by its measurements, and two further claims were overstated.  This milestone corrects
+the record.  M206 itself is left in place; per the repo's rule, corrections are follow-up commits.
+
+Script: `fibre_fixed.py`.
+
+### 207.1 M206's max-over-`d` measurement conflates `d`- and `n`-variation
+
+M206 reported `max_d |T_n(d)|·d` and observed growth 3.38 → 16.12.  But the `argmax d` column moved
+with `n`:
+
+```text
+n  = 10⁸, 10¹², 10¹⁶, 10²⁰, 10²⁴
+U  =   3,    5,   10,   17,   31
+d  =   3,    5,    7,   11,   17        (the argmax)
+```
+
+The maximiser is always a prime just below `U`, and `U` grows with `n`.  So the growth of the
+**maximum** is partly the growth of the *range of `d` where the value is large*, not growth at a
+fixed `d`.
+
+Measuring at **fixed** `d` gives non-monotone data (`fibre_fixed.py`):
+
+| `n` | `U` | `d=1` | `d=2` | `d=3` | `d=5` | `d=7` | `d=11` | `d=17` |
+|---|---|---|---|---|---|---|---|---|
+| 10⁸ | 3 | −0.5748 | 1.1269 | 1.6904 | −1.3166 | −1.2607 | −1.1762 | −1.2000 |
+| 10¹² | 5 | 0.2155 | 2.9349 | 3.8010 | 4.1852 | −0.8483 | −0.8544 | −0.8789 |
+| 10¹⁶ | 10 | −0.6693 | 1.0213 | 1.7405 | 2.1855 | 5.5063 | −1.4526 | −1.4117 |
+| 10²⁰ | 17 | −0.0198 | 1.4220 | 1.7361 | 1.0046 | 3.7675 | 8.0138 | 7.8645 |
+| 10²⁴ | 31 | 0.6855 | 1.8446 | 2.4672 | 3.4320 | 1.9988 | 5.4113 | 10.5539 |
+
+No column is monotone.  The `d = 2` column — 1.13, 2.93, 1.02, 1.42, 1.84 — is exactly the sequence
+the review quotes.  So **finite increasing maxima do not prove unboundedness**, and the data do not
+establish asymptotic growth at fixed `d`.
+
+**Corrected conclusion:** the proposed `n`-independent fibre bound is *doubtful and requires
+investigation*, but it is **not refuted**.
+
+### 207.2 Two further overclaims withdrawn
+
+* "`the correct statement is C = Θ(log n)`" — **observed heuristic**, not an asymptotic result.
+* "`the true |θ_q| is O(1)`" — likewise an observation over `n ≤ 10²⁴`, not a theorem.
+
+### 207.3 The exponent in M206 §206.4
+
+M206 wrote `Σ_{q≤R} qφ(q)|θ_q|² ≤ C²·C_ε·R^{1+ε}` from `|θ_q| ≤ C·τ(q)²/φ(q)`, using
+`q/φ(q) ≤ C_ε q^ε`.  The review gives `R^{2+ε}`, which drops that step and uses only `φ(q) ≥ 1`.
+
+**Both are valid upper bounds; M206's is the sharper one asymptotically.**  Measuring
+`S(R) = Σ_{q≤R} q τ(q)⁴/φ(q)`:
+
+| `R` | 100 | 1000 | 10⁴ | 10⁵ | 2·10⁵ |
+|---|---|---|---|---|---|
+| `log S/log R` | 2.90 | 2.60 | 2.40 | 2.26 | 2.22 |
+| crude `Σ q τ⁴`, `log/log` | 3.58 | 3.36 | 3.21 | 3.10 | 3.07 |
+
+`log S/log R` is decreasing steadily toward 1, consistent with
+`S = R·(log R)^{15}·log log R` (the average order of `τ⁴` is `(log n)^{15}`), i.e. `S = R^{1+o(1)}`.
+So M206's `R^{1+ε}` is asymptotically correct, while the review's `R^{2+ε}` is a valid weaker bound
+and is **closer to the effective behaviour at the `R = O(log n)` actually used** (where the measured
+exponent is ≈ 2.2–2.9).
+
+The conclusion is unchanged either way: with `C = Θ(log n)` the model energy is
+`n·(log n)^{2+ε}` (M206) or `n·(log n)^{3+ε}` (review), and both fail M185's `o((log n)²)`.
+
+### 207.4 The "`O(1/log U)` is genuinely needed" claim is withdrawn
+
+M206 asserted that `Σ_{e≤U} μ(e)·gcd(e,d)/e = O(1/log U)` is "genuinely needed".  That is **not
+proved**, and the measurement does not support it: `S₁(d) = Σ_{e≤U} μ(e)·gcd(e,d)/e` stays
+`O(1)` — e.g. at `n = 10²⁴`, `S₁(1) = −0.063`, `S₁(2) = −0.174`, `S₁(17) = −1.004`, while
+`log U = 3.43`; so `S₁·log U` is *not* constant.
+
+More importantly, the review's structural point stands: `abs_sum_moebius_div_log_coprime_le` bounds
+the **combined** logarithmically weighted sum by a constant, and that can control the complete
+hyperbola expression directly — including the cancellation between its `log x` and `log e` parts.
+No separate `O(1/log U)` estimate for the gcd-weighted *bare* sum is required by that argument.
+
+M206's inference "the `log(B/U)` multiplies the whole Möbius sum, so it must be killed" was too
+quick: it treated `H(⌊B/L⌋) ≈ log(B/L) + γ` as if the `log(B/L)` factored out, but
+`log(B/L) = log B − log d − log e + log gcd(d,e)` mixes the `log B` and `log e` parts inside the
+sum, which is precisely what the log-weighted theorem controls.
+
+### 207.5 The route remains open
+
+The exact starting point is unchanged:
+
+```text
+T_n(d)  =  −Σ_{e ≤ U}  μ(e)/lcm(d,e) · H(⌊B/lcm(d,e)⌋)
+```
+
+For the relevant range `d ≤ q ≤ R` one has `lcm(d,e) ≤ dU ≪ B` eventually, so the harmonic
+approximation applies **uniformly**.  Expanding `1/lcm(d,e) = gcd(d,e)/(de)` and then
+`gcd(d,e) = Σ_{k | gcd(d,e)} φ(k)` produces precisely the coprime logarithmic sums bounded by the
+inlined fragment.
+
+**Recommendation (unchanged from the review):** do not abandon the fixed-`A` fibre/triangle route.
+The next decisive step is the exact hyperbola derivation followed by the gcd/coprime decomposition.
+That computation — not the finite maxima — determines whether a uniform fibre bound holds.
+
+M205 remains a solid formal milestone: the Ramanujan/divisor-fibre identity is unconditional and
+numerically confirmed to 1e-15.
