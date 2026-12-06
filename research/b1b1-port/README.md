@@ -10485,3 +10485,100 @@ That part of the review's step 2 is confirmed.
 
 M205 and M208 stand unchanged: the Ramanujan/divisor-fibre identity and the exact hyperbola formula
 are both unconditional.
+
+## Milestone 210: the direct-gcd decomposition with no `G_r`, and the unconditional bound
+
+Steps 1 and 2 of the three-step plan.  **Step 3 is blocked**; see §210.3.
+
+### 210.1 Step 1 — the direct-gcd decomposition, `G_r`-free (proved)
+
+```lean
+def dilatedModelTailFibreSum (n d : ℕ) : ℝ :=
+  ∑ e ∈ Finset.Icc 1 (cutoffU n), (μ e : ℝ) / (Nat.lcm d e : ℝ)
+
+def coprimeMoebiusHarmonicSum (r x : ℕ) : ℝ :=
+  ∑ f ∈ (Finset.Icc 1 x).filter (fun f => f.Coprime r), (μ f : ℝ) / (f : ℝ)
+
+theorem dilatedModelTailFibreSum_eq_gcd_sum (n d : ℕ) (hd : 0 < d) :
+    dilatedModelTailFibreSum n d =
+      (1 / (d : ℝ)) * ∑ r ∈ d.divisors,
+        ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+          coprimeMoebiusHarmonicSum r (cutoffU n / r)
+```
+
+**Exact, and with no logarithm anywhere** — so the
+`G_r = Σ_{f ≤ U/r, (f,r)=1} μ(f)/f · log gcd(d/r, f)` term of M209 cannot appear.  The route:
+
+1. `1/lcm(d,e) = gcd(d,e)/(d·e)` — `Nat.lcm_mul_gcd`.
+2. `gcd(d,e) = Σ_{r | gcd(d,e)} φ(r)` — `Nat.sum_totient`.
+3. Interchange `r | d` and `r | e` — `Nat.dvd_gcd_iff`, `Finset.sum_comm`.
+4. Reindex `e = r f` — `Finset.sum_nbij`.
+5. `μ(rf) = μ(r)μ(f)` for `(f,r) = 1`, and `0` otherwise —
+   `isMultiplicative_moebius.map_mul_of_coprime` and `moebius_eq_zero_of_not_squarefree`.
+
+Supporting declarations, each with its own heartbeat budget: `one_div_lcm_eq_gcd_div_mul`,
+`gcd_eq_sum_totient_divisors`, `sum_filter_dvd_eq_div_mul_sum`, `sum_moebius_mul_eq_coprime`.
+
+### 210.2 Step 2 of the plan — the unconditional bound (proved)
+
+```lean
+theorem abs_dilatedModelTailFibreSum_le (n d : ℕ) (hd : 0 < d) :
+    |dilatedModelTailFibreSum n d| ≤ (d.divisors.card : ℝ) / (d : ℝ)
+```
+
+from `|M_r(x)| ≤ 1` — `TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one`, from the
+fragment inlined in M203 — plus `φ(r) ≤ r` and `|μ(r)| ≤ 1`.
+
+Numerically (`fibre_decompose.py`, `n = 10¹⁶…10²⁴`): `T_n(d) = −log(B/U)·S_n(d) + residual` with
+`|residual| ≤ 0.15`, and `|S_n(d)|·d/τ(d) ≤ 0.50` — bounded, `n`-independent.
+
+### 210.3 Step 2 of the plan (the quantitative `M_d` bound) is blocked — and so is step 3
+
+The checkout has only:
+
+| lemma | statement | where |
+|---|---|---|
+| `abs_sum_moebius_div_le` | `\|Σ_{d ≤ x} μ(d)/d\| ≤ 2` | `ChenCoprimeShiftProducts`, `FixedModulusZeroClassSquare`, several Cuts tasks |
+| `abs_sum_moebius_log_le` | `\|Σ_{d ≤ x} μ(d)/d·log(x/d)\| ≤ 5` | same |
+| `abs_sum_moebius_div_coprime_le_one` | `\|Σ_{n ≤ x,(n,q)=1} μ(n)/n\| ≤ 1` | the inlined fragment |
+
+All are `O(1)`, and all are proved by an **elementary** argument needing no prime number theorem.
+The rate `|M_r(x)| ≤ C/log x` that would remove the `log(B/U)` factor is **not among them**: it
+requires a quantitative PNT (e.g. `M(x) = O(x/log² x)`), which the port's PNT does not supply.
+
+So the fibre estimate currently available is
+
+```text
+|T_n(d)|  ≤  log(B/U)·τ(d)/d + O(1) ,        i.e.  C = Θ(log n)
+```
+
+which matches M206/M209's measurement and is **not** `|T_n(d)| ≤ C·τ(d)/d` with `C` independent of
+`n`.  The `O(1/log x)` rate is the single missing analytic input.
+
+### 210.4 Landmines
+
+* **`Finset.sum_nbij`'s last goal** needs both the Möbius term and the cast denominator
+  re-expressed.  Doing it with `rw` on a *natural* equality rewrites the `e` inside `e / r` as well,
+  producing `μ (r * (r * (e / r) / r))`.  Build the term equalities with `congrArg` and `rw` those.
+* **`Squarefree`** is `∀ x, x * x ∣ r → IsUnit x`, so `¬Squarefree` is proved by exhibiting
+  `f.gcd r` and using `Nat.isUnit_iff`.  There is no `Nat.not_squarefree_iff`.
+* **`abs_sum_moebius_div_coprime_le_one` lives in `TernaryGoldbach.Prelim`**, so it needs the full
+  name from `B1B1Port`; the goal also needs `Finset.sum_filter` before it matches.
+* **`rw [hm, hc]` closed the `sum_nbij` goal outright**, so a following `ring` errors
+  "No goals to be solved" — the recurring landmine.
+* In `h3`, `Finset.mul_sum` must come **after** `← Finset.sum_filter`, or it distributes to
+  `φ * (μ/e)` instead of `φ * μ / e`.
+
+### 210.5 What is next
+
+The `G_r`-free decomposition and the unconditional `|S_n(d)| ≤ τ(d)/d` are in place.  To finish the
+fibre estimate one needs `|M_r(x)| ≤ C/log x`, which is **not in the checkout**.  Options:
+
+1. Find a quantitative coprime Möbius bound somewhere in the repo.  The Ramaré material in
+   `Conjectures/Cuts/Task*.lean` is the obvious candidate, but it is currently inadmissible under
+   the 16-module cap, and `abs_sum_moebius_div_log_coprime_le_sharp` needs `PlattGRH`.
+2. Record the fibre estimate as **conditional** on `|M_r(x)| ≤ C/log x`, and continue with step 4 of
+   the route (feeding the weak `O_ε(R^{2+ε})` growth into M185).
+
+Still open and unaffected: `hlarge`, `hmain`, and M188's stale
+`annulus_energy_le_coherent_two_sided_note` placeholder.
