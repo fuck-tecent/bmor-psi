@@ -10265,3 +10265,103 @@ That computation — not the finite maxima — determines whether a uniform fibr
 
 M205 remains a solid formal milestone: the Ramanujan/divisor-fibre identity is unconditional and
 numerically confirmed to 1e-15.
+
+## Milestone 208: the exact hyperbola formula for the divisor fibre
+
+The decisive step M207's review called for: the exact hyperbola derivation, with **no logarithms
+and no error bounds**.
+
+### 208.1 What is proved
+
+```lean
+theorem sum_Icc_one_div_eq_harmonic (m : ℕ) :
+    (∑ j ∈ Finset.Icc 1 m, (1 : ℝ) / (j : ℝ)) = (harmonic m : ℝ)
+
+theorem sum_Icc_filter_dvd_eq_harmonic {B L : ℕ} (hL : 0 < L) :
+    (∑ a ∈ (Finset.Icc 1 B).filter (fun a => L ∣ a), (1 : ℝ) / (a : ℝ)) =
+      (1 / (L : ℝ)) * (harmonic (B / L) : ℝ)
+
+theorem sum_Icc_filter_dvd_eq_harmonic_sub {U B L : ℕ} (hL : 0 < L) (hUB : U ≤ B) :
+    (∑ a ∈ (Finset.Icc (U + 1) B).filter (fun a => L ∣ a), (1 : ℝ) / (a : ℝ)) =
+      (1 / (L : ℝ)) * ((harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ))
+
+theorem dilatedModelTailFibre_eq_hyperbola (n d : ℕ) (hd : 0 < d) (hn : 1 ≤ n)
+    (hU : 2 ≤ cutoffU n) :
+    dilatedModelTailFibre n d =
+      - ∑ e ∈ Finset.Icc 1 (cutoffU n),
+          (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+            ((harmonic (lowCut n / Nat.lcm d e) : ℝ) -
+              (harmonic (cutoffU n / Nat.lcm d e) : ℝ))
+```
+
+with `U = cutoffU n`, `B = lowCut n`, `L = lcm(d,e)`.  **Exact, with no correction term.**
+
+The three derivation steps are separate declarations — `sum_fibre_weight_eq` (the weight rewrite),
+`sum_fibre_swap_eq` (the divisibility interchange), `sum_fibre_harmonic_eq` (the inner multiple sum)
+— plus `cutoffU_le_lowCut`.
+
+### 208.2 One correction to the review's target
+
+The review's stated goal was the `[1,B]` form
+
+```text
+T_n(d)  =  −Σ_{e ≤ U}  μ(e)/lcm(d,e) · H(⌊B/lcm(d,e)⌋)
+```
+
+**That form is off by exactly `1` at `d = 1`.**  The reason: `lowMoebiusWeight_eq_neg_small`
+requires `1 < a`, and at `a = 1` we have `lowMoebiusWeight U 1 = 0` while
+`−Σ_{e|1, e≤U} μ(e) = −μ(1) = −1`.  So extending the `a`-sum to `[1,B]` and *then* rewriting is
+wrong at the single point `a = 1`, which contributes precisely when `d ∣ 1`, i.e. `d = 1`.
+
+Numerically confirmed at `n = 10¹⁶` (`U = 10`, `B = 10⁴`): the `[1,B]` form gives
+`−1.6692819342` for `d = 1` where `T_n(1) = −0.6692819342` — a difference of exactly `1` — and is
+exact for `d ≥ 2`.  The `(U,B]` form proved here needs no correction and is exact for every
+`d > 0`.
+
+The `(U,B]` form is also the better one for the downstream step: it makes the `(U,B]` structure
+explicit, and `H(⌊B/L⌋) − H(⌊U/L⌋)` is where the harmonic approximation enters.
+
+### 208.3 Numerical verification
+
+At `n = 10¹⁶`, `U = 10`, `B = 10⁴`, the Lean statement's right-hand side matches `T_n(d)` computed
+directly from `lowMoebiusWeight`:
+
+| `d` | `T_n(d)` | `−Σ_{e≤U} μ(e)/L·(H(⌊B/L⌋)−H(⌊U/L⌋))` | diff |
+|---|---|---|---|
+| 1 | −0.6692819342 | −0.6692819342 | 4.4e-15 |
+| 2 | 0.5106284817 | 0.5106284817 | 0.0 |
+| 7 | 0.7866188496 | 0.7866188496 | 1.8e-15 |
+| 17 | −0.0830437465 | −0.0830437465 | 1.4e-16 |
+
+### 208.4 Landmines
+
+* **`omega` cannot handle natural division or multiplication.**  For `1 ≤ a / L` use
+  `Nat.div_pos` then `omega`; for injectivity use a `calc` with `Nat.div_mul_cancel`; for
+  `1 ≤ b * L` use `Nat.mul_pos` then `omega`.
+* **The `sum_nbij` injectivity hypothesis arrives unreduced** as
+  `h : (fun a => a / L) a₁ = (fun a => a / L) a₂`, so `rw [h]` fails.  Use
+  `rw [show a₁ / L = a₂ / L from h]`.
+* **The cast `(a / L : ℝ)` is ambiguous.**  Writing `(a : ℝ) = (a / L : ℝ) * (L : ℝ)` elaborates
+  the division in `ℝ`, not in `ℕ`.  Write `((a / L : ℕ) : ℝ)`.
+* **`Finset.sum_filter` takes `s` implicitly**, so it is `Finset.sum_filter _ _`, not `_ _ _`.
+* **`sum_Icc_filter_dvd_eq_harmonic_sub`:** `rw [hsplit, …]` fails because the goal is the `(U,B]`
+  sum while `hsplit` concerns the `[1,B]` filter.  Instantiate `sum_Icc_filter_dvd_eq_harmonic`
+  twice and rewrite the resulting identity instead.
+* **The assembled theorem exceeded the 4 000 000-heartbeat budget** as a single declaration with a
+  `calc` and `set U := …`.  Splitting into the three step lemmas and finishing with
+  `unfold; rw [a, b, c]` is cheap.  Same lesson as M193/M194/M196/M198.
+
+### 208.5 What is next
+
+The hyperbola expression is now exact.  The remaining steps, in order:
+
+1. The harmonic approximation `H(m) = log m + γ + O(1/m)` on the relevant range, uniformly in
+   `L = lcm(d,e)` — for `d ≤ q ≤ R` one has `L ≤ dU ≪ B` eventually.
+2. The gcd/coprime decomposition: `1/lcm(d,e) = gcd(d,e)/(de)` and
+   `gcd(d,e) = Σ_{k | gcd(d,e)} φ(k)`, which turns the sum into precisely the coprime logarithmic
+   sums bounded by the inlined fragment's `abs_sum_moebius_div_log_coprime_le`.
+3. Whether that yields a uniform fibre bound `|T_n(d)| ≤ C·τ(d)^A/d` with `C` independent of `n` —
+   the question M206 raised and M207 correctly left open.
+
+Still open and unaffected: `hlarge`, `hmain`, and M188's stale
+`annulus_energy_le_coherent_two_sided_note` placeholder.
