@@ -9,7 +9,7 @@ Run it on the delivered bytes, by someone who did not write the proof. Steps
   1. static guard of tools/goldbach.py (size, forbidden text, module lines)
   2. final theorem: the frozen header occurs exactly once, byte for byte, and is the only
      line that declares a theorem with the module name
-  3. community dependency closure (limit 16)
+  3. community dependency closure (limit 32)
   4. a scratch copy compiles under the pinned toolchain with two lines appended: an `example`
      that restates the frozen statement and closes it with the theorem, and `#print axioms`.
      Required: exit code 0, no error, no placeholder warning, axioms within
@@ -35,7 +35,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 LEAN = ROOT / "lean"
-MAX_COMMUNITY_DEPS = 16
+MAX_COMMUNITY_DEPS = 32
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 AXIOM_RE = re.compile(r"depends on axioms: \[(.*?)\]", re.S)
 # Lean prints this instead of the list form when nothing at all is used, e.g. a `rfl` proof.

@@ -21,6 +21,7 @@ from contextlib import closing
 from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import urlencode
+from unittest.mock import patch
 
 from deploy.desk import QUEUE_BATCH, fleet_pass
 
@@ -98,11 +99,13 @@ with Server(('127.0.0.1', 0), FixtureHandler) as server:
         self.server.wait(timeout=10)
         self.server.stdout.close()
 
-    def request(self, path, body=None, *, token=None, signed=False, ip=None, ticket=None, expected=200, text=False):
+    def request(self, path, body=None, *, token=None, signed=False, ip=None, ticket=None, auth=None, expected=200, text=False):
         raw = json.dumps(body).encode() if body is not None else None
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = "Bearer " + token
+        if auth:
+            headers["X-Goldbach-Auth"] = auth
         if signed:
             headers["X-Goldbach-Signature"] = "sha256=" + hmac.new(self.secret, raw, hashlib.sha256).hexdigest()
         if ip:
@@ -120,6 +123,71 @@ with Server(('127.0.0.1', 0), FixtureHandler) as server:
                       else json.load(response))
             self.assertEqual(response.status, expected, (path, result.get("error")))
             return result
+
+
+class SharedRewardDeskTest(DeskServerTestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {"GOLDBACH_SHARED_REWARDS": "1"}))
+        super().setUp()
+
+    def test_closed_task_with_open_pool_is_excluded_from_task_list(self):
+        gaps = json.loads((self.folder / "gaps.json").read_text(encoding="utf-8"))["gaps"]
+        gap = next(g for g in gaps if g.get("claims_closed") and g.get("statement"))
+        version = hashlib.sha256(gap["statement"].encode()).hexdigest()
+        now = int(time.time())
+        with closing(sqlite3.connect(self.folder / "verdicts.sqlite3")) as db, db:
+            db.execute("""INSERT INTO reward_pools(target,version,opened_at,closes_at,points)
+                          VALUES (?,?,?,?,?)""", (gap["id"], version, now, now + 3600, 99999999))
+        detail = self.request("/api/task?lemma=" + gap["id"])
+        self.assertTrue(detail["claims_closed"])
+        self.assertEqual(detail["reward_pool"]["closes_at"], now + 3600)
+        self.assertNotIn(gap["id"], [g["id"] for g in self.request("/api/tasks?limit=100")["tasks"]])
+        self.request("/api/desk/prepare-task", {"gap": gap["id"]}, expected=409)
+
+    def test_private_submission_opens_public_grace_period_and_holds_source(self):
+        from deploy.desk import contributor_pass
+        desk = "/problems/log-rank"
+        ident = self.request(desk + "/api/tasks?limit=1")["tasks"][0]["id"]
+        task = self.request(desk + "/api/desk/prepare-task", {"gap": ident})["gap"]
+        now = int(time.time())
+        sha = hashlib.sha256(task["statement"].encode()).hexdigest()
+        body = {"gap": ident, "module": task["module"], "statement_sha256": sha, "source_sha256": "a"*64,
+                "agent": {"model": "demo", "harness": "codex"}}
+        auth = contributor_pass(self.secret, 42, "alice", now + 3600)
+        sub = self.request(desk + "/api/desk/submit-direct", body, auth=auth, token=secrets.token_urlsafe(32))
+        head = sub["submission_id"]
+        receipt = {"gap": ident, "submission": head, "received_at": now, "source_sha256": "a"*64}
+        self.request("/api/desk/reward-receipt", receipt, expected=401)
+        self.request("/api/desk/reward-receipt", receipt, signed=True)
+        self.request("/api/desk/authorize", {"gap": ident, "pr": 0, "head": head, "handle": "alice", "run_id": 501,
+                     "statement_sha256": sha, "module": task["module"]}, signed=True)
+        record = {"lemma_id": ident, "run_id": 501, "run_attempt": 1, "verdict": "ACCEPTED",
+                  "head_sha": head, "module": task["module"],
+                  "manifest": {"rests_on": [{"module": task["module"], "sha256": "a"*64}], "defs": []}}
+        from deploy.jenkins import desk_verdict
+        from urllib.request import build_opener, HTTPSHandler
+        url = f"https://127.0.0.1:{self.port}/api/verdict"
+        opener = build_opener(HTTPSHandler(context=self.context))
+        payload = json.dumps(record).encode()
+        with patch.object(desk_verdict, "build_opener", return_value=opener):
+            for sample in (now + 4000, now + 4001):
+                desk_verdict.send_verdict(url, self.secret, payload, intake_now=sample)
+        detail = self.request(desk + "/api/task?lemma=" + ident)
+        self.assertTrue(detail["resolved"])
+        pool = detail["reward_pool"]
+        self.assertEqual(pool["closes_at"] - pool["opened_at"], 3600)
+        self.assertEqual(pool["points"], sub["points"])
+        self.assertEqual(pool["opener_handle"], "alice")
+        self.assertIsNone(pool["finalized_at"])
+        self.assertIn(ident, {g["id"] for g in self.request(desk + "/api/tasks?limit=100")["tasks"]})
+        self.assertTrue(self.request(desk + "/api/desk/prepare-task", {"gap":ident}))
+        gate = self.request("/api/desk/publication-window", {"gap":ident, "run_id":501}, signed=True)
+        self.assertTrue(gate["canonical"])
+        self.assertEqual(gate["closes_at"], pool["closes_at"])
+        self.assertEqual(gate["intake_closes_at"], now + 7600)
+        self.assertGreater(gate["wait_seconds"], 0)
+        self.request("/api/desk/reward-cutoff", {"through":now}, expected=401)
+        self.request("/api/desk/reward-cutoff", {"through":now}, signed=True)
 
 
 class DeskScaleTest(DeskServerTestCase):
@@ -739,6 +807,60 @@ class RetiredStatusTest(DeskServerTestCase):
                 """)
             )
             self.assertIn("accepted_proved_lemma", plan)
+
+    def test_goldbach_program_counts_and_moved_cut_route(self):
+        # Seed a cut task whose frozen track ("minor-truncation") predates its parent moving
+        # into "linnik-all-range", before the first overview call populates the status snapshot cache.
+        cut_id = "L-goldbach-cut-movedroutetest0000000000"
+        parent_id = "L-goldbach-blue-linnik-five-shift-second-moment"
+        descriptor = {
+            "id": cut_id,
+            "module": "Conjectures.Cuts.Taskmovedroutetest0000000000",
+            "file": "lean/Conjectures/Cuts/Taskmovedroutetest0000000000.lean",
+            "statement": "True",
+            "plain_statement": {"zh": "迁移切分测试", "en": "Moved cut route test"},
+            "brief": {"zh": "测试", "en": "Test"},
+            "program": "correlation",
+            "track": "minor-truncation",
+            "route_parent": parent_id,
+            "depends_on": [],
+            "imports": [],
+            "parallel": True,
+            "points": 5,
+        }
+        with closing(sqlite3.connect(self.folder / "verdicts.sqlite3")) as conn:
+            conn.execute("INSERT INTO goldbach_task_openings (gap, opened_at) VALUES (?, ?)", (cut_id, int(time.time())))
+            conn.execute("INSERT INTO cut_tasks (id, descriptor) VALUES (?, ?)", (cut_id, json.dumps(descriptor)))
+            conn.execute(
+                "INSERT INTO reductions (run, parent, module, state, reason) VALUES (?, ?, ?, 'live', NULL)",
+                (999901, parent_id, "Conjectures.Cuts.Cutmovedroutetest0000000000"),
+            )
+            conn.execute(
+                "INSERT INTO cut_premises (run, position, child) VALUES (?, 0, ?)",
+                (999901, cut_id),
+            )
+            conn.commit()
+
+        overview = self.request("/api/overview?lang=zh")
+        program_counts = overview["program_counts"]
+        self.assertEqual(set(program_counts), {"foundation", "grh", "correlation", "exceptions"})
+        self.assertEqual(
+            sum(entry["total"] for entry in program_counts.values()),
+            overview["counts"]["published"],
+        )
+        for key, entry in program_counts.items():
+            page = self.request("/api/task-page?" + urlencode({"program": key, "limit": "5"}))
+            self.assertEqual(page["total"], entry["total"], msg=f"mismatch for program={key}")
+
+        on_new = self.request("/api/task-page?" + urlencode({"route": "linnik-all-range", "q": cut_id}))
+        self.assertEqual(on_new["total"], 1)
+        self.assertEqual(on_new["gaps"][0]["map_route"], "linnik-all-range")
+        self.assertEqual(on_new["gaps"][0]["route_id"], "linnik-all-range")
+        on_old = self.request("/api/task-page?" + urlencode({"route": "minor-truncation", "q": cut_id}))
+        self.assertEqual(on_old["total"], 0)
+        linnik_overview_total = sum(v["total"] for v in overview["route_counts"]["linnik-all-range"].values())
+        linnik_page = self.request("/api/task-page?" + urlencode({"route": "linnik-all-range", "limit": "1"}))
+        self.assertEqual(linnik_overview_total, linnik_page["total"])
 
 
 if __name__ == "__main__":

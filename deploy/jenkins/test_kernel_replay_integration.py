@@ -1,4 +1,4 @@
-"""Optional Linux/runsc integration test against a built, pinned judge project."""
+"""Optional Linux/Docker integration tests against a built, pinned judge project."""
 
 import hashlib
 import json
@@ -15,7 +15,9 @@ from artifact_digests import file_digest
 from lean_dep_cache import PinnedInputs, export_key
 from prepare_proof import guard
 from verdict_manifest import module_path, trusted_source
-from verify_proof import KProofWorker, ProofRejected, verify
+from verify_proof import (
+    IMAGE, KProofWorker, ProofRejected, _run_container, compiler_flags, limits, verifier_manifest, verify,
+)
 from warm_proof_cache import warm
 
 
@@ -200,6 +202,32 @@ class KernelReplayIntegrationTests(unittest.TestCase):
             manifest = verify("lean/" + module_path(leaf), work, self.project, self.toolchain, self.ownership)
         self.assertEqual([row["module"] for row in manifest["rests_on"]], [dep, leaf])
         self.assertTrue(any("1 hits, 0 builds" in line for line in log.output), log.output)
+
+    def test_recursive_cut_kproof_matches_source(self):
+        module = "Conjectures.Cuts.RecursiveParent"
+        statement = "let rec f : List Nat → Nat\n  | [] => 0\n  | _ :: xs => f xs\nf [] = f []"
+        parent = "\n".join("    " + line for line in statement.splitlines())
+        proof = (f"import ResearchSupport.Defs\ntheorem {module} (_ : (2 : Nat) = 2) "
+                 f"(_ : (3 : Nat) = 3) : (\n{parent}\n  ) := rfl\n")
+        work = self.root / "cut"
+        work.mkdir()
+        for name, value in {"pr.module": module, "statement.txt": statement, "proof.lean": proof,
+                            "task.kind": "cut", "base-imports.txt": "", "outside-build-order.txt": ""}.items():
+            (work / name).write_text(value, encoding="utf-8")
+        with patch.dict(os.environ, GOLDBACH_SOURCE_JUDGE="checklemma"):
+            source = verify("lean/" + module_path(module), work, self.project, self.toolchain, self.ownership)
+
+        flags = compiler_flags(self.project, self.toolchain, work / "source", work / "compiled", limits(work))
+        result, _ = _run_container(flags, [
+            "--entrypoint", "/bin/sh", IMAGE, "-ec",
+            '/usr/bin/timeout 120 "$1" --export-kproof "$2" /tmp/leaf.kproof\n'
+            'exec /usr/bin/timeout 120 "$1" --check-kproof "$2" /input/statement.txt reduce /tmp/leaf.kproof',
+            "cut-kproof", "/project/.lake/build/bin/checklemma", module,
+        ], capture=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        kproof = verifier_manifest(result, module, proof.encode(), lambda n: trusted_source(self.project, n).read_bytes(),
+                                   kind="reduce")
+        self.assertEqual(kproof, source)
 
     def test_kproof_dependency_cache(self):
         dep, leaf = "Conjectures.Demo.Dependency", "Conjectures.Demo.Leaf"

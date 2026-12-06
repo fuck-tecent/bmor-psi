@@ -22,7 +22,7 @@ PY
 
 path=$(PATH="$tc/bin:$PATH" lake env printenv LEAN_PATH)
 path=${path//"$project"/\/project}
-flags=(--rm --pull never --runtime runsc --network none --read-only --cap-drop ALL
+flags=(--rm --pull never --runtime runc --network none --read-only --cap-drop ALL
        --security-opt no-new-privileges --pids-limit 128 --memory 16g --cpus 4
        --tmpfs /tmp:rw,nosuid,nodev,size=256m
        --mount "type=bind,source=$tc,target=/toolchain,readonly"

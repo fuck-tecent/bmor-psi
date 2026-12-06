@@ -5,9 +5,10 @@ import hashlib
 import json
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 
-from research.build_catalogue import proof_location
+from research.build_catalogue import build, proof_location
 
 GAPS = json.loads(Path(__file__).with_name("gaps.json").read_text(encoding="utf-8"))["gaps"]
 PROBLEMS = json.loads(Path(__file__).with_name("problems.json").read_text(encoding="utf-8"))
@@ -21,6 +22,15 @@ class CatalogueTests(unittest.TestCase):
         joined = re.sub(r"(?<=\d)Part(?=\d)", "", canonical)
         self.assertIn(gap["module"], {canonical, joined})
         self.assertEqual(gap["file"], f"lean/{gap['module'].replace('.', '/')}.lean")
+
+    def test_entry_inside_another_tasks_auxiliary_directory_is_rejected(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        gaps = [{"id": "L-one", "file": "lean/Conjectures/C/Entry.lean"},
+                {"id": "L-two", "file": "lean/Conjectures/C/ENTRY/Nested/Proof.lean"}]
+        (root / "gaps.json").write_text(json.dumps({"tracks": [], "gaps": gaps}))
+        (root / "problems.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "auxiliary directory"):
+            build(root)
 
     def test_numbered_certificates_keep_distinct_module_names(self):
         assigned = {g["id"]: g["module"] for g in PROBLEMS["log-rank"]["gaps"]}

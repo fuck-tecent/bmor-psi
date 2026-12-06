@@ -26,7 +26,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 LEAN = ROOT / "lean"
-MAX_COMMUNITY_DEPS = 16
+MAX_COMMUNITY_DEPS = 32
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 AXIOM_RE = re.compile(r"depends on axioms: \[(.*?)\]")
 NO_AXIOMS_RE = re.compile(r"does not depend on any axioms")

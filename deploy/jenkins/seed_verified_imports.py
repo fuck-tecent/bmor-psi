@@ -7,7 +7,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from merge_proofs import git_blob, snapshot_for
+from merge_proofs import GENERATED_MODULE, git_blob, path_module, proof_files, snapshot_for
 from verdict_manifest import PROOF_MODULE, module_path
 
 
@@ -19,10 +19,20 @@ def export_records(directory):
                 continue
             for body, in db.execute("SELECT body FROM verdicts WHERE json_extract(body,'$.verdict')='ACCEPTED'"):
                 record = json.loads(body)
-                for item in (record.get("manifest") or {}).get("rests_on", []):
-                    if PROOF_MODULE.fullmatch(item["module"]):
-                        records.setdefault(record["lemma_id"], {}).setdefault(item["module"], set()).add(item["sha256"])
-    return {gap: {m: sorted(values) for m, values in modules.items()} for gap, modules in records.items()}
+                manifest = record.get("manifest") or {}
+                modules = records.setdefault(record["lemma_id"], {})
+                if "files" in manifest:
+                    modules.setdefault(record["module"], []).append({
+                        "files": manifest["files"], "rests_on": manifest["rests_on"],
+                    })
+                else:
+                    for item in manifest.get("rests_on", []):
+                        name = item["module"]
+                        if PROOF_MODULE.fullmatch(name) and (not record.get("module") or record["module"] == name):
+                            digests = modules.setdefault(name, [])
+                            if item["sha256"] not in digests:
+                                digests.append(item["sha256"])
+    return records
 
 
 def seed(store, evidence, tree, revision):
@@ -31,18 +41,35 @@ def seed(store, evidence, tree, revision):
     tasks = json.loads((base / "research/gaps.json").read_bytes())["gaps"]
     for desk in json.loads((base / "research/problems.json").read_bytes()).values():
         tasks.extend(desk["gaps"])
+    entries = {task["id"]: task for task in tasks}
     index = {}
-    for task in tasks:
-        module = task["module"]
-        if not PROOF_MODULE.fullmatch(module) or task["file"] != "lean/" + module_path(module):
-            continue
-        path = base / task["file"]
-        if path.is_symlink() or not path.is_file():
-            continue
-        source = path.read_bytes()
-        digest = hashlib.sha256(source).hexdigest()
-        if digest in evidence.get(task["id"], {}).get(module, []) and tree.get(task["file"]) == git_blob(source):
-            index[module] = digest
+    for gap, modules in evidence.items():
+        task = entries.get(gap)
+        for module, verdicts in modules.items():
+            entry = "lean/" + module_path(module)
+            registered = task and task["module"] == module and task["file"] == entry
+            if not PROOF_MODULE.fullmatch(module) or not (registered or GENERATED_MODULE.fullmatch(module)):
+                continue
+            for verdict in verdicts:
+                if isinstance(verdict, str):
+                    if not registered:
+                        continue
+                    files = {entry: (None, verdict)}
+                else:
+                    files = proof_files(verdict, entry)
+                verified = {}
+                for path, (size, digest) in files.items():
+                    source = base / path
+                    if source.resolve() != source or not source.is_file():
+                        break
+                    if size is not None and source.stat().st_size != size:
+                        break
+                    content = source.read_bytes()
+                    if hashlib.sha256(content).hexdigest() != digest or tree.get(path) != git_blob(content):
+                        break
+                    verified[path_module(path)] = digest
+                else:
+                    index.update(verified)
     if not index:
         raise ValueError("No matching accepted and merged modules")
     with snapshot_for(store, base, revision) as stage:

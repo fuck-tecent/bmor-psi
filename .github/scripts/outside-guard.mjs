@@ -8,10 +8,12 @@
 //   node outside-guard.mjs gap-of-file <gaps.json> <file path> <out dir>
 //   node outside-guard.mjs imports <lean file> <imports.json> [build-imports.json]
 //   node outside-guard.mjs closure <base dir> <imports.json> <judged file path> <out dir>
+//   node outside-guard.mjs bundle-closure <base dir> <imports.json> <entry file> <manifest.json> <source dir> <out dir>
 //
 // Exit 0: the guard holds. Exit 1: REFUSED, with one line saying why. Exit 3: bad usage.
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 export const FILE_RE = /^lean\/Conjectures\/[A-Z][A-Za-z0-9]*\/[A-Z][A-Za-z0-9]*\.lean$/;
 export const GAP_RE = /^L-[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -80,7 +82,7 @@ export function checkGap(gaps, pick, file) {
 // is among them. Each must be Mathlib, a module of Mathlib, or a module the gap lists. After the
 // import lines the word `import` may not appear at all: Lean reads imports through comments, so
 // `/- -/ import X` on a later line would still be an import. A plain rule, stricter than Lean.
-export function checkImports(bytes, allowed) {
+export function checkImports(bytes, allowed, requireTheorem = true, target) {
   if (bytes.length > MAX_BYTES) refuse(`the file is larger than ${MAX_BYTES} bytes`);
   let text;
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return refuse('the file is not UTF-8 text'); }
@@ -101,7 +103,7 @@ export function checkImports(bytes, allowed) {
   for (; i < lines.length; i += 1) {
     if (/(^|[^A-Za-z0-9_])import([^A-Za-z0-9_]|$)/.test(lines[i])) refuse(`line ${i + 1}: the word "import" after the import lines (imports are plain lines at the top, one module each)`);
   }
-  checkPlain(text);
+  checkPlain(text, requireTheorem, target);
   return seen;
 }
 
@@ -136,7 +138,7 @@ const LIMIT = /set_option (maxRecDepth|maxHeartbeats|synthInstance\.maxSize|synt
 const INVISIBLE = /[​-‏‪-‮⁠-⁩﻿]/u;
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/u;
 
-export function checkPlain(text) {
+export function checkPlain(text, requireTheorem = true, target) {
   if (CONTROL.test(text.replace(/\r?\n/g, ''))) refuse('the file holds control characters');
   if (INVISIBLE.test(text)) refuse('the file holds invisible or direction-changing characters');
   let theorems = 0;
@@ -144,9 +146,13 @@ export function checkPlain(text) {
     const line = raw.replace(/\r$/, '');
     const m = FORBIDDEN.exec(line.replace(LIMIT, '').replace(/@\[(local )?simp\]/gu, ''));
     if (m) refuse(`line ${k + 1}: "${m[0].trim()}" is not allowed in a proof file, in code or in a comment (no code that runs at build time, no new syntax, no string literals, no attributes but simp, no options but the four limits)`);
-    if (/^\s*(@\[(local )?simp\] )?((private|protected) )?theorem /u.test(line)) theorems += 1;
+    const declaration = /^\s*(@\[(local )?simp\] )?((private|protected) )?theorem /u.exec(line);
+    if (declaration) {
+      const name = /^[A-Za-z][A-Za-z0-9_.]*/.exec(line.slice(declaration[0].length))?.[0];
+      if (!target || (name && (name === target || target.endsWith('.' + name)))) theorems += 1;
+    }
   });
-  if (theorems === 0) refuse('the file holds no theorem');
+  if (requireTheorem && theorems === 0) refuse(target ? `the file holds no theorem named ${target}` : 'the file holds no theorem');
 }
 
 // WHAT THE BASE STEP MAY BUILD. A gap may list community proofs already on the base branch
@@ -166,8 +172,8 @@ export function checkPlain(text) {
 // CONSEQUENCE: a fleet module that imports an outside proof can never be a listed import. A
 // file that builds on outside proofs imports the outside modules themselves, and the gap lists
 // them; fleet helpers built on outside proofs stay off the lists.
-export const OUTSIDE_MODULE_RE = /^Conjectures\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*$/;
-export const MAX_OUTSIDE = 16;
+export const OUTSIDE_MODULE_RE = /^Conjectures(?:\.[A-Z][A-Za-z0-9]*){2,}$/;
+export const MAX_OUTSIDE = 32;
 const PROJECT_RE = /^(?:(?:ResearchSupport|Conjectures|CheckerSuite)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 const BASE_ROOT_RE = /^(?:(?:ResearchSupport|Conjectures)(\.[A-Za-z][A-Za-z0-9_]*)*|(?:Lib|New)(\.[A-Za-z][A-Za-z0-9_]*)+|Main|Statements)$/;
 const isOutside = (m) => m === 'Conjectures' || m.startsWith('Conjectures.');
@@ -220,10 +226,13 @@ export function headerImports(text, name) {
 }
 
 export function importClosure(listed, read, judged, buildOrder = [], limit = MAX_OUTSIDE, pinnedByModule = {},
-                              { leafImports, leafDependencies, edges = new Map() } = {}) {
-  const outside = new Set(), base = new Set();
+                              { leafImports, leafDependencies, edges = new Map(), submission = new Map(), strictCycles = false } = {}) {
+  const outside = new Set(), base = new Set(), active = new Set(), baseOrder = [];
   const visit = (m, from) => {
+    if (strictCycles && active.has(m)) refuse(`import cycle at ${m}`);
     if (outside.has(m) || base.has(m)) return;
+    if (submission.has(m)) refuse(`external module imports submission module ${m}`);
+    active.add(m);
     if (!BASE_ROOT_RE.test(m)) refuse(`${from ? `${from} imports` : 'the gap lists'} ${m}, which is not under an allowed project root`);
     if (m === judged) refuse(`${from ? `${from} imports` : 'the gap lists'} ${m}, the file being judged`);
     if (!edges.has(m)) {
@@ -231,7 +240,7 @@ export function importClosure(listed, read, judged, buildOrder = [], limit = MAX
       if (bytes === null) refuse(`${from ? `${from} imports` : 'the gap lists'} ${m}, which is not a plain file of the base tree`);
       let imports;
       if (isOutside(m)) {
-        try { imports = checkImports(bytes, (x) => PROJECT_RE.test(x)); } catch (e) { if (e instanceof Refused) refuse(`the listed outside module ${m}: ${e.message}`); throw e; }
+        try { imports = checkImports(bytes, (x) => PROJECT_RE.test(x), m.split('.').length === 3); } catch (e) { if (e instanceof Refused) refuse(`the listed outside module ${m}: ${e.message}`); throw e; }
       } else {
         imports = headerImports(new TextDecoder().decode(bytes), m);
       }
@@ -250,7 +259,9 @@ export function importClosure(listed, read, judged, buildOrder = [], limit = MAX
         if (isOutside(x)) refuse(`the base module ${m} imports the outside-written ${x}; it can be built neither before the locked step nor in it`);
         visit(x, m);
       }
+      baseOrder.push(m);
     }
+    active.delete(m);
   };
   for (const m of listed) visit(m, null);
   // Reuse the validated graph: an unrelated import of the submission must not
@@ -266,13 +277,16 @@ export function importClosure(listed, read, judged, buildOrder = [], limit = MAX
     for (const root of roots) collect(root);
     return [...reached];
   };
-  for (const m of outside) pinnedByModule[m] = reachedFrom([m]).filter((n) => base.has(n)).sort();
-  if (leafImports) {
+  for (const [m, imports] of submission) edges.set(m, imports.filter((n) => PROJECT_RE.test(n)));
+  for (const m of [...outside, ...submission.keys()]) pinnedByModule[m] = reachedFrom([m]).filter((n) => base.has(n)).sort();
+  if (submission.size) {
+    leafDependencies.push(...reachedFrom([judged]).filter((n) => outside.has(n)));
+  } else if (leafImports) {
     const reached = reachedFrom(leafImports.filter((n) => PROJECT_RE.test(n)));
     pinnedByModule[judged] = reached.filter((n) => base.has(n)).sort();
     if (leafDependencies) leafDependencies.push(...reached.filter((n) => outside.has(n)));
   }
-  return { outside: [...outside].sort(), base: [...base].sort() };
+  return strictCycles ? { outside: buildOrder, base: baseOrder } : { outside: [...outside].sort(), base: [...base].sort() };
 }
 
 const put = (dir, name, value) => writeFileSync(join(dir, name), value);
@@ -313,6 +327,51 @@ const main = () => {
       }
     }
     put(out, 'cache-inventory.json', JSON.stringify({ scopes, skipped }));
+  } else if (cmd === 'bundle-closure' && a.length === 6) {
+    const [baseDir, importsPath, judgedFile, manifestPath, sourceDir, out] = a;
+    const judged = moduleOf(judgedFile);
+    const listed = new Set(json(importsPath));
+    const files = json(manifestPath);
+    const submission = new Map(files.map(({ path }) => [moduleOf(path), path]));
+    const indexPath = join(baseDir, 'verified-imports.json');
+    const verified = existsSync(indexPath) ? json(indexPath) : {};
+    const allowed = (m) => {
+      if (submission.has(m) || listed.has(m)) return true;
+      if (!OUTSIDE_MODULE_RE.test(m) || !Object.hasOwn(verified, m)) return false;
+      const bytes = readModule(baseDir, m);
+      if (bytes === null || createHash('sha256').update(bytes).digest('hex') !== verified[m])
+        refuse(`verified import source differs from the accepted proof: ${m}`);
+      return true;
+    };
+    for (const [m, path] of submission) {
+      const imports = checkImports(readFileSync(join(sourceDir, path.slice('lean/'.length))), allowed, m === judged, m === judged ? judged : undefined);
+      submission.set(m, imports);
+    }
+    const order = [], visiting = new Set(), done = new Set(), roots = new Set();
+    const visit = (m) => {
+      if (visiting.has(m)) refuse(`import cycle at ${m}`);
+      if (done.has(m)) return;
+      visiting.add(m);
+      for (const dep of submission.get(m)) {
+        if (submission.has(dep)) visit(dep);
+        else if (PROJECT_RE.test(dep)) roots.add(dep);
+      }
+      visiting.delete(m);
+      done.add(m);
+      order.push(m);
+    };
+    visit(judged);
+    if (done.size !== submission.size) refuse('submission contains a module unreachable from the entry');
+    const buildOrder = [], pinnedByModule = {}, leafDependencies = [];
+    const r = importClosure(roots, (m) => readModule(baseDir, m), judged, buildOrder,
+      MAX_OUTSIDE, pinnedByModule, { submission, strictCycles: true, leafDependencies });
+    put(out, 'submission-build-order.txt', order.map((m) => `${m}\n`).join(''));
+    put(out, 'submission-outside-imports.json', JSON.stringify(leafDependencies));
+    put(out, 'outside-pinned-imports.json', JSON.stringify(pinnedByModule));
+    put(out, 'outside-build-order.txt', buildOrder.map((m) => `${m}\n`).join(''));
+    put(out, 'base-imports.txt', r.base.map((m) => `${m}\n`).join(''));
+    put(out, 'outside-imports.txt', r.outside.map((m) => `${m}\n`).join(''));
+    put(out, 'outside-sources.txt', r.outside.map((m) => `base/lean/${m.split('.').join('/')}.lean\n`).join(''));
   } else if ((cmd === 'closure' || cmd === 'assembly-closure') && a.length === 4) {
     const [baseDir, importsPath, judgedFile, out] = a;
     if (!FILE_RE.test(judgedFile)) refuse('the judged file is not a registered community proof path');
@@ -326,7 +385,10 @@ const main = () => {
     const r = importClosure(listed, read, moduleOf(judgedFile), buildOrder,
       cmd === 'assembly-closure' ? (MAX_OUTSIDE + 1) * listed.length : MAX_OUTSIDE, pinnedByModule,
       { leafImports, leafDependencies });
-    if (leafImports) put(out, 'submission-outside-imports.json', JSON.stringify(leafDependencies));
+    if (leafImports) {
+      put(out, 'submission-build-order.txt', moduleOf(judgedFile) + '\n');
+      put(out, 'submission-outside-imports.json', JSON.stringify(leafDependencies));
+    }
     put(out, 'outside-pinned-imports.json', JSON.stringify(pinnedByModule));
     put(out, 'outside-build-order.txt', buildOrder.map((m) => `${m}\n`).join(''));
     put(out, 'base-imports.txt', r.base.map((m) => `${m}\n`).join(''));

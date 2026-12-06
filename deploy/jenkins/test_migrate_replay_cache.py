@@ -117,6 +117,7 @@ class MigrationTests(unittest.TestCase):
                 elif "--export-kproof" in cmd:
                     calls.append("export")
                     (out / Path(cmd[-1]).name).write_bytes(b"export")
+                return subprocess.CompletedProcess(cmd, 0)
 
             with patch.dict(os.environ, GOLDBACH_LEAN_DEP_CACHE=str(self.cache), GOLDBACH_KERNEL_REPLAY="off"), \
                  patch("verify_proof.IMAGE", f"test-image-{i}"), \
@@ -126,6 +127,40 @@ class MigrationTests(unittest.TestCase):
                                                   self.root / "ownership", req)
             self.assertEqual((req / "dep_0.kproof").read_bytes(), b"export")
         self.assertEqual(calls, ["--threads=6", "export", "--threads=6"])
+
+    def test_kproof_dependency_exports_only_after_single_thread_retry(self):
+        work = self.root / "dependency-oom"
+        req = work / "request"
+        req.mkdir(parents=True)
+        (work / "base-imports.txt").write_text("Main\n")
+        out = work / "kproof-deps-out"
+        compiled = work / "kproof-deps-compiled" / Path(module_path(self.base)).with_suffix(".olean")
+        attempts = []
+
+        def sandbox(cmd, **kwargs):
+            if "/toolchain/bin/lean" in cmd:
+                threads = next(a for a in cmd if a.startswith("--threads="))
+                attempts.append(threads)
+                path = out / compiled.name
+                self.assertFalse(path.exists())
+                if threads == "--threads=16":
+                    path.write_bytes(b"incomplete")
+                    return subprocess.CompletedProcess(cmd, 137)
+                path.write_bytes(b"single-thread output")
+            elif cmd[:2] == ["docker", "inspect"]:
+                return subprocess.CompletedProcess(cmd, 0, "true\n")
+            elif "--export-kproof" in cmd:
+                self.assertEqual(compiled.read_bytes(), b"single-thread output")
+                (out / Path(cmd[-1]).name).write_bytes(b"export")
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with patch.dict(os.environ, GOLDBACH_LEAN_DEP_CACHE=""), \
+             patch("verify_proof.subprocess.check_output", return_value=str(self.project)), \
+             patch("verify_proof.subprocess.run", side_effect=sandbox), patch("verify_proof.os.chown"):
+            KProofWorker.prepare_dependencies([self.base], work, self.project, self.root / "tc",
+                                              self.root / "owner", req)
+        self.assertEqual(attempts, ["--threads=16", "--threads=1"])
+        self.assertEqual((req / "dep_0.kproof").read_bytes(), b"export")
 
     def test_unrelated_main_and_old_thread_counts(self):
         scope = ("Main",)

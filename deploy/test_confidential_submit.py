@@ -5,6 +5,8 @@ import json
 import os
 import sqlite3
 import subprocess
+import secrets
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import tempfile
 import unittest
@@ -91,6 +93,393 @@ class ConfidentialDeskAndModerationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(verified["github_uid"], uid)
         return verified["contributor_pass"]
+
+    def test_display_is_unique_across_desks_and_old_heartbeats_cannot_move_it(self):
+        a, b = (gap["id"] for gap in SAMPLE_GAPS)
+        other = desk_mod.Desk(self.state_dir / "other.sqlite3", SAMPLE_GAPS, SECRET, slug="other")
+        alice = self.issue_pass("alice", 101)
+        bob = self.issue_pass("bob", 102)
+        def report(desk, action, payload, auth=alice, now=2100):
+            with patch.object(desk_mod.time, "time", return_value=now):
+                return desk.display_lease(action, payload, auth, now)
+        def register(_):
+            return self.desk.display_lease("register", {"gap": a}, alice, 2100)
+        with patch.object(desk_mod.time, "time", return_value=2100), ThreadPoolExecutor(4) as pool:
+            responses = list(pool.map(register, range(8)))
+        ids = {row["lease_id"] for status, row in responses if status == 200}
+        self.assertEqual(len(responses), sum(s == 200 for s, _ in responses))
+        self.assertEqual(len(ids), 1)
+        first = ids.pop()
+        self.assertEqual(report(other, "register", {"gap": b})[0], 409)
+        self.assertEqual(report(self.desk, "renew", {"lease_id": first}, bob)[0], 410)
+        self.assertEqual(report(self.desk, "register", {"gap": a}, bob)[0], 200)
+        self.assertEqual(sum(self.desk.display_counts(2100).values()), 2)
+        status, moved = report(other, "switch", {"lease_id": first, "gap": b})
+        self.assertEqual(status, 200)
+        self.assertGreater(moved["lease_id"], first)
+        self.assertEqual(report(self.desk, "renew", {"lease_id": first})[0], 410)
+        self.assertEqual(report(self.desk, "switch", {"gap": a, "lease_id": first})[0], 409)
+        self.assertEqual(sum(self.desk.display_counts(2100).values()), 1)
+        renewed = report(other, "renew", {"lease_id": moved["lease_id"]}, now=2160)[1]
+        self.assertEqual(sum(other.display_counts(renewed["expires_at"] - 1).values()), 1)
+        self.assertFalse(other.display_counts(renewed["expires_at"]))
+        self.assertEqual(report(other, "renew", {"lease_id": moved["lease_id"]}, now=renewed["expires_at"])[0], 410)
+        self.assertGreater(report(self.desk, "register", {"gap": a}, now=renewed["expires_at"])[1]["lease_id"],
+                           moved["lease_id"])
+
+    def test_continuous_heartbeat_awards_one_bonus_point_per_hour_and_labels_rankings(self):
+        a, b = (gap["id"] for gap in SAMPLE_GAPS)
+        other = desk_mod.Desk(self.state_dir / "other.sqlite3", SAMPLE_GAPS, SECRET, slug="other")
+        alice = self.issue_pass("alice", 101)
+        t0 = 10_000
+
+        def report(desk, action, payload, now):
+            with patch.object(desk_mod.time, "time", return_value=now):
+                return desk.display_lease(action, payload, alice, now)
+
+        status, first = report(self.desk, "register", {"gap": a}, t0)
+        self.assertEqual(status, 200)
+        self.assertEqual(first["elapsed_seconds"], 0)
+        self.assertEqual(first["credited_hours"], 0)
+        self.assertEqual(first["credited_now"], 0)
+        self.assertEqual(first["heartbeat_bonus_points"], 0)
+        self.assertEqual(first["next_bonus_at"], t0 + 3600)
+
+        # Renew continuously every 120s without dropping; no credit before a full 3600s.
+        lease_id = first["lease_id"]
+        now = t0
+        for _ in range(29):
+            now += 120
+            status, res = report(self.desk, "renew", {"lease_id": lease_id}, now)
+            self.assertEqual(status, 200)
+            self.assertEqual(res["credited_now"], 0)
+            self.assertEqual(res["credited_hours"], 0)
+
+        # Crossing 3600s awards +1 guaranteed point once, even under concurrent renew.
+        now = t0 + 3600
+        def renew_at_hour(_):
+            return self.desk.display_lease("renew", {"lease_id": lease_id}, alice, now)
+        with patch.object(desk_mod.time, "time", return_value=now), ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(renew_at_hour, range(6)))
+        self.assertTrue(all(code == 200 for code, _ in results))
+        self.assertEqual(sum(body["credited_now"] for _, body in results), 1)
+        self.assertTrue(all(body["credited_hours"] == 1 and body["heartbeat_bonus_points"] == 1 for _, body in results))
+
+        # Leaderboard includes alice with +1 point and explicit heartbeat_points, without inflating proofs.
+        with patch.object(desk_mod.time, "time", return_value=now + 10):
+            rankings = self.desk.public_status()["rankings"]
+        self.assertEqual(rankings["proofs"], 0)
+        self.assertEqual(rankings["all_time"], [
+            {"handle": "alice", "accepted": 0, "points": 1, "latest_accepted_at": now, "heartbeat_points": 1},
+        ])
+        self.assertEqual(rankings["hour"], [
+            {"handle": "alice", "accepted": 0, "points": 1, "latest_accepted_at": now, "heartbeat_points": 1},
+        ])
+
+        # Silence past 180s expires the lease and resets the timer, while preserving previously credited points.
+        after_drop = now + 200
+        self.assertEqual(report(self.desk, "renew", {"lease_id": lease_id}, after_drop)[0], 410)
+        status, second = report(self.desk, "register", {"gap": a}, after_drop)
+        self.assertEqual(status, 200)
+        self.assertEqual(second["credited_hours"], 0)
+        self.assertEqual(second["heartbeat_bonus_points"], 1)
+
+        # Switching tasks resets the timer as well; earning an hour on another desk stays isolated to that desk.
+        status, switched = report(other, "switch", {"lease_id": second["lease_id"], "gap": b}, after_drop + 60)
+        self.assertEqual(status, 200)
+        self.assertEqual(switched["credited_hours"], 0)
+        t_other = after_drop + 60
+        for _ in range(30):
+            t_other += 120
+            status, other_res = report(other, "renew", {"lease_id": switched["lease_id"]}, t_other)
+            self.assertEqual(status, 200)
+        self.assertEqual(other_res["heartbeat_bonus_points"], 1)
+
+        # Combine with a real accepted proof on the primary desk: points add up and heartbeat_points stays labeled.
+        with self.desk.transaction(write=True) as conn:
+            conn.execute("""
+                INSERT INTO goldbach_leases (
+                    token_hash, gap, statement_sha256, handle, github_uid, ip_key, claimed_at,
+                    expires_at, absolute_expires_at, run_id, finished_at, verdict, points
+                ) VALUES ('tok1', ?, 'hash', 'Alice', 101, 'net', 0, 0, 0, 77, ?, 'ACCEPTED', 10)
+            """, (a, t_other))
+        with patch.object(desk_mod.time, "time", return_value=t_other + 5):
+            primary_rankings = self.desk.public_status()["rankings"]
+            other_rankings = other.public_status()["rankings"]
+        self.assertEqual(primary_rankings["proofs"], 1)
+        self.assertEqual(primary_rankings["all_time"], [
+            {"handle": "Alice", "accepted": 1, "points": 11, "latest_accepted_at": t_other, "heartbeat_points": 1},
+        ])
+        self.assertEqual(other_rankings["all_time"], [
+            {"handle": "alice", "accepted": 0, "points": 1, "latest_accepted_at": t_other, "heartbeat_points": 1},
+        ])
+
+    def test_direct_submission_and_worker_share_one_row_without_claim(self):
+        gap = SAMPLE_GAPS[0]
+        bob = self.issue_pass("bob", 102)
+        alice = self.issue_pass("alice", 101)
+        self.assertEqual(self.desk.display_lease("register", {"gap": SAMPLE_GAPS[1]["id"]}, alice, 2100)[0], 200)
+        token = "Bearer " + secrets.token_urlsafe(32)
+        body = {"gap": gap["id"], "kind": "prove", "module": gap["module"],
+                "statement_sha256": hashlib.sha256(gap["statement"].encode()).hexdigest(),
+                "source_sha256": "1" * 64, "agent": {"model": "unknown", "harness": "codex", "harness_version": "1"}}
+        def submit(data, auth=alice, key=token):
+            return self.desk.submit_direct(data, key, auth, "192.0.2.20", 2110)
+        self.assertEqual(submit(body, None)[0], 401)
+        self.assertEqual(submit({**body, "source_sha256": "invalid"})[0], 400)
+        with self.desk.transaction() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM goldbach_leases").fetchone()[0], 0)
+        status, receipt = submit(body)
+        self.assertEqual(status, 200, receipt)
+        self.assertEqual(submit(body)[1]["submission_id"], receipt["submission_id"])
+        self.assertEqual(submit(body, bob)[0], 409)
+        self.assertEqual(submit(body, bob, "Bearer " + secrets.token_urlsafe(32))[0], 200)
+        status, result = self.signed_call("authorize", {"gap": gap["id"], "pr": 0, "head": receipt["submission_id"],
+            "kind": "prove", "handle": "alice", "module": gap["module"], "statement_sha256": body["statement_sha256"],
+            "run_id": 501}, 2111)
+        self.assertEqual(status, 200, result)
+        self.assertTrue(submit(body)[1]["already_received"])
+        with self.desk.transaction(write=True) as conn:
+            verdict = {"lemma_id": gap["id"], "run_id": 501, "head_sha": receipt["submission_id"], "verdict": "ACCEPTED"}
+            for now in (2112, 2113):
+                with patch.object(desk_mod.time, "time", return_value=now):
+                    self.desk.record_verdict(verdict, conn)
+            self.assertEqual(conn.execute("SELECT count(*) FROM goldbach_leases").fetchone()[0], 2)
+            row = conn.execute("SELECT github_uid,submitted_at,finished_at,verdict FROM goldbach_leases WHERE run_id=501")
+            self.assertEqual(row.fetchone()[:], (101, 2110, 2112, "ACCEPTED"))
+
+    def test_shared_pool_uses_intake_cutoff_and_one_exact_share_per_uid(self):
+        self.enterContext(patch.dict(os.environ, {"GOLDBACH_SHARED_REWARDS": "1"}))
+        gap = SAMPLE_GAPS[0]
+        sha = hashlib.sha256(gap["statement"].encode()).hexdigest()
+        def register(person, uid, now):
+            token = "Bearer " + secrets.token_urlsafe(32)
+            auth = desk_mod.contributor_pass(SECRET, uid, person, 90000)
+            body = {"gap": gap["id"], "module": gap["module"], "statement_sha256": sha,
+                    "source_sha256": "2" * 64, "agent": {"model": "demo", "harness": "codex"}}
+            status, result = self.desk.submit_direct(body, token, auth, "192.0.2.8", now)
+            self.assertEqual(status, 200, result)
+            head = result["submission_id"]
+            ticket = desk_mod.verify_upload_ticket(SECRET, result["upload_ticket"], now)
+            self.assertTrue(ticket["shared_rewards"])
+            return (head, person, token)
+        def receive(sub, at):
+            code, _ = self.signed_call("reward_receipt", {"gap": gap["id"], "submission": sub[0],
+                "source_sha256": "2"*64, "received_at": at}, at+20)
+            self.assertEqual(code, 200)
+        def authorize(sub, run, now):
+            return self.signed_call("authorize", {"head": sub[0], "gap": gap["id"], "handle": sub[1],
+                "pr": 0, "run_id": run, "statement_sha256": sha, "module": gap["module"]}, now)[0]
+        def finish(sub, run, now):
+            with self.desk.transaction(write=True) as conn, patch.object(desk_mod.time, "time", return_value=now):
+                self.desk.record_verdict({"lemma_id":gap["id"], "head_sha":sub[0], "verdict":"ACCEPTED",
+                                          "run_id":run}, conn)
+        early = register("alice", 101, 2100)
+        first = register("bob", 102, 2110)
+        self.assertEqual(authorize(first, 502, 2111), 503)
+        receive(first, 2111)
+        self.assertEqual(authorize(first, 502, 2112), 200)
+        finish(first, 502, 2120)
+        cutoff = 5720
+        receive(early, 2101)
+        last = register("carol", 103, cutoff-2)
+        duplicate = register("alice", 101, cutoff-2)
+        late = register("dave", 104, cutoff-1)
+        receive(last, cutoff-1)
+        receive(duplicate, cutoff-1)
+        receive(late, cutoff)
+        self.assertEqual(authorize(late, 505, cutoff+10), 409)
+        with self.desk.transaction() as conn:
+            self.assertEqual(self.desk.direct_task(conn, {"gap":gap["id"]}, cutoff)[0], 409)
+        self.assertEqual(self.signed_call("publication_window", {"gap":gap["id"], "run_id":502}, cutoff-1)[1]["wait_seconds"], 1)
+        self.assertEqual(self.signed_call("publication_window", {"gap":gap["id"], "run_id":502}, cutoff)[1]["wait_seconds"], 0)
+        self.assertEqual(self.desk.finalize_rewards(cutoff, cutoff), 0)
+        for run, sub in enumerate((last, duplicate, early), 510):
+            self.assertEqual(authorize(sub, run, cutoff+2), 200)
+            finish(sub, run, cutoff+3)
+        self.assertEqual(self.desk.finalize_rewards(cutoff-1, cutoff+4), 0)
+        self.assertEqual(self.desk.finalize_rewards(cutoff, cutoff+4), 1)
+        self.assertEqual(self.desk.finalize_rewards(cutoff, cutoff+5), 0)
+        quoted = self.desk.points(gap["id"], 2110)
+        with self.desk.transaction() as conn:
+            rows = conn.execute("SELECT github_uid,numerator,denominator FROM reward_shares ORDER BY github_uid")
+            self.assertEqual([tuple(r) for r in rows], [(i, quoted, 3) for i in (101,102,103)])
+        info = self.desk.lease_status(early[2], cutoff+6)[1]
+        self.assertEqual(info["account_share"], {"numerator":quoted, "denominator":3})
+        with patch.object(desk_mod.time, "time", return_value=cutoff+6):
+            board = self.desk.public_status()
+        self.assertEqual(len(board["rankings"]["all_time"]), 3)
+        self.assertEqual(board["rankings"]["proofs"], 1)
+        self.assertEqual(board["agent_rankings"]["proofs"], 1)
+        self.assertAlmostEqual(sum(r["points"] for r in board["rankings"]["all_time"]), quoted)
+        self.assertAlmostEqual(board["agent_rankings"]["harnesses"][0]["points"], quoted)
+
+    def test_shared_pool_clock_skew_anchors_cutoff_and_isolates_corrupted_pools(self):
+        self.enterContext(patch.dict(os.environ, {"GOLDBACH_SHARED_REWARDS": "1"}))
+        a, b = SAMPLE_GAPS
+        def accept(gap, uid, handle, submit_at, received_at, accept_at, run_id, *, intake_now=None):
+            sha = hashlib.sha256(gap["statement"].encode()).hexdigest()
+            token = "Bearer " + secrets.token_urlsafe(32)
+            auth = desk_mod.contributor_pass(SECRET, uid, handle, 999999)
+            body = {"gap": gap["id"], "module": gap["module"], "statement_sha256": sha,
+                    "source_sha256": "3" * 64, "agent": {"model": "demo", "harness": "codex"}}
+            st, res = self.desk.submit_direct(body, token, auth, "192.0.2.8", submit_at)
+            self.assertEqual(st, 200, res)
+            sub_id = res["submission_id"]
+            self.assertEqual(self.signed_call("reward_receipt", {
+                "gap": gap["id"], "submission": sub_id, "source_sha256": "3" * 64, "received_at": received_at
+            }, received_at)[0], 200)
+            self.assertEqual(self.signed_call("authorize", {
+                "head": sub_id, "gap": gap["id"], "handle": handle, "pr": 0,
+                "run_id": run_id, "statement_sha256": sha, "module": gap["module"]
+            }, submit_at + 1)[0], 200)
+            with self.desk.transaction(write=True) as conn, patch.object(desk_mod.time, "time", return_value=accept_at):
+                self.desk.record_verdict({"lemma_id": gap["id"], "head_sha": sub_id, "verdict": "ACCEPTED",
+                                          "run_id": run_id}, conn, intake_now=intake_now)
+            return sub_id
+
+        # CI is 4000s ahead. A queued opener starts the hour at acceptance, not at upload.
+        accept(a, 101, "alice", submit_at=2000, received_at=6000, accept_at=2010, run_id=601, intake_now=6010)
+        with self.desk.transaction() as conn:
+            opened_at, closes_at = conn.execute(
+                "SELECT opened_at, closes_at FROM reward_pools WHERE target=?", (a["id"],)
+            ).fetchone()
+        self.assertEqual((opened_at, closes_at), (2010, 5610))
+        accept(a, 103, "carol", submit_at=5608, received_at=9609, accept_at=5700, run_id=603, intake_now=9700)
+        with self.desk.transaction() as conn:
+            self.assertEqual(self.desk.direct_task(conn, {"gap": a["id"]}, 5610)[0], 409)
+        gate = self.signed_call("publication_window", {"gap": a["id"], "run_id": 601}, 5609)[1]
+        self.assertEqual((gate["wait_seconds"], gate["closes_at"], gate["intake_closes_at"]), (1, 5610, 9610))
+        self.assertEqual(self.desk.finalize_rewards(9609, 5700), 0)
+        self.assertEqual(self.desk.finalize_rewards(9610, 5700), 1)
+        with self.desk.transaction() as conn:
+            self.assertEqual([tuple(r) for r in conn.execute(
+                "SELECT github_uid,denominator FROM reward_shares ORDER BY github_uid")], [(101, 2), (103, 2)])
+
+        # With CI behind, its watermark alone cannot close a window still open on the Desk.
+        accept(b, 102, "bob", submit_at=6020, received_at=2021, accept_at=6025, run_id=602, intake_now=2025)
+        gate = self.signed_call("publication_window", {"gap": b["id"], "run_id": 602}, 9624)[1]
+        self.assertEqual((gate["wait_seconds"], gate["intake_closes_at"]), (1, 5625))
+        self.assertEqual(self.desk.finalize_rewards(5625, 9624), 0)
+
+        # A full batch of corrupted pools cannot keep a healthy pool out of the next batch.
+        with self.desk.transaction(write=True) as conn:
+            conn.executemany("""INSERT INTO reward_pools(target, version, opener, points, opened_at, closes_at)
+                                VALUES (?, 'v1', 'deadbeef', 10, 1000, 4600)""",
+                             [(f"L-corrupt-{i}",) for i in range(100)])
+        with self.assertLogs(level="ERROR"):
+            self.assertEqual(self.desk.finalize_rewards(10000, 10000), 0)
+        self.assertEqual(self.desk.finalize_rewards(10000, 10000), 1)
+        with self.desk.transaction() as conn:
+            b_final = conn.execute("SELECT finalized_at FROM reward_pools WHERE target=?", (b["id"],)).fetchone()[0]
+            c_final = conn.execute("SELECT finalized_at FROM reward_pools WHERE target='L-corrupt-0'").fetchone()[0]
+        self.assertEqual(b_final, 10000)
+        self.assertIsNone(c_final)
+
+    def test_grace_period_allows_display_report_respects_claims_closed_and_keeps_queued_shared_active(self):
+        self.enterContext(patch.dict(os.environ, {"GOLDBACH_SHARED_REWARDS": "1"}))
+        gap = SAMPLE_GAPS[0]
+        sha = hashlib.sha256(gap["statement"].encode()).hexdigest()
+        def register(uid, handle, submit_at, received_at):
+            token = "Bearer " + secrets.token_urlsafe(32)
+            auth = desk_mod.contributor_pass(SECRET, uid, handle, 999999)
+            body = {"gap": gap["id"], "module": gap["module"], "statement_sha256": sha,
+                    "source_sha256": "4" * 64, "agent": {"model": "demo", "harness": "codex"}}
+            st, res = self.desk.submit_direct(body, token, auth, "192.0.2.9", submit_at)
+            self.assertEqual(st, 200, res)
+            sub_id = res["submission_id"]
+            self.assertEqual(self.signed_call("reward_receipt", {
+                "gap": gap["id"], "submission": sub_id, "source_sha256": "4" * 64, "received_at": received_at
+            }, received_at)[0], 200)
+            return token, sub_id, auth
+
+        _, sub_a, _ = register(101, "alice", 2000, 2001)
+        self.assertEqual(self.signed_call("authorize", {
+            "head": sub_a, "gap": gap["id"], "handle": "alice", "pr": 0,
+            "run_id": 701, "statement_sha256": sha, "module": gap["module"]
+        }, 2002)[0], 200)
+        record = {"lemma_id": gap["id"], "head_sha": sub_a, "verdict": "ACCEPTED", "run_id": 701, "run_attempt": 1}
+        with self.desk.transaction(write=True) as conn, patch.object(desk_mod.time, "time", return_value=2010):
+            conn.execute("CREATE TABLE IF NOT EXISTS verdicts (run_id INTEGER, attempt INTEGER, body BLOB, PRIMARY KEY (run_id, attempt))")
+            conn.execute("INSERT OR IGNORE INTO verdicts VALUES (?, 1, ?)", (701, json.dumps(record).encode()))
+            self.desk.record_verdict(record, conn)
+
+        # Grace period is open until 5610: display-register succeeds before cutoff and fails at cutoff.
+        carol = desk_mod.contributor_pass(SECRET, 103, "carol", 999999)
+        with patch.object(desk_mod.time, "time", return_value=2050):
+            self.assertEqual(self.desk.display_lease("register", {"gap": gap["id"]}, carol, 2050)[0], 200)
+        with patch.object(desk_mod.time, "time", return_value=5610):
+            self.assertEqual(self.desk.display_lease("register", {"gap": gap["id"]}, carol, 5610)[0], 409)
+
+        # Queued on-time shared submission stays pending past SUBMISSION_SECONDS without emitting 'expired'.
+        bob_token, _, _ = register(102, "bob", 2050, 2051)
+        later = 2050 + desk_mod.SUBMISSION_SECONDS + 100
+        self.assertEqual(self.desk.lease_status(bob_token, later)[1]["state"], "submitted")
+        with self.desk.transaction() as conn:
+            self.assertEqual(self.desk.claim_summary_for(conn, gap["id"], later)["pending_verifications"], 1)
+            self.assertEqual(self.desk.claim_counts(conn, later, gap["id"])[gap["id"]], (0, 1))
+            self.assertEqual(self.desk.active_assignments(conn, later)[gap["id"]], "submitted")
+        with patch.object(desk_mod.time, "time", return_value=later):
+            status = self.desk.public_status()
+        self.assertEqual(status["active"], 1)
+        self.assertFalse(any(a["kind"] == "expired" for a in status["activities"]))
+
+        # Maintainer claims_closed takes precedence even during an open grace period.
+        self.desk.gaps[gap["id"]]["claims_closed"] = True
+        try:
+            with self.desk.transaction() as conn:
+                self.assertEqual(self.desk.direct_task(conn, {"gap": gap["id"]}, now=2050)[0], 409)
+            with patch.object(desk_mod.time, "time", return_value=2050):
+                self.assertEqual(self.desk.display_lease("register", {"gap": gap["id"]}, carol, 2050)[0], 409)
+        finally:
+            self.desk.gaps[gap["id"]].pop("claims_closed", None)
+
+    def test_cutover_preserves_target_with_an_older_claim(self):
+        gap = SAMPLE_GAPS[0]
+        with patch.dict(os.environ, {"GOLDBACH_SHARED_REWARDS": "0"}):
+            self.assertEqual(self.desk.claim({"handle":"alice","gap":gap["id"]}, "192.0.2.8", 2100)[0], 201)
+        with patch.dict(os.environ, {"GOLDBACH_SHARED_REWARDS":"1"}), self.desk.transaction(write=True) as conn:
+            self.assertIsNone(self.desk.reward_pool(conn, gap, allocate=True))
+            self.assertIsNotNone(self.desk.reward_pool(conn, SAMPLE_GAPS[1], allocate=True))
+
+    def test_cli_prepare_submit_retry_and_status_without_claim(self):
+        repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(contextlib.chdir(repo))
+        cli.command("git", "init", "-b", "main")
+        (repo / "research").mkdir()
+        (repo / "research/gaps.json").write_text(json.dumps({"gaps": SAMPLE_GAPS}), encoding="utf-8")
+        def commit(message):
+            cli.command("git", "add", ".")
+            cli.command("git", "-c", "user.name=Alice", "-c", "user.email=a@example.org", "commit", "-m", message)
+        commit("catalogue")
+        cli.command("git", "update-ref", "refs/remotes/origin/main", "HEAD")
+        cli.command("git", "switch", "-c", "my-proof")
+        gap = SAMPLE_GAPS[0]
+        auth = self.issue_pass("alice", 101)
+        self.enterContext(patch.object(desk_mod.time, "time", return_value=2110))
+        self.enterContext(patch.object(cli, "authenticated_login", return_value="alice"))
+        self.enterContext(patch.object(cli, "ensure_contributor_pass", return_value=auth))
+        def request(action, data, token=None, *, problem="goldbach", auth_pass=None):
+            headers = {"X-Goldbach-Auth": auth_pass, "Authorization": "Bearer " + (token or "")}
+            status, result = self.desk.dispatch("/api/desk/" + action, data, headers, "192.0.2.1", b"{}")
+            self.assertEqual(status, 200, result)
+            return result
+        self.enterContext(patch.object(cli, "desk", side_effect=request))
+        upload = self.enterContext(patch.object(cli, "upload_private_bundle", return_value={}))
+        def invoke(*args):
+            with patch.object(sys, "argv", ["goldbach.py", *args]), contextlib.redirect_stdout(io.StringIO()) as out:
+                cli.main()
+            return out.getvalue()
+        template = json.loads(invoke("prepare", gap["id"]))["template"]
+        file = repo / gap["file"]
+        file.parent.mkdir(parents=True)
+        file.write_text(template.replace("  sorry", "  intro n\n  rfl"), encoding="utf-8")
+        commit("proof")
+        args = ("submit", "--gap", gap["id"], "--model", "unknown", "--harness", "codex", "--no-kproof")
+        self.assertTrue(json.loads(invoke(*args))["submitted"])
+        self.assertIn("already requested", invoke(*args))
+        self.assertEqual(upload.call_count, 1)
+        self.assertEqual(json.loads(invoke("status", "--gap", gap["id"], "--json"))["gap"], gap["id"])
 
     def test_private_submission_redacts_public_feed_until_accepted_and_published(self):
         now = 2000

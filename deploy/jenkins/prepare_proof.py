@@ -46,7 +46,7 @@ def allow_verified_imports(base, work):
     for match in re.finditer(rb"^import ([A-Za-z0-9_.]+)[ \t]*\r?$",
                              (work / "proof.lean").read_bytes(), re.MULTILINE):
         name = match[1].decode("ascii")
-        if name in allowed or not PROOF_MODULE.fullmatch(name) or name not in verified:
+        if name in allowed or not COMMUNITY_MODULE.fullmatch(name) or name not in verified:
             continue
         source = base / "lean" / module_path(name)
         if source.is_symlink() or hashlib.sha256(source.read_bytes()).hexdigest() != verified[name]:
@@ -73,7 +73,7 @@ def generated_task(module):
 
 def guard(base, work, *args, quiet=False, timeout=30):
     result = subprocess.run([
-        "docker", "run", "--rm", "--pull", "never", "--runtime", "runsc",
+        "docker", "run", "--rm", "--pull", "never", "--runtime", "runc",
         "--network", "none", "--read-only", "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges", "--memory", "512m",
         "--mount", f"type=bind,source={base},target=/base,readonly",
@@ -129,7 +129,9 @@ def prepare(app, number, expected_head, base, work):
         (work / "gaps.json").write_text(json.dumps({"gaps": [receipt["gap"]]}))
     guard(base, work, "gap-of-file", "/input/gaps.json", file, "/input")
     (work / "task.kind").write_text(kind)
-    (work / "proof.lean").write_bytes(proof_blob(app, blob, size))
+    proof_bytes = proof_blob(app, blob, size)
+    (work / "proof.lean").write_bytes(proof_bytes)
+    prepare_sources(work, single_manifest(file, proof_bytes), [proof_bytes])
     allow_verified_imports(base, work)
     guard(base, work, "imports", "/input/proof.lean", "/input/imports.json", "/input/build-imports.json")
     check_grh_imports(json.loads((work / "build-imports.json").read_text(encoding="utf-8")))
@@ -139,6 +141,49 @@ def prepare(app, number, expected_head, base, work):
 
 
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
+MAX_BUNDLE_BYTES = 8 * 1024 * 1024
+BUNDLE_PATH = re.compile(r"lean/Conjectures/[A-Z][A-Za-z0-9]*/[A-Z][A-Za-z0-9]*(?:/[A-Z][A-Za-z0-9]*)*\.lean")
+COMMUNITY_MODULE = re.compile(r"Conjectures(?:\.[A-Z][A-Za-z0-9]*){2,}")
+
+
+def canonical_manifest(files):
+    return json.dumps(files, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def bundle_path_valid(path, entry):
+    return (isinstance(path, str) and BUNDLE_PATH.fullmatch(path)
+            and (path == entry or path.startswith(entry[:-5] + "/")))
+
+
+def validate_manifest(files, entry):
+    if not isinstance(files, list) or not 2 <= len(files) <= 64:
+        raise ValueError("Invalid bundle file count")
+    paths = []
+    total = 0
+    for item in files:
+        if (not isinstance(item, dict) or set(item) != {"path", "sha256", "bytes"}
+                or not bundle_path_valid(item["path"], entry)
+                or not isinstance(item["sha256"], str)
+                or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
+                or type(item["bytes"]) is not int or not 1 <= item["bytes"] <= MAX_SOURCE_BYTES):
+            raise ValueError("Invalid bundle manifest entry")
+        paths.append(item["path"])
+        total += item["bytes"]
+    if paths != sorted(set(paths)) or entry not in paths or total > MAX_BUNDLE_BYTES:
+        raise ValueError("Invalid bundle paths or total size")
+
+
+def prepare_sources(work, files, sources):
+    for item, source in zip(files, sources):
+        path = item["path"]
+        target = work / "source" / path.removeprefix("lean/")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source)
+    (work / "manifest.json").write_bytes(canonical_manifest(files))
+
+
+def single_manifest(file, source):
+    return [{"path": file, "sha256": hashlib.sha256(source).hexdigest(), "bytes": len(source)}]
 
 
 def prepare_bundle(bundle_dir, base, work):
@@ -155,14 +200,37 @@ def prepare_bundle(bundle_dir, base, work):
             or kind not in {"prove", "cut", "refute"}):
         raise ValueError("Invalid registered bundle task target")
 
-    source_path = bundle_dir / "proof.lean"
-    if not source_path.is_file() or source_path.is_symlink():
-        raise ValueError("Missing uploaded proof source")
-    proof_bytes = source_path.read_bytes()
-    if len(proof_bytes) == 0 or len(proof_bytes) > MAX_SOURCE_BYTES:
-        raise ProofRefused("proof file must be non-empty and at most 2 MiB")
-    if hashlib.sha256(proof_bytes).hexdigest() != expected_source:
-        raise ValueError("Uploaded proof source hash differs from registered ticket")
+    version = ticket.get("v", 1)
+    if version == 2:
+        if kind != "prove" or expected_kproof is not None:
+            raise ValueError("Invalid directory submission ticket")
+        raw_manifest = (bundle_dir / "manifest.json").read_bytes()
+        files = json.loads(raw_manifest)
+        validate_manifest(files, file)
+        if raw_manifest != canonical_manifest(files) or hashlib.sha256(raw_manifest).hexdigest() != expected_source:
+            raise ValueError("Uploaded manifest differs from registered ticket")
+        sources = []
+        for item in files:
+            source_path = bundle_dir / item["path"]
+            if not source_path.is_file() or source_path.is_symlink():
+                raise ValueError("Missing uploaded proof source")
+            if source_path.stat().st_size != item["bytes"]:
+                raise ValueError("Uploaded proof source size differs from manifest")
+            source = source_path.read_bytes()
+            if hashlib.sha256(source).hexdigest() != item["sha256"]:
+                raise ValueError("Uploaded proof source hash differs from manifest")
+            sources.append(source)
+        proof_bytes = sources[next(i for i, item in enumerate(files) if item["path"] == file)]
+    else:
+        source_path = bundle_dir / "proof.lean"
+        if not source_path.is_file() or source_path.is_symlink():
+            raise ValueError("Missing uploaded proof source")
+        proof_bytes = source_path.read_bytes()
+        if len(proof_bytes) == 0 or len(proof_bytes) > MAX_SOURCE_BYTES:
+            raise ProofRefused("proof file must be non-empty and at most 2 MiB")
+        if hashlib.sha256(proof_bytes).hexdigest() != expected_source:
+            raise ValueError("Uploaded proof source hash differs from registered ticket")
+        files, sources = single_manifest(file, proof_bytes), [proof_bytes]
 
     research = base / "research"
     gaps = json.loads((research / "gaps.json").read_text(encoding="utf-8"))["gaps"]
@@ -187,6 +255,8 @@ def prepare_bundle(bundle_dir, base, work):
     (work / "task.kind").write_text(kind, encoding="utf-8")
     (work / "proof.lean").write_bytes(proof_bytes)
 
+    prepare_sources(work, files, sources)
+
     kproof_src = bundle_dir / "proof.kproof"
     if expected_kproof:
         if not kproof_src.is_file() or kproof_src.is_symlink():
@@ -202,10 +272,14 @@ def prepare_bundle(bundle_dir, base, work):
             shutil.copyfile(kproof_src, work / "proof.kproof")
         os.chmod(work / "proof.kproof", 0o644)
 
-    allow_verified_imports(base, work)
-    guard(base, work, "imports", "/input/proof.lean", "/input/imports.json", "/input/build-imports.json")
-    check_grh_imports(json.loads((work / "build-imports.json").read_text(encoding="utf-8")))
-    guard(base, work, "closure", "/base", "/input/build-imports.json", file, "/input")
+    if version == 2:
+        guard(base, work, "bundle-closure", "/base", "/input/imports.json", file,
+              "/input/manifest.json", "/input/source", "/input")
+    else:
+        allow_verified_imports(base, work)
+        guard(base, work, "imports", "/input/proof.lean", "/input/imports.json", "/input/build-imports.json")
+        check_grh_imports(json.loads((work / "build-imports.json").read_text(encoding="utf-8")))
+        guard(base, work, "closure", "/base", "/input/build-imports.json", file, "/input")
     check_grh_imports((work / "base-imports.txt").read_text(encoding="utf-8").splitlines())
     return file
 

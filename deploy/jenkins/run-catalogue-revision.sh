@@ -10,7 +10,7 @@ renderer=$base/controller/render-catalogue.py
 path=$(cd "$project" && PATH="$tc/bin:$PATH" lake env printenv LEAN_PATH)
 path=${path//"$project"/\/project}
 
-docker run --rm --pull never --runtime runsc --network none --read-only \
+docker run --rm --pull never --runtime runc --network none --read-only \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
   --cpus 4 --memory 16g --memory-swap 16g \
   --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 \

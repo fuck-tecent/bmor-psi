@@ -126,7 +126,11 @@ def build(root):
         raise ValueError("A published task source was removed")
     for key in ("file", "module"):
         paths = [g[key].casefold() for desk in desks.values() for g in desk["gaps"] if key in g]
-        if len(paths) != len(set(paths)):
+        locations = set(paths)
+        if key == "file" and any(str(parent) + ".lean" in locations
+                                 for path in paths for parent in Path(path).parents):
+            raise ValueError("Proof file is inside another task's auxiliary directory")
+        if len(paths) != len(locations):
             raise ValueError(f"Conflicting proof {key} in the catalogue")
     for desk in desks.values():
         ids = {g["id"] for g in desk["gaps"]}

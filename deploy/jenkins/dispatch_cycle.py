@@ -2,12 +2,14 @@
 
 import argparse
 import json
+import os
 import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
 
 import jenkins_dispatch
+from dispatch_queue import build_policy
 from github_app import GitHubApp, RateLimited
 from jenkins_client import Jenkins
 from route_deliveries import process
@@ -15,7 +17,8 @@ from site_inputs import prepare_main_site
 
 
 def cycle(db, github, jenkins, jobs, *, site_input_root=None, first_job_id=1,
-          first_formal_job_id=1, formal_canary_pr=None):
+          first_formal_job_id=1, formal_canary_pr=None, submissions_dir=None,
+          queue_policy=None):
     jenkins_dispatch.initialize(db)
     db.execute("""CREATE TABLE IF NOT EXISTS github_dispatch_cooldown (
         id INTEGER PRIMARY KEY CHECK (id=1), retry_at INTEGER NOT NULL
@@ -43,7 +46,15 @@ def cycle(db, github, jenkins, jobs, *, site_input_root=None, first_job_id=1,
             prepare_main_site(github, job_id, sha, pr, site_input_root)
         return True
 
-    jenkins_dispatch.dispatch(db, jenkins, jobs, prepare, first_job_id=first_job_id)
+    policy_factory = (lambda _lane: build_policy(queue_policy)) if queue_policy else None
+    jenkins_dispatch.dispatch(
+        db, jenkins, jobs, prepare,
+        first_job_id=first_job_id,
+        first_formal_job_id=first_formal_job_id,
+        formal_canary_pr=formal_canary_pr,
+        submissions_dir=submissions_dir,
+        policy_factory=policy_factory,
+    )
     jenkins_dispatch.collect(db, jenkins)
 
 
@@ -56,6 +67,8 @@ def main():
     parser.add_argument("--jenkins-credential", required=True, type=Path)
     parser.add_argument("--jobs", required=True, type=Path)
     parser.add_argument("--site-input-root", type=Path)
+    parser.add_argument("--submissions-dir", type=Path)
+    parser.add_argument("--queue-policy")
     parser.add_argument("--first-job-id", type=int, default=1)
     parser.add_argument("--first-formal-job-id", type=int, default=1)
     parser.add_argument("--formal-canary-pr", type=int)
@@ -67,10 +80,15 @@ def main():
 
     jobs = json.loads(args.jobs.read_text())
     client = Jenkins(args.jenkins_url, args.jenkins_user, args.jenkins_credential.read_text().strip())
+    submissions_dir = args.submissions_dir or Path(os.environ.get(
+        "GOLDBACH_SUBMISSIONS_DIR",
+        str(Path(args.database).resolve().with_name("submissions")),
+    ))
     with closing(sqlite3.connect(args.database, timeout=15)) as db:
         cycle(db, GitHubApp(args.github_key), client, jobs, site_input_root=args.site_input_root,
               first_job_id=args.first_job_id, first_formal_job_id=args.first_formal_job_id,
-              formal_canary_pr=args.formal_canary_pr)
+              formal_canary_pr=args.formal_canary_pr, submissions_dir=submissions_dir,
+              queue_policy=args.queue_policy)
 
 
 if __name__ == "__main__":

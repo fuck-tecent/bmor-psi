@@ -1,11 +1,16 @@
-"""Build one-file proof commits in a bare cache and fast-forward main once."""
+"""Build proof commits in a bare cache and fast-forward main once."""
 
 import base64
+import hashlib
 import os
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from github_revision import REPO, SHA
+
+
+def git_blob(content):
+    return hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
 
 
 class MainMoved(ValueError):
@@ -43,10 +48,16 @@ class ProofGit:
         return revision
 
     def entries(self, revision, paths):
-        wanted = set(paths)
+        wanted = set()
+        roots = set()
         for path in paths:
-            wanted.update(str(parent) for parent in Path(path).parents)
-        result = self.git("ls-tree", "-rtz", revision, "--", "lean")
+            name = PurePosixPath(path)
+            roots.add(name.parts[0])
+            wanted.add(path)
+            wanted.update(parent.as_posix() for parent in name.parents)
+        if not roots:
+            return {}
+        result = self.git("ls-tree", "-rtz", revision, "--", *sorted(roots))
         entries = {}
         for line in result.stdout.split(b"\0"):
             if line:
@@ -58,17 +69,18 @@ class ProofGit:
                 entries[name] = {"mode": mode, "type": kind, "sha": sha}
         return entries
 
-    def append(self, parent, path, content, expected_blob, message, author, email):
-        blob = self.git("hash-object", "-w", "--stdin", data=content).stdout.decode().strip()
-        if blob != expected_blob:
-            raise OSError("Git did not preserve the verified bytes")
-        self.git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+    def append(self, parent, sources, message, author, email):
+        for path, content in sources.items():
+            blob = self.git("hash-object", "-w", "--stdin", data=content).stdout.decode().strip()
+            if blob != git_blob(content):
+                raise OSError("Git did not preserve the verified bytes")
+            self.git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
         tree = self.git("write-tree").stdout.decode().strip()
         sha = self.git("commit-tree", tree, "-p", parent, "-F", "-", data=message.encode(),
                        env={"GIT_AUTHOR_NAME": author, "GIT_AUTHOR_EMAIL": email}).stdout.decode().strip()
         change = self.git("diff-tree", "--no-commit-id", "--name-status", "-r", parent, sha).stdout
-        if not SHA.fullmatch(sha) or change != f"A\t{path}\n".encode():
-            raise OSError("Proof commit must add exactly its verified file")
+        if not SHA.fullmatch(sha) or sorted(change.splitlines()) != sorted(f"A\t{path}".encode() for path in sources):
+            raise OSError("Proof commit must add exactly its verified files")
         return sha
 
     def push(self, revision):

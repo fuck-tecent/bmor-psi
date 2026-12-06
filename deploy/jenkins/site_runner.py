@@ -8,10 +8,12 @@ import socketserver
 import sqlite3
 import subprocess
 import tempfile
+from collections import OrderedDict, deque
 from contextlib import closing, contextmanager
 from pathlib import Path
 from threading import BoundedSemaphore, Event, Lock, Thread
 
+import failure_archive
 from assemble import poll as poll_assemblies
 
 from desk_outbox import clear_active_job, initialize, mark_active_job
@@ -41,67 +43,201 @@ KPROOF_WORKER = KProofWorker(Path(os.environ.get("GOLDBACH_KPROOF_STAGE_DIR", "/
 class ActiveProofRegistry:
     """Track in-flight proof containers per PR and stop superseded revisions."""
 
+    MAX_RECENT_BUNDLE_KEYS = 4096
+
     def __init__(self):
         self._lock = Lock()
         self._runs = {}
+        self._latest_bundle_jobs = OrderedDict()
+
+    def _prune_bundle_watermarks_locked(self):
+        """Evict oldest watermarks past MAX_RECENT_BUNDLE_KEYS, pinning any newer than an active job."""
+        if len(self._latest_bundle_jobs) <= self.MAX_RECENT_BUNDLE_KEYS:
+            return
+        active_ids = [
+            e["job_id"] for e in self._runs.values()
+            if e["pr"] == 0 and e["job_id"] is not None
+        ]
+        min_active = min(active_ids) if active_ids else None
+        evictable = []
+        for k, (wm_job_id, _wm_head) in self._latest_bundle_jobs.items():
+            if len(self._latest_bundle_jobs) - len(evictable) <= self.MAX_RECENT_BUNDLE_KEYS:
+                break
+            if min_active is None or wm_job_id <= min_active:
+                evictable.append(k)
+        for k in evictable:
+            self._latest_bundle_jobs.pop(k, None)
+
+    def _claim_removals_locked(self, entry, targets):
+        for name in entry["containers"]:
+            if name in entry["removed_containers"]:
+                continue
+            if name in entry["removing_containers"]:
+                entry["retry_remove_containers"].add(name)
+                continue
+            entry["removing_containers"].add(name)
+            targets.append((entry, name))
+
+    def _remove_containers(self, targets, *, log_prefix=None):
+        pending = deque(targets)
+        try:
+            while pending:
+                entry, name = pending.popleft()
+                if log_prefix is not None:
+                    logging.info("%s %s", log_prefix, name)
+                succeeded = False
+                exc_propagating = True
+                try:
+                    try:
+                        res = subprocess.run(
+                            ["docker", "rm", "-f", "-v", name],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15,
+                        )
+                    except (OSError, subprocess.SubprocessError):
+                        logging.warning("Could not remove superseded container %s", name, exc_info=True)
+                    else:
+                        rc = getattr(res, "returncode", None)
+                        if type(rc) is int and rc == 0:
+                            succeeded = True
+                        else:
+                            logging.warning("docker rm returned %s for superseded container %s", rc, name)
+                    exc_propagating = False
+                finally:
+                    with self._lock:
+                        if not exc_propagating and succeeded:
+                            entry["removing_containers"].discard(name)
+                            entry["retry_remove_containers"].discard(name)
+                            if name in entry["containers"]:
+                                entry["removed_containers"].add(name)
+                        elif (
+                            not exc_propagating
+                            and name in entry["retry_remove_containers"]
+                            and name in entry["containers"]
+                        ):
+                            entry["retry_remove_containers"].discard(name)
+                            pending.append((entry, name))
+                        else:
+                            entry["removing_containers"].discard(name)
+                            entry["retry_remove_containers"].discard(name)
+        finally:
+            if pending:
+                with self._lock:
+                    for entry, name in pending:
+                        entry["removing_containers"].discard(name)
+                        entry["retry_remove_containers"].discard(name)
 
     def supersede(self, pr, current_head):
         if pr <= 0:
             return
-        stale = []
+        targets = []
         with self._lock:
             for entry in self._runs.values():
                 if entry["pr"] == pr and entry["head"] != current_head:
                     entry["cancelled"].set()
-                    stale.extend(entry["containers"])
-        for name in stale:
-            subprocess.run(["docker", "rm", "-f", name],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+                    self._claim_removals_locked(entry, targets)
+        self._remove_containers(targets)
 
-    def register_bundle(self, handle, gap, current_head):
-        if not handle or not gap or not current_head:
+    def register_bundle(
+        self, handle, gap, current_head, *,
+        kind="", module="", statement_sha256="", shared=False, job_id=None,
+    ):
+        if shared or not handle or not gap or not current_head:
             return
-        stale = []
-        key = (handle.casefold(), gap)
+        targets = []
+        key = (handle.casefold(), gap, kind, module, statement_sha256)
         with self._lock:
-            for entry in self._runs.values():
-                if entry["pr"] == 0 and entry["head"] == current_head:
-                    entry["bundle_key"] = key
-                elif entry.get("bundle_key") == key and entry["head"] != current_head:
-                    entry["cancelled"].set()
-                    stale.extend(entry["containers"])
-        for name in stale:
-            logging.info("Cancelling superseded bundle container %s for %s on %s", name, handle, gap)
-            subprocess.run(["docker", "rm", "-f", name],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+            current_entries = [
+                entry for entry in self._runs.values()
+                if entry["pr"] == 0
+                and entry["head"] == current_head
+                and (job_id is None or entry["job_id"] in (None, job_id))
+            ]
+            # Pass 1: resolve the latest winning (job_id, head) before cancelling anyone.
+            matching_others = [
+                entry for entry in self._runs.values()
+                if entry not in current_entries
+                and entry.get("bundle_key") == key
+                and entry["head"] != current_head
+            ]
+            best = self._latest_bundle_jobs.get(key)
+            for entry in matching_others:
+                other_job_id = entry["job_id"]
+                if other_job_id is not None and not entry["cancelled"].is_set():
+                    if best is None or other_job_id > best[0]:
+                        best = (other_job_id, entry["head"])
+
+            superseded_by_newer = False
+            effective_job_id = job_id
+            if job_id is not None and best is not None and best[0] > job_id:
+                if best[1] != current_head:
+                    superseded_by_newer = True
+                else:
+                    # Same-head retry of the winning head inherits the winning head's rank.
+                    effective_job_id = best[0]
+
+            # Pass 2: a superseded caller only cancels itself; only the winning head cancels older runs.
+            if superseded_by_newer:
+                for cur in current_entries:
+                    cur["cancelled"].set()
+                    self._claim_removals_locked(cur, targets)
+            else:
+                for entry in matching_others:
+                    other_job_id = entry["job_id"]
+                    if effective_job_id is None or other_job_id is None or other_job_id < effective_job_id:
+                        entry["cancelled"].set()
+                        self._claim_removals_locked(entry, targets)
+                for cur in current_entries:
+                    cur["bundle_key"] = key
+                if job_id is not None:
+                    prev = self._latest_bundle_jobs.get(key)
+                    if prev is None or job_id >= prev[0]:
+                        self._latest_bundle_jobs[key] = (job_id, current_head)
+                        self._latest_bundle_jobs.move_to_end(key)
+                        self._prune_bundle_watermarks_locked()
+        self._remove_containers(
+            targets,
+            log_prefix=f"Cancelling superseded bundle container for {handle} on {gap}:",
+        )
 
     @contextmanager
-    def track(self, pr, head):
+    def track(self, pr, head, *, job_id=None):
         token = object()
         cancelled = Event()
-        entry = {"pr": pr, "head": head, "cancelled": cancelled, "containers": set(), "bundle_key": None}
+        entry = {
+            "pr": pr,
+            "head": head,
+            "job_id": job_id,
+            "cancelled": cancelled,
+            "containers": set(),
+            "removing_containers": set(),
+            "retry_remove_containers": set(),
+            "removed_containers": set(),
+            "bundle_key": None,
+        }
         with self._lock:
             self._runs[token] = entry
 
         def on_container(name, started):
-            kill_now = False
+            targets = []
             with self._lock:
                 if started:
+                    entry["containers"].add(name)
                     if cancelled.is_set():
-                        kill_now = True
-                    else:
-                        entry["containers"].add(name)
+                        self._claim_removals_locked(entry, targets)
                 else:
                     entry["containers"].discard(name)
-            if kill_now:
-                subprocess.run(["docker", "rm", "-f", name],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+                    entry["removing_containers"].discard(name)
+                    entry["retry_remove_containers"].discard(name)
+                    entry["removed_containers"].discard(name)
+            if targets:
+                self._remove_containers(targets)
 
         try:
             yield on_container, cancelled
         finally:
             with self._lock:
                 self._runs.pop(token, None)
+                self._prune_bundle_watermarks_locked()
 
 
 ACTIVE_PROOFS = ActiveProofRegistry()
@@ -300,7 +436,9 @@ def check_formal(job_id):
                     "GOLDBACH_SUBMISSIONS_DIR",
                     str(Path(database).resolve().with_name("submissions")),
                 )
-                with ACTIVE_PROOFS.track(pr_number, head) as (on_container, cancelled):
+                with failure_archive.capture(db, job_id, pr_number, head, Path(temporary), base,
+                                             ROOT / "toolchains/lean-4.36.0", submissions_dir), \
+                        ACTIVE_PROOFS.track(pr_number, head, job_id=job_id) as (on_container, cancelled):
                     run = judge(
                         db, PROOF_GITHUB, job_id, Path(temporary), base,
                         ROOT / "toolchains/lean-4.36.0", ROOT / "controller/build-ownership.sh",
@@ -328,7 +466,7 @@ def check_formal(job_id):
         logging.info("Cancelled superseded formal proof check for job %s: %s", job_id, error)
         report_unjudged_run(database, job_id)
         return 3
-    except (ValueError, OSError, sqlite3.Error, subprocess.SubprocessError):
+    except Exception:
         logging.exception("Formal proof infrastructure error for job %s", job_id)
         report_unjudged_run(database, job_id)
         return 3
@@ -336,6 +474,11 @@ def check_formal(job_id):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
+    if os.environ.get("GOLDBACH_SOURCE_JUDGE") in {"leck", "compare"}:
+        from leck_authority import check_release
+        bundle = Path(os.environ["GOLDBACH_LECK_BUNDLE"]).resolve(strict=True)
+        identity = check_release(TRUSTED_BASE.resolve(strict=True) / "lean", bundle)
+        logging.info("Validated source judge admission %s before opening the runner socket", identity)
     with RunnerServer(str(SOCKET), Handler) as server:
         os.chown(SOCKET, 0, 1000)
         SOCKET.chmod(0o660)

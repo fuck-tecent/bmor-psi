@@ -1,6 +1,7 @@
 services:
   jenkins:
     image: goldbach-jenkins:locked
+    runtime: runc
     pull_policy: never
     environment:
       CASC_JENKINS_CONFIG: /etc/jenkins/jenkins.yaml

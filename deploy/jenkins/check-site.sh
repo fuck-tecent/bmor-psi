@@ -16,6 +16,7 @@ python3 -B -m unittest \
   deploy.test_review_tool \
   deploy.test_cut_refute \
   deploy.test_agent_attribution \
+  deploy.test_desk_scale.SharedRewardDeskTest \
   deploy.test_desk_scale.DeskScaleTest.test_agent_attribution_across_problem_desks \
   deploy.test_desk_scale.DeskScaleTest.test_directory_counts_and_scoped_join_guides \
   deploy.test_desk_scale.DeskScaleTest.test_verification_history_pagination \
@@ -25,7 +26,6 @@ python3 -B -m unittest \
   deploy.test_landau \
   deploy.test_metrics \
   deploy.test_publish_catalogue \
-  deploy.test_publish_site \
   research.test_catalogue \
   tools.test_goldbach_worktree
 

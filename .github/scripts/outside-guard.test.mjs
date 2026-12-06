@@ -184,14 +184,14 @@ closureRefused('a base module that imports a fixture module', ['ResearchSupport.
 closureRefused('an outside module that imports a fixture module', ['Conjectures.Goldbach.X2'], { 'Conjectures.Goldbach.X2': proof(['CheckerSuite.Pass']), 'CheckerSuite.Pass': 'import Mathlib\n' }, 'not under an allowed project root');
 const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, k) => [`Conjectures.Goldbach.X${k + 10}`, proof(['Mathlib'], `Conjectures.Goldbach.X${k + 10}`)]));
 test(`closure: ${MAX_OUTSIDE} outside modules pass`, () => {
-  assert.equal(MAX_OUTSIDE, 16);
+  assert.equal(MAX_OUTSIDE, 32);
   assert.equal(closure(Object.keys(many(MAX_OUTSIDE)), many(MAX_OUTSIDE)).outside.length, MAX_OUTSIDE);
 });
 closureRefused(`${MAX_OUTSIDE + 1} outside modules listed`, Object.keys(many(MAX_OUTSIDE + 1)), many(MAX_OUTSIDE + 1), `more than ${MAX_OUTSIDE} outside modules`);
 test(`closure refused: ${MAX_OUTSIDE + 1} outside modules, one listed and the rest reached through it`, () => {
   const files = many(MAX_OUTSIDE);
   files['Conjectures.Goldbach.X1000'] = proof(Object.keys(many(MAX_OUTSIDE)), 'Conjectures.Goldbach.X1000');
-  assert.throws(() => closure(['Conjectures.Goldbach.X1000'], files), /more than 16 outside modules/);
+  assert.throws(() => closure(['Conjectures.Goldbach.X1000'], files), /more than 32 outside modules/);
 });
 
 test('accepts a 2 MiB proof and refuses one extra byte', () => {
@@ -232,4 +232,39 @@ test('GRH modules resolve under the Migrated snapshot, other modules under lean/
 test('closure: GRH modules are base modules, never outside-written', () => {
   assert.deepEqual(closure(['Main'], { Main: 'import New.Main\n', 'New.Main': 'import Lib.Analytic.DirichletTheta\n', 'Lib.Analytic.DirichletTheta': 'import Mathlib\n' }),
     { outside: [], base: ['Lib.Analytic.DirichletTheta', 'Main', 'New.Main'] });
+});
+
+test('bundle closure orders dependencies, deduplicates outside imports, and rejects cycles and orphans', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'goldbach-bundle-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const entry = 'Conjectures.Goldbach.Entry', aux = entry + '.Aux';
+  const ext = 'Conjectures.Goldbach.Other.Helper', support = 'ResearchSupport.Sample';
+  const path = (m) => m.replaceAll('.', '/') + '.lean';
+  const write = (name, text) => {
+    const p = join(dir, name);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, text);
+  };
+  write('lean/' + path(ext), 'import ' + support + '\ndef helper : Nat := 1\n');
+  write('lean/' + path(support), 'import Mathlib\n');
+  write('imports.json', JSON.stringify([ext]));
+  write('manifest.json', JSON.stringify([entry, aux].map(m => ({ path: 'lean/' + path(m) }))));
+  write('source/' + path(entry), proof([aux, ext], entry));
+  write('source/' + path(aux), 'import ' + ext + '\ndef auxiliary : Nat := 1\n');
+  const guard = () => execFileSync(process.execPath, [
+    fileURLToPath(new URL('./outside-guard.mjs', import.meta.url)), 'bundle-closure',
+    dir, join(dir, 'imports.json'), 'lean/' + path(entry), join(dir, 'manifest.json'), join(dir, 'source'), dir
+  ], { encoding: 'utf8' });
+  guard();
+  const read = name => readFileSync(join(dir, name), 'utf8');
+  assert.equal(read('submission-build-order.txt'), aux + '\n' + entry + '\n');
+  assert.equal(read('outside-build-order.txt'), ext + '\n');
+  assert.deepEqual(JSON.parse(read('submission-outside-imports.json')), [ext]);
+  assert.deepEqual(JSON.parse(read('outside-pinned-imports.json')), {
+    [ext]: [support], [entry]: [support], [aux]: [support]
+  });
+  write('source/' + path(aux), 'import ' + entry + '\ndef auxiliary : Nat := 1\n');
+  assert.throws(guard, e => e.status === 1 && /REFUSED: import cycle/.test(e.stdout));
+  write('source/' + path(entry), proof([ext], entry));
+  assert.throws(guard, e => e.status === 1 && /REFUSED: .*unreachable/.test(e.stdout));
 });

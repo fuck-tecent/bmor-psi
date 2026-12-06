@@ -2,9 +2,11 @@ import io
 import json
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from threading import Event
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
@@ -126,6 +128,8 @@ class ProofRefusalTests(unittest.TestCase):
         with patch("prepare_proof.subprocess.run", return_value=refused) as run:
             with self.assertRaisesRegex(ProofRefused, 'line 10834: "set_option"'):
                 guard(Path("/base"), Path("/work"), "imports", "/input/proof.lean")
+        cmd = run.call_args.args[0]
+        self.assertEqual(cmd[cmd.index("--runtime") + 1], "runc")
         self.assertEqual(run.call_args.kwargs["stdout"], subprocess.PIPE)
         self.assertTrue(run.call_args.kwargs["text"])
 
@@ -284,7 +288,7 @@ class ProofRefusalTests(unittest.TestCase):
                 self.assertTrue(cancelled.is_set())
             prep.assert_called_once()
             docker_rm.assert_called_once_with(
-                ["docker", "rm", "-f", "goldbach-verify-old"],
+                ["docker", "rm", "-f", "-v", "goldbach-verify-old"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15,
             )
 
@@ -362,7 +366,7 @@ class ProofRefusalTests(unittest.TestCase):
                     self.assertFalse(cancel_a_other.is_set())
                     self.assertFalse(cancel_a2.is_set())
             docker_rm.assert_called_once_with(
-                ["docker", "rm", "-f", "goldbach-verify-a1"],
+                ["docker", "rm", "-f", "-v", "goldbach-verify-a1"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15,
             )
 
@@ -447,3 +451,114 @@ class ProofRefusalTests(unittest.TestCase):
                                 "lean/Conjectures/Goldbach/Demo.lean", work, project, toolchain, root / "own.sh",
                             )
                 self.assertIn(f"--tstack={verify_proof.LEAN_TSTACK_KB}", seen_cmds[0])
+
+    def test_truncated_compiler_diagnostic_preserves_oom_retry_and_final_exit(self):
+        import verify_proof
+
+        real_run = subprocess.run
+        threads = []
+
+        def run(cmd, **kwargs):
+            if cmd[:2] == ["docker", "inspect"]:
+                return subprocess.CompletedProcess(cmd, 0, "true\n")
+            if cmd[:2] == ["docker", "rm"]:
+                return subprocess.CompletedProcess(cmd, 0)
+            threads.append(next(arg for arg in cmd if arg.startswith("--threads=")))
+            rc = 137 if len(threads) == 1 else 1
+            # Exercise Python's actual pipe decoder, as when a diagnostic was interrupted mid-character.
+            return real_run([sys.executable, "-c",
+                             f"import os,sys; os.write(1,b'error: detail '+bytes([204])); sys.exit({rc})"], **kwargs)
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(verify_proof.os, "chown"), \
+                patch.object(verify_proof.subprocess, "run", side_effect=run):
+            out = Path(directory) / "build"
+            out.mkdir()
+            result = verify_proof._compile_lean([], "Demo.lean", out, 60, 16, capture=True)
+        self.assertEqual(threads, ["--threads=16", "--threads=1"])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "error: detail \ufffd")
+
+    def test_parallel_submission_oom_fallback(self):
+        import verify_proof
+
+        module = "Conjectures.Goldbach.Demo"
+        leaf = "Conjectures/Goldbach/Demo.lean"
+        # First exit, Docker's OOM flag, elapsed seconds, retry exit, CPU cap, final outcome.
+        cases = [
+            (0, None, 180, None, 16, "accepted"),
+            (137, True, 180, 0, 16, "accepted"),
+            (137, True, 180, 137, 16, "memory"),
+            (137, True, 180, 1, 16, "compile"),
+            (137, True, 3600, None, 16, "timeout"),
+            (137, True, 180, None, 16, "cancelled"),
+            (137, False, 180, None, 16, "memory"),
+            (124, None, 3600, None, 16, "timeout"),
+            (1, None, 5, None, 16, "compile"),
+            (137, None, 180, None, 6, "memory"),
+        ]
+        for first, oom, elapsed, retry, cpus, outcome in cases:
+            with self.subTest(case=(first, oom, elapsed, retry, cpus, outcome)), tempfile.TemporaryDirectory() as folder:
+                work = Path(folder)
+                for name, value in {"base-imports.txt": "Main", "outside-build-order.txt": "", "pr.module": module,
+                                    "proof.lean": "theorem t : True := trivial", "statement.txt": "True"}.items():
+                    (work / name).write_text(value)
+                attempts, inspected, removed, validated = [], [], [], []
+                clock = [0]
+                cancelled = Event()
+                output = work / "build/Demo.olean"
+
+                def run(cmd, **kwargs):
+                    rc, stdout = 0, ""
+                    if "/toolchain/bin/lean" in cmd:
+                        count = next(a for a in cmd if a.startswith("--threads="))
+                        budget = int(cmd[cmd.index("--kill-after=10") + 1])
+                        self.assertEqual(cmd[cmd.index("--memory") + 1], "48g")
+                        self.assertEqual("--rm" in cmd, count != "--threads=16")
+                        attempts.append((count, budget, cmd[cmd.index("--name") + 1]))
+                        rc = first if len(attempts) == 1 else retry
+                        # An interrupted compile may already have written its output.
+                        with output.open("xb") as f:
+                            f.write(b"partial" if rc else b"complete")
+                        clock[0] = elapsed
+                    elif cmd[:2] == ["docker", "inspect"]:
+                        self.assertIn("{{.State.OOMKilled}}", cmd)
+                        inspected.append(cmd[-1])
+                        stdout = "true" if oom else "false"
+                        if outcome == "cancelled":
+                            cancelled.set()
+                    elif cmd[:2] == ["docker", "rm"]:
+                        self.assertIn("-v", cmd)
+                        removed.append(cmd[-1])
+                    elif cmd[0] == "bash":
+                        validated.append(Path(cmd[4]).read_bytes())
+                    else:
+                        self.assertIn("/project/.lake/build/bin/checklemma", cmd)
+                        self.assertEqual((work / "compiled" / Path(leaf).with_suffix(".olean")).read_bytes(), b"complete")
+                        stdout = f"MODULES {module}\nDEFS {module}\nACCEPTED (check): {module}; ok"
+                    return subprocess.CompletedProcess(cmd, rc, stdout)
+
+                with patch.dict(verify_proof.os.environ, GOLDBACH_SOURCE_JUDGE="checklemma", GOLDBACH_LEAN_DEP_CACHE=""), \
+                     patch.object(verify_proof, "check_cache"), patch.object(verify_proof.os, "chown"), \
+                     patch.object(verify_proof.subprocess, "check_output", return_value="/project"), \
+                     patch.object(verify_proof.time, "monotonic", side_effect=lambda: clock[0]), \
+                     patch.object(verify_proof.subprocess, "run", side_effect=run):
+                    def verify():
+                        return verify_proof.verify("lean/" + leaf, work, work, work, work / "owner",
+                                                   cancelled=cancelled, resource_cap=(cpus, 48))
+                    if outcome == "accepted":
+                        self.assertEqual(verify()["rests_on"][0]["module"], module)
+                    elif outcome == "cancelled":
+                        with self.assertRaises(ProofCancelled):
+                            verify()
+                    else:
+                        with self.assertRaisesRegex(ProofRejected, rf"REJECTED \({outcome}\)"):
+                            verify()
+
+                expected = [(f"--threads={cpus}", 3600)]
+                if retry is not None:
+                    expected.append(("--threads=1", 3600 - elapsed))
+                    self.assertNotEqual(attempts[0][2], attempts[1][2])
+                self.assertEqual([(t, s) for t, s, _ in attempts], expected)
+                self.assertEqual(inspected, [attempts[0][2]] if oom is not None else [])
+                self.assertEqual(removed, [attempts[0][2]] if cpus == 16 else [])
+                self.assertEqual(validated, [b"complete"] if outcome == "accepted" else [])

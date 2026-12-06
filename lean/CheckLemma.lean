@@ -152,8 +152,8 @@ def childPpOptions : Options := Id.run do
     o := o.setBool n true
   return o
 
-def runMetaIn (env : Environment) (x : MetaM α) : IO α := do
-  let ctx : Core.Context := { fileName := "<reduce>", fileMap := default, options := childPpOptions }
+def runMetaIn (env : Environment) (x : MetaM α) (opts := childPpOptions) : IO α := do
+  let ctx : Core.Context := { fileName := "<reduce>", fileMap := default, options := opts }
   let (a, _) ← (x.run' {} {}).toIO ctx { env }
   return a
 
@@ -167,6 +167,119 @@ def generatedFor (env : Environment) (mod : Name) (c : ConstantInfo) : Bool :=
       | .str p _ => Meta.isMatcherCore env p || (Meta.isMatcherCore env p.getPrefix && !p.isAnonymous)
       | _ => false) ||
      (c matches .thmInfo _ && c.name.isInternal))
+
+def cutExtras (env : Environment) (mod : Name) (decls : Array ConstantInfo) : Array Name :=
+  decls.filterMap fun c => if c.name == mod || generatedFor env mod c then none else some c.name
+
+/-- A freshly elaborated catalogue header. Only the frozen term can introduce entries here. -/
+structure CutHeader where
+  levels : List Name
+  type : Expr
+  auxiliaries : NameMap ConstantInfo := {}
+
+private partial def cutUniverseNames (s : Syntax) (inLevel := false)
+    (names : Array Ident := #[]) : Array Ident := Id.run do
+  if inLevel && s.isIdent then
+    return if names.any (·.getId == s.getId) then names else names.push ⟨s⟩
+  let mut found := names
+  for h : i in [0:s.getArgs.size] do
+    let level := inLevel || (i == 1 && (s.getKind == ``Parser.Term.sort || s.getKind == ``Parser.Term.type)) ||
+      (i == 2 && s.getKind == ``Parser.Term.explicitUniv)
+    found := cutUniverseNames s.getArgs[i] level found
+  return found
+
+/-- Use the assigned name in an independent foundation so Lean reproduces the auxiliaries of
+    the registered statement. The wrapper proves True and never assumes the registered goal. -/
+unsafe def readCutHeader (base : Environment) (mod : Name) (text : String) (opts : Options := {}) :
+    IO CutHeader := do
+  if base.contains mod then throw <| IO.userError "registered theorem already exists in the foundation"
+  let input := Parser.mkInputContext text "<registered cut>"
+  let term ← IO.ofExcept (Parser.runParserCategory base `term text input.fileName)
+  let command : Elab.Command.CommandElabM Unit := do
+    let levels := cutUniverseNames term
+    let id ← if levels.isEmpty then `(declId| $(mkIdent mod))
+      else `(declId| $(mkIdent mod).{$levels,*})
+    let stx ← if base.header.isModule then
+      `(command| public theorem $id:declId : ($(⟨term⟩):term) → _root_.True := fun _ => _root_.True.intro)
+    else `(command| theorem $id:declId : ($(⟨term⟩):term) → _root_.True := fun _ => _root_.True.intro)
+    Elab.Command.elabCommandTopLevel stx
+  let ctx : Elab.Command.Context := {
+    fileName := input.fileName, fileMap := input.fileMap, cmdPos := 0, snap? := none, cancelTk? := none }
+  let opts := (opts.setBool `Elab.async false).setBool `autoImplicit false
+  let result ← EIO.toIO' <| (command ctx).run (Elab.Command.mkState base {} opts)
+  let (_, st) ← match result with
+    | .ok v => pure v
+    | .error e => throw <| IO.userError (← e.toMessageData.toString)
+  if st.messages.hasErrors then
+    throw <| IO.userError (String.intercalate "\n" (← st.messages.toList.mapM (·.toString)))
+  let env := st.env.toKernelEnv
+  let some (.thmInfo t) := env.find? mod | throw <| IO.userError "missing registered cut header"
+  let .forallE _ domain (.const ``True []) _ := t.type | throw <| IO.userError "invalid registered cut header"
+  let aux := env.constants.foldStage2 (fun (acc : NameMap ConstantInfo) n c =>
+    if n != mod && mod.isPrefixOf n && (base.toKernelEnv.find? n).isNone then acc.insert n c else acc) {}
+  return ⟨t.levelParams, ← runMetaIn st.env (Meta.letToHave domain) opts, aux⟩
+
+/-- Source positions on recursive applications differ between the catalogue and submission.
+    Keep both marker keys and every other annotation in the structural comparison. -/
+private partial def cutPositions (e : Expr) : Expr :=
+  e.replace fun
+    | .mdata md b =>
+      if md.contains `_recApp || md.contains `_recAppPos then Id.run do
+        let md := if md.contains `_recApp then md.setBool `_recApp true else md
+        let md := if md.contains `_recAppPos then md.setNat `_recAppPos 0 else md
+        return some (.mdata md (cutPositions b))
+      else none
+    | _ => none
+
+/-- KProof's expression DAG omits all metadata nodes. Project only the independently
+    generated reference into that wire representation when checking a decoded KProof. -/
+private partial def kproofCutExpr (e : Expr) : Expr :=
+  e.replace fun
+    | .mdata _ body => some (kproofCutExpr body)
+    | _ => none
+
+private def reproducedAux (wanted actual : ConstantInfo) (referenceExpr : Expr → Expr) : Bool := Id.run do
+  match wanted, actual with
+  | .defnInfo a, .defnInfo b => if a.safety != b.safety then return false
+  | .thmInfo _, .thmInfo _ => pure ()
+  | _, _ => return false
+  if wanted.levelParams.length != actual.levelParams.length then return false
+  let rename := fun (e : Expr) => cutPositions ((referenceExpr e).instantiateLevelParams wanted.levelParams
+    (actual.levelParams.map mkLevelParam))
+  let some a := wanted.value? true | return false
+  let some b := actual.value? true | return false
+  return rename wanted.type == cutPositions actual.type && rename a == cutPositions b
+
+/-- Inline only independently reproduced, safe declarations. Cache generic bodies before
+    instantiating them at each occurrence. Ordinary and imported definitions retain their names. -/
+private partial def expandCutAux (find : Name → Option ConstantInfo) (e : Expr) :
+    StateM (NameMap (List Name × Expr)) Expr := do
+  let mut changed := false
+  for n in e.getUsedConstants do
+    let some c := find n | continue
+    if c.isUnsafe || c.isPartial then continue
+    unless (← get).contains n do
+      let some v := (match c with
+        | .defnInfo d => some d.value
+        | .thmInfo t => some t.value
+        | _ => none) | continue
+      let body ← expandCutAux find v
+      modify (·.insert n (c.levelParams, body))
+    changed := true
+  if !changed then return e
+  let bodies ← get
+  return e.replace fun
+    | .const n us => do
+      let (levels, value) ← bodies.find? n
+      return value.instantiateLevelParams levels us
+    | _ => none
+
+def CutHeader.portable (h : CutHeader) : Expr :=
+  if h.auxiliaries.isEmpty then h.type else (expandCutAux h.auxiliaries.find? h.type).run' {}
+
+structure Reduction where
+  parent : Expr
+  children : Array (Expr × String)
 
 /-- The types that carry text. A child may not mention one (red team, pre-switch-on item A):
 outside prose must never reach the desk dressed as a child statement. -/
@@ -247,14 +360,23 @@ def decidesFalse (env : Environment) (t : Expr) : IO Bool := do
 /-- Everything `reduce` adds to `check`. On success, the children with the text each is
 printed as (which has been read back and checked by the kernel against the submitted child). -/
 unsafe def reduceShape (stmtEnv : Environment) (modExtras : Option (Array Name)) (libEnv : Kernel.Environment)
-    (checked : Name → Option ConstantInfo) (mod : Name) (thm : TheoremVal) (recorded : Expr) :
-    IO (Except (String × String) (Array (Expr × String))) := do
-  let fail (cls msg : String) : IO (Except (String × String) (Array (Expr × String))) :=
+    (checked raw : Name → Option ConstantInfo) (mod : Name) (thm : TheoremVal) (header : CutHeader)
+    (fromKProof := false) :
+    IO (Except (String × String) Reduction) := do
+  let fail (cls msg : String) : IO (Except (String × String) Reduction) :=
     pure (.error (cls, msg))
+  unless header.levels.length == thm.levelParams.length do
+    return ← fail "statement" "universe arity differs"
+  let referenceExpr := if fromKProof then kproofCutExpr else id
+  let reproduced? := fun n => do
+    let expected ← header.auxiliaries.find? n
+    let actual ← raw n
+    guard (reproducedAux expected actual referenceExpr)
+    return actual
   -- SHAPE. The conclusion has as many leading binders as the recorded statement, so k is the
   -- number of leading binders of the theorem's type beyond those.
   let n := leadingForalls thm.type
-  let m := leadingForalls recorded
+  let m := leadingForalls header.type
   if n < m + 2 || n > m + 4 then
     return ← fail "reduce-shape" s!"{mod} must have the type T1 → ... → Tk → S with 2 ≤ k ≤ 4 children before the recorded statement S; it has {if n ≥ m then toString (n - m) else "fewer than 0"} leading binders beyond the {m} of S"
   let k := n - m
@@ -267,8 +389,21 @@ unsafe def reduceShape (stmtEnv : Environment) (modExtras : Option (Array Name))
     kids := kids.push t
     rest := b.lowerLooseBVars 1 1
   -- CONCLUSION: structurally equal to the recorded statement; defeq is not enough.
-  unless rest == recorded do
-    return ← fail "reduce-conclusion" s!"after its {k} children, {mod} concludes something that is not the recorded statement itself (structural equality; definitional equality is not enough)"
+  let actual := if header.auxiliaries.isEmpty then rest else (expandCutAux reproduced? rest).run' {}
+  let parent := referenceExpr header.portable
+  let levels := thm.levelParams.map mkLevelParam
+  let mut recorded := parent.instantiateLevelParams header.levels levels
+  let matchesParent := fun e => actual == e || cutPositions actual == cutPositions e
+  if !matchesParent recorded then
+    -- Structural equality induces a bijection on used universe names in first-occurrence
+    -- order. Unused binders are appended so the final kernel witness stays fully polymorphic.
+    let order := fun (e : Expr) (ps : List Name) => Id.run do
+      let used := (collectLevelParams {} e).params.toList
+      return used ++ ps.filter (!used.contains ·)
+    recorded := parent.instantiateLevelParams (order parent header.levels)
+      ((order actual thm.levelParams).map mkLevelParam)
+    unless matchesParent recorded do
+      return ← fail "reduce-conclusion" s!"after its {k} children, {mod} concludes something that is not the recorded statement itself (structural equality; definitional equality is not enough)"
   -- CHILDREN
   for i in [0:k] do
     let t := kids[i]!
@@ -314,8 +449,9 @@ unsafe def reduceShape (stmtEnv : Environment) (modExtras : Option (Array Name))
   -- EXTRA: the module declares the theorem and nothing else.
   let some extra := modExtras
     | return ← fail "reduce-extra" s!"{mod} is not among the imported modules"
-  unless extra.isEmpty do
-    return ← fail "reduce-extra" s!"{mod} declares more than its theorem: {extra.toList}. A reduction file holds the one theorem and nothing else"
+  let unexplained := extra.filter (fun n => (reproduced? n).isNone)
+  unless unexplained.isEmpty do
+    return ← fail "reduce-extra" s!"{mod} declares more than its theorem: {unexplained.toList}. A reduction file holds the one theorem and nothing else"
   -- PRINT, then read back: the text the desk posts must mean exactly the child.
   let mut out : Array (Expr × String) := #[]
   for i in [0:k] do
@@ -363,7 +499,7 @@ unsafe def reduceShape (stmtEnv : Environment) (modExtras : Option (Array Name))
         | .error message => return ← fail "reduce-child" s!"{which} {message}"
     -- The final kernel witness uses the exact type read from the published text.
     out := out.push printedChild
-  return .ok out
+  return .ok ⟨recorded, out⟩
 
 /-! ## Pointer-free kernel proof DAG (`KProof`) and persistent pre-warmed verifier.
 
@@ -988,10 +1124,26 @@ private unsafe def restoreDependencies (initial : Kernel.Environment) (full : En
     base ← restoreDelta base constants
   return base
 
+private unsafe def judgmentHeader (stmtEnv : Environment) (mod : Name) (stmt kind : String) :
+    IO (Except (UInt32 × Array String) CutHeader) := do
+  if kind == "reduce" then return .ok (← readCutHeader stmtEnv mod stmt)
+  match Parser.runParserCategory stmtEnv `term stmt "<recorded statement>" with
+  | .error e => return .error (formatReject "statement" s!"the recorded statement is not one Lean term: {e}")
+  | .ok _ => pure ()
+  let src := "set_option autoImplicit false\ntheorem ResearchChecker.recorded :\n(\n" ++ stmt ++ "\n) := sorry\n"
+  let (env, msgs) ← Elab.process src stmtEnv {} (fileName := "<recorded statement>")
+  if msgs.hasErrors then
+    let errors ← (msgs.toList.filter (·.severity matches .error)).mapM (·.toString)
+    let (_, rej) := formatReject "statement" s!"the recorded statement does not elaborate. A statement may only use the pinned library and the definitions root ({defsRoot}); nothing declared in a lemma file or a helper module exists for it"
+    return .error (1, errors.toArray ++ rej)
+  let some rec := env.find? `ResearchChecker.recorded
+    | return .error (formatReject "statement" "the recorded statement did not produce a declaration")
+  return .ok ⟨rec.levelParams, rec.type, {}⟩
+
 unsafe def verifyLoaded (ctx : StmtContext) (mod : Name) (stmt kind : String)
     (projectModules : Array Name) (defsModules : Array Name)
     (consts : Std.HashMap Name ConstantInfo) (modExtras : Option (Array Name))
-    (replayBase : Option Kernel.Environment := none) :
+    (replayBase : Option Kernel.Environment := none) (fromKProof := false) :
     IO (UInt32 × Array String) := do
   let { stmtEnv, stmtModules, libEnv, defsConsts, .. } := ctx
   let mut out : Array String := #[]
@@ -1027,35 +1179,27 @@ unsafe def verifyLoaded (ctx : StmtContext) (mod : Name) (stmt kind : String)
     return formatReject "axiom" s!"{mod} rests on axioms outside the allowlist: {extra.toList}"
 
   -- 4. STATEMENT
-  match Parser.runParserCategory stmtEnv `term stmt "<recorded statement>" with
-  | .error e => return formatReject "statement" s!"the recorded statement is not one Lean term: {e}"
-  | .ok _ => pure ()
-  let src := "set_option autoImplicit false\ntheorem ResearchChecker.recorded :\n(\n" ++ stmt ++ "\n) := sorry\n"
-  let (stmtEnv', msgs) ← Elab.process src stmtEnv {} (fileName := "<recorded statement>")
-  if msgs.hasErrors then
-    for m in msgs.toList do
-      if m.severity matches .error then out := out.push (← m.toString)
-    let (_, rej) := formatReject "statement" s!"the recorded statement does not elaborate. A statement may only use the pinned library and the definitions root ({defsRoot}); nothing declared in a lemma file or a helper module exists for it"
-    return (1, out ++ rej)
-  let some rec := stmtEnv'.find? `ResearchChecker.recorded
-    | return formatReject "statement" "the recorded statement did not produce a declaration"
+  let header ← match ← judgmentHeader stmtEnv mod stmt kind with
+    | .ok h => pure h
+    | .error r => return r
+  let portable := header.portable
   let mut sw : Walk := {}
-  for c in rec.type.getUsedConstantsAsSet do
+  for c in portable.getUsedConstantsAsSet do
     sw := ((walk (fun n => if (libEnv.find? n).isSome then checked n else none) c).run sw).2
   unless sw.missing.isEmpty do
     return formatReject "statement" s!"the recorded statement rests on declarations that are not in the pinned library or the definitions root as the kernel accepted them: {sw.missing.toList}. Write it as one term that needs no auxiliary declaration"
-  unless rec.levelParams.length == thm.levelParams.length do
-    return formatReject "statement" s!"universe parameters differ: recorded {rec.levelParams}, proved {thm.levelParams}"
+  unless header.levels.length == thm.levelParams.length do
+    return formatReject "statement" s!"universe parameters differ: recorded {header.levels}, proved {thm.levelParams}"
   let us := thm.levelParams.map mkLevelParam
-  let recorded := rec.type.instantiateLevelParams rec.levelParams us
+  let recorded := portable.instantiateLevelParams header.levels us
   let mut goal := if kind == "refute" then mkApp (mkConst ``Not) recorded else recorded
   let mut children : Array (Expr × String) := #[]
   if kind == "reduce" then
-    match ← reduceShape stmtEnv modExtras libEnv checked mod thm recorded with
+    match ← reduceShape stmtEnv modExtras libEnv checked (fun n => consts[n]?) mod thm header fromKProof with
     | .error (cls, msg) => return formatReject cls msg
-    | .ok cs =>
-      children := cs
-      goal := cs.foldr (fun (t, _) b => mkForall `h .default t b) recorded
+    | .ok result =>
+      children := result.children
+      goal := children.foldr (fun (t, _) b => mkForall `h .default t b) result.parent
   let witness := Declaration.thmDecl {
     name := `ResearchChecker.witness, levelParams := thm.levelParams, type := goal, value := mkConst mod us }
   match kenv.addDeclCore 0 0 witness (cancelTk? := none) with
@@ -1140,11 +1284,8 @@ unsafe def run (modStr stmtPath kind : String) (cache : Option SourceCache := no
   unless certifyGrh || (names.contains mod && isProject mod) do
     return ← emitResult (formatReject "not-a-project-module" s!"{mod} is not under one of the project's libraries")
 
-  let modExtras : Option (Array Name) := full.header.moduleNames.idxOf? mod |>.map fun idx => Id.run do
-    let mut extra : Array Name := #[]
-    for c in full.header.moduleData[idx]!.constants do
-      unless c.name == mod || generatedFor full mod c do extra := extra.push c.name
-    return extra
+  let modExtras := (full.header.moduleNames.idxOf? mod).map fun idx =>
+    cutExtras full mod full.header.moduleData[idx]!.constants
   if let some mode := cache then
     let dir : System.FilePath := "/replay-in"
     if overlapping then return 4
@@ -1189,9 +1330,7 @@ unsafe def exportKProofFile (modStr outPath : String) : IO UInt32 := do
   let some idx := full.header.moduleNames.idxOf? mod
     | IO.eprintln s!"module {mod} not found in imported header"; return 1
   let d := full.header.moduleData[idx]!
-  let mut extras : Array Name := #[]
-  for c in d.constants do
-    unless c.name == mod || generatedFor full mod c do extras := extras.push c.name
+  let extras := cutExtras full mod d.constants
   match KProof.encodeModule mod extras d.constants with
   | .error msg => IO.eprintln s!"kproof export failed: {msg}"; return 1
   | .ok bytes =>
@@ -1236,7 +1375,12 @@ unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : St
       return formatReject "kproof" s!"duplicate module {m} in kproof bundle"
     projectModules := projectModules.push m
     if isLeaf then
-      modExtras := some decoded.extras
+      -- Derive the leaf inventory from the decoded declarations as well. A legacy upload's
+      -- list cannot omit a user declaration from the one-theorem rule.
+      if kind == "reduce" then
+        let listed := NameSet.ofList decoded.extras.toList
+        modExtras := some (decoded.extras ++ (cutExtras ctx.stmtEnv mod decoded.constants).filter (!listed.contains ·))
+      else modExtras := some decoded.extras
     for c in decoded.constants do
       if reserved.isPrefixOf c.name then
         return formatReject "reserved-name" s!"{m} declares {c.name}; names under {reserved} belong to the checker"
@@ -1255,9 +1399,10 @@ unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : St
   if let some deps := cert then
     let base ← restoreDelta ctx.libEnv deps.delta
     if consts.toList.any (fun (n, _) => (base.find? n).isSome) then return (4, #[])
-    let (code, lines) ← verifyLoaded ctx mod stmt kind projectModules ctx.defsModules consts modExtras (some base)
+    let (code, lines) ← verifyLoaded ctx mod stmt kind projectModules ctx.defsModules consts modExtras
+      (some base) (fromKProof := true)
     return (code, #["KPROOF_DEPS_REUSED"] ++ lines)
-  verifyLoaded ctx mod stmt kind projectModules ctx.defsModules consts modExtras
+  verifyLoaded ctx mod stmt kind projectModules ctx.defsModules consts modExtras (fromKProof := true)
 
 unsafe def serveKProof : IO UInt32 := do
   let ctx ← match ← loadStmtContext with
