@@ -10582,3 +10582,111 @@ fibre estimate one needs `|M_r(x)| ≤ C/log x`, which is **not in the checkout*
 
 Still open and unaffected: `hlarge`, `hmain`, and M188's stale
 `annulus_energy_le_coherent_two_sided_note` placeholder.
+
+## Milestone 211: the explicit Ramaré interface
+
+`CoprimeMoebiusLogBound` packages the exact conclusion of the migrated
+`TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_log`.  It is an explicit hypothesis, not a
+new axiom or a silently discharged premise.  The adapter
+`abs_coprimeMoebiusHarmonicSum_le_log_self` proves
+
+```text
+|M_r(x)| ≤ 5.6·(r/φ(r))/log x       for 1 ≤ r, r < x, r² ≤ x
+```
+
+from that hypothesis.  The source premise is `Fact TernaryGoldbach.RamareMoebius`; its proof lives
+in the non-importable RSBounds source tree, so no unconditional discharge is claimed.
+
+## Milestone 212: conditional step 4
+
+The complete downstream assembly is now proved.  An eventual fibre bound
+`|T_n(d)| ≤ C·τ(d)/d` for `d ≤ R` gives:
+
+* `‖θ_q‖ ≤ C·τ(q)²/φ(q)`;
+* the signed second moment is at most `K·R^(5/2)`;
+* the skirt model energy has growth `n·(R^(3/2)+1)`, which is `n·o(log²n)`;
+* M185 yields `EvenSmall deepIntegral` from `hlarge`, `hmain`, and that fibre hypothesis.
+
+This is a conditional capstone, not a claim that the fibre estimate has been proved.
+
+## Milestone 213: the harmonic residual
+
+The harmonic difference in M208 is now approximated by `log(B/U)`, with Euler's constants
+cancelled exactly.  The residual is eventually bounded by a fixed constant for every
+`d ≤ longModulusCutoff n`.  All proofs compile with only the standard Mathlib axioms.
+
+The additive-constant form is not yet sufficient for M212's fibre hypothesis.  The remaining
+harmonic task is to strengthen it to a `1/d`-type bound up to a fixed logarithmic or divisor power;
+the quantitative Möbius hypothesis of M211 is tracked separately.
+
+## Milestone 214: the quantitative bare-fibre estimate
+
+Under `CoprimeMoebiusLogBound`, the logarithmic part of the fibre now has the proved eventual bound
+
+```text
+|log(B/U)·S_n(d)| ≤ 44.8·τ(d)/d       for 1 ≤ d ≤ R.
+```
+
+The proof uses M210's exact gcd expansion and M211's adapter.  The eventual range `R³ ≤ U`
+discharges the adapter's `r < U/r` and `r² ≤ U/r` hypotheses for every `r | d`; the common
+logarithmic denominator is `log(U/(2R))`, and the final logarithm ratio is eventually at most `8`.
+The constant `44.8 = 5.6·8` is independent of `n` and `d`.
+
+This still does not prove M212's fibre hypothesis: M213's additive harmonic residual must also be
+shown to decay in `d`.  The Ramaré premise remains explicit throughout.
+
+## Milestone 215: strong harmonic-residual decay
+
+The residual is now eventually bounded as
+
+```text
+|T_n(d) + log(B/U)·S_n(d)| ≤ 8·τ(d)·(1+log d)²/d
+```
+
+for `d ≤ longModulusCutoff n`.  After multiplication by `d`, the previous additive `O(d)` loss is
+gone.
+
+The main new exact ingredient is the truncated lcm–Möbius identity: for `d > 1`, the signed sum
+over `lcm(d,e) ≤ N` vanishes.  Reindexing squarefree `e` by `e = g f`, with `g | d` and `(f,d)=1`,
+factors the sum through `Σ_{g|d} μ(g) = 0`.  Finite telescoping disposes of the logarithmic version,
+and harmonic expansion disposes of the harmonic version.  The `d = 1` and lower-floor-zero bands
+are estimated separately.
+
+Together, M214 and M215 give the fibre bound up to the fixed factor `(1+log d)²`; that factor must
+remain visible in the final step-4 assembly until it is absorbed by a small fixed power of `q`.
+
+## Milestone 216: the completed signed-fibre chain
+
+M214 and M215 combine by the triangle inequality into
+
+```text
+|T_n(d)| ≤ 52.8·τ(d)·(1+log d)²/d.
+```
+
+The quadratic logarithm is bounded by `289·d^(1/8)`, giving the looser constant `16000` in the
+resulting fibre envelope.  M205 then gives
+
+```text
+‖θ_q‖ ≤ 16000·τ(q)²·q^(1/8)/φ(q).
+```
+
+After the divisor estimate `τ(q)^4 ≤ C₀q^(1/2)`, each signed second-moment summand is bounded by a
+fixed multiple of `q^(7/4)`.  The signed sum is therefore `O(R^(11/4))`, and M198's `n/R` scaling
+leaves model growth
+
+```text
+n·(R^(7/4)+1) = n·o(log²n).
+```
+
+The final theorem is
+
+```lean
+theorem FinalChain.evenSmall_deepIntegral_of_coprimeMoebiusLogBound
+    (h : CoprimeMoebiusLogBound)
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral
+```
+
+There is no separate fibre hypothesis.  The quantitative Möbius premise remains explicit, and
+`hlarge`/`hmain` remain the unrelated open parent inputs.  The sharp `O(R)` `hsigned` was not needed.

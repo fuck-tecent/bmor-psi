@@ -24747,3 +24747,2587 @@ theorem abs_dilatedModelTailFibreSum_le (n d : ℕ) (hd : 0 < d) :
     _ = (d.divisors.card : ℝ) / (d : ℝ) := by ring
 
 end B1B1Port
+
+/-! ### Milestone 211: the explicit Ramaré interface and conditional step 4
+
+The quantitative coprime Möbius input is exposed as `CoprimeMoebiusLogBound`.  Its source is
+`Migrated/calr3/ternary-goldbach/TernaryGoldbach/Prelim/LiouvilleBound.lean`; the source theorem
+needs `Fact TernaryGoldbach.RamareMoebius`.  That premise is not silently discharged here.
+The adapter and the complete downstream M185 assembly are proved against explicit hypotheses.
+-/
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+noncomputable section
+
+namespace B1B1Port
+
+/-- The exact conclusion of
+`TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_log`, packaged as a proposition. -/
+def CoprimeMoebiusLogBound : Prop :=
+  ∀ {x : ℝ} {q : ℕ} (_hq : 1 ≤ q) (_hqx : (q : ℝ) < x),
+    |∑ n ∈ Icc 1 ⌊x⌋₊, (if Nat.Coprime n q then (μ n : ℝ) / n else 0)| ≤
+      2.8 * (q / Nat.totient q) / Real.log (x / q)
+
+/-- A parameter-free adapter: no `Fact`, namespace, or non-importable source module is needed. -/
+theorem abs_coprimeMoebiusHarmonicSum_le_log
+    (h : CoprimeMoebiusLogBound) {r x : ℕ} (hr : 1 ≤ r) (hrx : r < x) :
+    |coprimeMoebiusHarmonicSum r x| ≤
+      2.8 * ((r : ℝ) / Nat.totient r) / Real.log ((x : ℝ) / r) := by
+  unfold coprimeMoebiusHarmonicSum
+  rw [Finset.sum_filter]
+  have hrx' : (r : ℝ) < (x : ℝ) := by exact_mod_cast hrx
+  simpa using h (x := (x : ℝ)) (q := r) hr hrx'
+
+/-- The same adapter with the source theorem's hypothesis written out explicitly. -/
+theorem abs_coprimeMoebiusHarmonicSum_le_log'
+    (h : ∀ {x : ℝ} {q : ℕ} (_hq : 1 ≤ q) (_hqx : (q : ℝ) < x),
+      |∑ n ∈ Icc 1 ⌊x⌋₊, (if Nat.Coprime n q then (μ n : ℝ) / n else 0)| ≤
+        2.8 * (q / Nat.totient q) / Real.log (x / q))
+    {r x : ℕ} (hr : 1 ≤ r) (hrx : r < x) :
+    |coprimeMoebiusHarmonicSum r x| ≤
+      2.8 * ((r : ℝ) / Nat.totient r) / Real.log ((x : ℝ) / r) := by
+  exact abs_coprimeMoebiusHarmonicSum_le_log h hr hrx
+
+/-- In the range `r² ≤ x`, the source's `log (x/r)` denominator becomes the requested
+`log x` denominator, at the cost of doubling `2.8` to `5.6`. -/
+theorem abs_coprimeMoebiusHarmonicSum_le_log_self
+    (h : CoprimeMoebiusLogBound) {r x : ℕ} (hr : 1 ≤ r) (hrx : r < x)
+    (hsq : r ^ 2 ≤ x) :
+    |coprimeMoebiusHarmonicSum r x| ≤
+      5.6 * ((r : ℝ) / Nat.totient r) / Real.log x := by
+  refine (abs_coprimeMoebiusHarmonicSum_le_log h hr hrx).trans ?_
+  have hr0 : (0 : ℝ) < r := by exact_mod_cast hr
+  have hx0 : (0 : ℝ) < x := by exact_mod_cast (show 0 < x by omega)
+  have hx1 : (1 : ℝ) < x := by exact_mod_cast (show 1 < x by omega)
+  have hlogx : 0 < Real.log (x : ℝ) := Real.log_pos hx1
+  have hsq' : (r : ℝ) * r ≤ (x : ℝ) := by
+    have := hsq
+    exact_mod_cast (show r * r ≤ x by simpa [pow_two] using this)
+  have hratio : (r : ℝ) ≤ (x : ℝ) / r := by
+    rw [le_div_iff₀ hr0]
+    exact hsq'
+  have hlogr : Real.log r ≤ Real.log ((x : ℝ) / r) := Real.log_le_log hr0 hratio
+  have hlogsplit : Real.log ((x : ℝ) / r) = Real.log x - Real.log r :=
+    Real.log_div hx0.ne' hr0.ne'
+  have hloghalf : Real.log x / 2 ≤ Real.log ((x : ℝ) / r) := by
+    rw [hlogsplit]
+    linarith
+  calc
+    2.8 * ((r : ℝ) / Nat.totient r) / Real.log ((x : ℝ) / r)
+        ≤ 2.8 * ((r : ℝ) / Nat.totient r) / (Real.log x / 2) :=
+      div_le_div_of_nonneg_left (by positivity) (by linarith) hloghalf
+    _ = 5.6 * ((r : ℝ) / Nat.totient r) / Real.log x := by
+      field_simp [hlogx.ne']
+      ring
+
+
+end B1B1Port
+
+/-! ### Milestone 212: step 4 from an eventual fibre bound
+
+The weak signed second moment is bounded by `R^(5/2)`, and the model growth is therefore
+`n * (R^(3/2) + 1)`, which is `n * o(log^2 n)`.  The capstone remains conditional on the
+fibre estimate; the quantitative Möbius input and the harmonic residual are not hidden.
+-/
+
+set_option maxHeartbeats 4000000
+
+open Finset MeasureTheory
+open ArithmeticFunction
+open scoped ArithmeticFunction.Moebius
+open scoped BigOperators
+open B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss
+open DyadicMixedB4Geometric DyadicMixedB4ArcGeometry DyadicMixedB4ArcCenters DyadicMixedB4ArcDecomposition
+open DyadicMixedB4Scale DyadicMixedB4PairIntegral DyadicMixedB4LowBand
+
+noncomputable section
+
+namespace B1B1Port
+namespace Step4
+
+/-- The residue count in the signed-density sum is the totient. -/
+theorem card_coprime_filter (q : ℕ) :
+    ((Finset.range q).filter (fun h => h.Coprime q)).card = q.totient := by
+  rw [Nat.totient_eq_card_coprime]
+  congr 1
+  ext h
+  simp only [Finset.mem_filter, Nat.coprime_comm]
+
+/-- Passing from `q` to one of its complementary divisors cannot increase `τ`. -/
+theorem card_divisors_div_le {q e : ℕ} (hq : 0 < q) (he : e ∈ q.divisors) :
+    (q / e).divisors.card ≤ q.divisors.card := by
+  apply Finset.card_le_card
+  exact Nat.divisors_subset_of_dvd hq.ne'
+    (Nat.div_dvd_of_dvd (Nat.dvd_of_mem_divisors he))
+
+/-- M205 in the `e`-form gives the pointwise `θ_q` estimate directly; no divisor-sum
+reindexing is needed. -/
+theorem norm_localDensitySum_le_of_fibre (n R q : ℕ) (C : ℝ) (hC : 0 ≤ C)
+    (hq : 0 < q) (hqR : q ≤ R)
+    (hfibre : ∀ d : ℕ, 0 < d → d ≤ R →
+      |dilatedModelTailFibre n d| ≤ C * (d.divisors.card : ℝ) / (d : ℝ)) :
+    ‖dilatedModelLocalDensitySum n q 1‖ ≤
+      C * (q.divisors.card : ℝ) ^ 2 / (q.totient : ℝ) := by
+  classical
+  rw [dilatedModelLocalDensitySum_eq_divisorFibre n q hq]
+  have hφ : (0 : ℝ) < (q.totient : ℝ) := by
+    exact_mod_cast Nat.totient_pos.mpr hq
+  have hterm : ∀ e ∈ q.divisors,
+      ‖moebiusComplex e * ((q / e : ℕ) : ℂ) *
+        (dilatedModelTailFibre n (q / e) : ℂ)‖ ≤ C * (q.divisors.card : ℝ) := by
+    intro e he
+    have heq : e ∣ q := Nat.dvd_of_mem_divisors he
+    have hdvd : q / e ∣ q := Nat.div_dvd_of_dvd heq
+    have hd : 0 < q / e := Nat.pos_of_dvd_of_pos hdvd hq
+    have hdR : q / e ≤ R := (Nat.le_of_dvd hq hdvd).trans hqR
+    have hdR0 : (0 : ℝ) < ((q / e : ℕ) : ℝ) := by exact_mod_cast hd
+    have hτ : ((q / e).divisors.card : ℝ) ≤ (q.divisors.card : ℝ) := by
+      exact_mod_cast card_divisors_div_le hq he
+    calc
+      ‖moebiusComplex e * ((q / e : ℕ) : ℂ) *
+          (dilatedModelTailFibre n (q / e) : ℂ)‖
+          = ‖moebiusComplex e‖ * ((q / e : ℕ) : ℝ) *
+              |dilatedModelTailFibre n (q / e)| := by
+            simp [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
+      _ ≤ 1 * ((q / e : ℕ) : ℝ) *
+              (C * ((q / e).divisors.card : ℝ) / ((q / e : ℕ) : ℝ)) := by
+            gcongr
+            · exact norm_moebiusComplex_le_one e
+            · exact hfibre (q / e) hd hdR
+      _ = C * ((q / e).divisors.card : ℝ) := by
+            field_simp
+      _ ≤ C * (q.divisors.card : ℝ) := by gcongr
+  calc
+    ‖(1 / (q.totient : ℂ)) *
+        ∑ e ∈ q.divisors, moebiusComplex e * ((q / e : ℕ) : ℂ) *
+          (dilatedModelTailFibre n (q / e) : ℂ)‖
+        = (1 / (q.totient : ℝ)) *
+            ‖∑ e ∈ q.divisors, moebiusComplex e * ((q / e : ℕ) : ℂ) *
+              (dilatedModelTailFibre n (q / e) : ℂ)‖ := by
+          rw [norm_mul]
+          congr 1
+          simp [abs_of_nonneg, hφ.le]
+    _ ≤ (1 / (q.totient : ℝ)) *
+            ∑ e ∈ q.divisors, ‖moebiusComplex e * ((q / e : ℕ) : ℂ) *
+              (dilatedModelTailFibre n (q / e) : ℂ)‖ := by
+          gcongr
+          exact norm_sum_le _ _
+    _ ≤ (1 / (q.totient : ℝ)) *
+            ∑ _e ∈ q.divisors, C * (q.divisors.card : ℝ) := by
+          exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) (by positivity)
+    _ = C * (q.divisors.card : ℝ) ^ 2 / (q.totient : ℝ) := by
+          simp [Finset.sum_const, nsmul_eq_mul]
+          ring
+
+/-- The fixed divisor-power input, obtained from M45 with `δ = 1/16`. -/
+theorem card_divisors_fourth_le :
+    ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ q : ℕ, 0 < q →
+      (q.divisors.card : ℝ) ^ 4 ≤ C₀ * (q : ℝ) ^ (1 / 2 : ℝ) := by
+  let B : ℝ := (max (2 / ((1 / 16 : ℝ) * Real.log 2)) 1) ^
+    (Nat.ceil ((2 : ℝ) ^ (1 / (1 / 16 : ℝ))))
+  have hB1 : 1 ≤ max (2 / ((1 / 16 : ℝ) * Real.log 2)) 1 := le_max_right _ _
+  have hB : 0 ≤ B := pow_nonneg (zero_le_one.trans hB1) _
+  refine ⟨B ^ 4, by positivity, fun q hq => ?_⟩
+  have hmain := card_divisors_le_const_mul_rpow q (1 / 16 : ℝ) (by norm_num) hq
+  change (q.divisors.card : ℝ) ≤ B * (q : ℝ) ^ (2 * (1 / 16 : ℝ)) at hmain
+  calc
+    (q.divisors.card : ℝ) ^ 4 ≤ (B * (q : ℝ) ^ (2 * (1 / 16 : ℝ))) ^ 4 := by
+      exact pow_le_pow_left₀ (by positivity) hmain 4
+    _ = B ^ 4 * (q : ℝ) ^ (1 / 2 : ℝ) := by
+      have hpow : ((q : ℝ) ^ (2 * (1 / 16 : ℝ))) ^ 4 = (q : ℝ) ^ (1 / 2 : ℝ) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg q)]
+        norm_num
+      rw [mul_pow, hpow]
+
+/-- One summand in the signed second moment, after `τ(q)^4 ≤ C₀ q^(1/2)`. -/
+theorem weighted_localDensitySum_le (n q : ℕ) (C C₀ : ℝ) (hC : 0 ≤ C) (hC₀ : 0 ≤ C₀)
+    (hq : 0 < q)
+    (hθ : ‖dilatedModelLocalDensitySum n q 1‖ ≤
+      C * (q.divisors.card : ℝ) ^ 2 / (q.totient : ℝ))
+    (hτ : (q.divisors.card : ℝ) ^ 4 ≤ C₀ * (q : ℝ) ^ (1 / 2 : ℝ)) :
+    (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+        ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+      C ^ 2 * C₀ * (q : ℝ) ^ (3 / 2 : ℝ) := by
+  have hcard := card_coprime_filter q
+  have hqR : (0 : ℝ) < q := by exact_mod_cast hq
+  have hφ : (0 : ℝ) < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hφ1 : (1 : ℝ) ≤ (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hA : 0 ≤ C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 := by positivity
+  calc
+    (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+        ‖dilatedModelLocalDensitySum n q 1‖ ^ 2
+        = (q : ℝ) * (q.totient : ℝ) * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 := by
+          rw [hcard]
+    _ ≤ (q : ℝ) * (q.totient : ℝ) *
+          (C * (q.divisors.card : ℝ) ^ 2 / (q.totient : ℝ)) ^ 2 := by
+          gcongr
+    _ = C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 / (q.totient : ℝ) := by
+          field_simp
+    _ ≤ C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 := by
+          rw [div_le_iff₀ hφ]
+          nlinarith [mul_nonneg hA (sub_nonneg.mpr hφ1)]
+    _ ≤ C ^ 2 * (q : ℝ) * (C₀ * (q : ℝ) ^ (1 / 2 : ℝ)) := by gcongr
+    _ = C ^ 2 * C₀ * (q : ℝ) ^ (3 / 2 : ℝ) := by
+          rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add hqR, Real.rpow_one]
+          ring
+
+/-- The fixed weak signed-sum bound with exponent exactly `5/2`. -/
+theorem signedDensitySum_le_five_halves (n R : ℕ) (C C₀ : ℝ)
+    (hC : 0 ≤ C) (hC₀ : 0 ≤ C₀)
+    (hθ : ∀ q ∈ Finset.Icc 1 R, ‖dilatedModelLocalDensitySum n q 1‖ ≤
+      C * (q.divisors.card : ℝ) ^ 2 / (q.totient : ℝ))
+    (hτ : ∀ q : ℕ, 0 < q →
+      (q.divisors.card : ℝ) ^ 4 ≤ C₀ * (q : ℝ) ^ (1 / 2 : ℝ)) :
+    ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+      C ^ 2 * C₀ * (R : ℝ) ^ (5 / 2 : ℝ) := by
+  have hK : 0 ≤ C ^ 2 * C₀ := by positivity
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+          C ^ 2 * C₀ * (q : ℝ) ^ (3 / 2 : ℝ) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      obtain ⟨hqI, hqR⟩ := Finset.mem_filter.mp hq
+      obtain ⟨hq1, _⟩ := Finset.mem_Icc.mp hqI
+      exact weighted_localDensitySum_le n q C C₀ hC hC₀ (by omega)
+        (hθ q (Finset.mem_Icc.mpr ⟨hq1, hqR⟩)) (hτ q (by omega))
+    _ ≤ ∑ q ∈ Finset.Icc 1 R, C ^ 2 * C₀ * (q : ℝ) ^ (3 / 2 : ℝ) := by
+      apply Finset.sum_le_sum_of_subset_of_nonneg
+      · intro q hq
+        exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+          (Finset.mem_filter.mp hq).2⟩
+      · intro q _ _
+        positivity
+    _ ≤ ∑ _q ∈ Finset.Icc 1 R, C ^ 2 * C₀ * (R : ℝ) ^ (3 / 2 : ℝ) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hqR : q ≤ R := (Finset.mem_Icc.mp hq).2
+      have hqR' : (q : ℝ) ≤ (R : ℝ) := by exact_mod_cast hqR
+      exact mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow (Nat.cast_nonneg q) hqR' (by norm_num)) hK
+    _ = C ^ 2 * C₀ * (R : ℝ) ^ (5 / 2 : ℝ) := by
+      simp only [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
+        add_tsub_cancel_right]
+      rw [show (5 / 2 : ℝ) = 1 + 3 / 2 by norm_num,
+        Real.rpow_add_of_nonneg (Nat.cast_nonneg R) (by norm_num) (by norm_num), Real.rpow_one]
+      ring
+
+/-- The eventual fibre bound gives the fixed weak signed second-moment bound. -/
+theorem signedDensitySum_eventually_le_five_halves
+    (hfibre : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+        |dilatedModelTailFibre n d| ≤ C * (d.divisors.card : ℝ) / (d : ℝ)) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+        K * (longModulusCutoff n : ℝ) ^ (5 / 2 : ℝ) := by
+  obtain ⟨C, hC, hfibre⟩ := hfibre
+  obtain ⟨C₀, hC₀, hτ⟩ := card_divisors_fourth_le
+  refine ⟨C ^ 2 * C₀, by positivity, ?_⟩
+  filter_upwards [hfibre] with n hn
+  apply signedDensitySum_le_five_halves n (longModulusCutoff n) C C₀ hC hC₀ _ hτ
+  intro q hq
+  obtain ⟨hq1, hqR⟩ := Finset.mem_Icc.mp hq
+  exact norm_localDensitySum_le_of_fibre n (longModulusCutoff n) q C hC (by omega) hqR hn
+
+/-- For any fixed positive `a`, the power `3/2` is eventually at most `a` times the square. -/
+theorem eventually_rpow_three_halves_le_mul_sq {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ x : ℝ in Filter.atTop, x ^ (3 / 2 : ℝ) ≤ a * x ^ 2 := by
+  filter_upwards [Filter.eventually_ge_atTop ((1 / a) ^ 2)] with x hx
+  have hx0 : 0 ≤ x := (sq_nonneg (1 / a)).trans hx
+  have hs : 1 / a ≤ Real.sqrt x := by
+    have h := Real.sqrt_le_sqrt hx
+    rwa [Real.sqrt_sq (by positivity : 0 ≤ 1 / a)] at h
+  have h1 : 1 ≤ a * Real.sqrt x := by
+    have h := (div_le_iff₀ ha).mp hs
+    nlinarith
+  calc
+    x ^ (3 / 2 : ℝ) = x * Real.sqrt x := by
+      rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
+        Real.rpow_add_of_nonneg hx0 (by norm_num) (by norm_num), Real.rpow_one,
+        ← Real.sqrt_eq_rpow]
+    _ = (x * Real.sqrt x) * 1 := by ring
+    _ ≤ (x * Real.sqrt x) * (a * Real.sqrt x) := by
+      exact mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ = a * x ^ 2 := by
+      calc
+        x * Real.sqrt x * (a * Real.sqrt x) = a * x * (Real.sqrt x) ^ 2 := by ring
+        _ = a * x ^ 2 := by rw [Real.sq_sqrt hx0]; ring
+
+/-- The growth function produced by the `R^(5/2)` signed-sum estimate is `o((log n)^2)`
+in the eventual-inequality form used by M185. -/
+theorem longModulusCutoff_growth_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) + 1 ≤ δ * (Real.log n) ^ 2 := by
+  let A : ℝ := 2 ^ (3 / 2 : ℝ)
+  have hA : 0 < A := by positivity
+  have ha : 0 < δ / (2 * A) := by positivity
+  have hlogtop : Filter.Tendsto (fun n : ℕ => Real.log n) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hpow := hlogtop.eventually (eventually_rpow_three_halves_le_mul_sq ha)
+  have ht := hlogtop.eventually_ge_atTop (Real.sqrt (2 / δ))
+  filter_upwards [eventually_n_div_lowCut_ge 1, hpow, ht,
+    Filter.eventually_ge_atTop 1] with n hN hp hn hlog1
+  have hR := longModulusCutoff_le_two_log n hN
+  have hlog0 : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast hlog1)
+  have hsq : (Real.sqrt (2 / δ)) ^ 2 ≤ (Real.log n) ^ 2 :=
+    pow_le_pow_left₀ (Real.sqrt_nonneg _) hn 2
+  rw [Real.sq_sqrt (by positivity)] at hsq
+  have hone : 1 ≤ (δ / 2) * (Real.log n) ^ 2 := by
+    have h := (div_le_iff₀ hδ).mp hsq
+    nlinarith
+  have hRpow : (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) ≤
+      A * (Real.log n) ^ (3 / 2 : ℝ) := by
+    calc
+      (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) ≤ (2 * Real.log n) ^ (3 / 2 : ℝ) :=
+        Real.rpow_le_rpow (Nat.cast_nonneg _) hR (by norm_num)
+      _ = A * (Real.log n) ^ (3 / 2 : ℝ) := by
+        rw [Real.mul_rpow (by norm_num) hlog0]
+  have hmain : A * (Real.log n) ^ (3 / 2 : ℝ) ≤ (δ / 2) * (Real.log n) ^ 2 := by
+    calc
+      A * (Real.log n) ^ (3 / 2 : ℝ) ≤
+          A * ((δ / (2 * A)) * (Real.log n) ^ 2) :=
+        mul_le_mul_of_nonneg_left hp hA.le
+      _ = (δ / 2) * (Real.log n) ^ 2 := by
+        field_simp
+  linarith
+
+/-- M198's coherent energy estimate, with the weak `R^(5/2)` signed sum inserted.
+After the `n/R` scaling the growth is exactly `R^(3/2)`, up to the three `o(n)` errors. -/
+theorem skirtModelEnergy_growth_of_weakSignedDensity
+    (hsigned : ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+        K * (longModulusCutoff n : ℝ) ^ (5 / 2 : ℝ)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+          (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n) := by
+  obtain ⟨K, hK, hS⟩ := hsigned
+  refine ⟨8 * K / Real.pi ^ 2 + 1, by positivity,
+    fun n => (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) + 1,
+    Filter.Eventually.of_forall (fun n => by positivity),
+    longModulusCutoff_growth_small, ?_⟩
+  filter_upwards [hS, eventually_longModulusCutoff_pos,
+    eventually_longModulusCutoff_le_cutoffH, eventually_lowCut_mul_cutoffH_le,
+    Filter.eventually_ge_atTop 1,
+    dilatedModelCotangentErrorSkirtEnergy_small (1 / 12) (by norm_num),
+    dilatedModelCoherentErrorSkirtEnergy_small (1 / 12) (by norm_num),
+    dilatedModelCosineErrorSkirtEnergy_small (1 / 12) (by norm_num)] with
+    n hSn hR hH hsm hn1 hcot hcoh hcos
+  have hn0 : 0 < n := by omega
+  have hRR : (0 : ℝ) < longModulusCutoff n := by exact_mod_cast hR
+  have hmain := skirtModelEnergy_dilatedPrimeModel_le_coherent n hn0 hR hH hsm
+  have hK1 : (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+      (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) ≤
+      (8 * K / Real.pi ^ 2) * (n : ℝ) * (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) := by
+    have h1 := mul_le_mul_of_nonneg_left hSn
+      (by positivity : 0 ≤ 8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ)))
+    have hRpow : (longModulusCutoff n : ℝ) ^ (5 / 2 : ℝ) =
+        (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) := by
+      rw [show (5 / 2 : ℝ) = 1 + 3 / 2 by norm_num, Real.rpow_add hRR, Real.rpow_one]
+    rw [hRpow] at h1
+    calc
+      _ ≤ (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+          (K * ((longModulusCutoff n : ℝ) *
+            (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ))) := h1
+      _ = (8 * K / Real.pi ^ 2) * (n : ℝ) *
+            (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) := by
+        have hπ : Real.pi ≠ 0 := Real.pi_ne_zero
+        have hR0 : (longModulusCutoff n : ℝ) ≠ 0 := hRR.ne'
+        field_simp
+  have herr : 4 * dilatedModelCotangentErrorSkirtEnergy n +
+      4 * dilatedModelCoherentErrorSkirtEnergy n +
+      4 * dilatedModelCosineErrorSkirtEnergy n ≤ (n : ℝ) := by linarith
+  have hgoal : (8 * K / Real.pi ^ 2) * (n : ℝ) *
+        (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) + (n : ℝ) ≤
+      (8 * K / Real.pi ^ 2 + 1) * (n : ℝ) *
+        ((longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) + 1) := by
+    have hAn : 0 ≤ (8 * K / Real.pi ^ 2) * (n : ℝ) := by positivity
+    have hnR : 0 ≤ (n : ℝ) * (longModulusCutoff n : ℝ) ^ (3 / 2 : ℝ) := by positivity
+    nlinarith
+  linarith
+
+/-- The clean eventual fibre hypothesis supplies M185's complete model-growth input. -/
+theorem skirtModelEnergy_growth_of_fibre
+    (hfibre : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+        |dilatedModelTailFibre n d| ≤ C * (d.divisors.card : ℝ) / (d : ℝ)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+          (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n) :=
+  skirtModelEnergy_growth_of_weakSignedDensity
+    (signedDensitySum_eventually_le_five_halves hfibre)
+
+/-- Step 4 capstone: the clean eventual fibre bound feeds M185 directly. -/
+theorem evenSmall_deepIntegral_of_fibre
+    (hfibre : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+        |dilatedModelTailFibre n d| ≤ C * (d.divisors.card : ℝ) / (d : ℝ))
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_modelGrowth
+    (skirtModelEnergy_growth_of_fibre hfibre) hlarge hmain
+
+end Step4
+end B1B1Port
+
+/-! ### Milestone 213: the harmonic residual
+
+M208's harmonic difference is approximated by `log(B/U)`.  The Euler constants cancel and the
+residual is eventually bounded by a fixed constant for `d ≤ longModulusCutoff n`.  This additive
+form is intentionally not yet described as a fibre bound with `1/d` decay.
+-/
+
+namespace B1B1Port
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+/-- Real floor bounds for natural division, in the form needed by `harmonic_err`. -/
+lemma nat_div_real_bounds {X L : ℕ} (hL : 0 < L) :
+    ((X / L : ℕ) : ℝ) ≤ (X : ℝ) / (L : ℝ) ∧
+      (X : ℝ) / (L : ℝ) < ((X / L : ℕ) : ℝ) + 1 := by
+  have hLR : (0 : ℝ) < L := by exact_mod_cast hL
+  constructor
+  · exact Nat.cast_div_le
+  · rw [div_lt_iff₀ hLR]
+    have hdiv := Nat.div_add_mod X L
+    have hmod := Nat.mod_lt X hL
+    have hdivR : (L : ℝ) * ((X / L : ℕ) : ℝ) + ((X % L : ℕ) : ℝ) = (X : ℝ) := by
+      exact_mod_cast hdiv
+    have hmodR : ((X % L : ℕ) : ℝ) < (L : ℝ) := by exact_mod_cast hmod
+    nlinarith
+
+/-- The reciprocal factor in `harmonic_err` is at most `2L/X`. -/
+lemma one_div_nat_div_le_two_mul {X L : ℕ} (hL : 0 < L) (hXL : L ≤ X) :
+    (1 : ℝ) / ((X / L : ℕ) : ℝ) ≤ 2 * (L : ℝ) / (X : ℝ) := by
+  have hm : 1 ≤ X / L := Nat.div_pos hXL hL
+  have hmR : (0 : ℝ) < ((X / L : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < X / L)
+  have hXR : (0 : ℝ) < X := by exact_mod_cast (by omega : 0 < X)
+  have hLR : (0 : ℝ) < L := by exact_mod_cast hL
+  have hu := (nat_div_real_bounds (X := X) hL).2
+  have hm1 : (1 : ℝ) ≤ ((X / L : ℕ) : ℝ) := by exact_mod_cast hm
+  rw [div_le_div_iff₀ hmR hXR]
+  have hu' := (div_lt_iff₀ hLR).mp hu
+  nlinarith
+
+/-- A harmonic difference on the two nested division scales is `O(log d)`. -/
+lemma harmonic_nested_div_sub_le (U d r : ℕ) (hd : 0 < d) (hr : 0 < r) :
+    (harmonic (U / r) : ℝ) - (harmonic ((U / d) / r) : ℝ) ≤
+      2 + Real.log (4 * (d : ℝ)) := by
+  let a : ℕ := (U / d) / r
+  let b : ℕ := U / r
+  change (harmonic b : ℝ) - (harmonic a : ℝ) ≤ _
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hrR : (0 : ℝ) < r := by exact_mod_cast hr
+  have hU : (U : ℝ) < (d : ℝ) * (((U / d : ℕ) : ℝ) + 1) := by
+    have hdiv := Nat.div_add_mod U d
+    have hmod := Nat.mod_lt U hd
+    have hdivR : (d : ℝ) * ((U / d : ℕ) : ℝ) + ((U % d : ℕ) : ℝ) = (U : ℝ) := by
+      exact_mod_cast hdiv
+    have hmodR : ((U % d : ℕ) : ℝ) < (d : ℝ) := by exact_mod_cast hmod
+    nlinarith
+  have hA : ((U / d : ℕ) : ℝ) < (r : ℝ) * ((a : ℝ) + 1) := by
+    have hdiv := Nat.div_add_mod (U / d) r
+    have hmod := Nat.mod_lt (U / d) hr
+    have hdivR : (r : ℝ) * (a : ℝ) + (((U / d) % r : ℕ) : ℝ) = ((U / d : ℕ) : ℝ) := by
+      exact_mod_cast hdiv
+    have hmodR : (((U / d) % r : ℕ) : ℝ) < (r : ℝ) := by exact_mod_cast hmod
+    dsimp [a]
+    nlinarith
+  have hUr : (U : ℝ) / (r : ℝ) < (d : ℝ) * ((a : ℝ) + 2) := by
+    have hUdiv : (U : ℝ) / (r : ℝ) <
+        ((d : ℝ) * (((U / d : ℕ) : ℝ) + 1)) / (r : ℝ) :=
+      (div_lt_div_iff_of_pos_right hrR).2 hU
+    have hAdiv : ((U / d : ℕ) : ℝ) / (r : ℝ) < (a : ℝ) + 1 := by
+      rw [div_lt_iff₀ hrR]
+      nlinarith [hA]
+    have hid : ((d : ℝ) * (((U / d : ℕ) : ℝ) + 1)) / (r : ℝ) =
+        (d : ℝ) * (((U / d : ℕ) : ℝ) / (r : ℝ) + 1 / (r : ℝ)) := by
+      field_simp [hrR.ne']
+    rw [hid] at hUdiv
+    have hrr : (1 : ℝ) / (r : ℝ) ≤ 1 := by
+      rw [div_le_one hrR]
+      exact_mod_cast hr
+    nlinarith
+  have hb : (b : ℝ) < 4 * (d : ℝ) * max (a : ℝ) 1 := by
+    have hb0 : (b : ℝ) ≤ (U : ℝ) / (r : ℝ) := by
+      dsimp [b]
+      exact Nat.cast_div_le
+    have hmax : (a : ℝ) + 2 ≤ 4 * max (a : ℝ) 1 := by
+      by_cases ha : a = 0
+      · simp [ha]
+        norm_num
+      · have ha1N : 1 ≤ a := Nat.one_le_iff_ne_zero.mpr ha
+        have ha1 : (1 : ℝ) ≤ a := by exact_mod_cast ha1N
+        rw [max_eq_left ha1]
+        linarith
+    have hmax' : (d : ℝ) * ((a : ℝ) + 2) ≤ 4 * (d : ℝ) * max (a : ℝ) 1 := by
+      nlinarith
+    linarith
+  by_cases ha : a = 0
+  · have hharm := harmonic_le_one_add_log b
+    have hb' : (b : ℝ) ≤ 4 * (d : ℝ) := by simpa [ha] using hb.le
+    have hlog : Real.log (b : ℝ) ≤ Real.log (4 * (d : ℝ)) := by
+      by_cases hb0 : b = 0
+      · simp [hb0]
+        exact Real.log_nonneg (by nlinarith)
+      · exact Real.log_le_log (by exact_mod_cast (Nat.pos_of_ne_zero hb0)) hb'
+    simp only [ha, harmonic_zero, Rat.cast_zero, sub_zero]
+    change (harmonic b : ℝ) ≤ _
+    linarith
+  · have ha1 : 1 ≤ a := Nat.one_le_iff_ne_zero.mpr ha
+    have hEa := TernaryGoldbach.Prelim.harmonic_err (M := a) ha1
+      (y := (a : ℝ)) le_rfl (by norm_num)
+    have hab : a ≤ b := by
+      dsimp [a, b]
+      exact Nat.div_le_div_right (Nat.div_le_self U d)
+    have hb1 : 1 ≤ b := ha1.trans hab
+    have hEb := TernaryGoldbach.Prelim.harmonic_err (M := b) hb1
+      (y := (b : ℝ)) le_rfl (by norm_num)
+    have hb' : (b : ℝ) ≤ 4 * (d : ℝ) * (a : ℝ) := by
+      have haR : (1 : ℝ) ≤ a := by exact_mod_cast ha1
+      rw [max_eq_left haR] at hb
+      exact hb.le
+    have hlog : Real.log (b : ℝ) ≤ Real.log (4 * (d : ℝ)) + Real.log (a : ℝ) := by
+      have hl := Real.log_le_log (by exact_mod_cast (by omega : 0 < b)) hb'
+      rwa [Real.log_mul (by positivity) (by exact_mod_cast (by omega : a ≠ 0))] at hl
+    rw [abs_le] at hEa hEb
+    have hainv : (1 : ℝ) / (a : ℝ) ≤ 1 := by
+      rw [div_le_one (by exact_mod_cast (by omega : 0 < a))]
+      exact_mod_cast ha1
+    have hbinv : (1 : ℝ) / (b : ℝ) ≤ 1 := by
+      rw [div_le_one (by exact_mod_cast (by omega : 0 < b))]
+      exact_mod_cast hb1
+    change (harmonic b : ℝ) - (harmonic a : ℝ) ≤ _
+    linarith
+
+end B1B1Port
+
+namespace B1B1Port
+
+/-- Totient expansion of a gcd, filtered through the divisors of the first argument. -/
+lemma gcd_eq_sum_totient_filter (d e : ℕ) (hd : 0 < d) :
+    (Nat.gcd d e : ℝ) = ∑ r ∈ d.divisors, if r ∣ e then (Nat.totient r : ℝ) else 0 := by
+  rw [gcd_eq_sum_totient_divisors, ← Finset.sum_filter]
+  congr 1
+  ext r
+  simp only [Finset.mem_filter, Nat.mem_divisors, Nat.dvd_gcd_iff]
+  have hd0 : d ≠ 0 := by omega
+  have hg0 : Nat.gcd d e ≠ 0 := (Nat.gcd_pos_of_pos_left e hd).ne'
+  constructor
+  · rintro ⟨⟨hrd, hre⟩, _⟩
+    exact ⟨⟨hrd, hd0⟩, hre⟩
+  · rintro ⟨⟨hrd, _⟩, hre⟩
+    exact ⟨⟨hrd, hre⟩, hg0⟩
+
+/-- Banded reciprocal gcd sum: the length ratio, not `U`, controls the harmonic cost. -/
+lemma sum_gcd_div_band_le (U d : ℕ) (hd : 0 < d) :
+    (∑ e ∈ Finset.Ioc (U / d) U, (Nat.gcd d e : ℝ) / (e : ℝ)) ≤
+      (d.divisors.card : ℝ) * (2 + Real.log (4 * (d : ℝ))) := by
+  classical
+  let A : ℕ := U / d
+  let s : Finset ℕ := Finset.Ioc A U
+  have hpoint (e : ℕ) :
+      (Nat.gcd d e : ℝ) / (e : ℝ) =
+        ∑ r ∈ d.divisors, if r ∣ e then (Nat.totient r : ℝ) / (e : ℝ) else 0 := by
+    rw [gcd_eq_sum_totient_filter d e hd, Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro r _
+    by_cases hre : r ∣ e <;> simp [hre]
+  have hAU : A ≤ U := Nat.div_le_self U d
+  have hK : 0 ≤ 2 + Real.log (4 * (d : ℝ)) := by
+    have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    exact add_nonneg (by norm_num) (Real.log_nonneg (by nlinarith))
+  calc
+    (∑ e ∈ Finset.Ioc (U / d) U, (Nat.gcd d e : ℝ) / (e : ℝ)) =
+        ∑ e ∈ s, ∑ r ∈ d.divisors,
+          if r ∣ e then (Nat.totient r : ℝ) / (e : ℝ) else 0 := by
+      apply Finset.sum_congr rfl
+      intro e _
+      exact hpoint e
+    _ = ∑ r ∈ d.divisors, ∑ e ∈ s,
+          if r ∣ e then (Nat.totient r : ℝ) / (e : ℝ) else 0 := by
+      rw [Finset.sum_comm]
+    _ = ∑ r ∈ d.divisors, (Nat.totient r : ℝ) *
+          ∑ e ∈ s.filter (fun e => r ∣ e), (1 : ℝ) / (e : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro r _
+      rw [Finset.mul_sum, ← Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro e _
+      by_cases hre : r ∣ e <;> simp [hre, div_eq_mul_inv]
+    _ = ∑ r ∈ d.divisors, ((Nat.totient r : ℝ) / (r : ℝ)) *
+          ((harmonic (U / r) : ℝ) - (harmonic (A / r) : ℝ)) := by
+      apply Finset.sum_congr rfl
+      intro r hr
+      have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+      dsimp [s]
+      rw [← Finset.Icc_succ_left_eq_Ioc, show Order.succ A = A + 1 from rfl,
+        sum_Icc_filter_dvd_eq_harmonic_sub hr0 hAU]
+      ring
+    _ ≤ ∑ _r ∈ d.divisors, (2 + Real.log (4 * (d : ℝ))) := by
+      apply Finset.sum_le_sum
+      intro r hr
+      have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+      have hdiff := harmonic_nested_div_sub_le U d r hd hr0
+      have hcoef : (Nat.totient r : ℝ) / (r : ℝ) ≤ 1 := by
+        rw [div_le_one (by exact_mod_cast hr0)]
+        exact_mod_cast Nat.totient_le r
+      calc
+        ((Nat.totient r : ℝ) / (r : ℝ)) *
+            ((harmonic (U / r) : ℝ) - (harmonic (A / r) : ℝ)) ≤
+            ((Nat.totient r : ℝ) / (r : ℝ)) * (2 + Real.log (4 * (d : ℝ))) :=
+          mul_le_mul_of_nonneg_left hdiff (by positivity)
+        _ ≤ 1 * (2 + Real.log (4 * (d : ℝ))) :=
+          mul_le_mul_of_nonneg_right hcoef hK
+        _ = _ := one_mul _
+    _ = (d.divisors.card : ℝ) * (2 + Real.log (4 * (d : ℝ))) := by simp; ring
+
+/-- Pointwise harmonic-difference error, including the lower-floor-zero case. -/
+lemma abs_harmonic_sub_log_div_le {U B L : ℕ} (hU : 0 < U) (hL : 0 < L) (hLB : L ≤ B) :
+    |(harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ) -
+        Real.log ((B : ℝ) / (U : ℝ))| ≤
+      2 * (L : ℝ) / (B : ℝ) + 2 * (L : ℝ) / (U : ℝ) +
+        if U / L = 0 then Real.log ((L : ℝ) / (U : ℝ)) +
+          Real.eulerMascheroniConstant else 0 := by
+  have hB : 0 < B := hL.trans_le hLB
+  have hUR : (0 : ℝ) < U := by exact_mod_cast hU
+  have hLR : (0 : ℝ) < L := by exact_mod_cast hL
+  have hBR : (0 : ℝ) < B := by exact_mod_cast hB
+  have hBu0 : 0 ≤ 2 * (L : ℝ) / (B : ℝ) := by positivity
+  have hUu0 : 0 ≤ 2 * (L : ℝ) / (U : ℝ) := by positivity
+  have hm : 1 ≤ B / L := Nat.div_pos hLB hL
+  obtain ⟨hml, hmu⟩ := nat_div_real_bounds (X := B) hL
+  have hEb := TernaryGoldbach.Prelim.harmonic_err hm hml hmu
+  have hem := one_div_nat_div_le_two_mul hL hLB
+  have hlog : Real.log ((B : ℝ) / (L : ℝ)) - Real.log ((U : ℝ) / (L : ℝ)) =
+      Real.log ((B : ℝ) / (U : ℝ)) := by
+    rw [Real.log_div hBR.ne' hLR.ne', Real.log_div hUR.ne' hLR.ne',
+      Real.log_div hBR.ne' hUR.ne']
+    ring
+  by_cases hk : U / L = 0
+  · have hUL : U < L := (Nat.div_eq_zero_iff.mp hk).resolve_left hL.ne'
+    have hlogU : Real.log ((U : ℝ) / (L : ℝ)) ≤ 0 := by
+      apply Real.log_nonpos (by positivity)
+      rw [div_le_one hLR]
+      exact_mod_cast hUL.le
+    have hlogL : 0 ≤ Real.log ((L : ℝ) / (U : ℝ)) := by
+      apply Real.log_nonneg
+      rw [one_le_div hUR]
+      exact_mod_cast hUL.le
+    have hlogneg : -Real.log ((U : ℝ) / (L : ℝ)) =
+        Real.log ((L : ℝ) / (U : ℝ)) := by
+      rw [Real.log_div hUR.ne' hLR.ne', Real.log_div hLR.ne' hUR.ne']
+      ring
+    have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
+      linarith [Real.one_half_lt_eulerMascheroniConstant]
+    have hdec : (harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ) -
+          Real.log ((B : ℝ) / (U : ℝ)) =
+        ((harmonic (B / L) : ℝ) - Real.log ((B : ℝ) / (L : ℝ)) -
+          Real.eulerMascheroniConstant) + Real.log ((U : ℝ) / (L : ℝ)) +
+          Real.eulerMascheroniConstant := by
+      simp only [hk, harmonic_zero, Rat.cast_zero, sub_zero]
+      rw [← hlog]
+      ring
+    rw [hdec, hk, if_pos rfl, abs_le]
+    rw [abs_le] at hEb
+    constructor <;> linarith [hEb.1, hEb.2]
+  · have hk1 : 1 ≤ U / L := Nat.one_le_iff_ne_zero.mpr hk
+    have hLU : L ≤ U := by
+      by_contra h
+      have : U / L = 0 := Nat.div_eq_zero_iff.mpr (Or.inr (by omega))
+      exact hk this
+    obtain ⟨hkl, hku⟩ := nat_div_real_bounds (X := U) hL
+    have hEk := TernaryGoldbach.Prelim.harmonic_err hk1 hkl hku
+    have hek := one_div_nat_div_le_two_mul hL hLU
+    have hdec : (harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ) -
+          Real.log ((B : ℝ) / (U : ℝ)) =
+        ((harmonic (B / L) : ℝ) - Real.log ((B : ℝ) / (L : ℝ)) -
+          Real.eulerMascheroniConstant) -
+        ((harmonic (U / L) : ℝ) - Real.log ((U : ℝ) / (L : ℝ)) -
+          Real.eulerMascheroniConstant) := by
+      rw [← hlog]
+      ring
+    rw [hdec, if_neg hk, add_zero, abs_le]
+    rw [abs_le] at hEb hEk
+    constructor <;> linarith [hEb.1, hEb.2, hEk.1, hEk.2]
+
+/-- Exact finite-sum residual after cancelling Euler's constant. -/
+def hyperbolaResidual (U B d : ℕ) : ℝ :=
+  -(∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+      ((harmonic (B / Nat.lcm d e) : ℝ) - (harmonic (U / Nat.lcm d e) : ℝ))) +
+    Real.log ((B : ℝ) / (U : ℝ)) *
+      ∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) / (Nat.lcm d e : ℝ)
+
+lemma hyperbolaResidual_eq (U B d : ℕ) (hU : 0 < U) (hB : 0 < B) (hd : 0 < d) :
+    hyperbolaResidual U B d =
+      -∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+        (((harmonic (B / Nat.lcm d e) : ℝ) - (harmonic (U / Nat.lcm d e) : ℝ)) -
+          Real.log ((B : ℝ) / (U : ℝ))) := by
+  unfold hyperbolaResidual
+  rw [Finset.mul_sum, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib,
+    ← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro e he
+  have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+  have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+  have hLR : (Nat.lcm d e : ℝ) ≠ 0 := by exact_mod_cast hL.ne'
+  have hlog : Real.log ((B : ℝ) / (Nat.lcm d e : ℝ)) -
+      Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) = Real.log ((B : ℝ) / (U : ℝ)) := by
+    have hBR : (B : ℝ) ≠ 0 := by exact_mod_cast hB.ne'
+    have hUR : (U : ℝ) ≠ 0 := by exact_mod_cast hU.ne'
+    rw [Real.log_div hBR hLR, Real.log_div hUR hLR, Real.log_div hBR hUR]
+    ring
+  rw [← hlog]
+  ring
+
+/-- Reciprocals on the lower-floor-zero band, controlled by the banded gcd sum. -/
+lemma sum_inv_lcm_lower_zero_le (U d : ℕ) (hU : 0 < U) (hd : 0 < d) :
+    (∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+        (1 : ℝ) / (Nat.lcm d e : ℝ)) ≤
+      ((d.divisors.card : ℝ) / (d : ℝ)) * (2 + Real.log (4 * (d : ℝ))) := by
+  classical
+  let s := (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0)
+  have hsub : s ⊆ Finset.Ioc (U / d) U := by
+    intro e he
+    obtain ⟨heI, hk⟩ := Finset.mem_filter.mp he
+    have he0 : 0 < e := by have := (Finset.mem_Icc.mp heI).1; omega
+    have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+    have hUL : U < Nat.lcm d e := (Nat.div_eq_zero_iff.mp hk).resolve_left hL.ne'
+    have hLde : Nat.lcm d e ≤ d * e :=
+      Nat.le_of_dvd (Nat.mul_pos hd he0) (Nat.lcm_dvd_mul d e)
+    have hUde : U < d * e := hUL.trans_le hLde
+    exact Finset.mem_Ioc.mpr ⟨(Nat.div_lt_iff_lt_mul hd).2 (by simpa [Nat.mul_comm] using hUde),
+      (Finset.mem_Icc.mp heI).2⟩
+  have hgcd := sum_gcd_div_band_le U d hd
+  have hsum : (∑ e ∈ s, (Nat.gcd d e : ℝ) / (e : ℝ)) ≤
+      (d.divisors.card : ℝ) * (2 + Real.log (4 * (d : ℝ))) := by
+    calc
+      _ ≤ ∑ e ∈ Finset.Ioc (U / d) U, (Nat.gcd d e : ℝ) / (e : ℝ) := by
+        apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+        intro e _ _
+        positivity
+      _ ≤ _ := hgcd
+  have hrewrite : (∑ e ∈ s, (1 : ℝ) / (Nat.lcm d e : ℝ)) =
+      (1 / (d : ℝ)) * ∑ e ∈ s, (Nat.gcd d e : ℝ) / (e : ℝ) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro e he
+    have he0 : 0 < e := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp he).1).1
+      omega
+    have h := one_div_lcm_eq_gcd_div_mul d e hd he0
+    rw [h]
+    ring
+  change (∑ e ∈ s, (1 : ℝ) / (Nat.lcm d e : ℝ)) ≤ _
+  rw [hrewrite]
+  calc
+    (1 / (d : ℝ)) * ∑ e ∈ s, (Nat.gcd d e : ℝ) / (e : ℝ) ≤
+        (1 / (d : ℝ)) * ((d.divisors.card : ℝ) * (2 + Real.log (4 * (d : ℝ)))) :=
+      mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = _ := by ring
+
+/-- The full lower-floor-zero contribution is uniformly logarithmic in `d`, with a `τ(d)/d`
+factor and no factor of `log U`. -/
+lemma lower_zero_harmonic_contribution_le (U d : ℕ) (hU : 0 < U) (hd : 0 < d) :
+    (∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+        (1 / (Nat.lcm d e : ℝ)) * (Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+          Real.eulerMascheroniConstant)) ≤
+      ((d.divisors.card : ℝ) / (d : ℝ)) * (Real.log (d : ℝ) +
+        Real.eulerMascheroniConstant) * (2 + Real.log (4 * (d : ℝ))) := by
+  classical
+  let s := (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0)
+  have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
+    linarith [Real.one_half_lt_eulerMascheroniConstant]
+  have hlogd : 0 ≤ Real.log (d : ℝ) := Real.log_nonneg (by exact_mod_cast hd)
+  have hpoint : ∀ e ∈ s,
+      (1 / (Nat.lcm d e : ℝ)) * (Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+          Real.eulerMascheroniConstant) ≤
+        (Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+          (1 / (Nat.lcm d e : ℝ)) := by
+    intro e he
+    have he0 : 0 < e := by
+      have := (Finset.mem_Icc.mp (Finset.mem_filter.mp he).1).1
+      omega
+    have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+    have hLR : (0 : ℝ) < Nat.lcm d e := by exact_mod_cast hL
+    have hUR : (0 : ℝ) < U := by exact_mod_cast hU
+    have hLU : Nat.lcm d e ≤ d * U := by
+      exact (Nat.le_of_dvd (Nat.mul_pos hd he0) (Nat.lcm_dvd_mul d e)).trans
+        (Nat.mul_le_mul_left d (Finset.mem_Icc.mp (Finset.mem_filter.mp he).1).2)
+    have hlog : Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) ≤ Real.log (d : ℝ) := by
+      apply Real.log_le_log (by positivity)
+      rw [div_le_iff₀ hUR]
+      exact_mod_cast hLU
+    have hcoef : 0 ≤ 1 / (Nat.lcm d e : ℝ) := by positivity
+    have hnonneg : 0 ≤ Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+        Real.eulerMascheroniConstant := by
+      have hk := (Finset.mem_filter.mp he).2
+      have hUL : U < Nat.lcm d e := (Nat.div_eq_zero_iff.mp hk).resolve_left hL.ne'
+      have : (1 : ℝ) ≤ (Nat.lcm d e : ℝ) / (U : ℝ) := by
+        rw [one_le_div hUR]
+        exact_mod_cast hUL.le
+      exact add_nonneg (Real.log_nonneg this) hγ0
+    calc
+      _ ≤ (1 / (Nat.lcm d e : ℝ)) *
+          (Real.log (d : ℝ) + Real.eulerMascheroniConstant) :=
+        mul_le_mul_of_nonneg_left
+          (add_le_add hlog (le_refl Real.eulerMascheroniConstant)) hcoef
+      _ = _ := by ring
+  change (∑ e ∈ s, _) ≤ _
+  calc
+    _ ≤ ∑ e ∈ s, (Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+        (1 / (Nat.lcm d e : ℝ)) := Finset.sum_le_sum hpoint
+    _ = (Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+        ∑ e ∈ s, (1 / (Nat.lcm d e : ℝ)) := by rw [Finset.mul_sum]
+    _ ≤ (Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+        (((d.divisors.card : ℝ) / (d : ℝ)) * (2 + Real.log (4 * (d : ℝ)))) := by
+      exact mul_le_mul_of_nonneg_left (sum_inv_lcm_lower_zero_le U d hU hd)
+        (add_nonneg hlogd hγ0)
+    _ = _ := by ring
+
+/-- Uniform residual bound before applying the crude divisor estimate. -/
+lemma abs_hyperbolaResidual_le (U B d : ℕ) (hU : 0 < U) (hd : 0 < d)
+    (hdU : d * U ≤ B) :
+    |hyperbolaResidual U B d| ≤
+      2 * (U : ℝ) / (B : ℝ) + 2 +
+        ((d.divisors.card : ℝ) / (d : ℝ)) * (Real.log (d : ℝ) +
+          Real.eulerMascheroniConstant) * (2 + Real.log (4 * (d : ℝ))) := by
+  classical
+  have hB : 0 < B := (Nat.mul_pos hd hU).trans_le hdU
+  have hpoint : ∀ e ∈ Finset.Icc 1 U,
+      |(μ e : ℝ) / (Nat.lcm d e : ℝ) *
+        (((harmonic (B / Nat.lcm d e) : ℝ) - (harmonic (U / Nat.lcm d e) : ℝ)) -
+          Real.log ((B : ℝ) / (U : ℝ)))| ≤
+        (1 / (Nat.lcm d e : ℝ)) *
+          (2 * (Nat.lcm d e : ℝ) / (B : ℝ) + 2 * (Nat.lcm d e : ℝ) / (U : ℝ) +
+            if U / Nat.lcm d e = 0 then Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+              Real.eulerMascheroniConstant else 0) := by
+    intro e he
+    have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+    have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+    have hLB : Nat.lcm d e ≤ B := by
+      exact (Nat.le_of_dvd (Nat.mul_pos hd he0) (Nat.lcm_dvd_mul d e)).trans
+        ((Nat.mul_le_mul_left d (Finset.mem_Icc.mp he).2).trans hdU)
+    have hΔ := abs_harmonic_sub_log_div_le hU hL hLB
+    have hμ : |(μ e : ℝ) / (Nat.lcm d e : ℝ)| ≤ 1 / (Nat.lcm d e : ℝ) := by
+      rw [abs_div, abs_of_pos (by exact_mod_cast hL : (0 : ℝ) < Nat.lcm d e)]
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      have := ArithmeticFunction.abs_moebius_le_one (n := e)
+      exact_mod_cast this
+    rw [abs_mul]
+    exact (mul_le_mul_of_nonneg_right hμ (abs_nonneg _)).trans
+      (mul_le_mul_of_nonneg_left hΔ (by positivity))
+  rw [hyperbolaResidual_eq U B d hU hB hd, abs_neg]
+  calc
+    _ ≤ ∑ e ∈ Finset.Icc 1 U, |(μ e : ℝ) / (Nat.lcm d e : ℝ) *
+        (((harmonic (B / Nat.lcm d e) : ℝ) - (harmonic (U / Nat.lcm d e) : ℝ)) -
+          Real.log ((B : ℝ) / (U : ℝ)))| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ e ∈ Finset.Icc 1 U, (1 / (Nat.lcm d e : ℝ)) *
+          (2 * (Nat.lcm d e : ℝ) / (B : ℝ) + 2 * (Nat.lcm d e : ℝ) / (U : ℝ) +
+            if U / Nat.lcm d e = 0 then Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+              Real.eulerMascheroniConstant else 0) := Finset.sum_le_sum hpoint
+    _ = (∑ _e ∈ Finset.Icc 1 U, (2 : ℝ) / (B : ℝ)) +
+          (∑ _e ∈ Finset.Icc 1 U, (2 : ℝ) / (U : ℝ)) +
+          ∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+            (1 / (Nat.lcm d e : ℝ)) * (Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+              Real.eulerMascheroniConstant) := by
+      rw [Finset.sum_filter, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro e he
+      have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+      have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+      have hLR : (Nat.lcm d e : ℝ) ≠ 0 := by exact_mod_cast hL.ne'
+      by_cases hk : U / Nat.lcm d e = 0 <;> simp [hk] <;> field_simp [hLR] <;> ring
+    _ = 2 * (U : ℝ) / (B : ℝ) + 2 +
+          ∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+            (1 / (Nat.lcm d e : ℝ)) * (Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+              Real.eulerMascheroniConstant) := by
+      have hUR : (U : ℝ) ≠ 0 := by exact_mod_cast hU.ne'
+      have h1 : (∑ _e ∈ Finset.Icc 1 U, (2 : ℝ) / (B : ℝ)) =
+          2 * (U : ℝ) / (B : ℝ) := by simp; ring
+      have h2 : (∑ _e ∈ Finset.Icc 1 U, (2 : ℝ) / (U : ℝ)) = 2 := by
+        simp
+        field_simp [hUR]
+      rw [h1, h2]
+    _ ≤ _ := by
+      have h := lower_zero_harmonic_contribution_le U d hU hd
+      linarith
+
+/-- A fixed explicit constant for the harmonic residual (no attempt to optimize it). -/
+noncomputable def harmonicResidualConstant : ℝ :=
+  45 * (max (2 / ((1 / 4 : ℝ) * Real.log 2)) 1) ^
+    (Nat.ceil ((2 : ℝ) ^ (1 / (1 / 4 : ℝ))))
+
+lemma harmonic_residual_factor_le_constant (d : ℕ) (hd : 0 < d) :
+    ((d.divisors.card : ℝ) / (d : ℝ)) * (Real.log (d : ℝ) +
+        Real.eulerMascheroniConstant) * (2 + Real.log (4 * (d : ℝ))) ≤
+      harmonicResidualConstant := by
+  let D : ℝ := (max (2 / ((1 / 4 : ℝ) * Real.log 2)) 1) ^
+    (Nat.ceil ((2 : ℝ) ^ (1 / (1 / 4 : ℝ))))
+  let x : ℝ := (d : ℝ) ^ (1 / 4 : ℝ)
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hD : 0 ≤ D := by dsimp [D]; positivity
+  have hx : 0 < x := Real.rpow_pos_of_pos hdR _
+  have hx1 : 1 ≤ x := Real.one_le_rpow hd1 (by norm_num)
+  have hx4 : x ^ (4 : ℕ) = (d : ℝ) := by
+    dsimp [x]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hdR.le]
+    norm_num
+  have hτ := card_divisors_le_const_mul_rpow_pow d (1 / 4 : ℝ) (by norm_num) hd
+  have hτx : (d.divisors.card : ℝ) / (d : ℝ) ≤ D / x ^ 3 := by
+    change (d.divisors.card : ℝ) ≤ D * x at hτ
+    calc
+      (d.divisors.card : ℝ) / (d : ℝ) ≤ (D * x) / (d : ℝ) :=
+        div_le_div_of_nonneg_right hτ hdR.le
+      _ = D / x ^ 3 := by
+        rw [← hx4]
+        field_simp [hx.ne']
+  have hlogx : Real.log x ≤ x - 1 := Real.log_le_sub_one_of_pos hx
+  have hlogd : Real.log (d : ℝ) ≤ 4 * x := by
+    dsimp [x] at hlogx
+    rw [Real.log_rpow hdR] at hlogx
+    nlinarith
+  have hγ1 : Real.eulerMascheroniConstant ≤ 1 := by
+    linarith [Real.eulerMascheroniConstant_lt_two_thirds]
+  have hlog4 : Real.log (4 : ℝ) ≤ 3 := by
+    linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)]
+  have hlog4d : Real.log (4 * (d : ℝ)) = Real.log 4 + Real.log (d : ℝ) :=
+    Real.log_mul (by norm_num) hdR.ne'
+  have hA : Real.log (d : ℝ) + Real.eulerMascheroniConstant ≤ 5 * x := by
+    nlinarith
+  have hB : 2 + Real.log (4 * (d : ℝ)) ≤ 9 * x := by
+    rw [hlog4d]
+    nlinarith
+  have hlogd0 : 0 ≤ Real.log (d : ℝ) := Real.log_nonneg hd1
+  have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
+    linarith [Real.one_half_lt_eulerMascheroniConstant]
+  have hlog4d0 : 0 ≤ Real.log (4 * (d : ℝ)) := Real.log_nonneg (by nlinarith)
+  have hprod : ((d.divisors.card : ℝ) / (d : ℝ)) *
+        (Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+          (2 + Real.log (4 * (d : ℝ))) ≤
+      (D / x ^ 3) * (5 * x) * (9 * x) := by
+    exact mul_le_mul
+      (mul_le_mul hτx hA (add_nonneg hlogd0 hγ0) (by positivity))
+      hB (by positivity) (by positivity)
+  calc
+    _ ≤ (D / x ^ 3) * (5 * x) * (9 * x) := hprod
+    _ = 45 * D / x := by field_simp [hx.ne']; ring
+    _ ≤ 45 * D := by
+      rw [div_le_iff₀ hx]
+      nlinarith
+    _ = harmonicResidualConstant := rfl
+
+/-- The residual is bounded by an explicit constant plus the vanishing `2U/B` term. -/
+lemma abs_hyperbolaResidual_le_constant (U B d : ℕ) (hU : 0 < U) (hd : 0 < d)
+    (hdU : d * U ≤ B) :
+    |hyperbolaResidual U B d| ≤
+      2 * (U : ℝ) / (B : ℝ) + 2 + harmonicResidualConstant := by
+  exact (abs_hyperbolaResidual_le U B d hU hd hdU).trans
+    (by linarith [harmonic_residual_factor_le_constant d hd])
+
+/-- The residual attached to the exact M208 hyperbola formula. -/
+lemma dilatedModelTailFibre_residual_eq (n d : ℕ) (hd : 0 < d) (hn : 1 ≤ n)
+    (hU : 2 ≤ cutoffU n) :
+    dilatedModelTailFibre n d +
+        Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d =
+      hyperbolaResidual (cutoffU n) (lowCut n) d := by
+  rw [dilatedModelTailFibre_eq_hyperbola n d hd hn hU]
+  rfl
+
+/-- **Uniform harmonic residual bound.**  Here `U = cutoffU n`, `B = lowCut n`, and
+`C = harmonicResidualConstant`; the constant is independent of `n` and `d`. -/
+lemma abs_dilatedModelTailFibre_residual_le_constant (n d : ℕ) (hd : 0 < d)
+    (hn : 1 ≤ n) (hU : 2 ≤ cutoffU n) (hdU : d * cutoffU n ≤ lowCut n) :
+    |dilatedModelTailFibre n d +
+        Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+      2 * (cutoffU n : ℝ) / (lowCut n : ℝ) + 2 + harmonicResidualConstant := by
+  rw [dilatedModelTailFibre_residual_eq n d hd hn hU]
+  exact abs_hyperbolaResidual_le_constant (cutoffU n) (lowCut n) d (by omega) hd hdU
+
+/-- Version for all moduli below `longModulusCutoff`, under the eventual scale inequality
+`R·U ≤ B`. -/
+lemma abs_dilatedModelTailFibre_residual_le_constant_of_longModulusCutoff
+    (n d : ℕ) (hd : 0 < d) (hn : 1 ≤ n) (hU : 2 ≤ cutoffU n)
+    (hRU : longModulusCutoff n * cutoffU n ≤ lowCut n)
+    (hdR : d ≤ longModulusCutoff n) :
+    |dilatedModelTailFibre n d +
+        Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+      2 * (cutoffU n : ℝ) / (lowCut n : ℝ) + 2 + harmonicResidualConstant := by
+  apply abs_dilatedModelTailFibre_residual_le_constant n d hd hn hU
+  exact (Nat.mul_le_mul_right (cutoffU n) hdR).trans hRU
+
+end B1B1Port
+
+namespace B1B1Port
+
+/-- Clean parameter-independent form: `U ≤ B` follows from `dU ≤ B` and `d ≥ 1`. -/
+lemma abs_hyperbolaResidual_le_four_add_constant (U B d : ℕ) (hU : 0 < U) (hd : 0 < d)
+    (hdU : d * U ≤ B) :
+    |hyperbolaResidual U B d| ≤ 4 + harmonicResidualConstant := by
+  have hB : 0 < B := (Nat.mul_pos hd hU).trans_le hdU
+  have hBR : (0 : ℝ) < B := by exact_mod_cast hB
+  have hUB : U ≤ B := by
+    have hUU : U ≤ d * U := by
+      simpa [Nat.mul_comm] using Nat.mul_le_mul_right U hd
+    exact hUU.trans hdU
+  have hfrac : 2 * (U : ℝ) / (B : ℝ) ≤ 2 := by
+    rw [div_le_iff₀ hBR]
+    exact_mod_cast (show 2 * U ≤ 2 * B by omega)
+  linarith [abs_hyperbolaResidual_le_constant U B d hU hd hdU]
+
+/-- Parameter-independent residual bound for the exact M208/M210 decomposition. -/
+lemma abs_dilatedModelTailFibre_residual_le_four_add_constant (n d : ℕ) (hd : 0 < d)
+    (hn : 1 ≤ n) (hU : 2 ≤ cutoffU n) (hdU : d * cutoffU n ≤ lowCut n) :
+    |dilatedModelTailFibre n d +
+        Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+      4 + harmonicResidualConstant := by
+  rw [dilatedModelTailFibre_residual_eq n d hd hn hU]
+  exact abs_hyperbolaResidual_le_four_add_constant (cutoffU n) (lowCut n) d (by omega) hd hdU
+
+end B1B1Port
+
+namespace B1B1Port
+
+/-- Eventually the long-modulus scale fits inside the hyperbola upper cutoff. -/
+theorem eventually_longModulusCutoff_mul_cutoffU_le_lowCut :
+    ∀ᶠ n : ℕ in Filter.atTop, longModulusCutoff n * cutoffU n ≤ lowCut n := by
+  have ht := tendsto_natCast_atTop_atTop (R := ℝ)
+  have hl := ((isLittleO_log_rpow_atTop (r := (3 / 16 : ℝ)) (by norm_num)).comp_tendsto ht).bound
+    (show 0 < (1 / 4 : ℝ) by norm_num)
+  filter_upwards [hl, eventually_n_div_lowCut_ge 1,
+    Filter.eventually_ge_atTop 16] with n hl hn hn16
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hlog0 : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg hn1
+  have hln : Real.log (n : ℝ) ≤ (1 / 4 : ℝ) * (n : ℝ) ^ (3 / 16 : ℝ) := by
+    simpa only [Function.comp_apply, Real.norm_eq_abs, abs_of_nonneg hlog0,
+      abs_of_nonneg (Real.rpow_nonneg hn0.le _)] using hl
+  have hR := longModulusCutoff_le_two_log n hn
+  have hU : (cutoffU n : ℝ) ≤ (n : ℝ) ^ (1 / 16 : ℝ) := Nat.floor_le (by positivity)
+  have hRU : ((longModulusCutoff n * cutoffU n : ℕ) : ℝ) ≤
+      (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) := by
+    push_cast
+    calc
+      (longModulusCutoff n : ℝ) * (cutoffU n : ℝ) ≤
+          (2 * Real.log (n : ℝ)) * (n : ℝ) ^ (1 / 16 : ℝ) :=
+        mul_le_mul hR hU (Nat.cast_nonneg _) (by positivity)
+      _ ≤ (2 * ((1 / 4 : ℝ) * (n : ℝ) ^ (3 / 16 : ℝ))) *
+          (n : ℝ) ^ (1 / 16 : ℝ) := by
+        have hmul := mul_le_mul_of_nonneg_right hln
+          (by positivity : 0 ≤ 2 * (n : ℝ) ^ (1 / 16 : ℝ))
+        convert hmul using 1 <;> ring
+      _ = (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) := by
+        rw [show (1 / 4 : ℝ) = 3 / 16 + 1 / 16 by norm_num,
+          Real.rpow_add hn0]
+        ring
+  have hx2 : (2 : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) := by
+    have hmono := Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 16)
+      (by exact_mod_cast hn16 : (16 : ℝ) ≤ n) (by norm_num : (0 : ℝ) ≤ 1 / 4)
+    have hval : (16 : ℝ) ^ (1 / 4 : ℝ) = 2 := by
+      rw [show (16 : ℝ) = 2 ^ (4 : ℕ) by norm_num, ← Real.rpow_natCast,
+        ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      norm_num
+    rwa [hval] at hmono
+  have hBlt := Nat.sub_one_lt_floor ((n : ℝ) ^ (1 / 4 : ℝ))
+  change (n : ℝ) ^ (1 / 4 : ℝ) - 1 < (lowCut n : ℝ) at hBlt
+  have hfinal : ((longModulusCutoff n * cutoffU n : ℕ) : ℝ) < (lowCut n : ℝ) := by
+    linarith
+  exact_mod_cast hfinal.le
+
+/-- Fully eventual uniform residual estimate for every `1 ≤ d ≤ longModulusCutoff n`. -/
+theorem eventually_abs_dilatedModelTailFibre_residual_le_constant :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+      |dilatedModelTailFibre n d +
+          Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+        2 * (cutoffU n : ℝ) / (lowCut n : ℝ) + 2 + harmonicResidualConstant := by
+  have htU := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [Filter.eventually_ge_atTop 1,
+    eventually_longModulusCutoff_mul_cutoffU_le_lowCut,
+    htU.eventually_ge_atTop 2] with n hn hRU hU
+  intro d hd hdR
+  exact abs_dilatedModelTailFibre_residual_le_constant_of_longModulusCutoff
+    n d hd hn (Nat.le_floor hU) hRU hdR
+
+end B1B1Port
+
+namespace B1B1Port
+
+/-- Eventual parameter-independent residual bound in the exact modulus range. -/
+theorem eventually_abs_dilatedModelTailFibre_residual_le_four_add_constant :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+      |dilatedModelTailFibre n d +
+          Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+        4 + harmonicResidualConstant := by
+  have htU := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [Filter.eventually_ge_atTop 1,
+    eventually_longModulusCutoff_mul_cutoffU_le_lowCut,
+    htU.eventually_ge_atTop 2] with n hn hRU hU
+  intro d hd hdR
+  apply abs_dilatedModelTailFibre_residual_le_four_add_constant n d hd hn (Nat.le_floor hU)
+  exact (Nat.mul_le_mul_right (cutoffU n) hdR).trans hRU
+
+end B1B1Port
+
+/-! ### Milestone 214: the quantitative bare-fibre estimate
+
+Assuming the explicit `CoprimeMoebiusLogBound`, the logarithmic part of the fibre has the uniform
+bound `44.8 * tau(d) / d`.  This theorem does not by itself supply M212's fibre hypothesis:
+M213's harmonic residual still needs decay in `d`.
+-/
+
+set_option maxHeartbeats 4000000
+
+open Finset MeasureTheory
+open ArithmeticFunction
+open scoped ArithmeticFunction.Moebius
+open scoped BigOperators
+open DyadicMixedB4Geometric DyadicMixedB4ArcGeometry DyadicMixedB4ArcCenters DyadicMixedB4ArcDecomposition
+open DyadicMixedB4Scale DyadicMixedB4PairIntegral DyadicMixedB4LowBand
+
+noncomputable section
+
+namespace B1B1Port
+namespace FibreQuant
+
+/-- In the range `R³ ≤ U`, every divisor `r` of `d ≤ R` satisfies both hypotheses of
+M211's `log x` adapter at `x = U/r`. -/
+lemma divisor_adapter_range_of_cube_le {U R d r : ℕ} (hR : 2 ≤ R) (hd : 0 < d)
+    (hdR : d ≤ R) (hr : r ∈ d.divisors) (hU : R ^ 3 ≤ U) :
+    r < U / r ∧ r ^ 2 ≤ U / r := by
+  have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+  have hrd : r ≤ d := Nat.le_of_dvd hd (Nat.dvd_of_mem_divisors hr)
+  have hrR : r ≤ R := hrd.trans hdR
+  have hr3 : r ^ 3 ≤ U := (Nat.pow_le_pow_left hrR 3).trans hU
+  have hsq : r ^ 2 ≤ U / r := by
+    apply (Nat.le_div_iff_mul_le hr0).2
+    simpa [pow_succ] using hr3
+  refine ⟨?_, hsq⟩
+  by_cases hr1 : r = 1
+  · subst r
+    simp only [Nat.div_one]
+    have hR3 : 2 ^ 3 ≤ R ^ 3 := Nat.pow_le_pow_left hR 3
+    norm_num at hR3
+    omega
+  · have hr2 : 2 ≤ r := by omega
+    have hsr : r + 1 ≤ U / r := by
+      apply (Nat.le_div_iff_mul_le hr0).2
+      calc
+        (r + 1) * r ≤ r ^ 3 := by nlinarith
+        _ ≤ U := hr3
+    omega
+
+/-- The natural-division floor loses at most a factor two.  Consequently the common
+real denominator `log (U/(2R))` is a lower bound for every `log (U/r)`. -/
+lemma log_div_two_le_log_nat_div {U R r : ℕ} (hU : 0 < U) (hR : 0 < R)
+    (hr : 0 < r) (hrR : r ≤ R) (hrU : r ≤ U) :
+    Real.log ((U : ℝ) / (2 * (R : ℝ))) ≤ Real.log ((U / r : ℕ) : ℝ) := by
+  have hUR : (0 : ℝ) < U := by exact_mod_cast hU
+  have hRR : (0 : ℝ) < R := by exact_mod_cast hR
+  have hrR0 : (0 : ℝ) < r := by exact_mod_cast hr
+  have hx1 : 1 ≤ U / r := Nat.div_pos hrU hr
+  have hx1R : (1 : ℝ) ≤ ((U / r : ℕ) : ℝ) := by exact_mod_cast hx1
+  have hu := (nat_div_real_bounds (X := U) (L := r) hr).2
+  have hu' : (U : ℝ) < (((U / r : ℕ) : ℝ) + 1) * (r : ℝ) :=
+    (div_lt_iff₀ hrR0).mp hu
+  have hx : (U : ℝ) / (2 * (r : ℝ)) ≤ ((U / r : ℕ) : ℝ) := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * (r : ℝ))]
+    nlinarith
+  have hrr : (2 : ℝ) * (r : ℝ) ≤ 2 * (R : ℝ) := by exact_mod_cast Nat.mul_le_mul_left 2 hrR
+  have hfrac : (U : ℝ) / (2 * (R : ℝ)) ≤ (U : ℝ) / (2 * (r : ℝ)) :=
+    div_le_div_of_nonneg_left hUR.le (by positivity) hrr
+  exact Real.log_le_log (by positivity) (hfrac.trans hx)
+
+/-- M210 plus M211: the bare fibre has the uniform logarithmic denominator `log(U/(2R))`.
+The coefficient `5.6` comes from the adapter, after cancellation of `φ(r)/r`. -/
+lemma abs_tailFibreSum_le_log_div_two
+    (h : CoprimeMoebiusLogBound) (n d : ℕ) (hd : 0 < d)
+    (hden : 0 < Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))))
+    (hrange : ∀ r ∈ d.divisors, r < cutoffU n / r ∧ r ^ 2 ≤ cutoffU n / r)
+    (hlog : ∀ r ∈ d.divisors,
+      Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) ≤
+        Real.log ((cutoffU n / r : ℕ) : ℝ)) :
+    |dilatedModelTailFibreSum n d| ≤
+      (5.6 * (d.divisors.card : ℝ) / (d : ℝ)) /
+        Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) := by
+  classical
+  rw [dilatedModelTailFibreSum_eq_gcd_sum n d hd, abs_mul,
+    abs_of_pos (by positivity : (0 : ℝ) < 1 / (d : ℝ))]
+  have hterm : ∀ r ∈ d.divisors,
+      |((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+        coprimeMoebiusHarmonicSum r (cutoffU n / r)| ≤
+      5.6 / Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) := by
+    intro r hr
+    have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+    have hrR : (0 : ℝ) < r := by exact_mod_cast hr0
+    have hφ : (0 : ℝ) < (Nat.totient r : ℝ) := by
+      exact_mod_cast Nat.totient_pos.mpr hr0
+    obtain ⟨hrx, hsq⟩ := hrange r hr
+    have hM := abs_coprimeMoebiusHarmonicSum_le_log_self h (by omega) hrx hsq
+    have hμ : |(μ r : ℝ)| ≤ 1 := by exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+    rw [abs_mul, abs_div, abs_mul, abs_of_nonneg (Nat.cast_nonneg _),
+      abs_of_pos hrR]
+    calc
+      ((Nat.totient r : ℝ) * |(μ r : ℝ)| / (r : ℝ)) *
+          |coprimeMoebiusHarmonicSum r (cutoffU n / r)|
+          ≤ ((Nat.totient r : ℝ) * 1 / (r : ℝ)) *
+            (5.6 * ((r : ℝ) / Nat.totient r) / Real.log ((cutoffU n / r : ℕ) : ℝ)) := by
+        exact mul_le_mul
+          (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hμ (Nat.cast_nonneg _)) hrR.le)
+          hM (abs_nonneg _) (by positivity)
+      _ = 5.6 / Real.log ((cutoffU n / r : ℕ) : ℝ) := by
+        field_simp
+      _ ≤ 5.6 / Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) := by
+        exact div_le_div_of_nonneg_left (by norm_num) hden (hlog r hr)
+  have hsum : |∑ r ∈ d.divisors,
+      ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+        coprimeMoebiusHarmonicSum r (cutoffU n / r)| ≤
+      (d.divisors.card : ℝ) *
+        (5.6 / Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ)))) := by
+    calc
+      _ ≤ ∑ r ∈ d.divisors,
+          |((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+            coprimeMoebiusHarmonicSum r (cutoffU n / r)| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _r ∈ d.divisors,
+          5.6 / Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) :=
+        Finset.sum_le_sum hterm
+      _ = _ := by simp
+  calc
+    (1 / (d : ℝ)) * |∑ r ∈ d.divisors,
+        ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+          coprimeMoebiusHarmonicSum r (cutoffU n / r)|
+        ≤ (1 / (d : ℝ)) * ((d.divisors.card : ℝ) *
+          (5.6 / Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))))) :=
+      mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = (5.6 * (d.divisors.card : ℝ) / (d : ℝ)) /
+          Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) := by ring
+
+/-- Eventually `R ≥ 2`. -/
+lemma eventually_two_le_longModulusCutoff :
+    ∀ᶠ n : ℕ in Filter.atTop, 2 ≤ longModulusCutoff n := by
+  filter_upwards [eventually_n_div_lowCut_ge 4] with n hn
+  apply Nat.le_log_of_pow_le (by norm_num)
+  simpa using hn
+
+/-- The floor defining `U` eventually costs at most half of `n^(1/16)`. -/
+lemma eventually_half_rpow_le_cutoffU :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) ≤ (cutoffU n : ℝ) := by
+  have ht := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [ht.eventually_ge_atTop 2] with n hn
+  change 2 ≤ (n : ℝ) ^ (1 / 16 : ℝ) at hn
+  have hU := Nat.sub_one_lt_floor ((n : ℝ) ^ (1 / 16 : ℝ))
+  change (n : ℝ) ^ (1 / 16 : ℝ) - 1 < (cutoffU n : ℝ) at hU
+  linarith
+
+/-- The suggested range `R³ ≤ U` holds eventually. -/
+lemma eventually_longModulusCutoff_cube_le_cutoffU :
+    ∀ᶠ n : ℕ in Filter.atTop, longModulusCutoff n ^ 3 ≤ cutoffU n := by
+  filter_upwards [eventually_two_le_longModulusCutoff,
+    eventually_half_rpow_le_cutoffU, eventually_n_div_lowCut_ge 1,
+    GoldbachGRHBudget.eventually_log_pow_le 3 (1 / 16 : ℝ) (1 / 16 : ℝ)
+      (by norm_num) (by norm_num)] with n hR hU hN hlog
+  have hRle := longModulusCutoff_le_two_log n hN
+  have hR0 : (0 : ℝ) ≤ longModulusCutoff n := Nat.cast_nonneg _
+  have hR3 : (longModulusCutoff n : ℝ) ^ 3 ≤
+      (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) := by
+    calc
+      (longModulusCutoff n : ℝ) ^ 3 ≤ (2 * Real.log n) ^ 3 :=
+        pow_le_pow_left₀ hR0 hRle 3
+      _ = 8 * (Real.log n) ^ 3 := by ring
+      _ ≤ 8 * ((1 / 16 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ)) := by gcongr
+      _ = (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) := by ring
+  exact_mod_cast hR3.trans hU
+
+/-- A second scale inequality, used to show `U/(2R) ≥ n^(1/32)`. -/
+lemma eventually_two_mul_longModulusCutoff_le_half_rpow :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      2 * (longModulusCutoff n : ℝ) ≤ (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 32 : ℝ) := by
+  filter_upwards [eventually_n_div_lowCut_ge 1,
+    GoldbachGRHBudget.eventually_log_pow_le 1 (1 / 32 : ℝ) (1 / 16 : ℝ)
+      (by norm_num) (by norm_num)] with n hN hlog
+  have hR := longModulusCutoff_le_two_log n hN
+  simp only [pow_one] at hlog
+  nlinarith
+
+/-- Eventually the logarithm ratio in the scaled bare-fibre estimate is at most `8`. -/
+lemma eventually_log_denominator_pos_and_ratio_le_eight :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      0 < Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) ∧
+      Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) /
+          Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) ≤ 8 := by
+  filter_upwards [eventually_two_le_longModulusCutoff,
+    eventually_half_rpow_le_cutoffU,
+    eventually_two_mul_longModulusCutoff_le_half_rpow,
+    eventually_n_div_lowCut_ge 1, Filter.eventually_ge_atTop 2] with n hR hU hRpow hN hn
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hn1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
+  have hlogn : 0 < Real.log (n : ℝ) := Real.log_pos hn1
+  have hU0 : (0 : ℝ) < cutoffU n :=
+    lt_of_lt_of_le (by positivity : (0 : ℝ) < (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ)) hU
+  have hU0N : 0 < cutoffU n := by exact_mod_cast hU0
+  have hR0 : (0 : ℝ) < longModulusCutoff n := by exact_mod_cast (show 0 < longModulusCutoff n by omega)
+  have harg : (n : ℝ) ^ (1 / 32 : ℝ) ≤
+      (cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ)) := by
+    rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (longModulusCutoff n : ℝ))]
+    calc
+      (n : ℝ) ^ (1 / 32 : ℝ) * (2 * (longModulusCutoff n : ℝ))
+          ≤ (n : ℝ) ^ (1 / 32 : ℝ) * ((1 / 2 : ℝ) * (n : ℝ) ^ (1 / 32 : ℝ)) :=
+        mul_le_mul_of_nonneg_left hRpow (Real.rpow_nonneg hn0.le _)
+      _ = (1 / 2 : ℝ) * (n : ℝ) ^ (1 / 16 : ℝ) := by
+        rw [show (1 / 16 : ℝ) = 1 / 32 + 1 / 32 by norm_num, Real.rpow_add hn0]
+        ring
+      _ ≤ (cutoffU n : ℝ) := hU
+  have hlogden : (1 / 32 : ℝ) * Real.log n ≤
+      Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) := by
+    calc
+      (1 / 32 : ℝ) * Real.log n = Real.log ((n : ℝ) ^ (1 / 32 : ℝ)) :=
+        (Real.log_rpow hn0 _).symm
+      _ ≤ Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) :=
+        Real.log_le_log (Real.rpow_pos_of_pos hn0 _) harg
+  have hden : 0 < Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) := by
+    nlinarith
+  refine ⟨hden, ?_⟩
+  have hUB : cutoffU n ≤ lowCut n := cutoffU_le_lowCut n (by omega)
+  have hB0 : (0 : ℝ) < lowCut n := by exact_mod_cast (show 0 < lowCut n by omega)
+  have hBnat : lowCut n ≤ Nat.floor ((n : ℝ) ^ (1 / 4 : ℝ)) := by
+    unfold lowCut
+    omega
+  have hBfloor : (lowCut n : ℝ) ≤ ((Nat.floor ((n : ℝ) ^ (1 / 4 : ℝ)) : ℕ) : ℝ) := by
+    exact_mod_cast hBnat
+  have hB : (lowCut n : ℝ) ≤ (n : ℝ) ^ (1 / 4 : ℝ) :=
+    hBfloor.trans (Nat.floor_le (by positivity))
+  have hlogB : Real.log (lowCut n : ℝ) ≤ (1 / 4 : ℝ) * Real.log n := by
+    calc
+      Real.log (lowCut n : ℝ) ≤ Real.log ((n : ℝ) ^ (1 / 4 : ℝ)) :=
+        Real.log_le_log hB0 hB
+      _ = (1 / 4 : ℝ) * Real.log n := Real.log_rpow hn0 _
+  have hlogU0 : 0 ≤ Real.log (cutoffU n : ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (show 1 ≤ cutoffU n by omega))
+  have hnum : Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) ≤
+      (1 / 4 : ℝ) * Real.log n := by
+    rw [Real.log_div hB0.ne' hU0.ne']
+    linarith
+  rw [div_le_iff₀ hden]
+  nlinarith
+
+/-- **Quantitative bare-fibre estimate.**  Assuming M211's explicit coprime Möbius input,
+`log(B/U) · S_n(d)` has a parameter-independent `τ(d)/d` bound throughout `d ≤ R`.
+The constant `44.8 = 5.6 · 8` is independent of both `n` and `d`. -/
+theorem eventually_abs_log_mul_tailFibreSum_le
+    (h : CoprimeMoebiusLogBound) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+      |Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+        44.8 * (d.divisors.card : ℝ) / (d : ℝ) := by
+  filter_upwards [eventually_two_le_longModulusCutoff,
+    eventually_longModulusCutoff_cube_le_cutoffU,
+    eventually_log_denominator_pos_and_ratio_le_eight,
+    eventually_n_div_lowCut_ge 1, Filter.eventually_ge_atTop 2] with n hR hcube hlogs hN hn
+  obtain ⟨hden, hratio⟩ := hlogs
+  have hU0N : 0 < cutoffU n := by
+    have hR3 : 2 ^ 3 ≤ longModulusCutoff n ^ 3 := Nat.pow_le_pow_left hR 3
+    norm_num at hR3
+    omega
+  have hU0 : (0 : ℝ) < cutoffU n := by exact_mod_cast hU0N
+  have hUB : cutoffU n ≤ lowCut n := cutoffU_le_lowCut n (by omega)
+  have hB0 : (0 : ℝ) < lowCut n := by exact_mod_cast (show 0 < lowCut n by omega)
+  have hnum0 : 0 ≤ Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) := by
+    rw [Real.log_div hB0.ne' hU0.ne']
+    apply sub_nonneg.mpr
+    exact Real.log_le_log hU0 (by exact_mod_cast hUB)
+  intro d hd hdR
+  have hrange : ∀ r ∈ d.divisors, r < cutoffU n / r ∧ r ^ 2 ≤ cutoffU n / r :=
+    fun r hr => divisor_adapter_range_of_cube_le hR hd hdR hr hcube
+  have hlog : ∀ r ∈ d.divisors,
+      Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ))) ≤
+        Real.log ((cutoffU n / r : ℕ) : ℝ) := by
+    intro r hr
+    have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+    have hrd : r ≤ d := Nat.le_of_dvd hd (Nat.dvd_of_mem_divisors hr)
+    have hrR : r ≤ longModulusCutoff n := hrd.trans hdR
+    have hr3 : r ^ 3 ≤ cutoffU n := (Nat.pow_le_pow_left hrR 3).trans hcube
+    have hrU : r ≤ cutoffU n := (Nat.le_pow (by norm_num : 0 < 3)).trans hr3
+    exact log_div_two_le_log_nat_div hU0N (by omega) hr0 hrR hrU
+  have hbare := abs_tailFibreSum_le_log_div_two h n d hd hden hrange hlog
+  rw [abs_mul, abs_of_nonneg hnum0]
+  calc
+    Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * |dilatedModelTailFibreSum n d|
+        ≤ Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) *
+          ((5.6 * (d.divisors.card : ℝ) / (d : ℝ)) /
+            Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ)))) :=
+      mul_le_mul_of_nonneg_left hbare hnum0
+    _ = (5.6 * (d.divisors.card : ℝ) / (d : ℝ)) *
+          (Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) /
+            Real.log ((cutoffU n : ℝ) / (2 * (longModulusCutoff n : ℝ)))) := by ring
+    _ ≤ (5.6 * (d.divisors.card : ℝ) / (d : ℝ)) * 8 := by
+      exact mul_le_mul_of_nonneg_left hratio (by positivity)
+    _ = 44.8 * (d.divisors.card : ℝ) / (d : ℝ) := by ring
+
+/- M213 controls only the additive residual `T_n(d) + log(B/U) * S_n(d)` by a constant.
+Combining that theorem with the estimate above therefore does **not** yet prove Step4's
+`hfibre`, which requires the residual itself to have `O(τ(d)/d)` decay. -/
+
+end FibreQuant
+end B1B1Port
+
+/-! ### Milestone 215: strong harmonic-residual decay
+
+The residual is eventually bounded by `8 * tau(d) * (1 + log d)^2 / d` in the range
+`d ≤ longModulusCutoff n`.  The ordinary range has zero signed residual for `d > 1`, via the
+restricted lcm-Möbius identity; the lower-floor-zero band supplies the explicit majorant.
+-/
+
+
+namespace B1B1Port
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+/-- Möbius sum over the pairs with `lcm(d,e) ≤ N`. -/
+def restrictedLcmMoebiusSum (N d : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.Icc 1 N).filter (fun e => Nat.lcm d e ≤ N), (μ e : ℝ) / (Nat.lcm d e : ℝ)
+
+lemma gcd_pair_lcm (d g f : ℕ) (hd : 0 < d) (hg : g ∈ d.divisors)
+    (hf : f.Coprime d) :
+    d.gcd (g * f) = g ∧ Nat.lcm d (g * f) = d * f := by
+  have hgD : g ∣ d := Nat.dvd_of_mem_divisors hg
+  have hg0 : 0 < g := Nat.pos_of_dvd_of_pos hgD hd
+  have hgf : g.Coprime f := Nat.Coprime.of_dvd_left hgD hf.symm
+  have hgcd : d.gcd (g * f) = g := by
+    calc
+      d.gcd (g * f) = d.gcd g * d.gcd f := Nat.Coprime.gcd_mul d hgf
+      _ = g * 1 := by rw [Nat.gcd_eq_right_iff_dvd.mpr hgD, hf.symm.gcd_eq_one]
+      _ = g := mul_one _
+  refine ⟨hgcd, ?_⟩
+  have hmul : Nat.lcm d (g * f) * g = (d * f) * g := by
+    calc
+      Nat.lcm d (g * f) * g = Nat.lcm d (g * f) * d.gcd (g * f) := by rw [hgcd]
+      _ = d * (g * f) := Nat.lcm_mul_gcd _ _
+      _ = (d * f) * g := by ring
+  exact Nat.eq_of_mul_eq_mul_right hg0 hmul
+
+lemma sum_moebius_divisors_eq_zero {d : ℕ} (hd : d ≠ 1) :
+    ∑ g ∈ d.divisors, (μ g : ℝ) = 0 := by
+  have h := congrArg (fun f : ArithmeticFunction ℤ => f d)
+    ArithmeticFunction.moebius_mul_coe_zeta
+  rw [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply,
+    if_neg hd] at h
+  exact_mod_cast h
+
+/-- The truncated lcm sum factors through `(g,f)` with `g ∣ d` and `(f,d)=1`. -/
+lemma restrictedLcmMoebiusSum_eq_factor (N d : ℕ) (hd : 0 < d) :
+    restrictedLcmMoebiusSum N d =
+      (∑ g ∈ d.divisors, (μ g : ℝ)) * (1 / (d : ℝ)) *
+        coprimeMoebiusHarmonicSum d (N / d) := by
+  classical
+  let s := (Finset.Icc 1 N).filter (fun e => Nat.lcm d e ≤ N)
+  let sμ := s.filter (fun e => Squarefree e)
+  let t := (d.divisors ×ˢ (Finset.Icc 1 (N / d)).filter (fun f => f.Coprime d)).filter
+    (fun p => Squarefree (p.1 * p.2))
+  have hrestrict : restrictedLcmMoebiusSum N d = ∑ e ∈ sμ, (μ e : ℝ) / (Nat.lcm d e : ℝ) := by
+    unfold restrictedLcmMoebiusSum
+    change (∑ e ∈ s, (μ e : ℝ) / (Nat.lcm d e : ℝ)) = _
+    symm
+    apply Finset.sum_subset (Finset.filter_subset _ _)
+    intro e he heμ
+    have hns : ¬Squarefree e := by
+      intro hs
+      exact heμ (Finset.mem_filter.mpr ⟨he, hs⟩)
+    rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hns]
+    simp
+  have hbij : (∑ e ∈ sμ, (μ e : ℝ) / (Nat.lcm d e : ℝ)) =
+      ∑ p ∈ t, (μ p.1 : ℝ) * (μ p.2 : ℝ) / ((d : ℝ) * (p.2 : ℝ)) := by
+    refine Finset.sum_nbij (fun e => (e.gcd d, e / e.gcd d)) ?_ ?_ ?_ ?_
+    · intro e he
+      obtain ⟨heS, hs⟩ := Finset.mem_filter.mp he
+      obtain ⟨heI, hL⟩ := Finset.mem_filter.mp heS
+      have he0 : 0 < e := by have := (Finset.mem_Icc.mp heI).1; omega
+      have hg0 : 0 < e.gcd d := Nat.gcd_pos_of_pos_left d he0
+      have hgD : e.gcd d ∈ d.divisors := Nat.mem_divisors.mpr ⟨Nat.gcd_dvd_right e d, hd.ne'⟩
+      have hf : (e / e.gcd d).Coprime d := Nat.coprime_div_gcd_of_squarefree hs
+      have hpair := gcd_pair_lcm d (e.gcd d) (e / e.gcd d) hd hgD hf
+      have hf0 : 0 < e / e.gcd d := Nat.div_pos (Nat.le_of_dvd he0 (Nat.gcd_dvd_left e d)) hg0
+      have hfN : e / e.gcd d ≤ N / d := by
+        rw [Nat.le_div_iff_mul_le hd]
+        have hLe : Nat.lcm d e = d * (e / e.gcd d) := by
+          have heq : e = e.gcd d * (e / e.gcd d) := by
+            rw [Nat.mul_comm]
+            exact (Nat.div_mul_cancel (Nat.gcd_dvd_left e d)).symm
+          nth_rewrite 1 [heq]
+          exact hpair.2
+        rw [hLe] at hL
+        simpa [Nat.mul_comm] using hL
+      refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
+        ⟨hgD, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hf0, hfN⟩, hf⟩⟩, ?_⟩
+      have heq : e = e.gcd d * (e / e.gcd d) := by
+        rw [Nat.mul_comm]
+        exact (Nat.div_mul_cancel (Nat.gcd_dvd_left e d)).symm
+      rwa [← heq]
+    · intro e₁ he₁ e₂ he₂ h
+      have h₁ : e₁ = e₁.gcd d * (e₁ / e₁.gcd d) := by
+        rw [Nat.mul_comm]
+        exact (Nat.div_mul_cancel (Nat.gcd_dvd_left e₁ d)).symm
+      have h₂ : e₂ = e₂.gcd d * (e₂ / e₂.gcd d) := by
+        rw [Nat.mul_comm]
+        exact (Nat.div_mul_cancel (Nat.gcd_dvd_left e₂ d)).symm
+      have hprod := congrArg (fun p : ℕ × ℕ => p.1 * p.2) h
+      change e₁.gcd d * (e₁ / e₁.gcd d) = e₂.gcd d * (e₂ / e₂.gcd d) at hprod
+      rw [← h₁, ← h₂] at hprod
+      exact hprod
+    · intro p hp
+      obtain ⟨hp0, hs⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hg, hf⟩ := Finset.mem_product.mp hp0
+      obtain ⟨hfI, hfc⟩ := Finset.mem_filter.mp hf
+      have hg0 : 0 < p.1 := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hg) hd
+      have hf0 : 0 < p.2 := (Finset.mem_Icc.mp hfI).1
+      have hpair := gcd_pair_lcm d p.1 p.2 hd hg hfc
+      have hgcd : (p.1 * p.2).gcd d = p.1 := by rw [Nat.gcd_comm]; exact hpair.1
+      have hLN : Nat.lcm d (p.1 * p.2) ≤ N := by
+        rw [hpair.2, Nat.mul_comm]
+        exact (Nat.le_div_iff_mul_le hd).mp (Finset.mem_Icc.mp hfI).2
+      have heN : p.1 * p.2 ≤ N := by
+        have hgle : p.1 ≤ d := Nat.le_of_dvd hd (Nat.dvd_of_mem_divisors hg)
+        have hmul : p.1 * p.2 ≤ d * p.2 := Nat.mul_le_mul_right p.2 hgle
+        rw [← hpair.2] at hmul
+        exact hmul.trans hLN
+      refine ⟨p.1 * p.2, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
+        ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hg0 hf0, heN⟩, hLN⟩, hs⟩, ?_⟩
+      apply Prod.ext
+      · exact hgcd
+      · change p.1 * p.2 / (p.1 * p.2).gcd d = p.2
+        rw [hgcd, Nat.mul_div_cancel_left _ hg0]
+    · intro e he
+      obtain ⟨heS, hs⟩ := Finset.mem_filter.mp he
+      have he0 : 0 < e := by
+        have := (Finset.mem_Icc.mp (Finset.mem_filter.mp heS).1).1
+        omega
+      have hgD : e.gcd d ∈ d.divisors := Nat.mem_divisors.mpr ⟨Nat.gcd_dvd_right e d, hd.ne'⟩
+      have hf : (e / e.gcd d).Coprime d := Nat.coprime_div_gcd_of_squarefree hs
+      have hpair := gcd_pair_lcm d (e.gcd d) (e / e.gcd d) hd hgD hf
+      have heq : e = e.gcd d * (e / e.gcd d) := by
+        rw [Nat.mul_comm]
+        exact (Nat.div_mul_cancel (Nat.gcd_dvd_left e d)).symm
+      have hμ : (μ e : ℝ) = (μ (e.gcd d) : ℝ) * (μ (e / e.gcd d) : ℝ) := by
+        nth_rewrite 1 [heq]
+        have hcg : (e.gcd d).Coprime (e / e.gcd d) := by
+          apply Nat.coprime_of_squarefree_mul
+          rwa [← heq]
+        rw [ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcg.gcd_eq_one]
+        push_cast
+        rfl
+      rw [hμ]
+      have hLe : Nat.lcm d e = d * (e / e.gcd d) := by
+        nth_rewrite 1 [heq]
+        exact hpair.2
+      rw [hLe]
+      push_cast
+      rfl
+  have hfilter : (∑ p ∈ t, (μ p.1 : ℝ) * (μ p.2 : ℝ) / ((d : ℝ) * (p.2 : ℝ))) =
+      ∑ p ∈ d.divisors ×ˢ (Finset.Icc 1 (N / d)).filter (fun f => f.Coprime d),
+        (μ p.1 : ℝ) * (μ p.2 : ℝ) / ((d : ℝ) * (p.2 : ℝ)) := by
+    apply Finset.sum_subset (Finset.filter_subset _ _)
+    intro p hp hpt
+    have hns : ¬Squarefree (p.1 * p.2) := by
+      intro hs
+      exact hpt (Finset.mem_filter.mpr ⟨hp, hs⟩)
+    obtain ⟨hg, hf⟩ := Finset.mem_product.mp hp
+    have hfc := (Finset.mem_filter.mp hf).2
+    have hcg : p.1.Coprime p.2 := Nat.Coprime.of_dvd_left (Nat.dvd_of_mem_divisors hg) hfc.symm
+    have hcast : (μ (p.1 * p.2) : ℝ) = (μ p.1 : ℝ) * (μ p.2 : ℝ) := by
+      rw [ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcg.gcd_eq_one]
+      push_cast
+      rfl
+    rw [← hcast, ArithmeticFunction.moebius_eq_zero_of_not_squarefree hns]
+    simp
+  rw [hrestrict, hbij, hfilter]
+  unfold coprimeMoebiusHarmonicSum
+  rw [Finset.sum_product]
+  calc
+    _ = ∑ g ∈ d.divisors, (μ g : ℝ) * (1 / (d : ℝ)) *
+        ∑ f ∈ (Finset.Icc 1 (N / d)).filter (fun f => f.Coprime d), (μ f : ℝ) / (f : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro g _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro f _
+      ring
+    _ = (∑ g ∈ d.divisors, (μ g : ℝ) * (1 / (d : ℝ))) *
+        (∑ f ∈ (Finset.Icc 1 (N / d)).filter (fun f => f.Coprime d),
+          (μ f : ℝ) / (f : ℝ)) := by
+      exact (Finset.sum_mul d.divisors (fun g : ℕ => (μ g : ℝ) * (1 / (d : ℝ)))
+        (∑ f ∈ (Finset.Icc 1 (N / d)).filter (fun f => f.Coprime d),
+          (μ f : ℝ) / (f : ℝ))).symm
+    _ = _ := by
+      congr 1
+      rw [show (∑ g ∈ d.divisors, (μ g : ℝ)) * (1 / (d : ℝ)) =
+        (1 / (d : ℝ)) * ∑ g ∈ d.divisors, (μ g : ℝ) by ring, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro g _
+      ring
+
+lemma restrictedLcmMoebiusSum_eq_zero (N d : ℕ) (hd : 0 < d) (hd1 : d ≠ 1) :
+    restrictedLcmMoebiusSum N d = 0 := by
+  rw [restrictedLcmMoebiusSum_eq_factor N d hd, sum_moebius_divisors_eq_zero hd1]
+  ring
+
+end B1B1Port
+
+namespace B1B1Port
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+def restrictedLcmMoebiusLogSum (N d : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.Icc 1 N).filter (fun e => Nat.lcm d e ≤ N),
+    (μ e : ℝ) / (Nat.lcm d e : ℝ) * Real.log ((N : ℝ) / (Nat.lcm d e : ℝ))
+
+lemma log_telescope_Ico (L U : ℕ) (hL : 0 < L) (hLU : L ≤ U) :
+    (∑ k ∈ Finset.Ico L U, (Real.log ((k : ℝ) + 1) - Real.log (k : ℝ))) =
+      Real.log ((U : ℝ) / (L : ℝ)) := by
+  have h := Finset.sum_Ico_sub (fun k : ℕ => Real.log (k : ℝ)) hLU
+  simp only [Nat.cast_add, Nat.cast_one] at h
+  rw [h, Real.log_div (by exact_mod_cast (show 0 < U by omega).ne')
+    (by exact_mod_cast hL.ne')]
+
+lemma restrictedLcmMoebiusLogSum_eq_zero (U d : ℕ) (hd : 0 < d) (hd1 : d ≠ 1) :
+    restrictedLcmMoebiusLogSum U d = 0 := by
+  classical
+  have hterm : ∀ e ∈ Finset.Icc 1 U,
+      (if Nat.lcm d e ≤ U then (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) else 0) =
+        ∑ k ∈ Finset.Ico 1 U, if Nat.lcm d e ≤ k then
+          (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+            (Real.log ((k : ℝ) + 1) - Real.log (k : ℝ)) else 0 := by
+    intro e he
+    have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+    have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+    have hLR : (0 : ℝ) < Nat.lcm d e := by exact_mod_cast hL
+    by_cases hLU : Nat.lcm d e ≤ U
+    · rw [if_pos hLU, ← Finset.sum_filter]
+      have hset : (Finset.Ico 1 U).filter (fun k => Nat.lcm d e ≤ k) =
+          Finset.Ico (Nat.lcm d e) U := by
+        ext k
+        simp only [Finset.mem_filter, Finset.mem_Ico]
+        omega
+      rw [hset, ← Finset.mul_sum, log_telescope_Ico (Nat.lcm d e) U hL hLU]
+    · rw [if_neg hLU]
+      symm
+      apply Finset.sum_eq_zero
+      intro k hk
+      have hkU : k < U := (Finset.mem_Ico.mp hk).2
+      rw [if_neg (by omega)]
+  unfold restrictedLcmMoebiusLogSum
+  rw [Finset.sum_filter]
+  calc
+    _ = ∑ e ∈ Finset.Icc 1 U, ∑ k ∈ Finset.Ico 1 U,
+        if Nat.lcm d e ≤ k then (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          (Real.log ((k : ℝ) + 1) - Real.log (k : ℝ)) else 0 :=
+      Finset.sum_congr rfl hterm
+    _ = ∑ k ∈ Finset.Ico 1 U, ∑ e ∈ Finset.Icc 1 U,
+        if Nat.lcm d e ≤ k then (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          (Real.log ((k : ℝ) + 1) - Real.log (k : ℝ)) else 0 := by
+      rw [Finset.sum_comm]
+    _ = ∑ k ∈ Finset.Ico 1 U, restrictedLcmMoebiusSum k d *
+          (Real.log ((k : ℝ) + 1) - Real.log (k : ℝ)) := by
+      apply Finset.sum_congr rfl
+      intro k hk
+      have hkU : k ≤ U := by have := (Finset.mem_Ico.mp hk).2; omega
+      rw [← Finset.sum_filter]
+      have hset : (Finset.Icc 1 U).filter (fun e => Nat.lcm d e ≤ k) =
+          (Finset.Icc 1 k).filter (fun e => Nat.lcm d e ≤ k) := by
+        ext e
+        simp only [Finset.mem_filter, Finset.mem_Icc]
+        constructor
+        · rintro ⟨⟨he1, heU⟩, hLk⟩
+          have he0 : 0 < e := by omega
+          have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+          have heL : e ≤ Nat.lcm d e := Nat.le_of_dvd hL (Nat.dvd_lcm_right d e)
+          exact ⟨⟨he1, heL.trans hLk⟩, hLk⟩
+        · rintro ⟨⟨he1, hek⟩, hLk⟩
+          exact ⟨⟨he1, hek.trans hkU⟩, hLk⟩
+      rw [hset]
+      unfold restrictedLcmMoebiusSum
+      rw [Finset.sum_mul]
+    _ = 0 := by simp [restrictedLcmMoebiusSum_eq_zero _ _ hd hd1]
+
+end B1B1Port
+
+namespace B1B1Port
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+def restrictedLcmMoebiusHarmonicSum (N d : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.Icc 1 N).filter (fun e => Nat.lcm d e ≤ N),
+    (μ e : ℝ) / (Nat.lcm d e : ℝ) * (harmonic (N / Nat.lcm d e) : ℝ)
+
+lemma restrictedLcmMoebiusHarmonicSum_eq_zero (U d : ℕ) (hd : 0 < d) (hd1 : d ≠ 1) :
+    restrictedLcmMoebiusHarmonicSum U d = 0 := by
+  classical
+  have hterm : ∀ e ∈ Finset.Icc 1 U,
+      (if Nat.lcm d e ≤ U then (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          (harmonic (U / Nat.lcm d e) : ℝ) else 0) =
+        ∑ j ∈ Finset.Icc 1 U, if Nat.lcm d e * j ≤ U then
+          (μ e : ℝ) / (Nat.lcm d e : ℝ) * (1 / (j : ℝ)) else 0 := by
+    intro e he
+    have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+    have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+    by_cases hLU : Nat.lcm d e ≤ U
+    · rw [if_pos hLU, ← Finset.sum_filter]
+      have hset : (Finset.Icc 1 U).filter (fun j => Nat.lcm d e * j ≤ U) =
+          Finset.Icc 1 (U / Nat.lcm d e) := by
+        ext j
+        simp only [Finset.mem_filter, Finset.mem_Icc]
+        constructor
+        · rintro ⟨⟨hj1, hjU⟩, hj⟩
+          refine ⟨hj1, (Nat.le_div_iff_mul_le hL).2 ?_⟩
+          simpa [Nat.mul_comm] using hj
+        · rintro ⟨hj1, hj⟩
+          refine ⟨⟨hj1, hj.trans (Nat.div_le_self U _)⟩, ?_⟩
+          simpa [Nat.mul_comm] using (Nat.le_div_iff_mul_le hL).1 hj
+      rw [hset, ← Finset.mul_sum, sum_Icc_one_div_eq_harmonic]
+    · rw [if_neg hLU]
+      symm
+      apply Finset.sum_eq_zero
+      intro j hj
+      have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
+      rw [if_neg (by
+        have : Nat.lcm d e ≤ Nat.lcm d e * j := by
+          simpa using Nat.mul_le_mul_left (Nat.lcm d e) hj1
+        omega)]
+  unfold restrictedLcmMoebiusHarmonicSum
+  rw [Finset.sum_filter]
+  calc
+    _ = ∑ e ∈ Finset.Icc 1 U, ∑ j ∈ Finset.Icc 1 U,
+        if Nat.lcm d e * j ≤ U then (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          (1 / (j : ℝ)) else 0 := Finset.sum_congr rfl hterm
+    _ = ∑ j ∈ Finset.Icc 1 U, ∑ e ∈ Finset.Icc 1 U,
+        if Nat.lcm d e * j ≤ U then (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          (1 / (j : ℝ)) else 0 := by rw [Finset.sum_comm]
+    _ = ∑ j ∈ Finset.Icc 1 U, restrictedLcmMoebiusSum (U / j) d * (1 / (j : ℝ)) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hj0 : 0 < j := by have := (Finset.mem_Icc.mp hj).1; omega
+      rw [← Finset.sum_filter]
+      have hset : (Finset.Icc 1 U).filter (fun e => Nat.lcm d e * j ≤ U) =
+          (Finset.Icc 1 (U / j)).filter (fun e => Nat.lcm d e ≤ U / j) := by
+        ext e
+        simp only [Finset.mem_filter, Finset.mem_Icc]
+        constructor
+        · rintro ⟨⟨he1, heU⟩, he⟩
+          have he0 : 0 < e := by omega
+          have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+          have hLN : Nat.lcm d e ≤ U / j := (Nat.le_div_iff_mul_le hj0).2 he
+          have heL : e ≤ Nat.lcm d e := Nat.le_of_dvd hL (Nat.dvd_lcm_right d e)
+          exact ⟨⟨he1, heL.trans hLN⟩, hLN⟩
+        · rintro ⟨⟨he1, heU⟩, hLN⟩
+          have he : Nat.lcm d e * j ≤ U := (Nat.le_div_iff_mul_le hj0).1 hLN
+          exact ⟨⟨he1, (heU.trans (Nat.div_le_self U j))⟩, he⟩
+      rw [hset]
+      unfold restrictedLcmMoebiusSum
+      rw [Finset.sum_mul]
+    _ = 0 := by simp [restrictedLcmMoebiusSum_eq_zero _ _ hd hd1]
+
+end B1B1Port
+
+namespace B1B1Port
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+/-- The lower-endpoint residual on the ordinary range `L ≤ U`. -/
+def ordinaryLowerResidual (U d : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.Icc 1 U).filter (fun e => Nat.lcm d e ≤ U),
+    (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+      ((harmonic (U / Nat.lcm d e) : ℝ) - Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) -
+        Real.eulerMascheroniConstant)
+
+lemma ordinaryLowerResidual_eq_zero (U d : ℕ) (hd : 0 < d) (hd1 : d ≠ 1) :
+    ordinaryLowerResidual U d = 0 := by
+  have hdec : ordinaryLowerResidual U d = restrictedLcmMoebiusHarmonicSum U d -
+      restrictedLcmMoebiusLogSum U d - Real.eulerMascheroniConstant *
+        restrictedLcmMoebiusSum U d := by
+    unfold ordinaryLowerResidual restrictedLcmMoebiusHarmonicSum
+      restrictedLcmMoebiusLogSum restrictedLcmMoebiusSum
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro e _
+    ring
+  rw [hdec, restrictedLcmMoebiusHarmonicSum_eq_zero U d hd hd1,
+    restrictedLcmMoebiusLogSum_eq_zero U d hd hd1,
+    restrictedLcmMoebiusSum_eq_zero U d hd hd1]
+  ring
+
+lemma ordinaryLowerResidual_one_le (U : ℕ) (hU : 0 < U) :
+    |ordinaryLowerResidual U 1| ≤ 6 := by
+  have hfilter : (Finset.Icc 1 U).filter (fun e => Nat.lcm 1 e ≤ U) = Finset.Icc 1 U := by
+    simp
+  have hmu : ∀ n ∈ Finset.Icc 1 U,
+      TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) = (μ n : ℝ) / (n : ℝ) := by
+    intro n hn
+    have hn0 : n ≠ 0 := by have := (Finset.mem_Icc.mp hn).1; omega
+    simp only [TernaryGoldbach.Prelim.muq, ArithmeticFunction.pmul_apply,
+      ArithmeticFunction.intCoe_apply, TernaryGoldbach.Prelim.chiq_apply,
+      ne_eq, hn0, not_false_eq_true, true_and, Nat.coprime_one_right, if_true]
+    simp
+  have hP := TernaryGoldbach.Prelim.P_bounds (q := 1) (by omega) U
+  have hL := TernaryGoldbach.Prelim.abs_sum_moebius_div_log_coprime_le
+    (x := (U : ℝ)) (by exact_mod_cast hU) (q := 1) (by omega)
+  have hS := TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one
+    (U : ℝ) (q := 1) (by omega)
+  have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
+    linarith [Real.one_half_lt_eulerMascheroniConstant]
+  have hγ1 : Real.eulerMascheroniConstant ≤ 1 := by
+    linarith [Real.eulerMascheroniConstant_lt_two_thirds]
+  have hdec : ordinaryLowerResidual U 1 =
+      (∑ n ∈ Finset.Ioc 0 U, TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) *
+        (harmonic (U / n) : ℝ)) -
+      (∑ n ∈ Finset.Icc 1 U, if Nat.Coprime n 1 then
+        (μ n : ℝ) / n * Real.log ((U : ℝ) / n) else 0) -
+      Real.eulerMascheroniConstant *
+        (∑ n ∈ Finset.Icc 1 U, if Nat.Coprime n 1 then (μ n : ℝ) / n else 0) := by
+    unfold ordinaryLowerResidual
+    rw [hfilter]
+    simp only [Nat.lcm_one_left]
+    rw [show Finset.Icc 1 U = Finset.Ioc 0 U from rfl]
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro n hn
+    have hn' : n ∈ Finset.Icc 1 U := hn
+    rw [hmu n hn']
+    simp
+    ring
+  have hP' : 0 ≤ ∑ n ∈ Finset.Ioc 0 U, TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) *
+        (harmonic (U / n) : ℝ) ∧
+      (∑ n ∈ Finset.Ioc 0 U, TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) *
+        (harmonic (U / n) : ℝ)) ≤ 1 := by
+    simpa using hP
+  have hLabs := hL
+  have hSabs := hS
+  simp at hLabs hSabs
+  rw [abs_le] at hLabs hSabs
+  simp at hL hS
+  have hγS : |Real.eulerMascheroniConstant *
+      (∑ n ∈ Finset.Icc 1 U, (μ n : ℝ) / n)| ≤ 1 := by
+    rw [abs_mul, abs_of_nonneg hγ0]
+    calc
+      _ ≤ Real.eulerMascheroniConstant * 1 :=
+        mul_le_mul_of_nonneg_left hS hγ0
+      _ ≤ 1 := by simpa using hγ1
+  rw [hdec]
+  simp at hL hS ⊢
+  rw [abs_le] at hγS ⊢
+  constructor <;> linarith [hP'.1, hP'.2, hLabs.1, hLabs.2, hSabs.1, hSabs.2, hγS.1, hγS.2]
+
+end B1B1Port
+
+namespace B1B1Port
+
+open Finset ArithmeticFunction
+open scoped ArithmeticFunction.Moebius BigOperators
+
+def upperHarmonicResidual (U B d : ℕ) : ℝ :=
+  -∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+    ((harmonic (B / Nat.lcm d e) : ℝ) - Real.log ((B : ℝ) / (Nat.lcm d e : ℝ)) -
+      Real.eulerMascheroniConstant)
+
+def zeroFloorLowerResidual (U d : ℕ) : ℝ :=
+  -∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+    (μ e : ℝ) / (Nat.lcm d e : ℝ) *
+      (Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) + Real.eulerMascheroniConstant)
+
+lemma hyperbolaResidual_eq_upper_add_lower (U B d : ℕ) (hU : 0 < U) (hB : 0 < B)
+    (hd : 0 < d) :
+    hyperbolaResidual U B d = upperHarmonicResidual U B d + ordinaryLowerResidual U d +
+      zeroFloorLowerResidual U d := by
+  rw [hyperbolaResidual_eq U B d hU hB hd]
+  unfold upperHarmonicResidual ordinaryLowerResidual zeroFloorLowerResidual
+  rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_neg_distrib,
+    ← Finset.sum_neg_distrib, ← Finset.sum_neg_distrib,
+    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro e he
+  have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+  have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+  have hlog : Real.log ((B : ℝ) / (Nat.lcm d e : ℝ)) -
+      Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) = Real.log ((B : ℝ) / (U : ℝ)) := by
+    have hBR : (B : ℝ) ≠ 0 := by exact_mod_cast hB.ne'
+    have hUR : (U : ℝ) ≠ 0 := by exact_mod_cast hU.ne'
+    have hLR : (Nat.lcm d e : ℝ) ≠ 0 := by exact_mod_cast hL.ne'
+    rw [Real.log_div hBR hLR, Real.log_div hUR hLR, Real.log_div hBR hUR]
+    ring
+  have hzero : U / Nat.lcm d e = 0 ↔ ¬Nat.lcm d e ≤ U := by
+    rw [Nat.div_eq_zero_iff]
+    omega
+  by_cases hk : U / Nat.lcm d e = 0
+  · have hLU : ¬Nat.lcm d e ≤ U := hzero.mp hk
+    simp only [hk, hLU, if_true, if_false, harmonic_zero, Rat.cast_zero, sub_zero]
+    rw [← hlog]
+    ring
+  · have hLU : Nat.lcm d e ≤ U := by
+      by_contra h
+      exact hk (hzero.mpr h)
+    simp only [hk, hLU, if_true, if_false]
+    rw [← hlog]
+    ring
+
+lemma abs_upperHarmonicResidual_le (U B d : ℕ) (hU : 0 < U) (hd : 0 < d)
+    (hdU : d * U ≤ B) :
+    |upperHarmonicResidual U B d| ≤ 2 * (U : ℝ) / (B : ℝ) := by
+  have hB : 0 < B := (Nat.mul_pos hd hU).trans_le hdU
+  unfold upperHarmonicResidual
+  rw [abs_neg]
+  calc
+    _ ≤ ∑ e ∈ Finset.Icc 1 U, |(μ e : ℝ) / (Nat.lcm d e : ℝ) *
+        ((harmonic (B / Nat.lcm d e) : ℝ) - Real.log ((B : ℝ) / (Nat.lcm d e : ℝ)) -
+          Real.eulerMascheroniConstant)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _e ∈ Finset.Icc 1 U, (2 : ℝ) / (B : ℝ) := by
+      apply Finset.sum_le_sum
+      intro e he
+      have he0 : 0 < e := by have := (Finset.mem_Icc.mp he).1; omega
+      have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+      have hLB : Nat.lcm d e ≤ B := by
+        exact (Nat.le_of_dvd (Nat.mul_pos hd he0) (Nat.lcm_dvd_mul d e)).trans
+          ((Nat.mul_le_mul_left d (Finset.mem_Icc.mp he).2).trans hdU)
+      have hm : 1 ≤ B / Nat.lcm d e := Nat.div_pos hLB hL
+      obtain ⟨hml, hmu⟩ := nat_div_real_bounds (X := B) hL
+      have hE := TernaryGoldbach.Prelim.harmonic_err hm hml hmu
+      have hE' := one_div_nat_div_le_two_mul hL hLB
+      have hμ : |(μ e : ℝ) / (Nat.lcm d e : ℝ)| ≤ 1 / (Nat.lcm d e : ℝ) := by
+        rw [abs_div, abs_of_pos (by exact_mod_cast hL : (0 : ℝ) < Nat.lcm d e)]
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := e)
+      rw [abs_mul]
+      calc
+        _ ≤ (1 / (Nat.lcm d e : ℝ)) *
+            |(harmonic (B / Nat.lcm d e) : ℝ) - Real.log ((B : ℝ) / (Nat.lcm d e : ℝ)) -
+              Real.eulerMascheroniConstant| := mul_le_mul_of_nonneg_right hμ (abs_nonneg _)
+        _ ≤ (1 / (Nat.lcm d e : ℝ)) * (1 / ((B / Nat.lcm d e : ℕ) : ℝ)) :=
+          mul_le_mul_of_nonneg_left hE (by positivity)
+        _ ≤ (1 / (Nat.lcm d e : ℝ)) * (2 * (Nat.lcm d e : ℝ) / (B : ℝ)) :=
+          mul_le_mul_of_nonneg_left hE' (by positivity)
+        _ = (2 : ℝ) / (B : ℝ) := by
+          have hLR : (Nat.lcm d e : ℝ) ≠ 0 := by exact_mod_cast hL.ne'
+          field_simp [hLR]
+    _ = 2 * (U : ℝ) / (B : ℝ) := by simp; ring
+
+lemma abs_zeroFloorLowerResidual_le (U d : ℕ) (hU : 0 < U) (hd : 0 < d) :
+    |zeroFloorLowerResidual U d| ≤
+      ((d.divisors.card : ℝ) / (d : ℝ)) * (Real.log (d : ℝ) +
+        Real.eulerMascheroniConstant) * (2 + Real.log (4 * (d : ℝ))) := by
+  unfold zeroFloorLowerResidual
+  rw [abs_neg]
+  calc
+    _ ≤ ∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+        |(μ e : ℝ) / (Nat.lcm d e : ℝ) *
+          (Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) + Real.eulerMascheroniConstant)| :=
+      Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ e ∈ (Finset.Icc 1 U).filter (fun e => U / Nat.lcm d e = 0),
+        (1 / (Nat.lcm d e : ℝ)) * (Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+          Real.eulerMascheroniConstant) := by
+      apply Finset.sum_le_sum
+      intro e he
+      have he0 : 0 < e := by
+        have := (Finset.mem_Icc.mp (Finset.mem_filter.mp he).1).1
+        omega
+      have hL : 0 < Nat.lcm d e := Nat.lcm_pos hd he0
+      have hk := (Finset.mem_filter.mp he).2
+      have hUL : U < Nat.lcm d e := (Nat.div_eq_zero_iff.mp hk).resolve_left hL.ne'
+      have hUR : (0 : ℝ) < U := by exact_mod_cast hU
+      have hLR : (0 : ℝ) < Nat.lcm d e := by exact_mod_cast hL
+      have hlogU : Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) ≤ 0 := by
+        apply Real.log_nonpos (by positivity)
+        rw [div_le_one hLR]
+        exact_mod_cast hUL.le
+      have hlogL : 0 ≤ Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) := by
+        apply Real.log_nonneg
+        rw [one_le_div hUR]
+        exact_mod_cast hUL.le
+      have hlogneg : -Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) =
+          Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) := by
+        rw [Real.log_div hUR.ne' hLR.ne', Real.log_div hLR.ne' hUR.ne']
+        ring
+      have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
+        linarith [Real.one_half_lt_eulerMascheroniConstant]
+      have hμ : |(μ e : ℝ) / (Nat.lcm d e : ℝ)| ≤ 1 / (Nat.lcm d e : ℝ) := by
+        rw [abs_div, abs_of_pos hLR]
+        apply div_le_div_of_nonneg_right _ hLR.le
+        exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := e)
+      have habs : |Real.log ((U : ℝ) / (Nat.lcm d e : ℝ)) +
+          Real.eulerMascheroniConstant| ≤ Real.log ((Nat.lcm d e : ℝ) / (U : ℝ)) +
+            Real.eulerMascheroniConstant := by
+        rw [abs_le]
+        constructor <;> linarith
+      rw [abs_mul]
+      exact mul_le_mul hμ habs (abs_nonneg _) (by positivity)
+    _ ≤ _ := lower_zero_harmonic_contribution_le U d hU hd
+
+lemma abs_hyperbolaResidual_le_strong (U B d : ℕ) (hU : 0 < U) (hd : 0 < d)
+    (hdU : d * U ≤ B) :
+    |hyperbolaResidual U B d| ≤
+      8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by
+  have hB : 0 < B := (Nat.mul_pos hd hU).trans_le hdU
+  have hBR : (0 : ℝ) < B := by exact_mod_cast hB
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hdecomp := hyperbolaResidual_eq_upper_add_lower U B d hU hB hd
+  have hupper := abs_upperHarmonicResidual_le U B d hU hd hdU
+  have hzero := abs_zeroFloorLowerResidual_le U d hU hd
+  have htri : |hyperbolaResidual U B d| ≤ |upperHarmonicResidual U B d| +
+      |ordinaryLowerResidual U d| + |zeroFloorLowerResidual U d| := by
+    rw [hdecomp]
+    exact (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+  have hUB : U ≤ B := by
+    have hUU : U ≤ d * U := by simpa [Nat.mul_comm] using Nat.mul_le_mul_right U hd
+    exact hUU.trans hdU
+  have hfrac : 2 * (U : ℝ) / (B : ℝ) ≤ 2 / (d : ℝ) := by
+    have hdUR : (d : ℝ) * (U : ℝ) ≤ (B : ℝ) := by exact_mod_cast hdU
+    rw [div_le_div_iff₀ hBR hdR]
+    nlinarith
+  have hcard : 1 ≤ d.divisors.card := by
+    apply Finset.card_pos.mpr
+    exact ⟨d, Nat.mem_divisors.mpr ⟨dvd_rfl, hd.ne'⟩⟩
+  have hcardR : (1 : ℝ) ≤ d.divisors.card := by exact_mod_cast hcard
+  have htd : (1 : ℝ) / (d : ℝ) ≤ (d.divisors.card : ℝ) / (d : ℝ) := by
+    exact div_le_div_of_nonneg_right hcardR hdR.le
+  have hlog0 : 0 ≤ Real.log (d : ℝ) := Real.log_nonneg (by exact_mod_cast hd)
+  have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
+    linarith [Real.one_half_lt_eulerMascheroniConstant]
+  have hγ1 : Real.eulerMascheroniConstant ≤ 1 := by
+    linarith [Real.eulerMascheroniConstant_lt_two_thirds]
+  have hlog4 : Real.log (4 : ℝ) ≤ 3 := by
+    linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)]
+  have hlog4d : Real.log (4 * (d : ℝ)) = Real.log 4 + Real.log (d : ℝ) :=
+    Real.log_mul (by norm_num) hdR.ne'
+  by_cases hd1 : d = 1
+  · subst d
+    have hord := ordinaryLowerResidual_one_le U hU
+    have hz : zeroFloorLowerResidual U 1 = 0 := by
+      unfold zeroFloorLowerResidual
+      have hfilter : (Finset.Icc 1 U).filter (fun e => U / Nat.lcm 1 e = 0) = ∅ := by
+        apply Finset.filter_eq_empty_iff.mpr
+        intro e he
+        simp only [Nat.lcm_one_left, Nat.div_eq_zero_iff]
+        have he' := Finset.mem_Icc.mp he
+        omega
+      rw [hfilter]
+      simp
+    rw [hz] at htri
+    have hupper' : |upperHarmonicResidual U B 1| ≤ 2 := by
+      simpa using hupper.trans hfrac
+    have hsum : |hyperbolaResidual U B 1| ≤ 8 := by
+      calc
+        |hyperbolaResidual U B 1| ≤ |upperHarmonicResidual U B 1| +
+            |ordinaryLowerResidual U 1| := by simpa using htri
+        _ ≤ 2 + 6 := add_le_add hupper' hord
+        _ = 8 := by norm_num
+    simpa [Nat.divisors_one, Real.log_one] using hsum
+  · have hord := ordinaryLowerResidual_eq_zero U d hd hd1
+    rw [hord] at htri
+    have hlog4d0 : 0 ≤ Real.log (4 * (d : ℝ)) := by
+      apply Real.log_nonneg
+      have hd1R : (1 : ℝ) ≤ d := by exact_mod_cast hd
+      nlinarith
+    have hfac : (Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+        (2 + Real.log (4 * (d : ℝ))) ≤ 5 * (1 + Real.log (d : ℝ)) ^ 2 := by
+      have hA : Real.log (d : ℝ) + Real.eulerMascheroniConstant ≤ 1 + Real.log (d : ℝ) := by
+        linarith
+      have hBfac : 2 + Real.log (4 * (d : ℝ)) ≤ 5 * (1 + Real.log (d : ℝ)) := by
+        rw [hlog4d]
+        nlinarith
+      have hmul := mul_le_mul hA hBfac (add_nonneg (by norm_num) hlog4d0) (by linarith)
+      nlinarith
+    have hzero' : |zeroFloorLowerResidual U d| ≤
+        ((d.divisors.card : ℝ) / (d : ℝ)) * (5 * (1 + Real.log (d : ℝ)) ^ 2) := by
+      calc
+        _ ≤ _ := hzero
+        _ = ((d.divisors.card : ℝ) / (d : ℝ)) *
+            ((Real.log (d : ℝ) + Real.eulerMascheroniConstant) *
+              (2 + Real.log (4 * (d : ℝ)))) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left hfac (by positivity)
+    have hfrac' : 2 * (U : ℝ) / (B : ℝ) ≤
+        2 * ((d.divisors.card : ℝ) / (d : ℝ)) * (1 + Real.log (d : ℝ)) ^ 2 := by
+      have hfactor1 : 1 ≤ (1 + Real.log (d : ℝ)) ^ 2 := by
+        nlinarith [sq_nonneg (Real.log (d : ℝ))]
+      calc
+        2 * (U : ℝ) / (B : ℝ) ≤ 2 / (d : ℝ) := hfrac
+        _ ≤ 2 * ((d.divisors.card : ℝ) / (d : ℝ)) := by
+          have hm := mul_le_mul_of_nonneg_left htd (by norm_num : (0 : ℝ) ≤ 2)
+          convert hm using 1 <;> ring
+        _ ≤ 2 * ((d.divisors.card : ℝ) / (d : ℝ)) * (1 + Real.log (d : ℝ)) ^ 2 := by
+          have ht0 : 0 ≤ 2 * ((d.divisors.card : ℝ) / (d : ℝ)) := by positivity
+          have hm := mul_le_mul_of_nonneg_left hfactor1 ht0
+          convert hm using 1 <;> ring
+    simp only [abs_zero, add_zero] at htri
+    have hsum : |hyperbolaResidual U B d| ≤
+        2 * (U : ℝ) / (B : ℝ) + |zeroFloorLowerResidual U d| := by
+      calc
+        _ ≤ |upperHarmonicResidual U B d| + |zeroFloorLowerResidual U d| := by
+          simpa using htri
+        _ ≤ _ := add_le_add hupper le_rfl
+    calc
+      _ ≤ 2 * (U : ℝ) / (B : ℝ) + |zeroFloorLowerResidual U d| := hsum
+      _ ≤ (2 * ((d.divisors.card : ℝ) / (d : ℝ)) * (1 + Real.log (d : ℝ)) ^ 2) +
+          ((d.divisors.card : ℝ) / (d : ℝ)) * (5 * (1 + Real.log (d : ℝ)) ^ 2) :=
+        add_le_add hfrac' hzero'
+      _ = 7 * ((d.divisors.card : ℝ) / (d : ℝ)) * (1 + Real.log (d : ℝ)) ^ 2 := by
+        ring
+      _ ≤ _ := by
+        have ht : 0 ≤ ((d.divisors.card : ℝ) / (d : ℝ)) * (1 + Real.log (d : ℝ)) ^ 2 := by
+          positivity
+        have hm := mul_le_mul_of_nonneg_left (show (7 : ℝ) ≤ 8 by norm_num) ht
+        convert hm using 1 <;> ring
+
+end B1B1Port
+
+namespace B1B1Port
+
+/-- Strengthened residual estimate: quadratic logarithm over `d`, with a fixed divisor factor. -/
+lemma abs_dilatedModelTailFibre_residual_le_strong (n d : ℕ) (hd : 0 < d)
+    (hn : 1 ≤ n) (hU : 2 ≤ cutoffU n) (hdU : d * cutoffU n ≤ lowCut n) :
+    |dilatedModelTailFibre n d +
+        Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+      8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by
+  rw [dilatedModelTailFibre_residual_eq n d hd hn hU]
+  exact abs_hyperbolaResidual_le_strong (cutoffU n) (lowCut n) d (by omega) hd hdU
+
+/-- Eventual strengthened residual bound in the exact modulus range. -/
+theorem eventually_abs_dilatedModelTailFibre_residual_le_strong :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+      |dilatedModelTailFibre n d +
+          Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| ≤
+        8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by
+  have htU := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))
+  filter_upwards [Filter.eventually_ge_atTop 1,
+    eventually_longModulusCutoff_mul_cutoffU_le_lowCut,
+    htU.eventually_ge_atTop 2] with n hn hRU hU
+  intro d hd hdR
+  apply abs_dilatedModelTailFibre_residual_le_strong n d hd hn (Nat.le_floor hU)
+  exact (Nat.mul_le_mul_right (cutoffU n) hdR).trans hRU
+
+
+end B1B1Port
+
+/-! ### Milestone 216: the completed signed-fibre chain
+
+M214 and M215 give the fibre bound with a quadratic logarithm.  Absorbing it into `d^(1/8)` gives
+signed-density growth `R^(11/4)` and model growth `n * (R^(7/4) + 1)`, hence `n * o(log^2 n)`.
+The final capstone has no separate fibre hypothesis.  `CoprimeMoebiusLogBound` remains explicit;
+`hlarge` and `hmain` are unchanged.
+-/
+
+set_option maxHeartbeats 4000000
+
+open Finset MeasureTheory
+open ArithmeticFunction
+open scoped ArithmeticFunction.Moebius
+open scoped BigOperators
+open B13NondividingResidueReductionProof.DyadicMixedB4MoebiusGauss
+open DyadicMixedB4Geometric DyadicMixedB4ArcGeometry DyadicMixedB4ArcCenters DyadicMixedB4ArcDecomposition
+open DyadicMixedB4Scale DyadicMixedB4PairIntegral DyadicMixedB4LowBand
+
+noncomputable section
+
+namespace B1B1Port
+namespace FinalChain
+
+/-- M214 and M215 combined by the triangle inequality. -/
+theorem eventually_abs_tailFibre_le_log_sq
+    (h : CoprimeMoebiusLogBound) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+      |dilatedModelTailFibre n d| ≤
+        52.8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by
+  filter_upwards [FibreQuant.eventually_abs_log_mul_tailFibreSum_le h,
+    eventually_abs_dilatedModelTailFibre_residual_le_strong] with n hmain hres
+  intro d hd hdR
+  have hm := hmain d hd hdR
+  have hr := hres d hd hdR
+  have hL : 1 ≤ (1 + Real.log (d : ℝ)) ^ 2 := by
+    have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    have hlog : 0 ≤ Real.log (d : ℝ) := Real.log_nonneg hd1
+    nlinarith [sq_nonneg (Real.log (d : ℝ))]
+  have hfactor : 44.8 * (d.divisors.card : ℝ) / (d : ℝ) ≤
+      44.8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by
+    have h0 : 0 ≤ 44.8 * (d.divisors.card : ℝ) / (d : ℝ) := by positivity
+    nlinarith
+  calc
+    |dilatedModelTailFibre n d| =
+        |(dilatedModelTailFibre n d +
+          Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d) -
+          Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| := by
+      congr 1
+      ring
+    _ ≤ |dilatedModelTailFibre n d +
+          Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| +
+        |Real.log ((lowCut n : ℝ) / (cutoffU n : ℝ)) * dilatedModelTailFibreSum n d| :=
+      abs_sub _ _
+    _ ≤ 8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 +
+        44.8 * (d.divisors.card : ℝ) / (d : ℝ) := add_le_add hr hm
+    _ ≤ 8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 +
+        44.8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by
+      linarith
+    _ = 52.8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := by ring
+
+/-- A fixed power envelope for the quadratic logarithm, with exponent `1/8`. -/
+lemma one_add_log_sq_le_289_rpow (d : ℕ) (hd : 0 < d) :
+    (1 + Real.log (d : ℝ)) ^ 2 ≤ 289 * (d : ℝ) ^ (1 / 8 : ℝ) := by
+  let x : ℝ := (d : ℝ) ^ (1 / 16 : ℝ)
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hx : 0 < x := Real.rpow_pos_of_pos hdR _
+  have hx1 : 1 ≤ x := Real.one_le_rpow hd1 (by norm_num)
+  have hlogx := Real.log_le_sub_one_of_pos hx
+  dsimp [x] at hlogx
+  rw [Real.log_rpow hdR] at hlogx
+  have hlogd : Real.log (d : ℝ) ≤ 16 * x := by nlinarith
+  have hlog0 : 0 ≤ Real.log (d : ℝ) := Real.log_nonneg hd1
+  have hfactor : 1 + Real.log (d : ℝ) ≤ 17 * x := by nlinarith
+  have hxpow : x ^ 2 = (d : ℝ) ^ (1 / 8 : ℝ) := by
+    dsimp [x]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hdR.le]
+    norm_num
+  calc
+    (1 + Real.log (d : ℝ)) ^ 2 ≤ (17 * x) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hfactor 2
+    _ = 289 * x ^ 2 := by ring
+    _ = 289 * (d : ℝ) ^ (1 / 8 : ℝ) := by rw [hxpow]
+
+/-- A convenient fixed-constant fibre envelope, absorbing the logarithmic square into
+`d^(1/8)`.  The constant `16000` is deliberately loose. -/
+theorem eventually_abs_tailFibre_le_rpow
+    (h : CoprimeMoebiusLogBound) :
+    ∀ᶠ n : ℕ in Filter.atTop, ∀ d : ℕ, 0 < d → d ≤ longModulusCutoff n →
+      |dilatedModelTailFibre n d| ≤
+        16000 * (d.divisors.card : ℝ) / (d : ℝ) * (d : ℝ) ^ (1 / 8 : ℝ) := by
+  filter_upwards [eventually_abs_tailFibre_le_log_sq h] with n hn
+  intro d hd hdR
+  have hmain := hn d hd hdR
+  have hlog := one_add_log_sq_le_289_rpow d hd
+  calc
+    |dilatedModelTailFibre n d| ≤
+        52.8 * (d.divisors.card : ℝ) / (d : ℝ) * (1 + Real.log (d : ℝ)) ^ 2 := hmain
+    _ ≤ (52.8 * (d.divisors.card : ℝ) / (d : ℝ)) *
+        (289 * (d : ℝ) ^ (1 / 8 : ℝ)) :=
+      mul_le_mul_of_nonneg_left hlog (by positivity)
+    _ = 15259.2 * (d.divisors.card : ℝ) / (d : ℝ) * (d : ℝ) ^ (1 / 8 : ℝ) := by ring
+    _ ≤ 16000 * (d.divisors.card : ℝ) / (d : ℝ) * (d : ℝ) ^ (1 / 8 : ℝ) := by
+      have h0 : 0 ≤ (d.divisors.card : ℝ) / (d : ℝ) * (d : ℝ) ^ (1 / 8 : ℝ) := by positivity
+      have h := mul_le_mul_of_nonneg_right (show (15259.2 : ℝ) ≤ 16000 by norm_num) h0
+      convert h using 1 <;> ring
+
+/-- M205 with the `d^(1/8)` fibre envelope. -/
+lemma norm_localDensitySum_le_of_fibre_rpow (n R q : ℕ) (C : ℝ) (hC : 0 ≤ C)
+    (hq : 0 < q) (hqR : q ≤ R)
+    (hfibre : ∀ d : ℕ, 0 < d → d ≤ R →
+      |dilatedModelTailFibre n d| ≤
+        C * (d.divisors.card : ℝ) / (d : ℝ) * (d : ℝ) ^ (1 / 8 : ℝ)) :
+    ‖dilatedModelLocalDensitySum n q 1‖ ≤
+      C * (q.divisors.card : ℝ) ^ 2 * (q : ℝ) ^ (1 / 8 : ℝ) / (q.totient : ℝ) := by
+  classical
+  rw [dilatedModelLocalDensitySum_eq_divisorFibre n q hq]
+  have hφ : (0 : ℝ) < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
+  have hterm : ∀ e ∈ q.divisors,
+      ‖moebiusComplex e * ((q / e : ℕ) : ℂ) *
+        (dilatedModelTailFibre n (q / e) : ℂ)‖ ≤
+        C * (q.divisors.card : ℝ) * (q : ℝ) ^ (1 / 8 : ℝ) := by
+    intro e he
+    have heq : e ∣ q := Nat.dvd_of_mem_divisors he
+    have hdvd : q / e ∣ q := Nat.div_dvd_of_dvd heq
+    have hd : 0 < q / e := Nat.pos_of_dvd_of_pos hdvd hq
+    have hdq : q / e ≤ q := Nat.le_of_dvd hq hdvd
+    have hdR : q / e ≤ R := hdq.trans hqR
+    have hdR0 : (0 : ℝ) < ((q / e : ℕ) : ℝ) := by exact_mod_cast hd
+    have hτ : ((q / e).divisors.card : ℝ) ≤ (q.divisors.card : ℝ) := by
+      exact_mod_cast Step4.card_divisors_div_le hq he
+    have hpow : ((q / e : ℕ) : ℝ) ^ (1 / 8 : ℝ) ≤ (q : ℝ) ^ (1 / 8 : ℝ) :=
+      Real.rpow_le_rpow (Nat.cast_nonneg _) (by exact_mod_cast hdq) (by norm_num)
+    calc
+      ‖moebiusComplex e * ((q / e : ℕ) : ℂ) *
+          (dilatedModelTailFibre n (q / e) : ℂ)‖
+          = ‖moebiusComplex e‖ * ((q / e : ℕ) : ℝ) *
+              |dilatedModelTailFibre n (q / e)| := by
+            simp [Complex.norm_real, Real.norm_eq_abs]
+      _ ≤ 1 * ((q / e : ℕ) : ℝ) *
+          (C * ((q / e).divisors.card : ℝ) / ((q / e : ℕ) : ℝ) *
+            ((q / e : ℕ) : ℝ) ^ (1 / 8 : ℝ)) := by
+            gcongr
+            · exact norm_moebiusComplex_le_one e
+            · exact hfibre (q / e) hd hdR
+      _ = C * ((q / e).divisors.card : ℝ) * ((q / e : ℕ) : ℝ) ^ (1 / 8 : ℝ) := by
+            field_simp
+      _ ≤ C * (q.divisors.card : ℝ) * (q : ℝ) ^ (1 / 8 : ℝ) := by gcongr
+  calc
+    ‖(1 / (q.totient : ℂ)) *
+        ∑ e ∈ q.divisors, moebiusComplex e * ((q / e : ℕ) : ℂ) *
+          (dilatedModelTailFibre n (q / e) : ℂ)‖
+        = (1 / (q.totient : ℝ)) *
+            ‖∑ e ∈ q.divisors, moebiusComplex e * ((q / e : ℕ) : ℂ) *
+              (dilatedModelTailFibre n (q / e) : ℂ)‖ := by
+          rw [norm_mul]
+          congr 1
+          simp
+    _ ≤ (1 / (q.totient : ℝ)) *
+            ∑ e ∈ q.divisors, ‖moebiusComplex e * ((q / e : ℕ) : ℂ) *
+              (dilatedModelTailFibre n (q / e) : ℂ)‖ := by
+          gcongr
+          exact norm_sum_le _ _
+    _ ≤ (1 / (q.totient : ℝ)) *
+            ∑ _e ∈ q.divisors, C * (q.divisors.card : ℝ) * (q : ℝ) ^ (1 / 8 : ℝ) := by
+          exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) (by positivity)
+    _ = C * (q.divisors.card : ℝ) ^ 2 * (q : ℝ) ^ (1 / 8 : ℝ) / (q.totient : ℝ) := by
+          simp [Finset.sum_const, nsmul_eq_mul]
+          ring
+
+/-- One signed second-moment summand after the divisor estimate `τ^4 ≤ C₀ q^(1/2)`.
+The extra fibre factor contributes `q^(1/4)` after squaring. -/
+lemma weighted_localDensitySum_le_rpow (n q : ℕ) (C C₀ : ℝ) (hC : 0 ≤ C) (hC₀ : 0 ≤ C₀)
+    (hq : 0 < q)
+    (hθ : ‖dilatedModelLocalDensitySum n q 1‖ ≤
+      C * (q.divisors.card : ℝ) ^ 2 * (q : ℝ) ^ (1 / 8 : ℝ) / (q.totient : ℝ))
+    (hτ : (q.divisors.card : ℝ) ^ 4 ≤ C₀ * (q : ℝ) ^ (1 / 2 : ℝ)) :
+    (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+        ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+      C ^ 2 * C₀ * (q : ℝ) ^ (7 / 4 : ℝ) := by
+  have hcard := Step4.card_coprime_filter q
+  have hqR : (0 : ℝ) < q := by exact_mod_cast hq
+  have hφ : (0 : ℝ) < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hφ1 : (1 : ℝ) ≤ (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr hq
+  have hqpow : ((q : ℝ) ^ (1 / 8 : ℝ)) ^ 2 = (q : ℝ) ^ (1 / 4 : ℝ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hqR.le]
+    norm_num
+  have hA : 0 ≤ C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 * (q : ℝ) ^ (1 / 4 : ℝ) := by
+    positivity
+  calc
+    (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+        ‖dilatedModelLocalDensitySum n q 1‖ ^ 2
+        = (q : ℝ) * (q.totient : ℝ) * ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 := by
+          rw [hcard]
+    _ ≤ (q : ℝ) * (q.totient : ℝ) *
+          (C * (q.divisors.card : ℝ) ^ 2 * (q : ℝ) ^ (1 / 8 : ℝ) / (q.totient : ℝ)) ^ 2 := by
+          gcongr
+    _ = C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 *
+          ((q : ℝ) ^ (1 / 8 : ℝ)) ^ 2 / (q.totient : ℝ) := by field_simp
+    _ = C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 *
+          (q : ℝ) ^ (1 / 4 : ℝ) / (q.totient : ℝ) := by rw [hqpow]
+    _ ≤ C ^ 2 * (q : ℝ) * (q.divisors.card : ℝ) ^ 4 * (q : ℝ) ^ (1 / 4 : ℝ) := by
+          rw [div_le_iff₀ hφ]
+          nlinarith [mul_nonneg hA (sub_nonneg.mpr hφ1)]
+    _ ≤ C ^ 2 * (q : ℝ) * (C₀ * (q : ℝ) ^ (1 / 2 : ℝ)) * (q : ℝ) ^ (1 / 4 : ℝ) := by
+          gcongr
+    _ = C ^ 2 * C₀ * (q : ℝ) ^ (7 / 4 : ℝ) := by
+          rw [show (7 / 4 : ℝ) = 1 + 1 / 2 + 1 / 4 by norm_num,
+            Real.rpow_add hqR, Real.rpow_add hqR, Real.rpow_one]
+          ring
+
+/-- Fixed weak signed sum with exponent `11/4`. -/
+lemma signedDensitySum_le_eleven_quarters (n R : ℕ) (C C₀ : ℝ)
+    (hC : 0 ≤ C) (hC₀ : 0 ≤ C₀)
+    (hθ : ∀ q ∈ Finset.Icc 1 R, ‖dilatedModelLocalDensitySum n q 1‖ ≤
+      C * (q.divisors.card : ℝ) ^ 2 * (q : ℝ) ^ (1 / 8 : ℝ) / (q.totient : ℝ))
+    (hτ : ∀ q : ℕ, 0 < q →
+      (q.divisors.card : ℝ) ^ 4 ≤ C₀ * (q : ℝ) ^ (1 / 2 : ℝ)) :
+    ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+      C ^ 2 * C₀ * (R : ℝ) ^ (11 / 4 : ℝ) := by
+  have hK : 0 ≤ C ^ 2 * C₀ := by positivity
+  calc
+    _ ≤ ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ R),
+          C ^ 2 * C₀ * (q : ℝ) ^ (7 / 4 : ℝ) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      obtain ⟨hqI, hqR⟩ := Finset.mem_filter.mp hq
+      obtain ⟨hq1, _⟩ := Finset.mem_Icc.mp hqI
+      exact weighted_localDensitySum_le_rpow n q C C₀ hC hC₀ (by omega)
+        (hθ q (Finset.mem_Icc.mpr ⟨hq1, hqR⟩)) (hτ q (by omega))
+    _ ≤ ∑ q ∈ Finset.Icc 1 R, C ^ 2 * C₀ * (q : ℝ) ^ (7 / 4 : ℝ) := by
+      apply Finset.sum_le_sum_of_subset_of_nonneg
+      · intro q hq
+        exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1).1,
+          (Finset.mem_filter.mp hq).2⟩
+      · intro q _ _
+        positivity
+    _ ≤ ∑ _q ∈ Finset.Icc 1 R, C ^ 2 * C₀ * (R : ℝ) ^ (7 / 4 : ℝ) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hqR : (q : ℝ) ≤ (R : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hq).2
+      exact mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow (Nat.cast_nonneg q) hqR (by norm_num)) hK
+    _ = C ^ 2 * C₀ * (R : ℝ) ^ (11 / 4 : ℝ) := by
+      simp only [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul, add_tsub_cancel_right]
+      rw [show (11 / 4 : ℝ) = 1 + 7 / 4 by norm_num,
+        Real.rpow_add_of_nonneg (Nat.cast_nonneg R) (by norm_num) (by norm_num), Real.rpow_one]
+      ring
+
+/-- Eventual signed second moment supplied by M214+M215. -/
+theorem signedDensitySum_eventually_le_eleven_quarters
+    (h : CoprimeMoebiusLogBound) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ n : ℕ in Filter.atTop,
+      ∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2 ≤
+        K * (longModulusCutoff n : ℝ) ^ (11 / 4 : ℝ) := by
+  obtain ⟨C₀, hC₀, hτ⟩ := Step4.card_divisors_fourth_le
+  refine ⟨16000 ^ 2 * C₀, by positivity, ?_⟩
+  filter_upwards [eventually_abs_tailFibre_le_rpow h] with n hn
+  apply signedDensitySum_le_eleven_quarters n (longModulusCutoff n) 16000 C₀
+    (by norm_num) hC₀ _ hτ
+  intro q hq
+  obtain ⟨hq1, hqR⟩ := Finset.mem_Icc.mp hq
+  exact norm_localDensitySum_le_of_fibre_rpow n (longModulusCutoff n) q 16000
+    (by norm_num) (by omega) hqR hn
+
+/-- The exponent `7/4` is eventually dominated by any positive multiple of the square. -/
+lemma eventually_rpow_seven_quarters_le_mul_sq {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ x : ℝ in Filter.atTop, x ^ (7 / 4 : ℝ) ≤ a * x ^ 2 := by
+  filter_upwards [Filter.eventually_ge_atTop ((1 / a) ^ 4)] with x hx
+  have hx0 : 0 ≤ x := (pow_nonneg (by positivity : 0 ≤ 1 / a) 4).trans hx
+  have hroot : 1 / a ≤ x ^ (1 / 4 : ℝ) := by
+    have h := Real.rpow_le_rpow (by positivity : (0 : ℝ) ≤ (1 / a) ^ 4) hx
+      (by norm_num : (0 : ℝ) ≤ 1 / 4)
+    have hid : (((1 / a) ^ 4 : ℝ) ^ (1 / 4 : ℝ)) = 1 / a := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ 1 / a)]
+      norm_num
+    rwa [hid] at h
+  have h1 : 1 ≤ a * x ^ (1 / 4 : ℝ) := by
+    have h := (div_le_iff₀ ha).mp hroot
+    nlinarith
+  calc
+    x ^ (7 / 4 : ℝ) = (x ^ (7 / 4 : ℝ)) * 1 := by ring
+    _ ≤ (x ^ (7 / 4 : ℝ)) * (a * x ^ (1 / 4 : ℝ)) :=
+      mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg hx0 _)
+    _ = a * x ^ 2 := by
+      calc
+        (x ^ (7 / 4 : ℝ)) * (a * x ^ (1 / 4 : ℝ)) =
+            a * (x ^ (7 / 4 : ℝ) * x ^ (1 / 4 : ℝ)) := by ring
+        _ = a * x ^ (2 : ℝ) := by
+          rw [← Real.rpow_add_of_nonneg hx0 (by norm_num : (0 : ℝ) ≤ 7 / 4)
+            (by norm_num : (0 : ℝ) ≤ 1 / 4)]
+          norm_num
+        _ = a * x ^ 2 := by rw [Real.rpow_two]
+
+/-- The final growth function is `o((log n)^2)` in M185's eventual-inequality form. -/
+lemma longModulusCutoff_growth_seven_quarters_small (δ : ℝ) (hδ : 0 < δ) :
+    ∀ᶠ n : ℕ in Filter.atTop,
+      (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) + 1 ≤ δ * (Real.log n) ^ 2 := by
+  let A : ℝ := 2 ^ (7 / 4 : ℝ)
+  have hA : 0 < A := by positivity
+  have ha : 0 < δ / (2 * A) := by positivity
+  have hlogtop : Filter.Tendsto (fun n : ℕ => Real.log n) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hpow := hlogtop.eventually (eventually_rpow_seven_quarters_le_mul_sq ha)
+  have ht := hlogtop.eventually_ge_atTop (Real.sqrt (2 / δ))
+  filter_upwards [eventually_n_div_lowCut_ge 1, hpow, ht,
+    Filter.eventually_ge_atTop 1] with n hN hp hn hlog1
+  have hR := longModulusCutoff_le_two_log n hN
+  have hlog0 : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast hlog1)
+  have hsq : (Real.sqrt (2 / δ)) ^ 2 ≤ (Real.log n) ^ 2 :=
+    pow_le_pow_left₀ (Real.sqrt_nonneg _) hn 2
+  rw [Real.sq_sqrt (by positivity)] at hsq
+  have hone : 1 ≤ (δ / 2) * (Real.log n) ^ 2 := by
+    have h := (div_le_iff₀ hδ).mp hsq
+    nlinarith
+  have hRpow : (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) ≤
+      A * (Real.log n) ^ (7 / 4 : ℝ) := by
+    calc
+      (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) ≤ (2 * Real.log n) ^ (7 / 4 : ℝ) :=
+        Real.rpow_le_rpow (Nat.cast_nonneg _) hR (by norm_num)
+      _ = A * (Real.log n) ^ (7 / 4 : ℝ) := by
+        rw [Real.mul_rpow (by norm_num) hlog0]
+  have hmain : A * (Real.log n) ^ (7 / 4 : ℝ) ≤ (δ / 2) * (Real.log n) ^ 2 := by
+    calc
+      A * (Real.log n) ^ (7 / 4 : ℝ) ≤ A * ((δ / (2 * A)) * (Real.log n) ^ 2) :=
+        mul_le_mul_of_nonneg_left hp hA.le
+      _ = (δ / 2) * (Real.log n) ^ 2 := by field_simp
+  linarith
+
+/-- M198 with the `R^(11/4)` signed sum.  The `n/R` scaling leaves growth
+`R^(7/4) + 1`, which still satisfies M185's smallness condition. -/
+theorem skirtModelEnergy_growth_of_coprimeMoebiusLogBound
+    (h : CoprimeMoebiusLogBound) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+      (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+      (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+      (∀ᶠ n : ℕ in Filter.atTop,
+        skirtModelEnergy n (longModulusCutoff n) (longModulusCutoff n)
+          (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n) := by
+  obtain ⟨K, hK, hS⟩ := signedDensitySum_eventually_le_eleven_quarters h
+  refine ⟨8 * K / Real.pi ^ 2 + 1, by positivity,
+    fun n => (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) + 1,
+    Filter.Eventually.of_forall (fun n => by positivity),
+    longModulusCutoff_growth_seven_quarters_small, ?_⟩
+  filter_upwards [hS, eventually_longModulusCutoff_pos,
+    eventually_longModulusCutoff_le_cutoffH, eventually_lowCut_mul_cutoffH_le,
+    Filter.eventually_ge_atTop 1,
+    dilatedModelCotangentErrorSkirtEnergy_small (1 / 12) (by norm_num),
+    dilatedModelCoherentErrorSkirtEnergy_small (1 / 12) (by norm_num),
+    dilatedModelCosineErrorSkirtEnergy_small (1 / 12) (by norm_num)] with
+    n hSn hR hH hsm hn1 hcot hcoh hcos
+  have hn0 : 0 < n := by omega
+  have hRR : (0 : ℝ) < longModulusCutoff n := by exact_mod_cast hR
+  have hmain := skirtModelEnergy_dilatedPrimeModel_le_coherent n hn0 hR hH hsm
+  have hK1 : (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+      (∑ q ∈ (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ longModulusCutoff n),
+        (q : ℝ) * (((Finset.range q).filter (fun h => h.Coprime q)).card : ℝ) *
+          ‖dilatedModelLocalDensitySum n q 1‖ ^ 2) ≤
+      (8 * K / Real.pi ^ 2) * (n : ℝ) * (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) := by
+    have h1 := mul_le_mul_of_nonneg_left hSn
+      (by positivity : 0 ≤ 8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ)))
+    have hRpow : (longModulusCutoff n : ℝ) ^ (11 / 4 : ℝ) =
+        (longModulusCutoff n : ℝ) * (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) := by
+      rw [show (11 / 4 : ℝ) = 1 + 7 / 4 by norm_num, Real.rpow_add hRR, Real.rpow_one]
+    rw [hRpow] at h1
+    calc
+      _ ≤ (8 * (n : ℝ) / (Real.pi ^ 2 * (longModulusCutoff n : ℝ))) *
+          (K * ((longModulusCutoff n : ℝ) *
+            (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ))) := h1
+      _ = (8 * K / Real.pi ^ 2) * (n : ℝ) *
+            (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) := by
+        have hπ : Real.pi ≠ 0 := Real.pi_ne_zero
+        have hR0 : (longModulusCutoff n : ℝ) ≠ 0 := hRR.ne'
+        field_simp
+  have herr : 4 * dilatedModelCotangentErrorSkirtEnergy n +
+      4 * dilatedModelCoherentErrorSkirtEnergy n +
+      4 * dilatedModelCosineErrorSkirtEnergy n ≤ (n : ℝ) := by linarith
+  have hgoal : (8 * K / Real.pi ^ 2) * (n : ℝ) *
+        (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) + (n : ℝ) ≤
+      (8 * K / Real.pi ^ 2 + 1) * (n : ℝ) *
+        ((longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) + 1) := by
+    have hAn : 0 ≤ (8 * K / Real.pi ^ 2) * (n : ℝ) := by positivity
+    have hnR : 0 ≤ (n : ℝ) * (longModulusCutoff n : ℝ) ^ (7 / 4 : ℝ) := by positivity
+    nlinarith
+  linarith
+
+/-- Final chain: only the explicit quantitative Möbius premise and the two unrelated
+large-arc/main-term inputs remain. -/
+theorem evenSmall_deepIntegral_of_coprimeMoebiusLogBound
+    (h : CoprimeMoebiusLogBound)
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_modelGrowth
+    (skirtModelEnergy_growth_of_coprimeMoebiusLogBound h) hlarge hmain
+
+end FinalChain
+end B1B1Port
