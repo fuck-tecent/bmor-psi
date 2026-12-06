@@ -24500,4 +24500,250 @@ theorem dilatedModelTailFibre_eq_hyperbola (n d : ℕ) (hd : 0 < d) (hn : 1 ≤ 
     sum_fibre_swap_eq (cutoffU n) (lowCut n) d,
     sum_fibre_harmonic_eq (cutoffU n) (lowCut n) d hd (cutoffU_le_lowCut n hn)]
 
+
+/-! ### Milestone 210: the direct-gcd decomposition with no `G_r`, and the unconditional bound
+
+M209's exact decomposition of the `[1,B]` form carried a term
+`G_r = Σ_{f ≤ U/r, (f,r)=1} μ(f)/f · log gcd(d/r, f)`, because
+`lcm(d, r f) = d·f / gcd(d/r, f)` and not `d·f`.  This milestone works with the **bare** fibre sum
+instead, which carries no logarithm at all and therefore cannot produce a `G_r`:
+
+```text
+S_n(d)  :=  Σ_{e ≤ U}  μ(e)/lcm(d,e)
+         =  (1/d) Σ_{r | d}  (φ(r)μ(r)/r) · M_r(⌊U/r⌋)
+M_r(x)  :=  Σ_{f ≤ x, (f,r)=1}  μ(f)/f
+```
+
+Numerically (`fibre_decompose.py`, `n = 10¹⁶…10²⁴`): `T_n(d) = −log(B/U)·S_n(d) + residual` with
+`|residual| ≤ 0.15`, and `|S_n(d)|·d/τ(d) ≤ 0.50` — bounded, `n`-independent.
+
+The unconditional input available is `|M_r(x)| ≤ 1`
+(`TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one`, inlined in M203), which gives
+`|S_n(d)| ≤ τ(d)/d`; that is what is proved here.  The `O(1/log x)` rate that would remove the
+`log(B/U)` factor is **not** in the checkout — see the README.
+
+The proof is split into five small declarations so each gets its own heartbeat budget. -/
+
+/-- `1/lcm(d,e) = gcd(d,e)/(d·e)`. -/
+theorem one_div_lcm_eq_gcd_div_mul (d e : ℕ) (hd : 0 < d) (he : 0 < e) :
+    (1 : ℝ) / (Nat.lcm d e : ℝ) = (Nat.gcd d e : ℝ) / ((d : ℝ) * (e : ℝ)) := by
+  have hlg : (Nat.lcm d e : ℝ) * (Nat.gcd d e : ℝ) = (d : ℝ) * (e : ℝ) := by
+    exact_mod_cast Nat.lcm_mul_gcd d e
+  have hl : (Nat.lcm d e : ℝ) ≠ 0 := by
+    have : 0 < Nat.lcm d e := Nat.lcm_pos hd he
+    exact_mod_cast this.ne'
+  have hde : (d : ℝ) * (e : ℝ) ≠ 0 := by positivity
+  rw [div_eq_div_iff hl hde]
+  rw [← hlg]
+  ring
+
+/-- `gcd(d,e) = Σ_{r | gcd(d,e)} φ(r)`. -/
+theorem gcd_eq_sum_totient_divisors (d e : ℕ) :
+    (Nat.gcd d e : ℝ) = ∑ r ∈ (Nat.gcd d e).divisors, (Nat.totient r : ℝ) := by
+  exact_mod_cast (Nat.sum_totient (Nat.gcd d e)).symm
+
+/-- The sum over the multiples of `r` in `[1,U]`, reindexed by `e = r f`. -/
+theorem sum_filter_dvd_eq_div_mul_sum (r U : ℕ) (hr : 0 < r) :
+    (∑ e ∈ (Finset.Icc 1 U).filter (fun e => r ∣ e), (μ e : ℝ) / (e : ℝ)) =
+      (1 / (r : ℝ)) * ∑ f ∈ Finset.Icc 1 (U / r), (μ (r * f) : ℝ) / (f : ℝ) := by
+  have hbij : (∑ e ∈ (Finset.Icc 1 U).filter (fun e => r ∣ e), (μ e : ℝ) / (e : ℝ)) =
+      ∑ f ∈ Finset.Icc 1 (U / r), (μ (r * f) : ℝ) / ((r : ℝ) * (f : ℝ)) := by
+    refine Finset.sum_nbij (fun e => e / r) ?_ ?_ ?_ ?_
+    · intro e he
+      obtain ⟨heI, her⟩ := Finset.mem_filter.mp he
+      obtain ⟨he1, heU⟩ := Finset.mem_Icc.mp heI
+      have heLe : r ≤ e := Nat.le_of_dvd (by omega) her
+      have hpos : 0 < e / r := Nat.div_pos heLe hr
+      exact Finset.mem_Icc.mpr ⟨by omega, Nat.div_le_div_right heU⟩
+    · intro e₁ he₁ e₂ he₂ h
+      obtain ⟨_, h1⟩ := Finset.mem_filter.mp he₁
+      obtain ⟨_, h2⟩ := Finset.mem_filter.mp he₂
+      calc e₁ = e₁ / r * r := (Nat.div_mul_cancel h1).symm
+        _ = e₂ / r * r := by rw [show e₁ / r = e₂ / r from h]
+        _ = e₂ := Nat.div_mul_cancel h2
+    · intro f hf
+      obtain ⟨hf1, hfU⟩ := Finset.mem_Icc.mp hf
+      have hrf1 : 1 ≤ r * f := by
+        have : 0 < r * f := Nat.mul_pos hr (by omega)
+        omega
+      have hrfU : r * f ≤ U := by
+        have hmul := Nat.mul_le_mul_left r hfU
+        exact le_trans hmul (by rw [Nat.mul_comm]; exact Nat.div_mul_le_self U r)
+      refine ⟨r * f, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hrf1, hrfU⟩,
+        Nat.dvd_mul_right r f⟩, by rw [Nat.mul_comm]; exact Nat.mul_div_cancel f hr⟩
+    · intro e he
+      obtain ⟨_, her⟩ := Finset.mem_filter.mp he
+      have h1 : e = r * (e / r) := by
+        rw [Nat.mul_comm]
+        exact (Nat.div_mul_cancel her).symm
+      have hm : (μ e : ℝ) = (μ (r * (e / r)) : ℝ) := congrArg (fun k => (μ k : ℝ)) h1
+      have hc : (e : ℝ) = (r : ℝ) * ((e / r : ℕ) : ℝ) := by exact_mod_cast h1
+      rw [hm, hc]
+  rw [hbij, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro f _
+  ring
+
+/-- `μ(r f)` vanishes unless `f` is coprime to `r`, and is `μ(r)μ(f)` when it is. -/
+theorem sum_moebius_mul_eq_coprime (r x : ℕ) (hr : 0 < r) :
+    (∑ f ∈ Finset.Icc 1 x, (μ (r * f) : ℝ) / (f : ℝ)) =
+      (μ r : ℝ) * ∑ f ∈ (Finset.Icc 1 x).filter (fun f => f.Coprime r), (μ f : ℝ) / (f : ℝ) := by
+  have hsplit : (∑ f ∈ Finset.Icc 1 x, (μ (r * f) : ℝ) / (f : ℝ)) =
+      ∑ f ∈ (Finset.Icc 1 x).filter (fun f => f.Coprime r), (μ (r * f) : ℝ) / (f : ℝ) := by
+    symm
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro f hf
+    have hf1 : 1 ≤ f := (Finset.mem_Icc.mp hf).1
+    by_cases hcf : f.Coprime r
+    · simp [hcf]
+    · simp only [hcf, ↓reduceIte]
+      have hnsf : ¬Squarefree (r * f) := by
+        intro hsf
+        have hg1 : 1 < f.gcd r := by
+          have hne : f.gcd r ≠ 1 := hcf
+          have hpos : 0 < f.gcd r := Nat.gcd_pos_of_pos_left r (by omega)
+          omega
+        have hdvd : f.gcd r * f.gcd r ∣ r * f :=
+          mul_dvd_mul (Nat.gcd_dvd_right f r) (Nat.gcd_dvd_left f r)
+        have hunit := hsf (f.gcd r) hdvd
+        rw [Nat.isUnit_iff] at hunit
+        omega
+      rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hnsf]
+      simp
+  rw [hsplit, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro f hf
+  have hcf : f.Coprime r := (Finset.mem_filter.mp hf).2
+  rw [Nat.mul_comm r f,
+    ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime (Nat.Coprime.gcd_eq_one hcf)]
+  push_cast
+  ring
+
+/-- The bare divisor-fibre Möbius sum `S_n(d) = Σ_{e ≤ U} μ(e)/lcm(d,e)`.  Carries no logarithm, so
+the `G_r` term of M209 cannot appear. -/
+def dilatedModelTailFibreSum (n d : ℕ) : ℝ :=
+  ∑ e ∈ Finset.Icc 1 (cutoffU n), (μ e : ℝ) / (Nat.lcm d e : ℝ)
+
+/-- The coprime Möbius harmonic sum `M_r(x) = Σ_{f ≤ x, (f,r)=1} μ(f)/f`. -/
+def coprimeMoebiusHarmonicSum (r x : ℕ) : ℝ :=
+  ∑ f ∈ (Finset.Icc 1 x).filter (fun f => f.Coprime r), (μ f : ℝ) / (f : ℝ)
+
+/-- **Step 1: the direct-gcd decomposition, with no `G_r`.**  Exact, with no logarithm anywhere. -/
+theorem dilatedModelTailFibreSum_eq_gcd_sum (n d : ℕ) (hd : 0 < d) :
+    dilatedModelTailFibreSum n d =
+      (1 / (d : ℝ)) * ∑ r ∈ d.divisors,
+        ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+          coprimeMoebiusHarmonicSum r (cutoffU n / r) := by
+  set U := cutoffU n
+  have h1 : dilatedModelTailFibreSum n d =
+      ∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) * (Nat.gcd d e : ℝ) / ((d : ℝ) * (e : ℝ)) := by
+    unfold dilatedModelTailFibreSum
+    apply Finset.sum_congr rfl
+    intro e he
+    have he1 : 1 ≤ e := (Finset.mem_Icc.mp he).1
+    have hl := one_div_lcm_eq_gcd_div_mul d e hd (by omega)
+    calc (μ e : ℝ) / (Nat.lcm d e : ℝ)
+        = (μ e : ℝ) * (1 / (Nat.lcm d e : ℝ)) := by ring
+      _ = (μ e : ℝ) * (Nat.gcd d e : ℝ) / ((d : ℝ) * (e : ℝ)) := by rw [hl]; ring
+  have h2 : (∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) * (Nat.gcd d e : ℝ) / ((d : ℝ) * (e : ℝ))) =
+      (1 / (d : ℝ)) * ∑ e ∈ Finset.Icc 1 U, ∑ r ∈ (Nat.gcd d e).divisors,
+        (Nat.totient r : ℝ) * (μ e : ℝ) / (e : ℝ) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro e _
+    rw [gcd_eq_sum_totient_divisors d e, Finset.mul_sum, Finset.sum_div, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro r _
+    ring
+  have h3 : (∑ e ∈ Finset.Icc 1 U, ∑ r ∈ (Nat.gcd d e).divisors,
+        (Nat.totient r : ℝ) * (μ e : ℝ) / (e : ℝ)) =
+      ∑ r ∈ d.divisors, (Nat.totient r : ℝ) *
+        ∑ e ∈ (Finset.Icc 1 U).filter (fun e => r ∣ e), (μ e : ℝ) / (e : ℝ) := by
+    have hswap : (∑ e ∈ Finset.Icc 1 U, ∑ r ∈ (Nat.gcd d e).divisors,
+          (Nat.totient r : ℝ) * (μ e : ℝ) / (e : ℝ)) =
+        ∑ e ∈ Finset.Icc 1 U, ∑ r ∈ d.divisors,
+          (if r ∣ e then (Nat.totient r : ℝ) * (μ e : ℝ) / (e : ℝ) else 0) := by
+      apply Finset.sum_congr rfl
+      intro e _
+      rw [← Finset.sum_filter]
+      congr 1
+      ext r
+      simp only [Finset.mem_filter, Nat.mem_divisors, Nat.dvd_gcd_iff]
+      have hd0 : d ≠ 0 := by omega
+      have hg0 : Nat.gcd d e ≠ 0 := (Nat.gcd_pos_of_pos_left e hd).ne'
+      constructor
+      · rintro ⟨⟨h1, h2⟩, _⟩
+        exact ⟨⟨h1, hd0⟩, h2⟩
+      · rintro ⟨⟨h1, _⟩, h2⟩
+        exact ⟨⟨h1, h2⟩, hg0⟩
+    rw [hswap, Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro r _
+    rw [← Finset.sum_filter, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro e _
+    ring
+  calc dilatedModelTailFibreSum n d
+      = ∑ e ∈ Finset.Icc 1 U, (μ e : ℝ) * (Nat.gcd d e : ℝ) / ((d : ℝ) * (e : ℝ)) := h1
+    _ = (1 / (d : ℝ)) * ∑ e ∈ Finset.Icc 1 U, ∑ r ∈ (Nat.gcd d e).divisors,
+          (Nat.totient r : ℝ) * (μ e : ℝ) / (e : ℝ) := h2
+    _ = (1 / (d : ℝ)) * ∑ r ∈ d.divisors, (Nat.totient r : ℝ) *
+          ∑ e ∈ (Finset.Icc 1 U).filter (fun e => r ∣ e), (μ e : ℝ) / (e : ℝ) := by rw [h3]
+    _ = (1 / (d : ℝ)) * ∑ r ∈ d.divisors,
+          ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+            coprimeMoebiusHarmonicSum r (U / r) := by
+          congr 1
+          apply Finset.sum_congr rfl
+          intro r hr
+          have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+          rw [sum_filter_dvd_eq_div_mul_sum r U hr0, sum_moebius_mul_eq_coprime r (U / r) hr0]
+          unfold coprimeMoebiusHarmonicSum
+          ring
+
+/-- **The unconditional bound on the bare fibre sum**: `|S_n(d)| ≤ τ(d)/d`, from
+`|M_r(x)| ≤ 1` in the inlined fragment. -/
+theorem abs_dilatedModelTailFibreSum_le (n d : ℕ) (hd : 0 < d) :
+    |dilatedModelTailFibreSum n d| ≤ (d.divisors.card : ℝ) / (d : ℝ) := by
+  rw [dilatedModelTailFibreSum_eq_gcd_sum n d hd, abs_mul,
+    abs_of_pos (by positivity : (0 : ℝ) < 1 / (d : ℝ))]
+  have hterm : ∀ r ∈ d.divisors,
+      |((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+        coprimeMoebiusHarmonicSum r (cutoffU n / r)| ≤ 1 := by
+    intro r hr
+    have hr0 : 0 < r := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hr) hd
+    have hMr : |coprimeMoebiusHarmonicSum r (cutoffU n / r)| ≤ 1 := by
+      unfold coprimeMoebiusHarmonicSum
+      rw [Finset.sum_filter]
+      have h := TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one
+        ((cutoffU n / r : ℕ) : ℝ) (by omega : 1 ≤ r)
+      have hfl : (⌊((cutoffU n / r : ℕ) : ℝ)⌋₊) = cutoffU n / r := by simp
+      rw [hfl] at h
+      exact h
+    have hcoef : |((Nat.totient r : ℝ) * (μ r : ℝ))| / (r : ℝ) ≤ 1 := by
+      rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _), div_le_one (by exact_mod_cast hr0)]
+      have hμ : |(μ r : ℝ)| ≤ 1 := by exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+      have hφ : (Nat.totient r : ℝ) ≤ (r : ℝ) := by exact_mod_cast Nat.totient_le r
+      nlinarith [abs_nonneg (μ r : ℝ)]
+    rw [abs_mul, abs_div, abs_of_pos (by exact_mod_cast hr0 : (0 : ℝ) < r)]
+    calc |((Nat.totient r : ℝ) * (μ r : ℝ))| / (r : ℝ) *
+            |coprimeMoebiusHarmonicSum r (cutoffU n / r)|
+        ≤ 1 * 1 := mul_le_mul hcoef hMr (abs_nonneg _) (by norm_num)
+      _ = 1 := by ring
+  have hsum : |∑ r ∈ d.divisors,
+        ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+          coprimeMoebiusHarmonicSum r (cutoffU n / r)| ≤ (d.divisors.card : ℝ) := by
+    calc |∑ r ∈ d.divisors, ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+            coprimeMoebiusHarmonicSum r (cutoffU n / r)|
+        ≤ ∑ r ∈ d.divisors, |((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+            coprimeMoebiusHarmonicSum r (cutoffU n / r)| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _r ∈ d.divisors, (1 : ℝ) := Finset.sum_le_sum hterm
+      _ = (d.divisors.card : ℝ) := by simp
+  calc (1 / (d : ℝ)) * |∑ r ∈ d.divisors,
+          ((Nat.totient r : ℝ) * (μ r : ℝ) / (r : ℝ)) *
+            coprimeMoebiusHarmonicSum r (cutoffU n / r)|
+      ≤ (1 / (d : ℝ)) * (d.divisors.card : ℝ) :=
+        mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = (d.divisors.card : ℝ) / (d : ℝ) := by ring
+
 end B1B1Port
