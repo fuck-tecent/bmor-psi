@@ -10052,3 +10052,112 @@ so `have hmod : dilatedModulus q a = q / Nat.gcd a q := rfl; rw [hmod]` is neede
 
 Still open and unaffected: `hlarge`, `hmain`, and M188's stale
 `annulus_energy_le_coherent_two_sided_note` placeholder.
+
+## Milestone 206: the fibre bound with `n`-independent `C` is **false** — the triangle-inequality route does not close the skirt
+
+Empirical, not proved.  Scripts: `fibre_measure.py`, `fibre_measure2.py`.
+
+### 206.1 The M205 identity is numerically confirmed
+
+For `n = 10¹⁶` (`U = 10`, `B = 10⁴`), `θ_q` computed two ways agrees to machine precision:
+
+| `q` | `Σ_{d|q} d μ(q/d) T_n(d)/φ(q)` | direct `Σ_a w(a)μ(m(a))/φ(m(a))/a` | diff |
+|---|---|---|---|
+| 2 | 1.6905388976 | 1.6905388976 | 1.1e-14 |
+| 7 | 1.0292689802 | 1.0292689802 | 1.1e-15 |
+| 31 | −0.0229069119 | −0.0229069119 | 2.8e-17 |
+
+So `T_n(d)` is being computed correctly and M205's Lean identity is the right one.
+
+### 206.2 `|T_n(d)|·d` is unbounded
+
+| `n` | `U` | `B` | `max\|T\|·d` | `max\|T\|·d/τ` | `max\|T\|·d/τ²` | `max\|T\|·d/τ³` | prime `max\|T\|·d` |
+|---|---|---|---|---|---|---|---|
+| 10⁸ | 3 | 100 | 3.3807 | 0.8452 | 0.5748 | 0.5748 | 1.6904 |
+| 10¹² | 5 | 10³ | 8.1776 | 2.0926 | 1.0463 | 0.5231 | 4.1852 |
+| 10¹⁶ | 10 | 10⁴ | 8.0537 | 2.7532 | 1.3766 | 0.6883 | 5.5063 |
+| 10²⁰ | 17 | 10⁵ | 12.8301 | 4.0069 | 2.0034 | 1.0017 | 8.0138 |
+| 10²⁴ | 31 | 10⁶ | 16.1210 | 5.2769 | 2.6385 | 1.3192 | 10.5539 |
+
+For **prime** `d` the growth is steady, at slope ≈ 0.27 per unit `log n`, against
+`log(B/U) = (3/16)·log n` (slope 0.1875).  So `|T_n(d)|·d ≍ log(B/U)` for prime `d`.
+
+### 206.3 Consequence: no fixed `A` saves the fibre bound
+
+The review's proposed fibre bound was
+
+```text
+|T_n(d)|  ≤  C · τ(d)^A / d        for some fixed A, with C independent of n
+```
+
+For prime `d`, `τ(d) = 2`, so `τ(d)^A = 2^A` is a constant.  Hence
+`|T_n(d)|·d/τ(d)^A = |T_n(d)|·d/2^A` still grows like `log n`.  **The bound is false for every
+fixed `A`.**  The `A = 0,1,2,3` columns above confirm this: all four grow.
+
+The correct statement is `|T_n(d)| ≲ τ(d)·log(B/U)/d`, i.e. **`C = Θ(log n)`**.
+
+### 206.4 Why that breaks the chain to M185
+
+With `C = Θ(log n)`:
+
+```text
+|θ_q|  ≤  (C/φ(q)) Σ_{d|q} τ(d)  ≤  C τ(q)²/φ(q)
+Σ_{q≤R} q φ(q)|θ_q|²  ≤  C² C_ε R^{1+ε}  =  Θ((log n)²) C_ε R^{1+ε}
+model energy  =  (8n/(π²R)) · that  =  Θ(n (log n)² R^ε)  =  Θ(n (log n)^{2+ε})
+```
+
+M185's `evenSmall_deepIntegral_of_modelGrowth` needs `skirtModelEnergy ≤ C·n·g n` with
+`g n = o((log n)²)`.  But `g n = (log n)^{2+ε}` is **not** `o((log n)²)`.  **The
+triangle-inequality route over the fibre decomposition does not close the skirt.**
+
+This is not a defect in the reduction — it is the same obstruction M187 measured, reappearing one
+level down.  M187 found that the absolute-value route stalls at `n·Θ(log² n)`; this is that
+`log² n`, now localised in `T_n(d)`.
+
+### 206.5 The cancellation is real and material
+
+At `n = 10²⁴`, the triangle bound overestimates `|θ_q|` by a factor **1.14–2.18**:
+
+| `q` | true `\|θ_q\|` | `Σ_{d|q} d\|T(d)\|/φ(q)` | ratio |
+|---|---|---|---|
+| 2 | 1.159161 | 2.530073 | 2.18 |
+| 7 | 0.218890 | 0.447375 | 2.04 |
+| 17 | 0.616777 | 0.702459 | 1.14 |
+| 31 | 0.316686 | 0.362383 | 1.14 |
+
+And the true `|θ_q|` is `O(1)` — at `n = 10¹⁶` it ranges over 0.016–1.69, consistent with
+`theta_signed.py`'s bounded `Σ_{q≤R} qφ(q)θ_q²/R ∈ [0.43, 3.05]` over ten decades.  So `θ_q` itself
+is fine; it is the fibre decomposition whose terms are `O(log n)` and whose signs cancel.
+
+### 206.6 Revised assessment
+
+The remaining skirt input is **not** reachable by bounding `|T_n(d)|` and applying the triangle
+inequality.  A **signed** estimate is needed — one that keeps the `μ(q/d)` signs and the
+`μ(e)` signs inside `w_U(a)` together, rather than discarding them in two separate absolute-value
+steps.
+
+Concretely, the hyperbola expression
+
+```text
+T_n(d)  ≈  −(log(B/U)/d) · Σ_{e ≤ U} μ(e)·gcd(e,d)/e
+```
+
+shows where the `log(B/U)` lives: it multiplies the whole Möbius sum.  Killing it requires
+`Σ_{e≤U} μ(e)·gcd(e,d)/e = O(1/log U)`, not the `O(1)` that the inlined fragment's
+`abs_sum_moebius_div_coprime_le_one` provides.  This is the review's `Σ_{e≤U} μ(e)/e = O(1/log U)`
+requirement, and the measurement says it is **genuinely needed**, not merely sufficient.
+
+The fragment's `abs_sum_moebius_div_log_coprime_le`
+(`|Σ_{n≤x,(n,q)=1} μ(n)/n·log(x/n)| ≤ q/φ(q) + 2.67`) is exactly the right shape for this — it
+bounds a *log-weighted* sum by a constant, which is the mechanism that converts `O(1)` on
+`Σ μ(e)/e` into `O(1/log U)` on `Σ μ(e)·log(B/e)/e`.  So the fragment is still the right input; what
+is missing is the algebraic rearrangement of `T_n(d)` that puts the `log` *inside* the Möbius sum
+rather than factoring it out.
+
+### 206.7 Caveats
+
+* These are finite-range numerics (`n` from 10⁸ to 10²⁴, `B` from 10² to 10⁶), so they are a
+  **conditional heuristic**, not a proof.  But the growth is monotone across 16 decades and the
+  prime-`d` slope is stable, so `n`-independence of `C` is very unlikely.
+* `w_U(a)` is computed exactly from `lowMoebiusWeight`'s definition, and `θ_q` was cross-checked
+  two ways to 1e-15, so the measurement is not an artefact of a wrong formula.
