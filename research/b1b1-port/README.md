@@ -10365,3 +10365,123 @@ The hyperbola expression is now exact.  The remaining steps, in order:
 
 Still open and unaffected: `hlarge`, `hmain`, and M188's stale
 `annulus_energy_le_coherent_two_sided_note` placeholder.
+
+## Milestone 209: the exact decomposition, and the residual that carries `log(B/U)`
+
+Steps 2–3 of the review's plan, done as an **exact** decomposition and then inspected for the
+residual, as the review asked.  Script: `fibre_decompose.py`.
+
+### 209.1 The exact decomposition (verified to 1e-16)
+
+With `L = lcm(d,e)`, `1/lcm(d,e) = gcd(d,e)/(de)`, `gcd(d,e) = Σ_{r | gcd(d,e)} φ(r)`, and `e = r f`:
+
+```text
+F(d)  :=  −Σ_{e ≤ U}  μ(e)/lcm(d,e) · log(B/lcm(d,e))
+       =  −(1/d) Σ_{r | d}  (φ(r)μ(r)/r) · [ log(Br/(dU))·M_r  +  L_r  +  G_r ]
+
+M_r  =  Σ_{f ≤ U/r, (f,r)=1}  μ(f)/f                    (bare)
+L_r  =  Σ_{f ≤ U/r, (f,r)=1}  μ(f)/f · log((U/r)/f)     (log-weighted)
+G_r  =  Σ_{f ≤ U/r, (f,r)=1}  μ(f)/f · log gcd(d/r, f)
+```
+
+Verified at `n = 10¹⁶` (`U = 10`, `B = 10⁴`) for `d = 1,2,3,5,7,11,13,17,19,23` — **differences
+≤ 6.7e-16**, i.e. exact.
+
+**`G_r` is a term the review's step 3 omits.**  It is there because
+`lcm(d, r f) = d·f / gcd(d/r, f)`, **not** `d·f`: the review's "lcm(d,e) = d·f" needs
+`gcd(d/r,f) = 1`, which is not automatic.  `G_r` vanishes exactly when `d/r` shares no prime with
+any squarefree `f ≤ U/r` — e.g. for `d` prime with `d > U/2`, or for `d = 1`.
+
+### 209.2 The residual that carries `log(B/U)`
+
+For `d > U/2` we have `⌊U/d⌋ = 1`, hence `M_d(1) = μ(1)/1 = 1`, `L_d(1) = 0` and `G_d(1) = 0`.
+So the `r = d` summand of `F(d)` is **exactly**
+
+```text
+−(φ(d)·μ(d)/d²) · log(B/U)
+```
+
+which is `Θ(log n / d)`.  No finite-maximum inference is involved: this is a single exact summand.
+
+| `n` | `U` | `B` | `d` | `r = d` summand | `F(d)` total | `\|F\|·d/τ` | `(1/2)·log(B/U)` |
+|---|---|---|---|---|---|---|---|
+| 10¹² | 5 | 10³ | 3 | 1.177404 | 1.132646 | 1.69897 | 2.64916 |
+| 10¹⁶ | 10 | 10⁴ | 7 | 0.845848 | 0.723374 | 2.53181 | 3.45388 |
+| 10²⁰ | 17 | 10⁵ | 11 | 0.717332 | 0.680931 | 3.74512 | 4.33986 |
+| 10²⁴ | 31 | 10⁶ | 17 | 0.574756 | 0.586732 | 4.98722 | 5.19076 |
+
+The `r = d` summand accounts for ~96 % of `F(d)`, and `|F(d)|·d/τ(d)` tracks `(1/2)·log(B/U)`.
+
+So **`|F(d)| ≤ C·τ(d)/d` with `C` independent of `n` is false for unrestricted `d`** — and this
+time not by inference from maxima, but from one exact summand.
+
+### 209.3 But the obstruction is outside the range that matters
+
+The fibres needed for `θ_q` have `d ≤ q ≤ R = longModulusCutoff n ≈ (3/4)·log₂ n`.  The
+obstruction lives at `d ∈ (U/2, U]`, and:
+
+| `n` | `U = ⌊n^{1/16}⌋` | `R ≈ (3/4)log₂ n` | |
+|---|---|---|---|
+| 10¹⁶ | 10 | 39.9 | `U < R` |
+| 10²⁰ | 17 | 49.8 | `U < R` |
+| 10²⁴ | 31 | 59.8 | `U < R` |
+| 10³⁰ | 74 | 74.7 | `U > R` |
+| 10³⁴ | 133 | 84.7 | `U > R` |
+| 10⁴⁰ | 316 | 99.7 | `U > R` |
+
+So the obstruction range sits **inside** `d ≤ R` for `n ≲ 10³⁰` and **outside** it for
+`n ≳ 10³⁰`.  The route is therefore *not* refuted in the regime that matters — but it is not
+proved either, and the reason is 209.4.
+
+### 209.4 What the `d ≤ R` regime actually needs
+
+For `d ≤ R ≪ U/2`, `⌊U/d⌋ ≥ U/R → ∞`, so `M_d(⌊U/d⌋)` is a genuine sum and the `r = d` term is
+
+```text
+−(φ(d)μ(d)/d²) · log(B/U) · M_d(⌊U/d⌋)
+```
+
+Bounding this by `O(τ(d)/d)` requires
+
+```text
+|M_r(x)|  =  O(1/log x)
+```
+
+because `log(B/U) / log(U/d) → 3` (`log(B/U) = (3/16)log n`, `log(U/d) ≈ (1/16)log n`).
+**The inlined fragment supplies only `|M_r(x)| ≤ 1`** (`abs_sum_moebius_div_coprime_le_one`), which
+gives `O(log n)`, not `O(1)`.
+
+So the decisive computation does **not** close with the fragment as it stands.  It needs a
+**quantitative** coprime Möbius bound — `|M_r(x)| ≤ C/log x` — which is a genuine strengthening
+(strictly stronger than the qualitative PNT the port already has, and not among the inlined
+fragment's results).  `L_r` *is* covered: `abs_sum_moebius_div_log_coprime_le` bounds it by
+`r/φ(r) + 2.67`, contributing at most `3.67·τ(d)/d` with no `n`-dependence.  `G_r` needs a separate
+bound; crudely `|G_r| ≤ log(d/r)·Σ_{f ≤ U/r} 1/f ≈ log d · log(U/r)`, which for `d ≤ R` is
+`O(log log n)` — so it also needs work, or cancellation.
+
+### 209.5 Summary of the arithmetic
+
+| term | bound available | `n`-dependence for `d ≤ R` |
+|---|---|---|
+| `L_r` | `r/φ(r) + 2.67` (fragment) | **none** — contributes `≤ 3.67 τ(d)/d` |
+| `log(Br/(dU))·M_r` | `\|M_r\| ≤ 1` (fragment) | `Θ(log n)`; needs `\|M_r(x)\| = O(1/log x)` |
+| `G_r` | none in the fragment | `O(log d · log(U/r))`; needs work |
+| harmonic error | `1/m` (fragment's `harmonic_err`) | `O(U/B) → 0`, negligible ✓ |
+
+The harmonic approximation step itself is fine: `harmonic_err` gives
+`|H(M) − log y − γ| ≤ 1/M`, and with `M = ⌊B/L⌋` and `L ≤ R·U ≪ B` the error sums to `O(U/B)`.
+That part of the review's step 2 is confirmed.
+
+### 209.6 Recommendation
+
+1. The fibre bound is **false for unrestricted `d`** (209.2) — but that range is irrelevant.
+2. For `d ≤ R` the route survives, and `L_r` is already handled.
+3. The gap is a **quantitative coprime Möbius bound** `|M_r(x)| ≤ C/log x`, plus a bound for `G_r`.
+   The first is a real analytic input, not bookkeeping; it is not in the inlined fragment.
+4. Before investing in Lean for the `d ≤ R` estimate, settle (3): either find a quantitative
+   coprime Möbius bound in the checkout (the Ramaré material in `Conjectures/Cuts/Task*.lean` is the
+   obvious candidate, and it is currently inadmissible under the 16-module cap), or record the
+   fibre estimate as conditional on it.
+
+M205 and M208 stand unchanged: the Ramanujan/divisor-fibre identity and the exact hyperbola formula
+are both unconditional.
