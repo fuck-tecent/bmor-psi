@@ -3,6 +3,17 @@ defaultTargets = ["ResearchSupport"]
 
 # Mathlib is pinned to one commit (the v4.36.0 release). The Lean version in
 # lean-toolchain is the one that commit names. Change both together or neither.
+
+[[require]]
+name = "TernaryGoldbach"
+path = "Migrated/calr3/ternary-goldbach"
+
+[[require]]
+name = "RSBounds"
+path = "/mnt/ramdisk/rsbounds-port"
+
+# mathlib LAST, so its pinned versions take precedence over the transitive requirements of the
+# two packages above (Lake's own advice; otherwise `lake update` re-resolves every pin).
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
