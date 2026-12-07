@@ -11289,3 +11289,101 @@ Neither is a direct application of an existing lemma.  Per the timebox, the audi
 `largeModelEnergy ≤ Cn` is **not** established, and is not needed for the currently preferred route:
 M220 rejected the energy route, and the grouped low/high route of M223 does not pass through
 `largeMajorArcDiscrepancy_of_energy` at all.  Revisit only if the energy route is revived.
+
+## Milestone 223: grouped low/high dispersion — paper feasibility decision
+
+The grouped low/high route is the preferred `hlarge` route.  This milestone is the paper feasibility
+decision required before any Lean formalisation.  **Verdict: feasible, conditional on a dispersion
+(square-root) estimate; and the offset cutoff `Z` turns out not to be the sensitive parameter.**
+
+### 223.1 The reduction chain already exists — no new plumbing
+
+```text
+LargeGroupedLowNonzeroModeDiscrepancy  R Z
+LargeGroupedHighNonzeroModeDiscrepancy R Z
+  → largeGroupedNonzeroModeDiscrepancy_of_low_high   → LargeGroupedNonzeroModeDiscrepancy R
+  → largeNonzeroModeDiscrepancy_of_grouped            → LargeNonzeroModeDiscrepancy R
+  → largeMajorArcDiscrepancy_of_nonzero               → LargeMajorArcDiscrepancy dilatedPrimeModel R
+```
+
+M84 already proves the zero mode **unconditionally** (`largeZeroModeDiscrepancy`), so `hlarge` is
+exactly the two `EvenSmall` statements above.  What remains is to prove them.
+
+### 223.2 The right object is M94/M95's unified summand, not M93's separate envelopes
+
+M93 bounds the actual and model high shells **separately**
+(`largeActualGroupedHighShell_norm_le`, `largeModelGroupedHighShell_norm_le`), which discards the
+cancellation between them.  M94/M95 instead keeps actual-minus-model inside one summand:
+
+```text
+groupedNonzeroSummand n R q z
+  = (actualPairCoeff n z · ramanujanPhase q (z : ℝ)
+     − modelPairCoeff n q z · ramanujanPhase q (−(n : ℝ))) · wideArcModeKernel n q z
+
+largeGroupedNonzeroDifference_eq_doubleSum :
+  largeActualGroupedNonzeroFourierSum n R − largeModelGroupedNonzeroFourierSum n R
+    = Σ_{q ∈ (R,B]} Σ_{z ≠ 0} groupedNonzeroSummand n R q z
+```
+
+Write `E(q,z)` for the coefficient discrepancy
+`actualPairCoeff n z · ram_q(z) − modelPairCoeff n q z · ram_q(−n)`.  Using
+`wideArcModeKernel_norm_le_inv : ‖wideArcModeKernel n q z‖ ≤ 1/(π|z|)`,
+
+```latex
+\bigl|\mathrm{largeGroupedNonzeroDoubleSum}\bigr|
+  \;\le\; \frac{1}{\pi}\sum_{q\in(R,B]}\sum_{z\ne 0}\frac{|E(q,z)|}{|z|}
+```
+
+### 223.3 The cutoff `Z` only redistributes a logarithm
+
+`Σ_{0<|z|≤n} 1/|z| ≈ 2 log n`.  So if `|E(q,z)| ≤ E_*(q)` **uniformly in `z`**, then
+
+```latex
+\text{low } (0<|z|\le Z):\quad \frac{2}{\pi}\log Z\cdot\sum_{q\in(R,B]}E_*(q),
+\qquad
+\text{high } (|z|>Z):\quad \frac{2}{\pi}\log\frac{n}{Z}\cdot\sum_{q\in(R,B]}E_*(q)
+```
+
+Both sides are governed by the **same** quantity `Σ_{q∈(R,B]} E_*(q)`; `Z` moves `log Z` against
+`log(n/Z)` and nothing else.  This refines the plan, which anticipated different methods per side:
+with a `z`-uniform bound, the split point is nearly free.
+
+### 223.4 The budget
+
+The budget closes iff `Σ_{q∈(R,B]} E_*(q) = o(n / log n)`.
+
+| input for `E_*(q)` | total | verdict |
+|---|---|---|
+| GRH square-root progression error, `≲ √n·polylog` | `n^{1/3}·√n·log³n = n^{5/6}·polylog` | **`o(n)` ✓**, `n^{1/6}` to spare |
+| absolute-value bounds only (the M93 route) | `n^{4/3}·polylog` | ✗ over by `n^{1/3}` |
+
+The second row is what the existing M93 envelopes give: bounding actual and model separately,
+`|actualPairCoeff n z| ≲ n·polylog`, the summand is `≲ n·gcd(q,|z|)/(π|z|)`, and
+`Σ_{q≤B} Σ_{z≠0} n·gcd(q,z)/z ≈ n·B·polylog = n^{4/3}·polylog`.
+
+**The exponent gap is exactly the `n^{1/2}` in `|E(q,z)|`.**
+
+### 223.5 The decisive missing input, and a caveat
+
+The missing input is a **uniform-in-`z`, square-root bound on `E(q,z)`** — equivalently a dispersion /
+Type-II estimate for the shifted autocorrelation of `tauCoeff`, since
+`actualPairCoeff n z = Σ_{m+m'−n=z} tauCoeff n m · tauCoeff n m'`.
+
+The port has no such estimate.  The nearest thing, `OAI.Problem337.Vaughan.typeIIBlock_sq_le_uniform`
+(used at 2979–2993 in `typeIIBlock_norm_le_general`), bounds a different block.  So this is a genuine
+analytic input, not a formality.
+
+**Caveat — `E_*(q) ≲ √n` is not automatic.**  `Σ_m tauCoeff n m ≈ n` and `|tauCoeff n m| ≈ 1` on
+average, so `actualPairCoeff n z` is a correlation over `~n` terms of size `~1`: `≈ √n` requires
+square-root cancellation, and `≈ n` is what absolute values give.  The model side needs a matching
+estimate — `modelPairCoeff n q z` is an explicit double sum over `dilatedModelActiveIndexSet n q`
+with scalars `lowMoebiusWeight U a · μ(r)/φ(r)`, `r = dilatedModulus q a`, and
+`#dilatedModelIndexSet n = (lowCut n − cutoffU n)·2·(n+1)`.  The paper budget closes only once both
+sides are in hand.
+
+### 223.6 Status
+
+No Lean was started, per the instruction not to formalise before both budgets close.  The paper
+budget closes **conditionally**, at `n^{5/6}·polylog = o(n)`, on the dispersion hypothesis above;
+without it the gap is `n^{1/3}` over budget.  `Z` does not need tuning.  If the dispersion estimate
+cannot be obtained, the fallback is to revise the method rather than `Z`.
