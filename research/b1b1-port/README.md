@@ -10762,3 +10762,102 @@ This is a **local proof**, not yet a production-importable platform result:
 The alternative `UMob.mert_bound` route is consequently unnecessary for the present goal.  Once the
 packaging is complete, the skirt contributes no further open input; `hlarge` and `hmain` remain the
 unrelated parent inputs.
+
+## Milestone 218: `CoprimeMoebiusLogBound` discharged inside the port
+
+M217 verified the chain in a separate workspace.  This milestone brings it **inside**
+`b1b1_port.lean`, so the skirt's last hypothesis is discharged rather than assumed.
+
+### 218.1 The three new declarations
+
+```lean
+theorem finiteRH_rs75 : TernaryGoldbach.RSBounds.Goals.FiniteRH 1894438.5122
+theorem coprimeMoebiusLogBound : CoprimeMoebiusLogBound
+theorem evenSmall_deepIntegral_of_ramare
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral
+```
+
+The chain is M217's, unchanged:
+
+```text
+Main (GRH/RH, unconditional)
+  → finiteRH_rs75                       (FiniteRH 1894438.5122)
+  → ramareMoebius_of_finiteRH           (Ramaré's bound; MoebiusCert kernel-checked tables)
+  → Fact TernaryGoldbach.RamareMoebius
+  → abs_sum_moebius_div_coprime_le_log
+  → CoprimeMoebiusLogBound
+```
+
+`finiteRH_rs75` is inlined from the M217 workspace's `GRHDischarge.lean`, which is not a module of
+this package.  `evenSmall_deepIntegral_of_ramare` is M216's capstone with `h` supplied — so the
+skirt side now contributes **no** open input.  `hlarge` and `hmain` remain, unchanged and
+unrelated.
+
+### 218.2 Three new imports, and how to add them without disturbing the pins
+
+```lean
+import Main
+import TernaryGoldbach.Prelim.LiouvilleBound
+import RSBounds.Moebius003.Complete
+```
+
+`lake update RSBounds` re-resolves **every** transitive pin (plausible, aesop, Qq, batteries, Cli)
+and fails the Mathlib cache — exactly what the repository instructions forbid.  The fix is Lake's
+own advice: **put `require mathlib` last** in `lean/lakefile.toml`, so Mathlib's pinned versions
+take precedence over the transitive requirements of `TernaryGoldbach` and `RSBounds`.  With that
+ordering `lake update` adds only the two new packages and perturbs **zero** existing pins; Mathlib
+stays at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
+
+### 218.3 The M203 fragment had to be renamed
+
+M201–M203 inlined `MoebiusCoprime` + `MoebiusLog` + `div_totient_eq_prod` as
+`namespace TernaryGoldbach.Prelim` (lines 54–435) *precisely because* `TernaryGoldbach` was not
+importable.  Now that `LiouvilleBound` pulls the real `TernaryGoldbach.Prelim` into scope, all 24
+fragment declarations collide ("has already been declared").
+
+The fragment's namespace is therefore renamed to `B1B1Port.Prelim`, and the 16 fully-qualified
+references outside it are updated.  The port never opens `TernaryGoldbach.Prelim`, so no unqualified
+reference changes meaning.  The two references to
+`TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_log` correctly keep pointing at the **real**
+module — that is M217's target.
+
+Landmine: Lean 4's `namespace A.B` opens a **single** scope named `A.B`; it does not also open `A`.
+So `end B1B1Port.Prelim` closes everything, and an extra `end B1B1Port` afterwards errors with
+"Unexpected name `B1B1Port` after `end`: The current section is unnamed".
+
+### 218.4 `import Main` perturbs the simp set
+
+Three proofs that had compiled since M98 broke, all on empty-`Ioc` sums.  Isolated in a four-line
+file: `∑ x ∈ Ioc 0 0, f x = 0` closes with `simp` *without* `Main`, but reports "`simp` made no
+progress" *with* it.  `Main` changes the global simp set, so the fix is to name the lemma:
+
+| site | before | after |
+|---|---|---|
+| 11382 | `simp` | `simp [Finset.Ioc_self]` |
+| 11681 | `simp [hzero]` | `simp [hzero, Finset.Ioc_self]` |
+| 12083 | `nlinarith` | `simp only [Finset.Ioc_self, Finset.filter_empty, Finset.sum_empty] at *` then `nlinarith` |
+
+Landmine: the third site is a `linarith`/`nlinarith` failure on a hypothesis, and the hypothesis is
+anonymous (`a✝`), so it cannot be named.  `simp only [...] at *` is the safe form — plain `simp at *`
+would also touch `hm : ¬1 = 0`.
+
+### 218.5 Scope — what the repo owner still has to do
+
+This is a **local proof**, not yet a judged-proof result:
+
+* `lean/lakefile.toml` requires `RSBounds` at the **absolute path** `/mnt/ramdisk/rsbounds-port`.
+  That is not committable.  The Mathlib-4.36 port must be vendored (or the path replaced) before
+  this can be committed, let alone judged.
+* `TernaryGoldbach` and `RSBounds` are **not** in the platform trusted snapshot, and adding them
+  pushes the community-closure count well past the 16-module cap.  Both are maintainer decisions.
+* M217's README cites the port commit `8b57feaa`; the port's actual HEAD is `cd72e23` ("Save the
+  discharge build harness"), one commit later.  The port worktree is clean.
+* The port branch's own `lean-toolchain` still advertises 4.35; the 4.36 workspace overrides it.
+
+### 218.6 Axiom footprint
+
+Unchanged from M217 §217.2 and re-verified: the discharge and every link reports only
+`[propext, Classical.choice, Quot.sound]`, with no `sorryAx`, no `Lean.ofReduceBool` and no
+`Lean.trustCompiler`.

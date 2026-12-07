@@ -5,6 +5,12 @@ import Conjectures.Goldbach.RoughFifthMass
 import Conjectures.Goldbach.BulkDensityOneDup
 import Conjectures.Goldbach.BeaumontOneSidedHoleCluster
 import Conjectures.Goldbach.B13NondividingResidueReduction
+-- M218: the Ramaré/RSBounds discharge of `CoprimeMoebiusLogBound`.  `Main` is the platform GRH
+-- module; `TernaryGoldbach` and `RSBounds` are the Mathlib-4.36 port and are NOT yet in the
+-- platform trusted snapshot -- the repo owner resolves that separately.
+import Main
+import TernaryGoldbach.Prelim.LiouvilleBound
+import RSBounds.Moebius003.Complete
 
 set_option maxHeartbeats 4000000
 
@@ -45,7 +51,7 @@ Source: `Migrated/calr3/ternary-goldbach`, in-repo, Apache-2.0
 This is the quantitative Möbius input for the divisor-fibre estimate of M199 §199.1–§199.2; it is
 *not* yet used by any declaration below. -/
 
-namespace TernaryGoldbach.Prelim
+namespace B1B1Port.Prelim
 
 open Finset ArithmeticFunction
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
@@ -426,7 +432,7 @@ theorem abs_sum_moebius_div_log_coprime_le {x : ℝ} (hx : 0 < x) {q : ℕ} (hq 
   rw [abs_le] at hErr hγm ⊢
   constructor <;> linarith [hP.1, hP.2, hErr.1, hErr.2, hγm.1, hγm.2]
 
-end TernaryGoldbach.Prelim
+end B1B1Port.Prelim
 
 namespace B1B1Port
 
@@ -11372,7 +11378,7 @@ theorem residuePrefix_properPrimePowerWeight_le (N q b : ℕ) :
   unfold OAI.LargePrimeGaps.residuePrefix OAI.LargePrimeGaps.residueSlice
   by_cases hN : N = 0
   · subst N
-    simp
+    simp [Finset.Ioc_self]
   have hN1 : 1 ≤ N := Nat.one_le_iff_ne_zero.mpr hN
   calc
     _ ≤ ∑ k ∈ Finset.Ioc 0 N, properPrimePowerWeight k := by
@@ -11671,7 +11677,7 @@ theorem properResidueMass_le (m Q : ℕ) :
       have hglobal : (∑ k ∈ Finset.Ioc 0 (m - 1), properPrimePowerWeight k) ≤
           2 * Real.sqrt (m - 1 : ℕ) * Real.log (m - 1 : ℕ) := by
         by_cases hzero : m - 1 = 0
-        · simp [hzero]
+        · simp [hzero, Finset.Ioc_self]
         · have hN1 : 1 ≤ m - 1 := Nat.one_le_iff_ne_zero.mpr hzero
           have hset : Finset.Ioc 0 (m - 1) = Finset.Icc 1 (m - 1) := by
             ext k
@@ -12073,6 +12079,7 @@ theorem fullClassErrorEnergy_le_log (m Q : ℕ) :
         have hlog4 : (1 : ℝ) ≤ Real.log 4 := by
           simpa only [Real.log_exp] using
             (Real.log_le_log (Real.exp_pos 1) (le_trans Real.exp_one_lt_three.le (by norm_num : (3 : ℝ) ≤ 4)))
+        simp only [Finset.Ioc_self, Finset.filter_empty, Finset.sum_empty] at *
         nlinarith
   have hm2 : 2 ≤ m := by omega
   have hN1 : 1 ≤ (m - 1 : ℕ) := by omega
@@ -24518,7 +24525,7 @@ Numerically (`fibre_decompose.py`, `n = 10¹⁶…10²⁴`): `T_n(d) = −log(B/
 `|residual| ≤ 0.15`, and `|S_n(d)|·d/τ(d) ≤ 0.50` — bounded, `n`-independent.
 
 The unconditional input available is `|M_r(x)| ≤ 1`
-(`TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one`, inlined in M203), which gives
+(`B1B1Port.Prelim.abs_sum_moebius_div_coprime_le_one`, inlined in M203), which gives
 `|S_n(d)| ≤ τ(d)/d`; that is what is proved here.  The `O(1/log x)` rate that would remove the
 `log(B/U)` factor is **not** in the checkout — see the README.
 
@@ -24715,7 +24722,7 @@ theorem abs_dilatedModelTailFibreSum_le (n d : ℕ) (hd : 0 < d) :
     have hMr : |coprimeMoebiusHarmonicSum r (cutoffU n / r)| ≤ 1 := by
       unfold coprimeMoebiusHarmonicSum
       rw [Finset.sum_filter]
-      have h := TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one
+      have h := B1B1Port.Prelim.abs_sum_moebius_div_coprime_le_one
         ((cutoffU n / r : ℕ) : ℝ) (by omega : 1 ≤ r)
       have hfl : (⌊((cutoffU n / r : ℕ) : ℝ)⌋₊) = cutoffU n / r := by simp
       rw [hfl] at h
@@ -25292,13 +25299,13 @@ lemma harmonic_nested_div_sub_le (U d r : ℕ) (hd : 0 < d) (hr : 0 < r) :
     change (harmonic b : ℝ) ≤ _
     linarith
   · have ha1 : 1 ≤ a := Nat.one_le_iff_ne_zero.mpr ha
-    have hEa := TernaryGoldbach.Prelim.harmonic_err (M := a) ha1
+    have hEa := B1B1Port.Prelim.harmonic_err (M := a) ha1
       (y := (a : ℝ)) le_rfl (by norm_num)
     have hab : a ≤ b := by
       dsimp [a, b]
       exact Nat.div_le_div_right (Nat.div_le_self U d)
     have hb1 : 1 ≤ b := ha1.trans hab
-    have hEb := TernaryGoldbach.Prelim.harmonic_err (M := b) hb1
+    have hEb := B1B1Port.Prelim.harmonic_err (M := b) hb1
       (y := (b : ℝ)) le_rfl (by norm_num)
     have hb' : (b : ℝ) ≤ 4 * (d : ℝ) * (a : ℝ) := by
       have haR : (1 : ℝ) ≤ a := by exact_mod_cast ha1
@@ -25414,7 +25421,7 @@ lemma abs_harmonic_sub_log_div_le {U B L : ℕ} (hU : 0 < U) (hL : 0 < L) (hLB :
   have hUu0 : 0 ≤ 2 * (L : ℝ) / (U : ℝ) := by positivity
   have hm : 1 ≤ B / L := Nat.div_pos hLB hL
   obtain ⟨hml, hmu⟩ := nat_div_real_bounds (X := B) hL
-  have hEb := TernaryGoldbach.Prelim.harmonic_err hm hml hmu
+  have hEb := B1B1Port.Prelim.harmonic_err hm hml hmu
   have hem := one_div_nat_div_le_two_mul hL hLB
   have hlog : Real.log ((B : ℝ) / (L : ℝ)) - Real.log ((U : ℝ) / (L : ℝ)) =
       Real.log ((B : ℝ) / (U : ℝ)) := by
@@ -25454,7 +25461,7 @@ lemma abs_harmonic_sub_log_div_le {U B L : ℕ} (hU : 0 < U) (hL : 0 < L) (hLB :
       have : U / L = 0 := Nat.div_eq_zero_iff.mpr (Or.inr (by omega))
       exact hk this
     obtain ⟨hkl, hku⟩ := nat_div_real_bounds (X := U) hL
-    have hEk := TernaryGoldbach.Prelim.harmonic_err hk1 hkl hku
+    have hEk := B1B1Port.Prelim.harmonic_err hk1 hkl hku
     have hek := one_div_nat_div_le_two_mul hL hLU
     have hdec : (harmonic (B / L) : ℝ) - (harmonic (U / L) : ℝ) -
           Real.log ((B : ℝ) / (U : ℝ)) =
@@ -26583,24 +26590,24 @@ lemma ordinaryLowerResidual_one_le (U : ℕ) (hU : 0 < U) :
   have hfilter : (Finset.Icc 1 U).filter (fun e => Nat.lcm 1 e ≤ U) = Finset.Icc 1 U := by
     simp
   have hmu : ∀ n ∈ Finset.Icc 1 U,
-      TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) = (μ n : ℝ) / (n : ℝ) := by
+      B1B1Port.Prelim.muq 1 n / (n : ℝ) = (μ n : ℝ) / (n : ℝ) := by
     intro n hn
     have hn0 : n ≠ 0 := by have := (Finset.mem_Icc.mp hn).1; omega
-    simp only [TernaryGoldbach.Prelim.muq, ArithmeticFunction.pmul_apply,
-      ArithmeticFunction.intCoe_apply, TernaryGoldbach.Prelim.chiq_apply,
+    simp only [B1B1Port.Prelim.muq, ArithmeticFunction.pmul_apply,
+      ArithmeticFunction.intCoe_apply, B1B1Port.Prelim.chiq_apply,
       ne_eq, hn0, not_false_eq_true, true_and, Nat.coprime_one_right, if_true]
     simp
-  have hP := TernaryGoldbach.Prelim.P_bounds (q := 1) (by omega) U
-  have hL := TernaryGoldbach.Prelim.abs_sum_moebius_div_log_coprime_le
+  have hP := B1B1Port.Prelim.P_bounds (q := 1) (by omega) U
+  have hL := B1B1Port.Prelim.abs_sum_moebius_div_log_coprime_le
     (x := (U : ℝ)) (by exact_mod_cast hU) (q := 1) (by omega)
-  have hS := TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_one
+  have hS := B1B1Port.Prelim.abs_sum_moebius_div_coprime_le_one
     (U : ℝ) (q := 1) (by omega)
   have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by
     linarith [Real.one_half_lt_eulerMascheroniConstant]
   have hγ1 : Real.eulerMascheroniConstant ≤ 1 := by
     linarith [Real.eulerMascheroniConstant_lt_two_thirds]
   have hdec : ordinaryLowerResidual U 1 =
-      (∑ n ∈ Finset.Ioc 0 U, TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) *
+      (∑ n ∈ Finset.Ioc 0 U, B1B1Port.Prelim.muq 1 n / (n : ℝ) *
         (harmonic (U / n) : ℝ)) -
       (∑ n ∈ Finset.Icc 1 U, if Nat.Coprime n 1 then
         (μ n : ℝ) / n * Real.log ((U : ℝ) / n) else 0) -
@@ -26617,9 +26624,9 @@ lemma ordinaryLowerResidual_one_le (U : ℕ) (hU : 0 < U) :
     rw [hmu n hn']
     simp
     ring
-  have hP' : 0 ≤ ∑ n ∈ Finset.Ioc 0 U, TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) *
+  have hP' : 0 ≤ ∑ n ∈ Finset.Ioc 0 U, B1B1Port.Prelim.muq 1 n / (n : ℝ) *
         (harmonic (U / n) : ℝ) ∧
-      (∑ n ∈ Finset.Ioc 0 U, TernaryGoldbach.Prelim.muq 1 n / (n : ℝ) *
+      (∑ n ∈ Finset.Ioc 0 U, B1B1Port.Prelim.muq 1 n / (n : ℝ) *
         (harmonic (U / n) : ℝ)) ≤ 1 := by
     simpa using hP
   have hLabs := hL
@@ -26711,7 +26718,7 @@ lemma abs_upperHarmonicResidual_le (U B d : ℕ) (hU : 0 < U) (hd : 0 < d)
           ((Nat.mul_le_mul_left d (Finset.mem_Icc.mp he).2).trans hdU)
       have hm : 1 ≤ B / Nat.lcm d e := Nat.div_pos hLB hL
       obtain ⟨hml, hmu⟩ := nat_div_real_bounds (X := B) hL
-      have hE := TernaryGoldbach.Prelim.harmonic_err hm hml hmu
+      have hE := B1B1Port.Prelim.harmonic_err hm hml hmu
       have hE' := one_div_nat_div_le_two_mul hL hLB
       have hμ : |(μ e : ℝ) / (Nat.lcm d e : ℝ)| ≤ 1 / (Nat.lcm d e : ℝ) := by
         rw [abs_div, abs_of_pos (by exact_mod_cast hL : (0 : ℝ) < Nat.lcm d e)]
@@ -27330,4 +27337,62 @@ theorem evenSmall_deepIntegral_of_coprimeMoebiusLogBound
     (skirtModelEnergy_growth_of_coprimeMoebiusLogBound h) hlarge hmain
 
 end FinalChain
+
+/-! ### Milestone 218: the unconditional discharge of `CoprimeMoebiusLogBound`
+
+M217 verified the chain in a separate workspace.  This milestone brings it inside the port, so the
+skirt's last hypothesis is discharged rather than assumed.  The chain is
+
+```text
+Main (GRH/RH, unconditional)
+  → finiteRH_rs75                       (FiniteRH 1894438.5122)
+  → ramareMoebius_of_finiteRH           (Ramaré's bound; MoebiusCert kernel-checked tables)
+  → Fact TernaryGoldbach.RamareMoebius
+  → abs_sum_moebius_div_coprime_le_log
+  → CoprimeMoebiusLogBound
+```
+
+`finiteRH_rs75` is inlined from the M217 workspace's `GRHDischarge.lean`, because that file is not a
+module of this package.  Nothing here is a new axiom: the audit in M217 §217.2, re-run for this
+milestone, reports only `[propext, Classical.choice, Quot.sound]`.
+
+`TernaryGoldbach` and `RSBounds` are **not** yet in the platform trusted snapshot, so this is a
+local proof, not yet a judged-proof result. -/
+
+/-- Finite RH at the height `1894438.5122` that RSBounds' Ramaré certificate needs, from the
+unconditional GRH of `Main`.  Inlined from the M217 workspace's `GRHDischarge.lean`. -/
+theorem finiteRH_rs75 : TernaryGoldbach.RSBounds.Goals.FiniteRH 1894438.5122 := by
+  intro ρ hz h0 h1 _
+  refine _root_.riemannZeta_eq_zero_re ρ hz ?_ ?_
+  · rintro ⟨n, rfl⟩
+    have hre : ((-2 : ℂ) * ((n : ℂ) + 1)).re = -2 * ((n : ℝ) + 1) := by
+      simp [Complex.mul_re, Complex.add_re]
+    rw [hre] at h0
+    have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
+  · intro h
+    rw [h] at h1
+    norm_num at h1
+
+/-- **The unconditional discharge of `CoprimeMoebiusLogBound`.**  `CoprimeMoebiusLogBound` is no
+longer a hypothesis anywhere in the port. -/
+theorem coprimeMoebiusLogBound : CoprimeMoebiusLogBound := by
+  intro x q hq hqx
+  have hRH : TernaryGoldbach.RSBounds.Goals.FiniteRH 1894438.5122 := finiteRH_rs75
+  have hRam : TernaryGoldbach.RSBounds.Moebius003.RamareMoebius :=
+    TernaryGoldbach.RSBounds.Moebius003.ramareMoebius_of_finiteRH hRH
+  letI : Fact TernaryGoldbach.RamareMoebius := ⟨by
+    simpa [TernaryGoldbach.RamareMoebius,
+      TernaryGoldbach.RSBounds.Moebius003.RamareMoebius] using hRam⟩
+  exact TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_log hq hqx
+
+/-- **The skirt side is now unconditional.**  M216's capstone with `CoprimeMoebiusLogBound`
+discharged; only the two unrelated parent inputs `hlarge` and `hmain` remain. -/
+theorem evenSmall_deepIntegral_of_ramare
+    (hlarge : LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff)
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  FinalChain.evenSmall_deepIntegral_of_coprimeMoebiusLogBound
+    coprimeMoebiusLogBound hlarge hmain
+
 end B1B1Port
