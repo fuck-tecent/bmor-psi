@@ -10861,3 +10861,139 @@ This is a **local proof**, not yet a judged-proof result:
 Unchanged from M217 §217.2 and re-verified: the discharge and every link reports only
 `[propext, Classical.choice, Quot.sound]`, with no `sorryAx`, no `Lean.ofReduceBool` and no
 `Lean.trustCompiler`.
+
+## Milestone 219: exact bridge audit — B11 `widePart` and B12 `F` against the grouped nonzero discrepancy
+
+Question asked: does the port's grouped nonzero discrepancy contain B11's close-pair `widePart` or
+B12's mixed `F` **definitionally**, or through a **genuine Vaughan decomposition**?  Answer: **no
+identity for B11; a genuine Vaughan decomposition exists for B12's weight but on the complementary
+arc set.**  Neither can supply `hlarge`.  This is a negative result that redirects the route; no
+Lean declaration changes.
+
+### 219.1 One component, expanded
+
+`largeActualNonzeroFourierSum n R = ∑ z ≠ 0, actualPairCoeff n z * largeActualModeKernel n R z`
+(M86).  Fix one nonzero offset `z`.  The component is
+
+```text
+C_z(n,R) = actualPairCoeff n z · largeActualModeKernel n R z
+
+actualPairCoeff n z
+  = Σ_{m,m' ∈ range(n+1),  m + m' − n = z}  tauCoeff n m · tauCoeff n m'
+
+tauCoeff n m
+  = lowBandCoefficient (cutoffU n) (lowCut n) m
+  = Σ_{a | m,  cutoffU n < a ≤ lowCut n,  cutoffU n < m/a}
+        lowMoebiusWeight (cutoffU n) a · Λ (m/a)
+
+largeActualModeKernel n R z
+  = Σ_{q ∈ (Icc 1 (cutoffB n)).filter (R < q)}  ramanujanPhase q z · wideArcModeKernel n q z
+
+ramanujanPhase q z      = Σ_{a₀ ∈ (range q).filter (Coprime a₀ q)}  phase (z · a₀/q)
+wideArcModeKernel n q z = sin(2π z ρ) / (π z),   ρ = cutoffH n / (q · n)      (z ≠ 0)
+```
+
+So a component is **(a convolution of `tauCoeff` over the offset hyperplane `m + m' − n = z`)
+times (a sum over large moduli `q > R` of Ramanujan phase × single-arc sinc kernel)**.  There is
+**no proximity restriction** on `(m, m')` anywhere in it.
+
+### 219.2 The cutoffs coincide exactly
+
+| port | B12 / `DyadicMixedB3ShortStep` | value |
+|---|---|---|
+| `cutoffU n` | `Ucut n` | `⌊n^{1/16}⌋₊` |
+| `lowCut n` | `B1cut n` | `⌊n^{1/4}⌋₊` |
+| `cutoffB n` | `B2cut n` | `⌊n^{1/3}⌋₊` |
+| `cutoffH n` | `Hcut n` | `256·⌊n^{1/3}⌋₊·(log₂(n+2))²` |
+| — | `cutoffL n` (B11) | `⌊n^{1/4}⌋₊` = `lowCut n` |
+
+Hence `wideSet n = wide n (cutoffB n) (cutoffH n)` is **the same wide set** B12 calls
+`wide n (B2cut n) (Hcut n)` and B11 reaches as `(deep n)ᶜ`, since
+`deep n := (wide n (cutoffB n) (256·cutoffB n·(log₂(n+2))²))ᶜ`.  So the three developments share
+one arc set — but they use it in **complementary** ways:
+
+| object | arc set |
+|---|---|
+| port `deepIntegral` | `(wideSet n)ᶜ` — **minor** |
+| B12 `J`, hence `F` | `(wide n (B2cut n) (Hcut n))ᶜ` — **minor** |
+| B11 `widePart` | `(deep n)ᶜ = wideSet n` — **wide** |
+| port `hlarge` | `shiftedArcSumFilter n (fun q => R < q)` — **large-modulus wide** |
+
+### 219.3 B11's close-pair `widePart`: **no definitional identity**
+
+```text
+def widePart (n : ℕ) := arcRows (deep n)ᶜ (edges n (dp n)) (cutoffL n + 1) n
+                            (coef n (cutoffU n) (cutoffL n))
+def edges (n D : ℕ) := closePairs (Icc 1 n) D
+def dp (n : ℕ) := ⌊n^{23/32}⌋₊
+```
+
+Same arc set, but three decisive differences:
+
+1. **The close-pair restriction has no counterpart.**  `edges` keeps only pairs with
+   `|i − j| ≤ dp n = ⌊n^{23/32}⌋` on the **row indices**.  The port groups by the **sum offset**
+   `m + m' − n = z` with no proximity condition at all.  Different groupings; the close-pair
+   structure cannot be recovered from `actualPairCoeff` without adding the restriction, which is
+   exactly the content one would be trying to borrow.
+2. **Type-II vs Type-I weights.**  B11's `coef n U B p a` is indexed by `(p, a)` —
+   `short U a · Λ p` with `short U a = Σ_{d | a, d ≤ U} (−μ d)`.  The port's is a Type-I band
+   coefficient indexed by `m` alone.
+3. **Row cap** `cutoffL n + 1`, absent from the port.
+
+Partial overlap worth recording: for `a > 1`, `short U a = lowMoebiusWeight U a`, because
+`Σ_{d | a} μ(d) = 0` gives `Σ_{d | a, d > U} μ(d) = −Σ_{d | a, d ≤ U} μ(d)`.  But that is a
+**lemma**, not definitional, and it needs `a > 1` (`lowMoebiusWeight U 1 = 0` while
+`short U 1 = −1`).
+
+### 219.4 B12's mixed `F`: a **genuine** Vaughan decomposition — on the complementary arc set
+
+```text
+theorem vaughan_identity (n : ℕ) : Lpart n + Rpart n = vonMangoldt
+def Lpart (n : ℕ) := logPart n − zetaPart n + smallLambda n
+def Rpart (n : ℕ) := (mob − smallMu n) * (vonMangoldt − smallLambda n) * ζ
+
+def band (n lo hi : ℕ) (w : ℕ → ℝ) (m : ℕ) : ℝ :=
+  Σ_{a | m,  lo < a ≤ hi,  Ucut n < m/a}  lowMoebiusWeight (Ucut n) a · w (m/a)
+
+def J (n : ℕ) (u v : ℕ → ℝ) : ℂ :=
+  ∫ t in 0..1, (wide n (B2cut n) (Hcut n))ᶜ.indicator
+    (fun t => plainPolynomial n u t · plainPolynomial n v t · phase (−n·t)) t
+
+def F (n : ℕ) : ℂ :=
+  J n (band n (Ucut n) (B1cut n) (Lpart n)) (band n (B1cut n) (B2cut n) vonMangoldt) +
+  J n (band n (Ucut n) (B1cut n) (Rpart n)) (band n (B1cut n) (B2cut n) (Lpart n))
+```
+
+`vaughan_identity` is **proved** (via `vonMangoldt_mul_zeta` and `coe_moebius_mul_coe_zeta`), so
+this is a genuine Vaughan decomposition, not an assumed one.
+
+**And the port's own weight admits the same split.**  `lowBandCoefficient U B m` and B12's `band`
+are the same family — with `lo = U`, `hi = B`, `w = Λ`, `Ucut n = U` they are literally the same
+sum, and the cutoffs agree (§219.2).  So
+
+```text
+tauCoeff n m = band n (cutoffU n) (lowCut n) vonMangoldt m
+             = band n (cutoffU n) (lowCut n) (Lpart n) m
+             + band n (cutoffU n) (lowCut n) (Rpart n) m
+```
+
+by `band_add` and `vaughan_identity`.  B12's `F`'s **first factors are exactly those two terms.**
+
+**But `F` is a minor-arc object.**  `J` integrates over `(wide n (B2cut n) (Hcut n))ᶜ =
+(wideSet n)ᶜ`, the same minor set as the port's `deepIntegral`.  `hlarge` is
+`largeShiftedArcSum n R = shiftedArcSumFilter n (fun q => R < q)` — large-modulus **wide** arcs.
+The sets are complementary, so B12's saving theorem bounds a `deepIntegral`-side quantity and
+cannot supply `hlarge`.
+
+### 219.5 Verdict
+
+* **B11 `widePart`: no definitional identity**, and its close-pair restriction is precisely the
+  content that would have to be added rather than borrowed.
+* **B12 `F`: a genuine Vaughan decomposition exists and applies to the port's `tauCoeff`** — but on
+  the **complementary** arc set, so it is a `deepIntegral` tool, not an `hlarge` tool.
+* Neither B11 nor B12 is imported by the port, so no in-file definitional identity is possible
+  without new imports in any case.
+
+**Route.**  Do not force these minor-arc theorems into `hlarge`.  Continue with the GRH
+uniform-progression / dispersion route for `hlarge`; the B12 Vaughan split remains available on the
+`deepIntegral` side, where the arc sets do coincide.
