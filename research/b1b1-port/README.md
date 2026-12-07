@@ -11221,3 +11221,71 @@ The trusted-snapshot admission of `TernaryGoldbach` and `RSBounds`, and the resu
 community-closure count against the 16-module cap, are unchanged and remain maintainer decisions
 (M218 §218.5).  This milestone makes the build *reproducible*; it does not make the port
 *judged-proof admissible*.
+
+## Milestone 222: the model-energy audit — stopped, per the timebox
+
+`largeMajorArcDiscrepancy_of_energy` needs two inputs: `largeErrorEnergy ≤ δn` for every `δ > 0`
+(rejected in M220) and `largeModelEnergy ≤ Cn`.  The second is independent of the rejected error
+bridge, so it was checked on a bounded budget.  **Result: it requires substantial new analysis;
+stopped.**
+
+### 222.1 There is no existing model-energy bound
+
+`largeModelEnergy` appears in the port only in its own definition (8215), in
+`largeShiftedArcSum_sub_norm_le_energy` (8228, 8274) and in `largeMajorArcDiscrepancy_of_energy`
+(8285, 8308) — i.e. **only as a hypothesis, never as a conclusion**.  `wideArcModelEnergy` (20012) is
+likewise only the right-hand side of `norm_modeledShiftedArcSum_le_wideArcModelEnergy`, which bounds
+the modeled arc sum *by* the energy rather than the energy itself.
+
+The available ingredients are:
+
+| lemma | statement |
+|---|---|
+| `goldbachMajorArc_kernel_norm_le` | `‖GoldbachMajorArc.kernel N β‖ ≤ N + 1` |
+| `BulkCircle.unitMean_norm` | `‖unitMean r b‖ ≤ 1` |
+| `abs_lowMoebiusWeight_le` | `\|lowMoebiusWeight U a\| ≤ a.divisors.card` |
+
+### 222.2 The naive estimate is over budget by `n^{2/3}`
+
+`dilatedPrimeModel` is a sum over the same `lowCut` atoms as `tauCoeff`:
+
+```text
+dilatedPrimeModel n q h β
+  = Σ_{a ∈ Icc (cutoffU n + 1) (lowCut n)} lowMoebiusWeight U a ·
+      (dilatedLocalMean q a h · kernel (n/a) (a β) − dilatedLocalMean q a h · kernel U (a β))
+```
+
+With `U = n^{1/16}`, `L = lowCut n = n^{1/4}`, `B = cutoffB n = n^{1/3}`,
+`H = cutoffH n = 256·B·log²n`, the pointwise bound gives
+`‖M‖ ≲ Σ_{a≤L} τ(a)·(n/a) ≲ n·log²n`, hence
+
+```latex
+\begin{aligned}
+\mathrm{largeModelEnergy}
+  &\lesssim n^{2}(\log n)^{4}\cdot \sum_{q\le B}\varphi(q)\cdot \frac{2H}{qn} \\
+  &\approx n^{2}(\log n)^{4}\cdot \frac{2H}{n}\cdot \frac{6}{\pi^{2}}B
+   \;=\; \frac{3}{\pi^{2}}\,n^{5/3}\,(\log n)^{6}
+\end{aligned}
+```
+
+Over `n` by `n^{2/3}`.
+
+### 222.3 Why closing it is substantial
+
+Two effects are being discarded, and both are needed:
+
+1. **Cancellation in the Möbius-weighted band sum.**  `lowMoebiusWeight U a = Σ_{d | a, d > U} μ(d)`
+   is signed, and `Σ_{a≤L} w_a/a` is much smaller than `Σ_{a≤L} τ(a)/a` — but only by a
+   PNT-level argument, the same kind of input M220 found unavailable for `tauCoeff`.
+2. **Oscillation across the short arc.**  The integral runs over `[-ρ_q, ρ_q]` with
+   `ρ_q = H/(qn)`, and the phase `kaβ` with `ka` up to `n` varies by `≈ 2H/q ≈ 512·B·log²n/q` across
+   it.  So `∫‖M‖²` is **not** `length × sup²`; recovering the saving needs a Parseval-type or
+   oscillatory estimate over the arc.
+
+Neither is a direct application of an existing lemma.  Per the timebox, the audit stops here.
+
+### 222.4 Status
+
+`largeModelEnergy ≤ Cn` is **not** established, and is not needed for the currently preferred route:
+M220 rejected the energy route, and the grouped low/high route of M223 does not pass through
+`largeMajorArcDiscrepancy_of_energy` at all.  Revisit only if the energy route is revived.
