@@ -10690,3 +10690,75 @@ theorem FinalChain.evenSmall_deepIntegral_of_coprimeMoebiusLogBound
 
 There is no separate fibre hypothesis.  The quantitative Möbius premise remains explicit, and
 `hlarge`/`hmain` remain the unrelated open parent inputs.  The sharp `O(R)` `hsigned` was not needed.
+
+## Milestone 217: the RSBounds port discharges `CoprimeMoebiusLogBound` locally
+
+The original Ramaré/RSBounds route is now **mathematically and locally formally valid**.  The
+Mathlib-4.36 source transplant is on `fuck-tecent/RSBounds`, branch `port/mathlib-4.36`, at commit
+[`8b57feaa8749c6008cf984e506ee160a32a3c1e2`](https://github.com/fuck-tecent/RSBounds/tree/port/mathlib-4.36).
+The source checkout is `/mnt/ramdisk/rsbounds-port`; the adapter-style build workspace is
+`/mnt/ramdisk/rsbounds-work`.
+
+### 217.1 Verified toolchain and dependency scope
+
+The build workspace uses Lean **4.36.0** (compiler `611c117b…`) and the project Mathlib commit
+`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.  The port covers the full closure needed by
+`RSBounds.Moebius003.Complete`; the unrelated full-root Helfgott appendix files are outside this
+closure and are not needed here.
+
+The verified discharge chain is exactly the original one:
+
+```text
+Main (GRH/RH)
+  → TernaryGoldbach.finiteRH_rs75
+  → Moebius003.ramareMoebius_of_finiteRH
+  → Fact TernaryGoldbach.RamareMoebius
+  → TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_log
+  → CoprimeMoebiusLogBound.
+```
+
+Both `GRHDischarge.lean` and `CoprimeDischarge.lean` compile in the 4.36 workspace.  The exported
+theorem is
+
+```lean
+CoprimeMoebiusDischarge.coprimeMoebiusLogBound :
+  ∀ {x : ℝ} {q : ℕ}, 1 ≤ q → (q : ℝ) < x →
+    |∑ n ∈ Icc 1 ⌊x⌋₊, (if n.Coprime q then (μ n : ℝ) / n else 0)| ≤
+      2.8 * (q / Nat.totient q) / Real.log (x / q)
+```
+
+which is definitionally the proposition packaged as `CoprimeMoebiusLogBound` in M211.
+
+### 217.2 Independent axiom audit
+
+A fresh `#print axioms` audit of all four links reports only
+
+```text
+[propext, Classical.choice, Quot.sound]
+```
+
+for each of:
+
+* `CoprimeMoebiusDischarge.coprimeMoebiusLogBound`;
+* `Moebius003.ramareMoebius_of_finiteRH`;
+* `TernaryGoldbach.Prelim.abs_sum_moebius_div_coprime_le_log`;
+* `TernaryGoldbach.finiteRH_rs75`.
+
+There is no `sorryAx`, `Lean.ofReduceBool`, or `Lean.trustCompiler`.  The kernel-checked Möbius
+certificates therefore introduce no additional logical premise beyond the standard Mathlib axioms.
+
+### 217.3 What remains before a judged proof
+
+This is a **local proof**, not yet a production-importable platform result:
+
+* The port branch's own `lean-toolchain` and `lake-manifest.json` still advertise 4.35; the 4.36
+  workspace overrides them.  Update those branch pins for a self-contained checkout.
+* RSBounds and the required TernaryGoldbach closure are not yet in the platform's trusted snapshot.
+  Package the pinned port and update the accepted dependency/import snapshot before a judged PR.
+* `b1b1_port.lean` still takes `CoprimeMoebiusLogBound` as an explicit argument.  After integration,
+  M216 can discharge it directly with `CoprimeMoebiusDischarge.coprimeMoebiusLogBound`; no change to
+  the signed-fibre or model-growth proof is needed.
+
+The alternative `UMob.mert_bound` route is consequently unnecessary for the present goal.  Once the
+packaging is complete, the skirt contributes no further open input; `hlarge` and `hmain` remain the
+unrelated parent inputs.
