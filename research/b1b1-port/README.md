@@ -11387,3 +11387,116 @@ No Lean was started, per the instruction not to formalise before both budgets cl
 budget closes **conditionally**, at `n^{5/6}·polylog = o(n)`, on the dispersion hypothesis above;
 without it the gap is `n^{1/3}` over budget.  `Z` does not need tuning.  If the dispersion estimate
 cannot be obtained, the fallback is to revise the method rather than `Z`.
+
+## Milestone 224: bounded search for an exact match to the offset correlation — stop
+
+Searched, on a bounded budget, for an exact or nearly exact match to
+
+```text
+Σ_{m+m'−n=z} tauCoeff(n,m) · tauCoeff(n,m')        (z ≠ 0, with Ramanujan weighting)
+```
+
+Candidates examined: `ShortLagC.variance`, `LongLag0b`, `OAI.Problem337.Vaughan.typeIIBlock_sq_le_uniform`,
+and the shifted-correlation / Type-II modules.  **Result: no candidate meets the four required
+criteria; the search stops.**  All five modules are TRUSTED in `verified-imports.json`
+(7 460 entries), so admissibility was not the obstacle — the structure was.
+
+### 224.1 `ShortLagC.variance` — right kind of statement, wrong correlation
+
+```lean
+theorem variance : ∃ C : ℝ, 0 < C ∧ ∃ N0 : ℕ, ∀ n ≥ N0,
+    (∑ h ∈ Finset.Icc 1 (HH n), ER n (Rr n) h ^ 2) ≤
+      C * (n : ℝ) ^ 2 * Real.sqrt ((NN n : ℕ) : ℝ) * Real.log (n : ℝ) ^ 6
+
+def ER (n Rt h : ℕ) : ℝ := LongLag0b.A n h LongLag0b.w − ((n + 1 − h : ℕ) : ℝ) * SR Rt h
+def A  (n h : ℕ) (f : ℕ → ℝ) : ℝ := ∑ k ∈ Finset.range (n + 1 − h), f k * f (k + h)
+def HH (n : ℕ) : ℕ := n.sqrt.sqrt
+def NN (n : ℕ) : ℕ := 2 * HH n
+def Rr (n : ℕ) : ℕ := Nat.sqrt (NN n)
+```
+
+This is genuinely an actual-minus-Ramanujan-model lag error, and `variance` is a square-root-in-the-
+lag-range `ℓ²` bound — the shape M223 identified as missing.  But:
+
+* **Criterion 1 fails in the precise sense.**  `LongLag0b.A n h f = Σ_{k ≤ n−h} f(k)·f(k+h)` is a
+  **difference-lag** (translation) auto-correlation, i.e. the Fourier expansion of `‖S(t)‖²`.
+  The target `Σ_{m+m'−n=z} tauCoeff m·tauCoeff m'` is a **sum-offset** (reflection) correlation,
+  i.e. the expansion of `S(t)²·e(−nt)`.  Substituting `m' = n+z−m` gives
+  `Σ_m f(m)·g(m−z)` with `g = f ∘ (n − ·)` — a cross-correlation with a *reflected* sequence, not an
+  auto-correlation.  No exact reduction to `A`.
+* **Criterion 2 fails.**  `LongLag0b.w k = if k.Prime then log k else 0` — the full prime log weight,
+  not the Type-I band coefficient.  `tauCoeff` reaches a prime sum only through
+  `plainPolynomial_tauCoeff_dilated`, which costs the `lowCut`-atom sum — the M220 obstruction.
+* **Criterion 3 fails.**  `variance` covers `h ∈ Icc 1 (HH n)` with `HH n = n^{1/4}`; the target range
+  is `0 < |z| ≤ n`.
+* Criterion 4 holds: `ER` is actual minus model.
+
+Quantitatively, even granting criteria 1–3, `variance` gives
+`‖ER‖₂ ≤ √(C√2)·n^{17/16}·log³n`, and Cauchy–Schwarz against `Σ 1/z²` would give
+`Σ_z |E(z)|/|z| ≲ n^{17/16}·log³n` — over budget by `n^{1/16}`.  Better than M223's `n^{1/3}` gap,
+but still not `o(n)`.
+
+### 224.2 `LongLag0b` — same difference-lag object
+
+`main` is a full-circle masked integral (`∫ (mask34 n).indicator (F n) ≤ n/1152`), not a lag bound,
+and it rests on the same `A n h f` difference-lag correlation and the same `w`.  `low_bound` is a
+full-circle energy cap.  Criteria 1–3 fail as above.
+
+### 224.3 `typeIIBlock_sq_le_uniform` — not a correlation at all
+
+```lean
+theorem typeIIBlock_sq_le_uniform (θ : ℝ) (a : ℤ) (q : ℕ) (hq : 0 < q)
+    (hcop : IsCoprime a (q : ℤ)) (happrox : |θ − (a : ℝ) / q| ≤ 1 / (q : ℝ) ^ 2)
+    (N U V j : ℕ) (hqN : q ≤ N) (hU : 0 < U) (hV : 0 < V) :
+    ‖typeIIBlock N U V j (fun k => VaughanBilinear.phase (θ * k))‖ ^ 2 ≤
+      32 * (N : ℝ) * (typeIILogScale N) ^ 6 * ((N : ℝ) / q + (N : ℝ) / U + (N : ℝ) / V + q)
+```
+
+A **product** bilinear block `Σ_{m,n} c_m·Λ_n·e(θ·m·n)` at a **single** rational `θ ≈ a/q`, with an
+explicit `N/q + N/U + N/V + q` factor.  Criterion 1 fails (product form, not an offset correlation);
+criterion 3 fails (one `θ`, no offset range); criterion 2 fails (`typeIICoefficient U`, not
+`tauCoeff`).
+
+### 224.4 `ReflectedShiftedPairMoment` — the closest structure, and why it is still not a match
+
+```lean
+let S := fun (N : ℕ) (t : ℝ) => ∑ p ∈ (Finset.range (N+1)).filter Nat.Prime, (Real.log p : ℂ) * e (p*t)
+let A := fun N m : ℕ => (intervalIntegral ((arcs N).indicator (fun t => (S N t)^2 * e (−(m : ℝ)*t))) 0 1 volume).re
+let R := fun N m : ℕ => A N m / (2*(N:ℝ) − (m:ℝ))
+… |avg F (fun m => R N m * R N (m+2*h)) − E| ≤ ε
+```
+
+This **is** the sum-offset structure: `S(t)²·e(−mt)` is exactly the Goldbach representation
+coefficient `Σ_{p+p'=m} log p·log p'`, and the theorem correlates it at two nearby values.  So
+criterion 1 holds in the precise sense, and criterion 4 holds (against a singular-series `E` with a
+local factor depending on `h`).  But:
+
+* **Criterion 2 fails.**  `S` uses the full prime log weight on primes; the module contains **zero**
+  occurrences of `tauCoeff`, `lowBandCoefficient` or `lowMoebiusWeight`.  The reduction to `tauCoeff`
+  again costs the `lowCut` atom sum.
+* **Criterion 3 fails.**  It is an `ε`-statement for the **average over a band**
+  `F = (B N).filter (band N (m+2h))` with `B N ⊆ Icc N (2N)`, `4N ≤ 3m ≤ …`, and shifts `h³ ≤ N`.
+  The target needs a bound on the offset coefficient for `0 < |z| ≤ n`, not an averaged moment over
+  `m ≈ N` at shifts `≤ N^{1/3}`.
+
+Per the instruction not to adapt a theorem that only resembles the structure superficially, this is
+where the search stops.
+
+### 224.5 Verdict
+
+| candidate | 1. binary correlation | 2. band coefficients | 3. nonzero-offset range | 4. actual & model |
+|---|---|---|---|---|
+| `ShortLagC.variance` | ✓ but difference-lag of `‖S‖²` | ✗ | ✗ (`h ≤ n^{1/4}`) | ✓ |
+| `LongLag0b` | ✓ but difference-lag | ✗ | ✗ | ✓ |
+| `typeIIBlock_sq_le_uniform` | ✗ (product block) | ✗ | ✗ (single `θ`) | ✗ |
+| `ReflectedShiftedPairMoment` | ✓ (sum-offset) | ✗ | ✗ (band average, `h³ ≤ N`) | ✓ |
+
+The decisive failure is **criterion 2 in every case**: all candidates are stated for the full prime
+log weight, while the port's object is built from the Type-I band coefficient `tauCoeff`.  The only
+route from `tauCoeff` to a prime sum is `plainPolynomial_tauCoeff_dilated`, and that is exactly the
+`lowCut`-atom obstruction that killed the energy route in M220.
+
+So the dispersion hypothesis of M223 — a uniform-in-`z`, square-root bound on
+`E(q,z) = actualPairCoeff n z · ram_q(z) − modelPairCoeff n q z · ram_q(−n)` — remains genuinely
+missing, and no existing module supplies it.  `hlarge` stays open; `hmain` is unaffected and can be
+worked on independently.
