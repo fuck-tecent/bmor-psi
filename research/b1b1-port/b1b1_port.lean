@@ -27395,4 +27395,212 @@ theorem evenSmall_deepIntegral_of_ramare
   FinalChain.evenSmall_deepIntegral_of_coprimeMoebiusLogBound
     coprimeMoebiusLogBound hlarge hmain
 
+
+/-! ### Milestone 225: the principal-modulus unit matching lemma, and the explicit `hmain` inputs
+
+The primary M126–M158 route reduces `ModelMainTerm dilatedPrimeModel` to two `EvenSmall` inputs
+(M157/M158):
+
+```text
+ModelMainTerm dilatedPrimeModel
+  ← modelMainTerm_dilatedPrimeModel_of_nonzero          [NonzeroModelMainTerm]
+NonzeroModelMainTerm
+  ↔ EvenSmall (fun n => dilatedModelJointResidual n 0)   [nonzeroModelMainTerm_iff_jointResidual]
+dilatedModelJointResidual n R
+  = dilatedDiagonalPrimeErrorJointMode n 0 + dilatedModelUnitSingularResidual n R
+                                              [dilatedModelJointResidual_eq_primeError_add_unit]
+```
+
+and `dilatedModelUnitSingularResidual n 0` splits further into a principal-modulus part and a
+denominator tail (`dilatedModelUnitSingularResidual_eq_principal_tail`).
+
+This milestone supplies the **next exact matching lemma** — the principal-modulus identification
+that the principal part of the unit residual needs — and names the two remaining inputs explicitly.
+
+The matching is exact because the model's support indicator is *the same* index range as the unit
+diagonal's, and the principal local factor is `μ(1)/φ(1) = 1`:
+
+```text
+dilatedModelSupport n a j = (if j ≤ n / a then 1 else 0) − (if j ≤ cutoffU n then 1 else 0)
+                          = 1[j ∈ Ioc (cutoffU n) (n / a)]            for cutoffU n ≤ n / a
+dilatedModelLocalFactor 1 a = μ(dilatedModulus 1 a) / φ(dilatedModulus 1 a) = 1
+``` -/
+
+/-- The local Möbius/totient factor at the principal modulus is one. -/
+theorem dilatedModelLocalFactor_one (a : ℕ) : dilatedModelLocalFactor 1 a = 1 := by
+  unfold dilatedModelLocalFactor dilatedModulus
+  simp
+
+/-- The model support is exactly the indicator of the unit diagonal's index range
+`Ioc (cutoffU n) (n / a)`, for `a ≤ lowCut n`. -/
+theorem dilatedModelSupport_eq_indicator (n a j : ℕ) (hn : 1 ≤ n) (ha0 : 0 < a)
+    (ha : a ≤ lowCut n) :
+    dilatedModelSupport n a j =
+      if j ∈ Finset.Ioc (cutoffU n) (n / a) then (1 : ℂ) else 0 := by
+  unfold dilatedModelSupport
+  have hU : cutoffU n ≤ n / a := cutoffU_le_n_div n hn ha0 ha
+  simp only [Finset.mem_Ioc]
+  by_cases h1 : j ≤ n / a
+  · by_cases h2 : j ≤ cutoffU n
+    · have h3 : ¬ cutoffU n < j := by omega
+      simp [h1, h2, h3]
+    · have h3 : cutoffU n < j := by omega
+      simp [h1, h2, h3]
+  · have h2 : ¬ j ≤ cutoffU n := by omega
+    simp [h1, h2]
+
+/-- An indicator-weighted sum over `range (n+1)` is the sum over the indicated set, when the set is
+contained in the range. -/
+theorem sum_range_indicator_eq_sum {s : Finset ℕ} (hs : s ⊆ Finset.range (n + 1)) (f : ℕ → ℂ) :
+    (∑ j ∈ Finset.range (n + 1), (if j ∈ s then (1 : ℂ) else 0) * f j) = ∑ j ∈ s, f j := by
+  classical
+  have hfeq : (Finset.range (n + 1)).filter (fun j => j ∈ s) = s := by
+    ext j
+    simp only [Finset.mem_filter]
+    exact ⟨fun h => h.2, fun h => ⟨hs h, h⟩⟩
+  have hsum : (∑ j ∈ s, f j) =
+      ∑ j ∈ Finset.range (n + 1), if j ∈ s then f j else 0 := by
+    calc (∑ j ∈ s, f j)
+        = ∑ j ∈ (Finset.range (n + 1)).filter (fun j => j ∈ s), f j := by rw [hfeq]
+      _ = ∑ j ∈ Finset.range (n + 1), if j ∈ s then f j else 0 := Finset.sum_filter _ _
+  rw [hsum]
+  apply Finset.sum_congr rfl
+  intro j _
+  split_ifs <;> ring
+
+/-- **The principal-modulus unit matching lemma.**  The unrestricted unit convolution at `q = 1` is
+exactly the unit diagonal convolution.  Both sides sum over the same atoms and the same index range
+`Ioc (cutoffU n) (n / a)`, because `dilatedModelSupport` *is* that range's indicator. -/
+theorem dilatedModelFullUnitJointMode_eq_diagonalUnit (n : ℕ) (hn : 1 ≤ n) (m : ℤ) :
+    dilatedModelFullUnitJointMode n m = dilatedDiagonalUnitJointMode n m := by
+  classical
+  unfold dilatedModelFullUnitJointMode dilatedDiagonalUnitJointMode
+  apply Finset.sum_congr rfl
+  intro a ha
+  apply Finset.sum_congr rfl
+  intro a' ha'
+  obtain ⟨ha1, haL⟩ := Finset.mem_Icc.mp ha
+  obtain ⟨ha'1, ha'L⟩ := Finset.mem_Icc.mp ha'
+  have ha0 : 0 < a := by omega
+  have ha'0 : 0 < a' := by omega
+  set A := Finset.Ioc (cutoffU n) (n / a)
+  set B := Finset.Ioc (cutoffU n) (n / a')
+  have hsubA : A ⊆ Finset.range (n + 1) := by
+    intro j hj
+    have hj' := (Finset.mem_Ioc.mp hj).2
+    simp only [Finset.mem_range]
+    have hle : n / a ≤ n := Nat.div_le_self n a
+    omega
+  have hsubB : B ⊆ Finset.range (n + 1) := by
+    intro j hj
+    have hj' := (Finset.mem_Ioc.mp hj).2
+    simp only [Finset.mem_range]
+    have hle : n / a' ≤ n := Nat.div_le_self n a'
+    omega
+  set w : ℂ := (lowMoebiusWeight (cutoffU n) a : ℂ)
+  set w' : ℂ := (lowMoebiusWeight (cutoffU n) a' : ℂ)
+  set C : ℕ → ℕ → ℂ := fun j k =>
+    if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then 1 else 0
+  have hpt : ∀ j k : ℕ,
+      (if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          (w * dilatedModelSupport n a j) * (w' * dilatedModelSupport n a' k) else 0)
+        = w * w' * ((if j ∈ A then (1 : ℂ) else 0) * (if k ∈ B then 1 else 0) * C j k) := by
+    intro j k
+    rw [dilatedModelSupport_eq_indicator n a j hn ha0 haL,
+      dilatedModelSupport_eq_indicator n a' k hn ha'0 ha'L]
+    by_cases hc : ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m
+    · have hC : C j k = 1 := by simp only [C, hc, ↓reduceIte]
+      simp only [hc, hC, ↓reduceIte]
+      ring
+    · have hC : C j k = 0 := by simp only [C, hc, ↓reduceIte]
+      simp only [hc, hC, ↓reduceIte]
+      ring
+  have hinner :
+      (∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          ((lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelSupport n a j) *
+            ((lowMoebiusWeight (cutoffU n) a' : ℂ) * dilatedModelSupport n a' k)
+        else 0)
+      = (w * w') * ∑ j ∈ A, ∑ k ∈ B, C j k := by
+    have hpt' : (∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          ((lowMoebiusWeight (cutoffU n) a : ℂ) * dilatedModelSupport n a j) *
+            ((lowMoebiusWeight (cutoffU n) a' : ℂ) * dilatedModelSupport n a' k)
+        else 0)
+      = ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+          w * w' * ((if j ∈ A then (1 : ℂ) else 0) * (if k ∈ B then 1 else 0) * C j k) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      apply Finset.sum_congr rfl
+      intro k _
+      exact hpt j k
+    rw [hpt']
+    have hpull : (∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        w * w' * ((if j ∈ A then (1 : ℂ) else 0) * (if k ∈ B then 1 else 0) * C j k))
+      = w * w' * ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+          (if j ∈ A then 1 else 0) * ((if k ∈ B then 1 else 0) * C j k) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro k _
+      ring
+    rw [hpull]
+    congr 1
+    have hk : ∀ j : ℕ, (∑ k ∈ Finset.range (n + 1),
+        (if k ∈ B then (1 : ℂ) else 0) * C j k) = ∑ k ∈ B, C j k :=
+      fun j => sum_range_indicator_eq_sum hsubB (C j)
+    have hfactor : (∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+        (if j ∈ A then (1 : ℂ) else 0) * ((if k ∈ B then 1 else 0) * C j k))
+      = ∑ j ∈ Finset.range (n + 1), (if j ∈ A then 1 else 0) *
+          (∑ k ∈ Finset.range (n + 1), (if k ∈ B then 1 else 0) * C j k) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [Finset.mul_sum]
+    rw [hfactor]
+    simp_rw [hk]
+    exact sum_range_indicator_eq_sum hsubA (fun j => ∑ k ∈ B, C j k)
+  rw [hinner]
+
+/-- The principal-modulus model joint mode is the unit diagonal convolution. -/
+theorem dilatedModelJointMode_one_eq_diagonalUnit (n : ℕ) (hn : 1 ≤ n) (m : ℤ) :
+    dilatedModelJointMode n 1 m = dilatedDiagonalUnitJointMode n m := by
+  rw [dilatedModelJointMode_one, dilatedModelFullUnitJointMode_eq_diagonalUnit n hn m]
+
+/-! #### The two remaining `hmain` inputs, named explicitly -/
+
+/-- **The remaining signed-correlation input.**  The prime-pair correlation error along the
+anti-diagonal `a·j + a'·k = n`, with the unit term subtracted *inside* the summand, so the sum stays
+signed.  This is the input that no existing module supplies: it is a binary correlation, not a single
+progression, and it is built from the Type-I band coefficient, not the full prime log weight. -/
+def SignedPrimeCorrelationInput : Prop :=
+  EvenSmall (fun n => dilatedDiagonalPrimeErrorJointMode n 0)
+
+/-- The remaining unit singular-series input, at the principal cutoff `R = 0`. -/
+def UnitSingularSeriesInput : Prop :=
+  EvenSmall (fun n => dilatedModelUnitSingularResidual n 0)
+
+/-- **The `hmain` interface.**  The model main term for the dilated prime model follows from the two
+named inputs, with nothing else outstanding on the primary M126–M158 route. -/
+theorem modelMainTerm_dilatedPrimeModel_of_inputs
+    (hprime : SignedPrimeCorrelationInput) (hunit : UnitSingularSeriesInput) :
+    ModelMainTerm dilatedPrimeModel :=
+  modelMainTerm_dilatedPrimeModel_of_nonzero
+    (nonzeroModelMainTerm_of_primeError_unit hprime hunit)
+
+/-- With the matching lemma, the principal part of the unit residual is the deviation of the
+principal arc from the full circle at the principal modulus. -/
+theorem dilatedModelUnitSingularResidual_eq_matched_principal_tail
+    (n : ℕ) (hn : 1 ≤ n) (hB : 0 < cutoffB n) :
+    dilatedModelUnitSingularResidual n 0 =
+      (dilatedModelFullUnitJointMode n 0 -
+        ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+          dilatedModelFullUnitJointMode n m * wideArcModeKernel n 1 m) -
+        dilatedModelDenominatorTail n := by
+  rw [dilatedModelUnitSingularResidual_eq_principal_tail n hB,
+    dilatedModelFullUnitJointMode_eq_diagonalUnit n hn 0]
+  unfold dilatedModelPrincipalUnitSum
+  rw [← dilatedModelFullUnitJointMode_eq_diagonalUnit n hn 0]
+
 end B1B1Port

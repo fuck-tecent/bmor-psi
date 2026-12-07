@@ -11500,3 +11500,134 @@ So the dispersion hypothesis of M223 — a uniform-in-`z`, square-root bound on
 `E(q,z) = actualPairCoeff n z · ram_q(z) − modelPairCoeff n q z · ram_q(−n)` — remains genuinely
 missing, and no existing module supplies it.  `hlarge` stays open; `hmain` is unaffected and can be
 worked on independently.
+
+## Milestone 225: the principal-modulus unit matching lemma, and the explicit `hmain` inputs
+
+First `hmain` milestone on the **primary M126–M158 singular-series route** (not the alternative
+`diagonalSum + wideArcModelEnergy` route of M160+, which meets the same energy/correlation
+difficulties).  This milestone supplies the **next exact matching lemma** and names the two remaining
+inputs explicitly.
+
+### 225.1 Where the primary route lands
+
+```text
+ModelMainTerm dilatedPrimeModel
+  ← modelMainTerm_dilatedPrimeModel_of_nonzero            [NonzeroModelMainTerm]
+NonzeroModelMainTerm
+  ↔ EvenSmall (fun n => dilatedModelJointResidual n 0)     [nonzeroModelMainTerm_iff_jointResidual]
+dilatedModelJointResidual n R
+  = dilatedDiagonalPrimeErrorJointMode n 0 + dilatedModelUnitSingularResidual n R
+                                                [dilatedModelJointResidual_eq_primeError_add_unit]
+```
+
+and M158 splits the unit residual further:
+
+```text
+dilatedModelUnitSingularResidual n 0
+  = (dilatedDiagonalUnitJointMode n 0 − dilatedModelPrincipalUnitSum n) − dilatedModelDenominatorTail n
+```
+
+So `hmain` is exactly two `EvenSmall` inputs.  Before this milestone, **neither piece of the unit
+residual had any bound or any further identity** — `dilatedDiagonalUnitJointMode`,
+`dilatedModelPrincipalUnitSum` and `dilatedModelDenominatorTail` were defined and never used again.
+
+### 225.2 The next exact matching lemma (proved)
+
+```lean
+theorem dilatedModelFullUnitJointMode_eq_diagonalUnit (n : ℕ) (hn : 1 ≤ n) (m : ℤ) :
+    dilatedModelFullUnitJointMode n m = dilatedDiagonalUnitJointMode n m
+
+theorem dilatedModelJointMode_one_eq_diagonalUnit (n : ℕ) (hn : 1 ≤ n) (m : ℤ) :
+    dilatedModelJointMode n 1 m = dilatedDiagonalUnitJointMode n m
+```
+
+**The principal-modulus (`q = 1`) model joint mode is exactly the unit diagonal convolution.**  The
+matching is exact, not approximate, for two reasons:
+
+```text
+dilatedModelSupport n a j = (if j ≤ n / a then 1 else 0) − (if j ≤ cutoffU n then 1 else 0)
+                          = 1[j ∈ Ioc (cutoffU n) (n / a)]        for cutoffU n ≤ n / a
+dilatedModelLocalFactor 1 a = μ(dilatedModulus 1 a) / φ(dilatedModulus 1 a) = 1
+```
+
+The model's support indicator **is** the unit diagonal's index range, and the principal local factor
+is `μ(1)/φ(1) = 1` because `dilatedModulus 1 a = 1 / gcd a 1 = 1`.  The hypothesis
+`cutoffU n ≤ n / a` for `a ≤ lowCut n` is `cutoffU_le_n_div`, already in the port.
+
+Supporting declarations: `dilatedModelLocalFactor_one`, `dilatedModelSupport_eq_indicator`,
+`sum_range_indicator_eq_sum`.
+
+### 225.3 The two remaining inputs, named explicitly
+
+```lean
+/-- The remaining signed-correlation input. -/
+def SignedPrimeCorrelationInput : Prop :=
+  EvenSmall (fun n => dilatedDiagonalPrimeErrorJointMode n 0)
+
+/-- The remaining unit singular-series input, at the principal cutoff `R = 0`. -/
+def UnitSingularSeriesInput : Prop :=
+  EvenSmall (fun n => dilatedModelUnitSingularResidual n 0)
+
+/-- **The `hmain` interface.** -/
+theorem modelMainTerm_dilatedPrimeModel_of_inputs
+    (hprime : SignedPrimeCorrelationInput) (hunit : UnitSingularSeriesInput) :
+    ModelMainTerm dilatedPrimeModel
+```
+
+**The signed-correlation input, unpacked.**  `dilatedDiagonalPrimeErrorJointMode n 0` is
+
+```text
+Σ_{a ∈ Icc (cutoffU n + 1) (lowCut n)} Σ_{a' ∈ Icc (cutoffU n + 1) (lowCut n)}
+  (lowMoebiusWeight U a · lowMoebiusWeight U a') ·
+  Σ_{j ∈ Ioc U (n/a)} Σ_{k ∈ Ioc U (n/a')}
+    [a·j + a'·k − n = 0] · (Λ(j)·Λ(k) − 1)
+```
+
+— the prime-pair correlation along the anti-diagonal `a·j + a'·k = n`, **with the unit term
+subtracted inside the summand**, so the sum stays signed.  This is precisely the object M224 found no
+existing module supplies: it is a *binary correlation* (not a single progression), it is built from
+the Type-I band coefficient (not the full prime log weight), and its offset range is the full
+nonzero set.  No dispersion estimate for it exists in the repo.
+
+### 225.4 What the matching lemma buys
+
+```lean
+theorem dilatedModelUnitSingularResidual_eq_matched_principal_tail
+    (n : ℕ) (hn : 1 ≤ n) (hB : 0 < cutoffB n) :
+    dilatedModelUnitSingularResidual n 0 =
+      (dilatedModelFullUnitJointMode n 0 −
+        ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+          dilatedModelFullUnitJointMode n m * wideArcModeKernel n 1 m) −
+        dilatedModelDenominatorTail n
+```
+
+The principal part is now **the deviation of the principal arc from the full circle at `q = 1`**: the
+zero mode with weight `1` minus the nonzero modes with weight
+`wideArcModeKernel n 1 m = sin(2π m ρ₁)/(π m)`, `ρ₁ = cutoffH n / n`.  So `hunit` is the sum of
+
+1. that principal-arc deviation, and
+2. `dilatedModelDenominatorTail n` — all denominators `q ≥ 2`.
+
+Both are now explicit, and the M129–M156 classical machinery
+(`dilatedModelSingularKernel`, `dilatedModelCoprimeSquarefreeSingularKernel_eq_harmonic`,
+`dilatedModelCoefficient_eq_harmonic : coefficient q n = BandTail.F n q / q`) is what a bound on the
+denominator tail would have to run through.
+
+### 225.5 Status
+
+`hmain` is reduced, with nothing else outstanding on the primary route, to `SignedPrimeCorrelationInput`
+and `UnitSingularSeriesInput`.  The first is the hard analytic input (M224: no existing module
+supplies a square-root bound for a band-coefficient binary correlation at nonzero offsets).  The
+second splits into the principal-arc deviation and the denominator tail, both now identified exactly.
+
+`hlarge` remains open and unaffected (M220/M224).  The response requires both `hlarge` and `hmain`.
+
+### 225.6 Verification
+
+* `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0, 0 errors**.
+* `b1b1_port.lean` 27 606 lines, **0 real `sorry`**; namespace balance 16 opens / 16 ends.
+* No new imports; community closure unchanged.
+* `#print axioms` on `modelMainTerm_dilatedPrimeModel_of_inputs`,
+  `dilatedModelFullUnitJointMode_eq_diagonalUnit`, `dilatedModelJointMode_one_eq_diagonalUnit` and
+  `dilatedModelSupport_eq_indicator`: each `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`,
+  no `Lean.ofReduceBool`, no `Lean.trustCompiler`.
