@@ -10997,3 +10997,161 @@ cannot supply `hlarge`.
 **Route.**  Do not force these minor-arc theorems into `hlarge`.  Continue with the GRH
 uniform-progression / dispersion route for `hlarge`; the B12 Vaughan split remains available on the
 `deepIntegral` side, where the arc sets do coincide.
+
+## Milestone 220: the energy route is rejected — the dilation-atom count is fatal
+
+Attempted route: feed `SqrtBandGRH.per_denominator_energy_l2` (from
+`Conjectures.Goldbach.FrontierSqrtModulusArcBand`) into `largeMajorArcDiscrepancy_of_energy`, which
+needs `largeErrorEnergy ≤ δn` for every `δ > 0` and `largeModelEnergy ≤ Cn`.
+
+**Verdict: rejected.**  The geometry is compatible and the per-denominator counting is fine, but the
+port's integrand is not a single-denominator error polynomial, so the bound can only be reached
+through the dilation atoms — and that costs a `lowCut`-scale factor, landing at `n^{19/12}` instead
+of `o(n)`.  No Lean was written: the stop condition is met, and formalising a factor already known
+to be fatal would be wasted work.  README-only milestone.
+
+### 220.1 The sharpest statement of the mismatch
+
+`per_denominator_energy_l2` bounds, for one denominator `q`,
+
+```text
+Σ_{a : ZMod q} ∫_{-r_q}^{r_q} ‖poly (n+1) (errorCoeff a) β‖² dβ  ≤  C · H · (log n)⁴
+```
+
+and by `GoldbachGRHAnalytic.shifted_error_eq` that integrand is
+
+```text
+poly (n+1) (errorCoeff a) β = primeSum n (a/q + β) − additiveModel q a · kernel n β
+```
+
+— the **full prime sum** error.  The engine's own `sqrt_cell_l2` uses exactly this match.
+
+The port's `largeErrorEnergy` integrand is `plainPolynomial n (tauCoeff n) (a/q + β) − model n q a β`
+with
+
+```text
+tauCoeff n m = lowBandCoefficient (cutoffU n) (lowCut n) m
+             = Σ_{a | m,  U < a ≤ lowCut n,  U < m/a}  lowMoebiusWeight U a · Λ (m/a)
+```
+
+**For `m = p` prime the filter is empty.**  `p.divisors = {1, p}`; `a = 1` fails `U < a` because
+`U = ⌊n^{1/16}⌋₊ ≥ 1`, and `a = p` fails `U < m/a = 1` for the same reason.  Hence
+
+```text
+tauCoeff n p = 0   for every prime p,     while   primeWeight p = log p
+```
+
+The two objects are not merely unaligned — they are different objects.  No prime-sum GRH error
+estimate applies to `S_{τ₁}` directly.
+
+I also checked whether the engine has a variant that absorbs the atom sum:
+`FrontierSqrtModulusArcBand.lean` contains **zero** occurrences of `lowMoebiusWeight`,
+`lowBandCoefficient`, `tauCoeff`, `dilatedModulus`, or `plainPolynomial`.  There is none.
+
+### 220.2 The only available bridge goes through dilation atoms
+
+The port's `plainPolynomial_tauCoeff_dilated` is the "full dilation bridge for `S_{τ₁}`":
+
+```text
+plainPolynomial n (tauCoeff n) t
+  = Σ_{a' ∈ Icc (cutoffU n + 1) (lowCut n)} lowMoebiusWeight U a' ·
+        (primeSum (n/a') (a' t) − primeSum U (a' t))
+    + (prime-power correction)
+```
+
+— a sum over `lowCut n − cutoffU n ≈ n^{1/4}` atoms, **each at its own modulus**
+`dilatedModulus q a' = q / gcd(a', q)`.
+
+**The geometry is not the obstacle.**  All four `per_denominator_energy_l2` hypotheses hold per
+atom, with engine parameters `n' = n/a'`, `q' = dilatedModulus q a'`, `H' = cutoffH n · q'`:
+
+| hypothesis | check |
+|---|---|
+| `2 ≤ n'` | `n/a' ≥ n/lowCut = n^{3/4} ≥ 2` |
+| `q' ≤ n'` | `q' ≤ q ≤ cutoffB n = n^{1/3} ≤ n^{3/4} ≤ n/a'` |
+| `0 < radius`, `radius ≤ 1/24` | `δ_{a'} = a'·cutoffH n/n ≤ 256·log²n / n^{5/12} → 0` |
+| `1 ≤ (n'+1)·radius` | `(n/a'+1)·a'·cutoffH n/n ≥ cutoffH n ≥ 1` |
+
+and `radius n' H' q' = H'/(q'·n') = a'·cutoffH n/n = dilatedCommonRadius n a'` exactly.  So M112's
+`integral_dilated_long_atom_error_le_denominatorError` does compose with `per_denominator_energy_l2`.
+**The obstruction is purely the atom count.**
+
+### 220.3 The calculation
+
+Write `U = n^{1/16}`, `L = lowCut n = n^{1/4}`, `B = cutoffB n = n^{1/3}`,
+`H = cutoffH n = 256·B·(log₂(n+2))²`.  Per atom, M112 gives the `1/a'` factor and the engine gives
+`C·H'·log⁴(n/a')` with `H' = cutoffH n · q' ≤ cutoffH n · q`:
+
+```latex
+\begin{aligned}
+\int_{-\rho_q}^{\rho_q} \lVert E_{a'} \rVert^2
+  &\le \frac{1}{a'}\,\mathrm{denominatorError}\!\left(q', \tfrac{n}{a'}, \delta_{a'}\right) \\
+  &\le \frac{C\,H'\,(\log (n/a'))^4}{a'}
+   \;\le\; \frac{C\,\mathrm{cutoffH}\,n\cdot q\cdot (\log n)^4}{a'}
+\end{aligned}
+```
+
+Cauchy–Schwarz over the atoms, using the repo's `abs_lowMoebiusWeight_le : |lowMoebiusWeight U a| ≤
+a.divisors.card`:
+
+```latex
+\begin{aligned}
+\int \Bigl\lVert \sum_{a'} w_{a'} E_{a'} \Bigr\rVert^2
+  &\le (L-U)\sum_{a'} \tau(a')^2 \int \lVert E_{a'}\rVert^2 \\
+  &\lesssim n^{1/4}\cdot C\,\mathrm{cutoffH}\,n\cdot q\cdot (\log n)^8
+   \;=\; 256\,C\,q\,n^{7/12}\,(\log n)^{10}
+\end{aligned}
+```
+
+Summing over `largeErrorEnergy`'s double index `(q, a units)`:
+
+```latex
+\mathrm{largeErrorEnergy}
+  \;\lesssim\; 256\,C\,n^{7/12}\,(\log n)^{10}\cdot \sum_{q \le B} q\,\varphi(q)
+  \;\approx\; 256\,C\,n^{7/12}\,(\log n)^{10}\cdot B^{3}
+  \;=\; 256\,C\,n^{19/12}\,(\log n)^{10}
+```
+
+`19/12 ≈ 1.583`; the requirement is `δ·n`.  **Over budget by `n^{7/12}`.**
+
+For contrast, the direct per-denominator sum *would* have worked:
+
+```latex
+\sum_{q \le B} C\,H\,(\log n)^4
+  \;=\; C\,B\,H\,(\log n)^4
+  \;=\; 256\,C\,n^{2/3}\,(\log n)^6
+  \;=\; o(n)
+```
+
+and that counting is **correct**: `per_denominator_energy_l2` already contains `Σ_{a : ZMod q}`, so
+there is no `φ(q)` loss.  The gap between the two is `n^{11/12}·log⁴n`, from three sources:
+
+1. the atom count `lowCut n = n^{1/4}` (Cauchy–Schwarz);
+2. the per-atom height `H' = cutoffH n · dilatedModulus q a'`, which scales with the modulus;
+3. `Σ_{q≤B} qφ(q) ≈ B³ = n` in place of `B = n^{1/3}`.
+
+### 220.4 What is proved, what is standard, what is heuristic
+
+* **Verified by inspection / already in the repo.**  `tauCoeff n p = 0` for primes;
+  `plainPolynomial_tauCoeff_dilated` is the atom sum; the statements of `per_denominator_energy_l2`,
+  `denominatorError` and `integral_dilated_long_atom_error_le_denominatorError`; the four geometry
+  hypotheses of §220.2; the absence of any atom-absorbing theorem in `FrontierSqrtModulusArcBand`;
+  `abs_lowMoebiusWeight_le`.
+* **Standard asymptotics, not in the repo.**  `Σ_{a≤x} τ(a)²/a ≲ (log x)⁴` and
+  `Σ_{q≤x} qφ(q) = (2/π²)x³ + O(x² log x)`.
+* **Heuristic scaling.**  The `n^{19/12}·log¹⁰n` total.  The Cauchy–Schwarz step is a genuine
+  inequality, but no attempt is made to beat it, so the exponent is an upper bound on this route,
+  not a lower bound on the truth.
+
+### 220.5 Consequence for the route
+
+The energy route via `per_denominator_energy_l2` is closed.  Two facts worth carrying forward:
+
+* **The geometry is not the obstacle.**  All four hypotheses hold per atom and M112 already supplies
+  the atom-level bridge.  Any future route that reaches a *single-denominator* error polynomial —
+  i.e. that removes the `lowCut` atom sum — inherits the `o(n)` calculation for free.
+* **`tauCoeff` vanishing on every prime is the sharpest form of the mismatch.**  The port's `S_{τ₁}`
+  is a Type-I band object; no prime-sum GRH error estimate applies to it directly.
+
+`hlarge` and `hmain` remain open.  The GRH uniform-progression / dispersion route is unaffected by
+this rejection.
