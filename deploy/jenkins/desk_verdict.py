@@ -11,6 +11,13 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 RETRY_HTTP_CODES = frozenset({502, 503, 504})
 REASON = re.compile(r"[a-z0-9_]{1,64}")
+VERDICT_LIMIT = 256 * 1024
+
+
+def verdict_payload_limit(record):
+    if record["verdict"] == "ACCEPTED" and "files" in (record.get("manifest") or {}):
+        return 1024 * 1024
+    return VERDICT_LIMIT
 
 
 class DeskRefused(ValueError):
@@ -37,18 +44,25 @@ def open_with_retry(request, *, maximum=262144, timeout=25, attempts=3):
         time.sleep(2 * attempt)
 
 
-def signed_request(url, secret, payload):
+def signed_request(url, secret, payload, *, intake_now=None, payload_limit=VERDICT_LIMIT):
     target = urlsplit(url)
     if target.scheme != "https" or not target.hostname or target.username is not None or target.fragment:
         raise ValueError("Expected an HTTPS verdict endpoint")
-    if not secret or not isinstance(payload, bytes) or not 1 <= len(payload) <= 262144:
+    if not secret or not isinstance(payload, bytes) or not 1 <= len(payload) <= payload_limit:
         raise ValueError("Expected a signing secret and a valid verdict payload")
     signature = hmac.new(secret, payload, hashlib.sha256).hexdigest()
-    request = Request(url, payload, {
+    headers = {
         "Content-Type": "application/json",
         "X-Goldbach-Signature": "sha256=" + signature,
-    })
-    status, data = open_with_retry(request)
+    }
+    if intake_now is not None:
+        # Bind the delivery clock sample to this exact signed verdict without changing its identity.
+        message = f"intake:{signature}:{intake_now}".encode("ascii")
+        mac = hmac.new(secret, message, hashlib.sha256).hexdigest()
+        headers["X-Goldbach-Intake-Time"] = f"{intake_now}.{mac}"
+    request = Request(url, payload, headers)
+    # The durable outbox takes a fresh clock sample for each later delivery attempt.
+    status, data = open_with_retry(request, attempts=1 if intake_now is not None else 3)
     if status != 200 or len(data) > 262144:
         raise RuntimeError("Invalid signed Desk response")
     return json.loads(data)
@@ -106,8 +120,10 @@ def authorize(url, secret, *, pr, head, handle, gap, run_id, statement, kind="pr
     _post_authorize(url, secret, payload)
 
 
-def send_verdict(url, secret, payload):
-    signed_post(url, secret, payload, {"status": "stored"})
+def send_verdict(url, secret, payload, *, intake_now=None):
+    limit = verdict_payload_limit(json.loads(payload)) if len(payload) > VERDICT_LIMIT else VERDICT_LIMIT
+    if signed_request(url, secret, payload, intake_now=intake_now, payload_limit=limit) != {"status": "stored"}:
+        raise RuntimeError("Desk endpoint did not acknowledge the verdict")
 
 
 def report_kernel_verified(url, secret, *, run_id, gap, head):
@@ -125,6 +141,27 @@ def report_diagnostic(url, secret, *, gap, head, diagnostic, run_id=None):
         body["run_id"] = run_id
     payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
     return signed_request(url.rstrip("/") + "/diagnostic", secret, payload)
+
+
+def report_superseded(url, secret, *, pr, gap, head, handle, superseded_head,
+                      diagnostic=None, task_kind="", module="", statement_sha256=""):
+    body = {
+        "pr": pr,
+        "gap": gap,
+        "head": head,
+        "handle": handle,
+        "superseded_head": superseded_head,
+    }
+    if diagnostic is not None:
+        body["diagnostic"] = str(diagnostic)[:8000]
+    if task_kind:
+        body["kind"] = task_kind
+    if module:
+        body["module"] = module
+    if statement_sha256:
+        body["statement_sha256"] = statement_sha256
+    payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    return signed_request(url.rstrip("/") + "/supersede", secret, payload)
 
 
 def report_moderation(url, secret, *, kind, handle, github_uid=None, run_id=None, gap=None, head=None, detail=""):

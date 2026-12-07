@@ -254,6 +254,43 @@ print(json.dumps({{"d1": d1.get("additional_proofs"), "d2_has": "additional_proo
             rev = subprocess.run(env_py + ["--revoke", "--run-id", "98"], check=True, capture_output=True, text=True)
             self.assertTrue(json.loads(rev.stdout)["revoked"])
 
+    def test_same_second_tiebreak_prefers_earlier_submission_after_cutoff(self):
+        from deploy.desk import TIEBREAK_BY_SUBMITTED_AT_SINCE
+
+        now = TIEBREAK_BY_SUBMITTED_AT_SINCE + 10_000
+        with tempfile.TemporaryDirectory() as directory:
+            desk = Desk(Path(directory) / "tiebreak.sqlite", [], b"test-secret")
+            with desk.transaction(write=True) as conn:
+                # Future tie (>= cutoff): earlier submitted_at wins despite larger run_id.
+                t_new = TIEBREAK_BY_SUBMITTED_AT_SINCE + 500
+                conn.executemany("""
+                    INSERT INTO goldbach_leases (
+                        token_hash, gap, statement_sha256, handle, ip_key, claimed_at,
+                        expires_at, absolute_expires_at, submitted_at, run_id, finished_at, verdict, points
+                    ) VALUES (?, 'L-new', 'hash', ?, 'net', 0, 0, 0, ?, ?, ?, 'ACCEPTED', ?)
+                """, [
+                    ("n1", "earlier-submit", t_new - 200, 2002, t_new, 894),
+                    ("n2", "later-submit", t_new - 100, 2001, t_new, 895),
+                ])
+                # Historical tie (< cutoff): preserves legacy run_id ordering without retroactive flip.
+                t_old = TIEBREAK_BY_SUBMITTED_AT_SINCE - 500
+                conn.executemany("""
+                    INSERT INTO goldbach_leases (
+                        token_hash, gap, statement_sha256, handle, ip_key, claimed_at,
+                        expires_at, absolute_expires_at, submitted_at, run_id, finished_at, verdict, points
+                    ) VALUES (?, 'L-old', 'hash', ?, 'net', 0, 0, 0, ?, ?, ?, 'ACCEPTED', ?)
+                """, [
+                    ("o1", "hist-earlier-submit", t_old - 200, 1002, t_old, 100),
+                    ("o2", "hist-smaller-runid", t_old - 100, 1001, t_old, 101),
+                ])
+            with patch("deploy.desk.time.time", return_value=now):
+                rankings = desk.public_status()["rankings"]["all_time"]
+                by_handle = {r["handle"]: r["points"] for r in rankings}
+                self.assertEqual(by_handle, {"earlier-submit": 894, "hist-smaller-runid": 101})
+                with desk.transaction() as conn:
+                    self.assertEqual(desk.claim_summary_for(conn, "L-new", now)["settled_points"], 894)
+                    self.assertEqual(desk.claim_summary_for(conn, "L-old", now)["settled_points"], 101)
+
 
 if __name__ == "__main__":
     unittest.main()

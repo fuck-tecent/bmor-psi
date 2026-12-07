@@ -26,7 +26,7 @@ description: Derive new importable Lean tool modules from already-verified Goldb
 2. 优先把只对某个具体参数成立的已核验引理**推广成带参数的定理**（任意截断、任意权、任意阈值），
    并在 `_aux` 命名空间里公开定义与引理，这正是其他用户真正会 import 的东西。
 3. 组合型结论（由几条已核验引理直接推出）适合做工具模块，但要在文档里写清它不独立减弱结论。
-4. 社区依赖闭包（直接 + 间接）**最多 16 个**，尽量控制在个位数。
+4. 社区依赖闭包（直接 + 间接）**最多 32 个**，尽量控制在个位数。
 5. 写新纯 Mathlib 基础工具前，先查外部社区工具链 `https://github.com/Crescent12138/goldbach-grh-circle-toolkit`（`python scripts/tool_catalog.py --kind lean`），已有纯 Mathlib 定理可直接用 `to_delivery_fragment.py` 导出并按许可整理为 `Conjectures.*` 可导入模块（注明来源归属），避免重复形式化。
 
 ## 3. 模块规范

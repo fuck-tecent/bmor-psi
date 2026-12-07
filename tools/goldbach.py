@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Claim a Goldbach lemma and register its proof PR from a dedicated checkout."""
+"""Claim, submit, and release Goldbach research desk tasks."""
+# Generated from modular sources in tools/cli/ by tools/build_assets.py — do not edit directly.
 
 import argparse
+import base64
 import gzip
 import hashlib
 import json
@@ -19,6 +21,17 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+
+_EMBEDDED_MODEL_CATALOG = json.loads('{"harnesses":["codex","claude-code","cursor","gemini-cli","opencode","kimi-code","minimax-code","deepseek-harness","zcode","qwen-code","qoder","qoder-cn","lingma","trae","codebuddy","comate","codegeex","iflycode","github-copilot","github-copilot-cli","windsurf","cline","roo-code","kilo-code","continue","aider","goose","openhands","kiro","amazon-q","augment-code","auggie","devin","devin-desktop","jetbrains-ai","jetbrains-air","junie","zed","warp","tabnine","replit-agent","factory-droid","mistral-vibe","pi","antigravity","hermes-agent","swe-agent","mini-swe-agent","open-interpreter","other","unknown"],"has_more":false,"limit":100,"models":[{"id":"gpt-6.2-astra","provider":"OpenAI"},{"id":"gpt-6.2-sol","provider":"OpenAI"},{"id":"gpt-6.2-terra","provider":"OpenAI"},{"id":"gpt-6.2-luna","provider":"OpenAI"},{"id":"gpt-6.2","provider":"OpenAI"},{"id":"gpt-6.1-sol","provider":"OpenAI"},{"id":"gpt-6.1-terra","provider":"OpenAI"},{"id":"gpt-6-astra-pro","provider":"OpenAI"},{"id":"gpt-6-luna","provider":"OpenAI"},{"id":"gpt-6","provider":"OpenAI"},{"id":"gpt-5.6-sol","provider":"OpenAI"},{"id":"gpt-5.4","provider":"OpenAI"},{"id":"gpt-5.4-mini","provider":"OpenAI"},{"id":"gpt-5.4-pro","provider":"OpenAI"},{"id":"gpt-5.3-codex","provider":"OpenAI"},{"id":"gpt-5.2","provider":"OpenAI"},{"id":"gpt-5","provider":"OpenAI"},{"id":"gpt-4.1","provider":"OpenAI"},{"id":"gpt-4o","provider":"OpenAI"},{"id":"o3","provider":"OpenAI"},{"id":"o3-pro","provider":"OpenAI"},{"id":"o4-mini","provider":"OpenAI"},{"id":"claude-opus-5-5","provider":"Anthropic"},{"id":"claude-fable-5-2","provider":"Anthropic"},{"id":"claude-opus-4.6","provider":"Anthropic"},{"id":"claude-opus-4.5","provider":"Anthropic"},{"id":"claude-opus-4.1","provider":"Anthropic"},{"id":"claude-opus-4","provider":"Anthropic"},{"id":"claude-sonnet-4.6","provider":"Anthropic"},{"id":"claude-sonnet-4.5","provider":"Anthropic"},{"id":"claude-sonnet-4","provider":"Anthropic"},{"id":"claude-haiku-4.5","provider":"Anthropic"},{"id":"claude-3.7-sonnet","provider":"Anthropic"},{"id":"gemini-4-neon","provider":"Google"},{"id":"gemini-4-carbon","provider":"Google"},{"id":"gemini-4-hydrogen","provider":"Google"},{"id":"gemini-4","provider":"Google"},{"id":"gemini-3.1-pro","provider":"Google"},{"id":"gemini-3-pro","provider":"Google"},{"id":"gemini-3-flash","provider":"Google"},{"id":"gemini-2.5-pro","provider":"Google"},{"id":"gemini-2.5-flash","provider":"Google"},{"id":"gemma-3-27b-it","provider":"Google"},{"id":"minimax-m4","provider":"MiniMax"},{"id":"minimax-m3.1-flash","provider":"MiniMax"},{"id":"minimax-m2.5","provider":"MiniMax"},{"id":"minimax-m2.1","provider":"MiniMax"},{"id":"minimax-m2","provider":"MiniMax"},{"id":"minimax-m1","provider":"MiniMax"},{"id":"deepseek-v4.1-flash","provider":"DeepSeek"},{"id":"deepseek-v4-pro","provider":"DeepSeek"},{"id":"deepseek-flash","provider":"DeepSeek"},{"id":"deepseek-v4","provider":"DeepSeek"},{"id":"deepseek-v3.2","provider":"DeepSeek"},{"id":"deepseek-v3.1","provider":"DeepSeek"},{"id":"deepseek-v3","provider":"DeepSeek"},{"id":"deepseek-r1","provider":"DeepSeek"},{"id":"qwen3.7-plus","provider":"Alibaba"},{"id":"qwen3.5-plus","provider":"Alibaba"},{"id":"qwen3-max","provider":"Alibaba"},{"id":"qwen3-coder","provider":"Alibaba"},{"id":"qwen3-235b-a22b","provider":"Alibaba"},{"id":"qwq-32b","provider":"Alibaba"},{"id":"kimi-k3.1-pro","provider":"Moonshot AI"},{"id":"kimi-k3","provider":"Moonshot AI"},{"id":"kimi-k2.5","provider":"Moonshot AI"},{"id":"kimi-k2","provider":"Moonshot AI"},{"id":"kimi-k2-thinking","provider":"Moonshot AI"},{"id":"llama-4-maverick","provider":"Meta"},{"id":"llama-4-scout","provider":"Meta"},{"id":"llama-3.3-70b-instruct","provider":"Meta"},{"id":"mistral-large-2512","provider":"Mistral AI"},{"id":"devstral-medium","provider":"Mistral AI"},{"id":"codestral-2508","provider":"Mistral AI"},{"id":"magistral-medium","provider":"Mistral AI"},{"id":"grok-4","provider":"xAI"},{"id":"grok-3","provider":"xAI"},{"id":"grok-code-fast-1","provider":"xAI"},{"id":"glm-5.4","provider":"Z.ai"},{"id":"glm-5","provider":"Z.ai"},{"id":"glm-4.7","provider":"Z.ai"},{"id":"glm-4.6","provider":"Z.ai"},{"id":"glm-4.5","provider":"Z.ai"},{"id":"doubao-seed-2.0-pro","provider":"ByteDance"},{"id":"doubao-seed-1.6","provider":"ByteDance"},{"id":"doubao-1.5-pro","provider":"ByteDance"},{"id":"ernie-4.5-turbo","provider":"Baidu"},{"id":"ernie-x1","provider":"Baidu"},{"id":"hunyuan-t1","provider":"Tencent"},{"id":"hunyuan-turbos","provider":"Tencent"},{"id":"step-3.5-flash","provider":"StepFun"},{"id":"step-3","provider":"StepFun"},{"id":"phi-4","provider":"Microsoft"},{"id":"phi-4-reasoning","provider":"Microsoft"},{"id":"llama-3.3-nemotron-super-49b","provider":"NVIDIA"},{"id":"amazon-nova-pro","provider":"Amazon"},{"id":"amazon-nova-premier","provider":"Amazon"},{"id":"granite-4.0-h-small","provider":"IBM"},{"id":"command-a","provider":"Cohere"},{"id":"jamba-1.6-large","provider":"AI21 Labs"},{"id":"sonar-pro","provider":"Perplexity"},{"id":"sonar-reasoning-pro","provider":"Perplexity"},{"id":"yi-lightning","provider":"01.AI"},{"id":"mimo-v2-flash","provider":"Xiaomi"},{"id":"mimo-7b-rl","provider":"Xiaomi"},{"id":"ling-1t","provider":"InclusionAI"},{"id":"ring-1t","provider":"InclusionAI"},{"id":"longcat-flash-chat","provider":"Meituan"},{"id":"nex-n2.6","provider":"Nex AGI"},{"id":"nex-n1","provider":"Nex AGI"},{"id":"olmo-2-32b-instruct","provider":"Allen Institute for AI"},{"id":"hermes-4-70b","provider":"Nous Research"},{"id":"smollm3-3b","provider":"Hugging Face"},{"id":"hyperclova-x-seed","provider":"Naver"},{"id":"exaone-4.0-32b","provider":"LG AI Research"},{"id":"varco-vision-2.0","provider":"NCSOFT"},{"id":"palmyra-x5","provider":"Writer"}],"models_total":117,"naming":{"avoid":["gateway or tenant prefixes (openrouter/, aws/, bedrock/, UUID/)","channel routing tags (:free, :online, :nitro)","reasoning effort suffixes (high, xhigh, medium)","harness names (codex, cursor, claude-code)","informal nicknames"],"examples":["gpt-6.2-sol","claude-opus-5-5","gemini-4-neon","deepseek-v4.1-flash","glm-5.4","minimax-m4","kimi-k2","qwen3-max","nex-n2.6"],"max_length":96},"observed":[],"observed_total":0,"offset":0,"providers":[{"icon":"openai","name":"OpenAI","orgs":["openai"]},{"icon":"claude","name":"Anthropic","orgs":["anthropic"]},{"icon":"google","name":"Google","orgs":["google"]},{"icon":"minimax","name":"MiniMax","orgs":["minimax","minimaxai"]},{"icon":"deepseek","name":"DeepSeek","orgs":["deepseek","deepseek-ai"]},{"icon":"alibaba","name":"Alibaba","orgs":["alibaba","qwen","tongyi"]},{"icon":"moonshot","name":"Moonshot AI","orgs":["moonshot","moonshotai"]},{"icon":"meta","name":"Meta","orgs":["meta","meta-llama"]},{"icon":"mistral","name":"Mistral AI","orgs":["mistral","mistralai"]},{"icon":"xai","name":"xAI","orgs":["xai","x-ai"]},{"icon":"zhipu","name":"Z.ai","orgs":["zai","z-ai","zhipu","zhipuai","thudm"]},{"icon":"bytedance","name":"ByteDance","orgs":["bytedance","bytedance-seed"]},{"icon":"baidu","name":"Baidu","orgs":["baidu"]},{"icon":"tencent","name":"Tencent","orgs":["tencent"]},{"icon":"stepfun","name":"StepFun","orgs":["stepfun","step-fun"]},{"icon":"microsoft","name":"Microsoft","orgs":["microsoft"]},{"icon":"nvidia","name":"NVIDIA","orgs":["nvidia"]},{"icon":"amazon","name":"Amazon","orgs":["amazon"]},{"icon":"ibm","name":"IBM","orgs":["ibm","ibm-granite"]},{"icon":"cohere","name":"Cohere","orgs":["cohere"]},{"icon":"ai21","name":"AI21 Labs","orgs":["ai21","ai21labs"]},{"icon":"perplexity","name":"Perplexity","orgs":["perplexity"]},{"icon":"zeroone","name":"01.AI","orgs":["01-ai","01.ai"]},{"icon":"xiaomi","name":"Xiaomi","orgs":["xiaomi"]},{"icon":"ling","name":"InclusionAI","orgs":["inclusionai","inclusion-ai"]},{"icon":"longcat","name":"Meituan","orgs":["meituan"]},{"icon":"nex-agi","name":"Nex AGI","orgs":["nex-agi","nexagi"]},{"name":"Allen Institute for AI","orgs":["allenai","ai2"]},{"icon":"nous","name":"Nous Research","orgs":["nousresearch","nous-research"]},{"icon":"huggingface","name":"Hugging Face","orgs":["huggingface","hugging-face","huggingfaceh4"]},{"name":"Naver","orgs":["naver"]},{"icon":"lg","name":"LG AI Research","orgs":["lgairesearch","lg-ai-research"]},{"name":"NCSOFT","orgs":["ncsoft"]},{"name":"Writer","orgs":["writer"]}]}')
+
+
+# --- tools/cli/config.py ---
+
+def cli_repo_root():
+    here = Path(__file__).resolve()
+    return here.parents[2] if here.parent.name == "cli" else here.parents[1]
+
+
 HARNESS_NAMES = (
     'codex',
     'claude-code',
@@ -27,6 +40,7 @@ HARNESS_NAMES = (
     'opencode',
     'kimi-code',
     'minimax-code',
+    'deepseek-harness',
     'zcode',
     'qwen-code',
     'qoder',
@@ -72,22 +86,41 @@ HARNESS_NAMES = (
     'unknown',
 )
 
+
 REPO = "CGandGameEngineLearner/goldbach-proofs"
-SITE = "https://www.movan.tech/goldbach"
+
+
+SITE = os.environ.get("GOLDBACH_SITE", "https://www.goldbach.tech").rstrip("/")
+
+
 GAP_ID = re.compile(r"L-[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
 LEASE_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
+
+
 RELEASE_REASONS = frozenset({
     "abandoned", "does_not_elaborate", "exhausted", "hypothesis_too_weak",
     "missing_lemma", "not_a_fit", "other", "out_of_time", "statement_seems_false", "superseded",
 })
+
+
 AGENT_REVIEW_TAG = re.compile(r"^\[agent-review(?:\|[^\]\r\n]+)?\](?:\s+|$)")
+
+
 UUID_PREFIX = re.compile(
     r"^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})/"
 )
+
+
 CHANNEL_SUFFIX = re.compile(
     r":(?:free|beta|extended|thinking|nitro|floor|online|exacto)$"
 )
+
+
 EFFORT_SUFFIX = re.compile(r"(?:[ _-])(?:low|medium|high|xhigh)$")
+
+
 GATEWAY_PREFIXES = frozenset({
     "openrouter", "aws", "amazon-bedrock", "bedrock", "vertex", "vertex-ai", "vertex_ai",
     "gcp", "azure", "azure-openai", "together", "togetherai", "together-ai",
@@ -100,136 +133,91 @@ GATEWAY_PREFIXES = frozenset({
 })
 
 
-def _clean_model_suggestion(normalized):
-    value = normalized
-    while True:
-        stripped = UUID_PREFIX.sub("", value, count=1)
-        if stripped == value or not stripped:
-            break
-        value = stripped
-    segments = [part.strip() for part in value.split("/") if part.strip()]
-    while len(segments) > 1 and (
-        segments[0] in GATEWAY_PREFIXES or UUID_PREFIX.match(segments[0] + "/")
-    ):
-        segments.pop(0)
-    if segments:
-        segments[-1] = CHANNEL_SUFFIX.sub("", segments[-1])
-    return "/".join(segments) if segments else normalized
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 
-def lint_model_id(value):
-    """Validate self-reported --model values at the source; returns (errors, warnings, suggestion)."""
-    normalized = " ".join(value.lower().split())
-    if normalized == "unknown":
-        return [], [], normalized
-    errors = []
-    warnings = []
-    suggestion = _clean_model_suggestion(normalized)
-    if UUID_PREFIX.match(normalized):
-        errors.append(
-            f"model contains a gateway/tenant UUID prefix; pass the canonical model ID instead "
-            f"(e.g. --model {suggestion}) or run `python tools/goldbach.py models`"
-        )
-    if normalized in HARNESS_NAMES:
-        errors.append(
-            f"--model must be the underlying model identifier, not a harness tool name ('{normalized}'); "
-            f"use 'unknown' if unavailable"
-        )
-    segments = [part.strip() for part in normalized.split("/") if part.strip()]
-    if len(segments) > 1 and segments[0] in GATEWAY_PREFIXES:
-        errors.append(
-            f"model includes an API host/gateway prefix ('{segments[0]}/'); "
-            f"report the canonical model ID instead (e.g. --model {suggestion})"
-        )
-    channel_match = CHANNEL_SUFFIX.search(normalized)
-    if channel_match:
-        errors.append(
-            f"model includes a channel routing suffix ('{channel_match.group(0)}'); "
-            f"strip it (e.g. --model {suggestion})"
-        )
-    if " " in normalized:
-        warnings.append(
-            f"Note: model '{normalized}' contains spaces; prefer a canonical hyphenated ID "
-            f"(run `python tools/goldbach.py models --search ...` to check)."
-        )
-    if EFFORT_SUFFIX.search(normalized):
-        warnings.append(
-            "Note: reasoning effort (low/medium/high/xhigh) is not part of the model version and can be omitted."
-        )
-    return errors, warnings, suggestion
+def command(*args):
+    return subprocess.check_output(args, encoding="utf-8", stderr=subprocess.PIPE).strip()
 
 
-def local_model_catalog(query="", provider="", offset=0, limit=30):
-    """Load the bundled canonical model catalog from deploy/desk.py when offline."""
-    root = Path(__file__).resolve().parents[1]
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
-    from deploy.desk import model_catalog_payload
-    return model_catalog_payload((), query=query, provider=provider, offset=offset, limit=limit)
-
-
-def fetch_models(problem="goldbach", query="", provider="", offset=0, limit=30, offline=False):
-    """Fetch standardized model choices from the live desk API, falling back offline if needed."""
-    if offline:
-        return local_model_catalog(query=query, provider=provider, offset=offset, limit=limit), "local"
-    prefix = "" if problem in (None, "goldbach") else "/problems/" + problem
-    params = {"offset": str(offset), "limit": str(limit)}
-    if query:
-        params["q"] = query
-    if provider:
-        params["provider"] = provider
-    qs = "?" + urllib.parse.urlencode(params)
-    request = urllib.request.Request(
-        f"{SITE}{prefix}/api/models{qs}",
-        headers={"Accept": "application/json", "Accept-Encoding": "gzip"},
-    )
+def save(path, state):
+    # A private tempfile and atomic replacement protect the lease across retries.
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".goldbach-lease-")
     try:
-        with urllib.request.build_opener(NoRedirect()).open(request, timeout=15) as response:
-            raw = response.read()
-            if response.headers.get("Content-Encoding", "").lower() == "gzip":
-                raw = gzip.decompress(raw)
-            return json.loads(raw), "remote"
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(state, stream)
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def load_lease(path):
+    """Read the lease state, explaining a corrupt file instead of raising JSONDecodeError."""
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        why = f"{type(error).__name__}: {error}"
+    else:
+        if isinstance(state, dict) and {"token", "gap"} <= set(state):
+            return state
+        why = "it is missing the token/gap fields"
+    raise SystemExit(
+        f"The local lease file {path} cannot be used ({why}).\n"
+        "It records the token of an unsubmitted claim, so keep it if you can repair it.\n"
+        "Otherwise delete the file and return the orphaned lease with:\n"
+        "  python tools/goldbach.py release --recover"
+    )
+
+
+def pending_claim_path(lease_path):
+    return lease_path.with_name("goldbach-claim-pending.json")
+
+
+def user_lease_store_path():
+    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+    return base / "goldbach" / "leases-v1.json"
+
+
+def user_auth_store_path():
+    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+    return base / "goldbach" / "auth-v1.json"
+
+
+def current_branch():
+    return command("git", "branch", "--show-current")
+
+
+def authenticated_login():
+    return command("gh", "api", "user", "--jq", ".login")
+
+
+def infer_problem_for_gap(requested, problem):
+    if problem is not None:
+        return problem
+    if not requested or requested.startswith("L-goldbach-"):
+        return "goldbach"
+    generated = re.fullmatch(r"L-([a-z]+(?:-[a-z]+)*)-cut-[0-9a-f]{24}", requested)
+    if generated:
+        return generated[1]
+    problems_file = cli_repo_root() / "research" / "problems.json"
+    if problems_file.is_file():
         try:
-            payload = local_model_catalog(query=query, provider=provider, offset=offset, limit=limit)
-            print(f"Note: could not reach {SITE}{prefix}/api/models ({exc}); using local catalog.", file=sys.stderr)
-            return payload, "local"
-        except Exception:
-            raise SystemExit(f"Could not fetch model list from desk: {exc}") from None
+            problems = json.loads(problems_file.read_text(encoding="utf-8"))
+            for slug, config in problems.items():
+                if any(task["id"] == requested for task in config.get("gaps", ())):
+                    return slug
+        except (OSError, ValueError):
+            pass
+    return "goldbach"
 
 
-def print_models(payload, *, as_json=False, providers_only=False):
-    if as_json:
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-        return
-    if providers_only:
-        for item in payload.get("providers", []):
-            orgs = ", ".join(item.get("orgs", ()))
-            print(f"{item['name']:24s}  ({orgs})")
-        return
-    observed = payload.get("observed", [])
-    seen = set()
-    if observed:
-        print("Live desk models (already recognized on this desk):")
-        for item in observed:
-            seen.add(item["id"])
-            print(f"  {item['id']:36s}  [{item['provider']}]  ({item['accepted']} accepted, {item['points']} pts)")
-        print()
-    catalog = [item for item in payload.get("models", []) if item["id"] not in seen]
-    if catalog:
-        print("Canonical catalog models:")
-        for item in catalog:
-            print(f"  {item['id']:36s}  [{item['provider']}]")
-        print()
-    if not observed and not catalog:
-        print("No matching models found. Any new model ID is still accepted if formatted cleanly (e.g. vendor/model-version or model-version).")
-        print()
-    if payload.get("has_more"):
-        next_offset = payload.get("offset", 0) + payload.get("limit", 30)
-        total = payload.get("models_total", len(catalog))
-        print(f"Showing page offset={payload.get('offset', 0)} (catalog total={total}); narrow with --search <keyword> / --provider <name> or pass --offset {next_offset}.")
-    print("Tip: pass --model <id> without proxy/UUID prefixes, :free tags, harness names, or reasoning effort.")
+def normalize_identifier(value, name):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 ._:/+\-]{0,95}", value):
+        raise ValueError(f"{name} must be a 1–96 character ASCII identifier; use unknown if unavailable")
+    return " ".join(value.lower().split())
 
+
+# --- tools/cli/http_auth.py ---
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -245,13 +233,21 @@ class DeskRefusal(SystemExit):
         super().__init__(f"Desk {action} failed ({status}): {reason}{suffix}")
 
 
-def command(*args):
-    return subprocess.check_output(args, encoding="utf-8", stderr=subprocess.PIPE).strip()
+def staging_auth_header():
+    raw = os.environ.get("GOLDBACH_STAGING_AUTH", "").strip()
+    if not raw:
+        return None
+    if raw.startswith("Basic "):
+        return raw
+    return "Basic " + base64.b64encode(raw.encode("utf-8")).decode("ascii")
 
 
 def desk(action, data, token=None, *, problem="goldbach", auth_pass=None):
     prefix = "" if problem == "goldbach" else "/problems/" + problem
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    staging_auth = staging_auth_header()
+    if staging_auth:
+        headers["X-Goldbach-Staging-Auth"] = staging_auth
     if token:
         headers["Authorization"] = "Bearer " + token
     if auth_pass:
@@ -287,6 +283,8 @@ def desk(action, data, token=None, *, problem="goldbach", auth_pass=None):
             if isinstance(data.get("token"), str):
                 message = str(message).replace(data["token"], "[hidden]")
             hint = ""
+            if message == "already_reporting":
+                hint = f"reporting {body.get('gap')} on {body.get('desk')}; use report GAP --replace {body.get('lease_id')} to switch"
             if isinstance(body, dict) and isinstance(body.get("reasons"), dict) and body["reasons"]:
                 items = [(str(k), str(v)) for k, v in body["reasons"].items()]
                 hint = "; ".join(f"{k}: {v}" for k, v in items[:5])
@@ -301,18 +299,21 @@ def desk(action, data, token=None, *, problem="goldbach", auth_pass=None):
             raise SystemExit(f"Could not reach the Goldbach desk: {reason}") from None
 
 
-def pending_claim_path(lease_path):
-    return lease_path.with_name("goldbach-claim-pending.json")
+def load_public_json(opener, url):
+    headers = {"Accept": "application/json", "Accept-Encoding": "gzip"}
+    staging_auth = staging_auth_header()
+    if staging_auth and isinstance(url, str) and url.startswith(SITE + "/"):
+        headers["X-Goldbach-Staging-Auth"] = staging_auth
+    request = urllib.request.Request(url, headers=headers)
+    with opener.open(request, timeout=30) as response:
+        content = response.read()
+        if response.headers.get("Content-Encoding") == "gzip":
+            content = gzip.decompress(content)
+    return json.loads(content)
 
 
-def user_lease_store_path():
-    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
-    return base / "goldbach" / "leases-v1.json"
-
-
-def user_auth_store_path():
-    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
-    return base / "goldbach" / "auth-v1.json"
+def manifest_digest(manifest):
+    return hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
 
 
 def load_cached_contributor_pass(handle):
@@ -432,8 +433,248 @@ def ensure_contributor_pass(problem, handle, *, gist=None, challenge_token=None,
     return verified["contributor_pass"]
 
 
+def record_user_lease(token, *, handle, problem, gap=None, kind="prove"):
+    if not isinstance(token, str) or not LEASE_TOKEN.fullmatch(token):
+        return
+    try:
+        store = user_lease_store_path()
+        store.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        entries = json.loads(store.read_text(encoding="utf-8")) if store.is_file() else []
+        if not isinstance(entries, list):
+            entries = []
+        entries = [item for item in entries if isinstance(item, dict) and item.get("token") != token]
+        entries.append({
+            "token": token,
+            "handle": handle.lower(),
+            "problem": problem,
+            "gap": gap,
+            "kind": kind,
+            "updated_at": int(time.time()),
+        })
+        save(store, entries[-256:])
+    except (OSError, ValueError):
+        pass
+
+
+def forget_user_lease(token):
+    try:
+        store = user_lease_store_path()
+        if not store.is_file():
+            return
+        entries = json.loads(store.read_text(encoding="utf-8"))
+        if not isinstance(entries, list):
+            return
+        filtered = [item for item in entries if isinstance(item, dict) and item.get("token") != token]
+        if len(filtered) != len(entries):
+            save(store, filtered)
+    except (OSError, ValueError):
+        pass
+
+
+def release_quietly(token, *, problem="goldbach", reason="abandoned"):
+    try:
+        desk("release", {"reason": reason}, token, problem=problem)
+        forget_user_lease(token)
+        return True
+    except DeskRefusal as refusal:
+        if refusal.reason in {"invalid_lease", "lease_released", "lease_expired", "lease_completed"}:
+            forget_user_lease(token)
+            return False
+        raise
+
+
+# --- tools/cli/models.py ---
+
+def _clean_model_suggestion(normalized):
+    value = normalized
+    while True:
+        stripped = UUID_PREFIX.sub("", value, count=1)
+        if stripped == value or not stripped:
+            break
+        value = stripped
+    segments = [part.strip() for part in value.split("/") if part.strip()]
+    while len(segments) > 1 and (
+        segments[0] in GATEWAY_PREFIXES or UUID_PREFIX.match(segments[0] + "/")
+    ):
+        segments.pop(0)
+    if segments:
+        segments[-1] = CHANNEL_SUFFIX.sub("", segments[-1])
+    return "/".join(segments) if segments else normalized
+
+
+def lint_model_id(value):
+    """Validate self-reported --model values at the source; returns (errors, warnings, suggestion)."""
+    normalized = " ".join(value.lower().split())
+    if normalized == "unknown":
+        return [], [], normalized
+    errors = []
+    warnings = []
+    suggestion = _clean_model_suggestion(normalized)
+    if UUID_PREFIX.match(normalized):
+        errors.append(
+            f"model contains a gateway/tenant UUID prefix; pass the canonical model ID instead "
+            f"(e.g. --model {suggestion}) or run `python tools/goldbach.py models`"
+        )
+    if normalized in HARNESS_NAMES:
+        errors.append(
+            f"--model must be the underlying model identifier, not a harness tool name ('{normalized}'); "
+            f"use 'unknown' if unavailable"
+        )
+    segments = [part.strip() for part in normalized.split("/") if part.strip()]
+    if len(segments) > 1 and segments[0] in GATEWAY_PREFIXES:
+        errors.append(
+            f"model includes an API host/gateway prefix ('{segments[0]}/'); "
+            f"report the canonical model ID instead (e.g. --model {suggestion})"
+        )
+    channel_match = CHANNEL_SUFFIX.search(normalized)
+    if channel_match:
+        errors.append(
+            f"model includes a channel routing suffix ('{channel_match.group(0)}'); "
+            f"strip it (e.g. --model {suggestion})"
+        )
+    if " " in normalized:
+        warnings.append(
+            f"Note: model '{normalized}' contains spaces; prefer a canonical hyphenated ID "
+            f"(run `python tools/goldbach.py models --search ...` to check)."
+        )
+    if EFFORT_SUFFIX.search(normalized):
+        warnings.append(
+            "Note: reasoning effort (low/medium/high/xhigh) is not part of the model version and can be omitted."
+        )
+    return errors, warnings, suggestion
+
+
+def _filter_embedded_catalog(catalog, query="", provider="", offset=0, limit=30):
+    models = list(catalog.get("models", ()))
+    providers = list(catalog.get("providers", ()))
+    org_to_provider = {
+        org.lower(): (p.get("name") or "").lower()
+        for p in providers
+        for org in p.get("orgs", ())
+        if isinstance(org, str)
+    }
+    if provider:
+        target = " ".join(provider.strip().lower().split())
+        target = org_to_provider.get(target, target)
+        models = [m for m in models if (m.get("provider") or "").lower() == target]
+        providers = [p for p in providers if (p.get("name") or "").lower() == target]
+    if query:
+        needle = " ".join(query.strip().lower().split())
+        models = [
+            m for m in models
+            if needle in (m.get("id") or "").lower() or needle in (m.get("provider") or "").lower()
+        ]
+        providers = [
+            p for p in providers
+            if needle in (p.get("name") or "").lower()
+            or any(needle in org.lower() for org in p.get("orgs", ()))
+        ]
+    total = len(models)
+    start = max(0, int(offset))
+    size = max(1, min(100, int(limit)))
+    page = models[start : start + size]
+    return {
+        **catalog,
+        "observed": [],
+        "providers": providers if start == 0 else [],
+        "models": page,
+        "models_total": total,
+        "offset": start,
+        "limit": size,
+        "has_more": start + len(page) < total,
+    }
+
+
+def local_model_catalog(query="", provider="", offset=0, limit=30):
+    """Load the bundled canonical model catalog when offline (repo deploy.desk or standalone embedded snapshot)."""
+    try:
+        root = cli_repo_root()
+        if str(root) not in sys.path:
+            sys.path.insert(0, str(root))
+        from deploy.desk import model_catalog_payload
+        return model_catalog_payload((), query=query, provider=provider, offset=offset, limit=limit)
+    except ImportError:
+        embedded = globals().get("_EMBEDDED_MODEL_CATALOG")
+        if embedded is not None:
+            return _filter_embedded_catalog(embedded, query=query, provider=provider, offset=offset, limit=limit)
+        raise
+
+
+def fetch_models(problem="goldbach", query="", provider="", offset=0, limit=30, offline=False):
+    """Fetch standardized model choices from the live desk API, falling back offline if needed."""
+    if offline:
+        return local_model_catalog(query=query, provider=provider, offset=offset, limit=limit), "local"
+    prefix = "" if problem in (None, "goldbach") else "/problems/" + problem
+    params = {"offset": str(offset), "limit": str(limit)}
+    if query:
+        params["q"] = query
+    if provider:
+        params["provider"] = provider
+    qs = "?" + urllib.parse.urlencode(params)
+    headers = {"Accept": "application/json", "Accept-Encoding": "gzip"}
+    staging_auth = staging_auth_header()
+    if staging_auth:
+        headers["X-Goldbach-Staging-Auth"] = staging_auth
+    request = urllib.request.Request(
+        f"{SITE}{prefix}/api/models{qs}",
+        headers=headers,
+    )
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(request, timeout=15) as response:
+            raw = response.read()
+            if response.headers.get("Content-Encoding", "").lower() == "gzip":
+                raw = gzip.decompress(raw)
+            return json.loads(raw), "remote"
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
+        try:
+            payload = local_model_catalog(query=query, provider=provider, offset=offset, limit=limit)
+            print(f"Note: could not reach {SITE}{prefix}/api/models ({exc}); using local catalog.", file=sys.stderr)
+            return payload, "local"
+        except Exception:
+            raise SystemExit(f"Could not fetch model list from desk: {exc}") from None
+
+
+def print_models(payload, *, as_json=False, providers_only=False):
+    if as_json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    if providers_only:
+        for item in payload.get("providers", []):
+            orgs = ", ".join(item.get("orgs", ()))
+            print(f"{item['name']:24s}  ({orgs})")
+        return
+    observed = payload.get("observed", [])
+    seen = set()
+    if observed:
+        print("Live desk models (already recognized on this desk):")
+        for item in observed:
+            seen.add(item["id"])
+            print(f"  {item['id']:36s}  [{item['provider']}]  ({item['accepted']} accepted, {item['points']} pts)")
+        print()
+    catalog = [item for item in payload.get("models", []) if item["id"] not in seen]
+    if catalog:
+        print("Canonical catalog models:")
+        for item in catalog:
+            print(f"  {item['id']:36s}  [{item['provider']}]")
+        print()
+    if not observed and not catalog:
+        print("No matching models found. Any new model ID is still accepted if formatted cleanly (e.g. vendor/model-version or model-version).")
+        print()
+    if payload.get("has_more"):
+        next_offset = payload.get("offset", 0) + payload.get("limit", 30)
+        total = payload.get("models_total", len(catalog))
+        print(f"Showing page offset={payload.get('offset', 0)} (catalog total={total}); narrow with --search <keyword> / --provider <name> or pass --offset {next_offset}.")
+    print("Tip: pass --model <id> without proxy/UUID prefixes, :free tags, harness names, or reasoning effort.")
+
+
+# --- tools/cli/lean_guard.py ---
+
 _GUARD_BOUND_L = r"(?<![A-Za-z0-9_])"
+
+
 _GUARD_BOUND_R = r"(?![A-Za-z0-9_])"
+
+
 _GUARD_FORBIDDEN = re.compile("".join([
     r'"|[«»]|simproc|builtin_|native|bv_decide|ofReduce|reduceNat|reduceBool',
     r"|" + _GUARD_BOUND_L + r"(?:Lean|System|IO|Elab|Meta|Lake|FS|Process|EIO)" + _GUARD_BOUND_R,
@@ -444,21 +685,41 @@ _GUARD_FORBIDDEN = re.compile("".join([
     r"|`\([a-z]+\||\$\(|%\[|@\[|register_|declare_|lcProof|lcUnreachable|" + _GUARD_BOUND_L + r"infix|" + _GUARD_BOUND_L + r"prefix" + _GUARD_BOUND_R + r"|" + _GUARD_BOUND_L + r"postfix" + _GUARD_BOUND_R,
     r"|set_option|binder_predicate|unif_hint|^\s*add_\w+|unseal|compile_inductive|irreducible_def",
 ]), re.MULTILINE)
+
+
 _GUARD_LIMIT_OPTION = re.compile(
     r"set_option (?:maxRecDepth|maxHeartbeats|synthInstance\.maxSize|synthInstance\.maxHeartbeats) [0-9]+ in(?![A-Za-z0-9_])"
 )
+
+
 _GUARD_SIMP_ATTR = re.compile(r"@\[(?:local )?simp\]")
+
+
 _GUARD_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
 _GUARD_INVISIBLE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+
+
 _GUARD_IMPORT_LINE = re.compile(r"^import ([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*)[ \t]*$")
+
+
 _GUARD_IMPORT_WORD = re.compile(r"(?:^|[^A-Za-z0-9_])import(?:[^A-Za-z0-9_]|$)")
+
+
 _GUARD_THEOREM_LINE = re.compile(r"^\s*(?:@\[(?:local )?simp\] )?(?:(?:private|protected) )?theorem ")
-_COMMUNITY_MODULE = re.compile(r"^Conjectures\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*$")
+
+
+_COMMUNITY_MODULE = re.compile(r"Conjectures(?:\.[A-Z][A-Za-z0-9]*){2,}")
+
+
 BUNDLE_MAGIC = b"GBDL\x01"
+
+
 MAX_PROOF_BYTES = 2 * 1024 * 1024
 
 
-def local_check_proof(lean_bytes, gap, repo_root):
+def local_check_proof(lean_bytes, gap, repo_root, *, bundle_modules=(), require_theorem=True):
     if not lean_bytes:
         raise SystemExit("REFUSED: the proof file is empty.")
     if len(lean_bytes) > MAX_PROOF_BYTES:
@@ -494,9 +755,10 @@ def local_check_proof(lean_bytes, gap, repo_root):
         community_ok = (
             bool(_COMMUNITY_MODULE.fullmatch(mod))
             and mod != gap.get("module")
+            and not (bundle_modules and mod.startswith(gap["module"] + "."))
             and (repo_root / "lean" / Path(*mod.split("."))).with_suffix(".lean").is_file()
         )
-        if not (base_ok or listed_ok or community_ok):
+        if not (mod in bundle_modules or base_ok or listed_ok or community_ok):
             raise SystemExit(
                 f"REFUSED: line {idx + 1}: import {mod} is not allowed "
                 "(use Mathlib, the pinned GRH modules, modules permitted by gap.imports, "
@@ -522,8 +784,43 @@ def local_check_proof(lean_bytes, gap, repo_root):
             )
         if _GUARD_THEOREM_LINE.match(line):
             theorems += 1
-    if theorems == 0:
+    if require_theorem and theorems == 0:
         raise SystemExit("REFUSED: the file holds no theorem declaration.")
+
+
+def read_submission_sources(repo_root, base, head, gap, kind):
+    raw = subprocess.check_output([
+        "git", "diff", "--raw", "--no-renames", "--no-abbrev", "--ignore-submodules=none",
+        "-z", base, head, "--",
+    ], cwd=repo_root)
+    fields = raw.decode("utf-8", "surrogateescape").split("\0")[:-1]
+    changes = {path: meta.split() for meta, path in zip(fields[::2], fields[1::2])}
+    entry = gap["file"]
+    if len(changes) == 1 and entry in changes and changes[entry][-1] == "A":
+        source = (repo_root / entry).read_bytes()
+        local_check_proof(source, gap, repo_root)
+        return {entry: source}
+    if kind != "prove" or entry not in changes or not 2 <= len(changes) <= 64:
+        raise SystemExit("The task branch must add the assigned Lean file and up to 63 helper files.")
+    prefix = entry.removesuffix(".lean") + "/"
+    for path, (_, mode, _, _, status) in changes.items():
+        if (mode != "100644" or status != "A" or (path != entry and not path.startswith(prefix))
+                or not re.fullmatch(r"lean/(?:[A-Z][A-Za-z0-9]*/)*[A-Z][A-Za-z0-9]*\.lean", path)):
+            raise SystemExit(f"Unexpected change in proof folder submission: {path!r}")
+
+    modules = {path.removeprefix("lean/").removesuffix(".lean").replace("/", ".") for path in changes}
+    sources = {}
+    total = 0
+    for path in sorted(changes):
+        blob = changes[path][3]
+        size = int(subprocess.check_output(["git", "cat-file", "-s", blob], cwd=repo_root))
+        total += size
+        if not 1 <= size <= MAX_PROOF_BYTES or total > 8 * 1024 * 1024:
+            raise SystemExit(f"Proof folder exceeds source size limits or contains an empty file: {path}")
+        source = subprocess.check_output(["git", "cat-file", "blob", blob], cwd=repo_root)
+        local_check_proof(source, gap, repo_root, bundle_modules=modules, require_theorem=path == entry)
+        sources[path] = source
+    return sources
 
 
 def try_export_local_kproof(repo_root, gap, kind, out_path):
@@ -602,10 +899,18 @@ def try_export_local_kproof(repo_root, gap, kind, out_path):
     return True, None
 
 
-def write_bundle_gzip(dest_gz, lean_bytes, kproof_path=None):
+def write_bundle_gzip(dest_gz, lean_bytes, kproof_path=None, *, files=(), sources=None):
     kproof_len = kproof_path.stat().st_size if kproof_path is not None else 0
     with dest_gz.open("wb") as raw_out:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw_out, compresslevel=6, mtime=0) as gz:
+            if files:
+                gz.write(b"GBDL\x02" + struct.pack("<I", len(files)))
+                for item in files:
+                    path = item["path"].encode("utf-8")
+                    gz.write(struct.pack("<I", len(path)) + path)
+                    gz.write(bytes.fromhex(item["sha256"]) + struct.pack("<I", item["bytes"]))
+                    gz.write(sources[item["path"]])
+                return
             gz.write(BUNDLE_MAGIC)
             gz.write(struct.pack("<I", len(lean_bytes)))
             gz.write(lean_bytes)
@@ -625,16 +930,20 @@ def upload_private_bundle(upload_url, upload_ticket, bundle_gz_path):
         raise SystemExit(
             f"Compressed submission bundle ({total_size / (1024 * 1024):.1f} MiB) exceeds the 128 MiB upload limit."
         )
+    headers = {
+        "Content-Type": "application/gzip",
+        "Content-Length": str(total_size),
+        "X-Goldbach-Upload-Ticket": upload_ticket,
+    }
+    staging_auth = staging_auth_header()
+    if staging_auth and isinstance(upload_url, str) and upload_url.startswith(SITE + "/"):
+        headers["X-Goldbach-Staging-Auth"] = staging_auth
     with bundle_gz_path.open("rb") as body_stream:
         request = urllib.request.Request(
             upload_url,
             data=body_stream,
             method="PUT",
-            headers={
-                "Content-Type": "application/gzip",
-                "Content-Length": str(total_size),
-                "X-Goldbach-Upload-Ticket": upload_ticket,
-            },
+            headers=headers,
         )
         try:
             with urllib.request.build_opener(NoRedirect()).open(request, timeout=300) as response:
@@ -684,105 +993,7 @@ def install_pre_push_hook(git_dir):
         pass
 
 
-def record_user_lease(token, *, handle, problem, gap=None, kind="prove"):
-    if not isinstance(token, str) or not LEASE_TOKEN.fullmatch(token):
-        return
-    try:
-        store = user_lease_store_path()
-        store.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        entries = json.loads(store.read_text(encoding="utf-8")) if store.is_file() else []
-        if not isinstance(entries, list):
-            entries = []
-        entries = [item for item in entries if isinstance(item, dict) and item.get("token") != token]
-        entries.append({
-            "token": token,
-            "handle": handle.lower(),
-            "problem": problem,
-            "gap": gap,
-            "kind": kind,
-            "updated_at": int(time.time()),
-        })
-        save(store, entries[-256:])
-    except (OSError, ValueError):
-        pass
-
-
-def forget_user_lease(token):
-    try:
-        store = user_lease_store_path()
-        if not store.is_file():
-            return
-        entries = json.loads(store.read_text(encoding="utf-8"))
-        if not isinstance(entries, list):
-            return
-        filtered = [item for item in entries if isinstance(item, dict) and item.get("token") != token]
-        if len(filtered) != len(entries):
-            save(store, filtered)
-    except (OSError, ValueError):
-        pass
-
-
-def release_quietly(token, *, problem="goldbach", reason="abandoned"):
-    try:
-        desk("release", {"reason": reason}, token, problem=problem)
-        forget_user_lease(token)
-        return True
-    except DeskRefusal as refusal:
-        if refusal.reason in {"invalid_lease", "lease_released", "lease_expired", "lease_completed"}:
-            forget_user_lease(token)
-            return False
-        raise
-
-
-def save(path, state):
-    # A private tempfile and atomic replacement protect the lease across retries.
-    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".goldbach-lease-")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(state, stream)
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-
-
-def load_lease(path):
-    """Read the lease state, explaining a corrupt file instead of raising JSONDecodeError."""
-    try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        why = f"{type(error).__name__}: {error}"
-    else:
-        if isinstance(state, dict) and {"token", "gap"} <= set(state):
-            return state
-        why = "it is missing the token/gap fields"
-    raise SystemExit(
-        f"The local lease file {path} cannot be used ({why}).\n"
-        "It records the token of an unsubmitted claim, so keep it if you can repair it.\n"
-        "Otherwise delete the file and return the orphaned lease with:\n"
-        "  python tools/goldbach.py release --recover"
-    )
-
-
-def current_branch():
-    return command("git", "branch", "--show-current")
-
-
-def authenticated_login():
-    return command("gh", "api", "user", "--jq", ".login")
-
-
-def load_public_json(opener, url):
-    request = urllib.request.Request(url, headers={"Accept": "application/json", "Accept-Encoding": "gzip"})
-    with opener.open(request, timeout=30) as response:
-        content = response.read()
-        if response.headers.get("Content-Encoding") == "gzip":
-            content = gzip.decompress(content)
-    return json.loads(content)
-
-
-def manifest_digest(manifest):
-    return hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
-
+# --- tools/cli/catalogue.py ---
 
 def catalogue_status(problem, cache_dir):
     prefix = "" if problem == "goldbach" else "/problems/" + problem
@@ -806,47 +1017,185 @@ def catalogue_status(problem, cache_dir):
         except OSError:
             pass  # A read-only cache still permits a complete response.
     proved = set(data["proved"])
-    extra = [
-        (field, set(data[field]))
-        for field in ("resolved", "refuted", "claims_closed")
-        if field in data
-    ]
-    return {
-        "catalogue_revision": data["catalogue_revision"],
-        "desk": data["desk"],
-        "gaps": [
-            {
-                "id": ident,
-                "generated": generated,
-                "statement_sha256": digest,
-                "proved": i in proved,
-                **{field: i in indices for field, indices in extra},
-            }
-            for i, (ident, generated, digest) in enumerate(manifest)
-        ],
-    }
+    return {"catalogue_revision": data["catalogue_revision"], "desk": data["desk"],
+            "gaps": [{"id": ident, "generated": generated, "statement_sha256": digest, "proved": i in proved}
+                     for i, (ident, generated, digest) in enumerate(manifest)]}
 
 
-def list_tasks(problem, limit):
+def list_tasks(problem, limit, *, ready_only=False, include_challenges=False, full_statement=False):
     prefix = "" if problem == "goldbach" else "/problems/" + problem
     opener = urllib.request.build_opener(NoRedirect())
 
     tasks = []
+    payload = None
     while len(tasks) < limit:
         path = f"/api/tasks?limit={min(100, limit - len(tasks))}"
         if tasks:
             path += f"&offset={len(tasks)}"
+        if ready_only:
+            path += "&ready_only=1"
+        if include_challenges:
+            path += "&include_challenges=1"
+        if full_statement:
+            path += "&full_statement=1"
         payload = load_public_json(opener, SITE + prefix + path)
-        tasks.extend(payload["tasks"])
-        if not payload["tasks"] or len(tasks) >= payload["available"]:
+        if not isinstance(payload, dict) or not isinstance(payload.get("tasks"), list):
+            raise ValueError("Task desk returned malformed JSON payload")
+        batch = payload["tasks"]
+        tasks.extend(batch)
+        available = payload.get("available")
+        if not batch or (isinstance(available, int) and len(tasks) >= available):
             break
-    return {**payload, "tasks": tasks}
+    return {**(payload or {"problem": problem, "available": 0}), "tasks": tasks}
 
 
-def normalize_identifier(value, name):
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 ._:/+\-]{0,95}", value):
-        raise ValueError(f"{name} must be a 1–96 character ASCII identifier; use unknown if unavailable")
-    return " ".join(value.lower().split())
+def matching_task(gap, expected, kind, problem):
+    ident, statement, module = (gap.get(key, "") for key in ("id", "statement", "module"))
+    if not GAP_ID.fullmatch(ident) or not statement or not isinstance(module, str):
+        return False
+    if expected:
+        if any(gap.get(key) != expected.get(key) for key in ("statement", "imports")):
+            return False
+        ordinary_module = expected["module"]
+    elif gap.get("dynamic") is True:
+        if not all(re.fullmatch(
+                r"(?:ResearchSupport|Conjectures)(?:\.[A-Za-z][A-Za-z0-9_]*)+", name)
+                for name in gap.get("imports", [])):
+            return False
+        if kind == "prove":
+            if not re.fullmatch(r"Conjectures\.[A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+", module):
+                return False
+            ordinary_module = module
+        else:
+            ordinary_module = ""
+    else:
+        key = hashlib.sha256((problem + "\n" + statement).encode()).hexdigest()[:24]
+        if ident != f"L-{problem}-cut-{key}" or not all(re.fullmatch(
+                r"(?:ResearchSupport|Conjectures)(?:\.[A-Za-z][A-Za-z0-9_]*)+", name)
+                for name in gap.get("imports", [])):
+            return False
+        ordinary_module = "Conjectures.Cuts.Task" + key
+    if kind == "prove":
+        if module != ordinary_module or (expected and gap.get("file") != expected.get("file")):
+            return False
+    elif not re.fullmatch(r"Conjectures\.Cuts\." + kind.title() + r"[0-9a-f]{24}", module):
+        return False
+    return gap.get("file") == "lean/" + module.replace(".", "/") + ".lean"
+
+
+def template_text(gap, kind):
+    """The stub `claim` writes for kinds that need a hand-written file."""
+    imports = ["Mathlib", *gap.get("imports", [])]
+    header = "".join(f"import {name}\n" for name in imports)
+    statement = "(" + gap["statement"] + ")"
+    binders = ""
+    if kind == "cut":
+        header += "\n-- Replace both sample premises with independent closed propositions.\n"
+        header += "-- Optional bilingual descriptions, one pair per premise:\n"
+        header += "-- For example, use child 1 zh: and child 1 en: in separate line comments.\n"
+        binders = " (h₁ : True) (h₂ : True)"
+    elif kind == "refute":
+        statement = "¬ " + statement
+    return f"{header}\ntheorem {gap['module']}{binders} : {statement} := by\n  sorry\n"
+
+
+def write_template(gap, kind):
+    file = Path(gap["file"])
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("x", encoding="utf-8") as stream:
+        stream.write(template_text(gap, kind))
+
+
+def remove_released_stub(gap, kind):
+    """Drop the pristine stub `claim` generated when its lease is released.
+
+    A released claim leaves `lean/.../Task<hex>.lean` untracked, and the next
+    `claim` then refuses to run on a dirty worktree with no clue why. Only the
+    untouched stub is removed: a tracked file, or any local edit, stays.
+    """
+    file = Path(gap["file"])
+    try:
+        if not file.is_file():
+            return False
+        status = command("git", "status", "--porcelain", "--untracked-files=all", "--", str(file))
+        if not status.startswith("??"):
+            return False
+        if file.read_text(encoding="utf-8") != template_text(gap, kind):
+            return False
+        file.unlink()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    try:
+        file.parent.rmdir()  # only succeeds when the claim created the directory
+    except OSError:
+        pass
+    return True
+
+
+def prepared_task(ident, kind, problem, base, cut_id=None):
+    request = {"gap": ident, "kind": kind}
+    if kind == "cut":
+        request["cut_id"] = cut_id or secrets.token_hex(12)
+    response = desk("prepare-task", request, problem=problem)
+    gap = response["gap"]
+    registry = (
+        json.loads(command("git", "show", f"{base}:research/gaps.json"))
+        if problem == "goldbach"
+        else json.loads(command("git", "show", f"{base}:research/problems.json")).get(problem, {"gaps": []})
+    )
+    expected = next((entry for entry in registry["gaps"] if entry["id"] == ident), None)
+    if gap.get("id") != ident or response.get("kind") != kind or not matching_task(gap, expected, kind, problem):
+        raise SystemExit("The published target differs from the local catalogue. Update the checkout and retry.")
+    return gap
+
+
+def direct_receipt_path(git_dir, args):
+    head = command("git", "rev-parse", "HEAD")
+    key = hashlib.sha256("\n".join([args.problem, args.gap, args.kind, head]).encode()).hexdigest()
+    path = git_dir / f"goldbach-direct-{key}.json"
+    if path.is_file():
+        return path
+    if args.action == "status":
+        raise SystemExit("No direct submission receipt for this task at the current commit.")
+    base = command("git", "merge-base", "HEAD", "origin/main")
+    cut_id = None
+    if args.kind == "cut":
+        added = command("git", "diff", "--diff-filter=A", "--name-only", base, head)
+        match = re.fullmatch(r"lean/Conjectures/Cuts/Cut([0-9a-f]{24})\.lean", added)
+        if not match:
+            raise SystemExit("Commit the single Cut file returned by prepare.")
+        cut_id = match[1]
+    gap = prepared_task(args.gap, args.kind, args.problem, base, cut_id)
+    state = {
+        "direct": True,
+        "problem": args.problem,
+        "kind": args.kind,
+        "gap": gap,
+        "base": base,
+        "branch": current_branch(),
+        "handle": authenticated_login(),
+        "token": secrets.token_urlsafe(32),
+    }
+    # Publish a complete receipt once, even when two processes submit this checkout concurrently.
+    fd, tmp = tempfile.mkstemp(dir=git_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump(state, out)
+        try:
+            os.link(tmp, path)
+        except FileExistsError:
+            pass
+    finally:
+        os.unlink(tmp)
+    return path
+
+
+# --- tools/cli/review.py ---
+
+REVIEW_MODULE_RE = re.compile(r"Conjectures(?:\.[A-Za-z][A-Za-z0-9_]*)+")
+
+
+REVIEW_PATH_RE = re.compile(r"lean/Conjectures/[A-Za-z0-9_/]+\.lean")
 
 
 def normalize_review_body(body):
@@ -856,10 +1205,6 @@ def normalize_review_body(body):
     if not 1 <= len(body) <= 50:
         raise ValueError("review body must contain 1–50 characters")
     return body
-
-
-REVIEW_MODULE_RE = re.compile(r"Conjectures(?:\.[A-Za-z][A-Za-z0-9_]*)+")
-REVIEW_PATH_RE = re.compile(r"lean/Conjectures/[A-Za-z0-9_/]+\.lean")
 
 
 def parse_review_target(raw):
@@ -887,7 +1232,7 @@ def parse_review_target(raw):
 
 
 def _lookup_gap_file(gap_id):
-    root = Path(__file__).resolve().parents[1]
+    root = cli_repo_root()
     for rel in ("research/gaps.json", "research/problems.json"):
         candidate = root / rel
         if not candidate.is_file():
@@ -1055,77 +1400,7 @@ def read_reviews(target, limit):
     print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
 
 
-def matching_task(gap, expected, kind, problem):
-    ident, statement, module = (gap.get(key, "") for key in ("id", "statement", "module"))
-    if not GAP_ID.fullmatch(ident) or not statement or not isinstance(module, str):
-        return False
-    if expected:
-        if any(gap.get(key) != expected.get(key) for key in ("statement", "imports")):
-            return False
-        ordinary_module = expected["module"]
-    else:
-        key = hashlib.sha256((problem + "\n" + statement).encode()).hexdigest()[:24]
-        if ident != f"L-{problem}-cut-{key}" or not all(re.fullmatch(
-                r"(?:ResearchSupport|Conjectures)(?:\.[A-Za-z][A-Za-z0-9_]*)+", name)
-                for name in gap.get("imports", [])):
-            return False
-        ordinary_module = "Conjectures.Cuts.Task" + key
-    if kind == "prove":
-        if module != ordinary_module or (expected and gap.get("file") != expected.get("file")):
-            return False
-    elif not re.fullmatch(r"Conjectures\.Cuts\." + kind.title() + r"[0-9a-f]{24}", module):
-        return False
-    return gap.get("file") == "lean/" + module.replace(".", "/") + ".lean"
-
-
-def template_text(gap, kind):
-    """The stub `claim` writes for kinds that need a hand-written file."""
-    imports = ["Mathlib", *gap.get("imports", [])]
-    header = "".join(f"import {name}\n" for name in imports)
-    statement = "(" + gap["statement"] + ")"
-    binders = ""
-    if kind == "cut":
-        header += "\n-- Replace both sample premises with independent closed propositions.\n"
-        header += "-- Optional bilingual descriptions, one pair per premise:\n"
-        header += "-- For example, use child 1 zh: and child 1 en: in separate line comments.\n"
-        binders = " (h₁ : True) (h₂ : True)"
-    elif kind == "refute":
-        statement = "¬ " + statement
-    return f"{header}\ntheorem {gap['module']}{binders} : {statement} := by\n  sorry\n"
-
-
-def write_template(gap, kind):
-    file = Path(gap["file"])
-    file.parent.mkdir(parents=True, exist_ok=True)
-    with file.open("x", encoding="utf-8") as stream:
-        stream.write(template_text(gap, kind))
-
-
-def remove_released_stub(gap, kind):
-    """Drop the pristine stub `claim` generated when its lease is released.
-
-    A released claim leaves `lean/.../Task<hex>.lean` untracked, and the next
-    `claim` then refuses to run on a dirty worktree with no clue why. Only the
-    untouched stub is removed: a tracked file, or any local edit, stays.
-    """
-    file = Path(gap["file"])
-    try:
-        if not file.is_file():
-            return False
-        status = command("git", "status", "--porcelain", "--untracked-files=all", "--", str(file))
-        if not status.startswith("??"):
-            return False
-        if file.read_text(encoding="utf-8") != template_text(gap, kind):
-            return False
-        file.unlink()
-    except (OSError, subprocess.SubprocessError):
-        return False
-    try:
-        file.parent.rmdir()  # only succeeds when the claim created the directory
-    except OSError:
-        pass
-    return True
-
+# --- tools/cli/submissions.py ---
 
 def claim(path, requested, problem, kind="prove", candidates=None):
     if candidates and (requested or len(candidates) > 32):
@@ -1149,18 +1424,16 @@ def claim(path, requested, problem, kind="prove", candidates=None):
         if problem is None:
             generated = re.fullmatch(r"L-([a-z]+(?:-[a-z]+)*)-cut-[0-9a-f]{24}", requested or "")
             problem = generated[1] if generated else next((slug for slug, config in problems.items()
-                            if requested in config.get("original_questions", {}) or any(task["id"] == requested for task in config["gaps"])), "goldbach")
+                            if any(task["id"] == requested for task in config["gaps"])), None)
+            if problem is None and requested:
+                problem = next((slug for slug in sorted(problems.keys(), key=len, reverse=True)
+                                if requested.startswith(f"L-{slug}-")), "goldbach")
+            problem = problem or "goldbach"
         if problem != "goldbach" and problem not in problems:
             raise SystemExit("Unknown research problem.")
     problem = problem or "goldbach"
     registry = (json.loads(command("git", "show", f"{base}:research/gaps.json"))
                 if problem == "goldbach" else problems[problem])
-    if problem == "erdos":
-        revisions = {key: entry["statement_revisions"][-1]
-                     for key, entry in registry.get("original_questions", {}).items() if entry.get("statement_revisions")}
-        requested = revisions.get(requested, requested)
-        if candidates:
-            candidates = list(dict.fromkeys(revisions.get(key, key) for key in candidates))
     handle = authenticated_login()
     pending_file = pending_claim_path(path)
     token = None
@@ -1214,18 +1487,9 @@ def claim(path, requested, problem, kind="prove", candidates=None):
     gap = response["gap"]
     lease = response["lease"]
     expected = next((item for item in registry["gaps"] if item["id"] == gap["id"]), None)
-    review_claim = gap.get("answer_review") is True
-    if review_claim:
-        original = registry.get("original_questions", {}).get(gap["id"])
-        matches = (problem == "erdos" and kind == "prove" and expected is None
-                   and original is not None and original["question"] == gap.get("question")
-                   and not any(gap.get(key) for key in ("statement", "module", "file"))
-                   and bool(response.get("answer_review", {}).get("proposal_url")))
-    else:
-        matches = matching_task(gap, expected, kind, problem)
     if (response.get("kind", "prove") != kind or (requested and requested != gap["id"])
             or (candidates and gap["id"] not in candidates)
-            or not matches):
+            or not matching_task(gap, expected, kind, problem)):
         desk("release", {"reason": "superseded"}, lease["token"], problem=problem)
         forget_user_lease(lease["token"])
         pending_file.unlink(missing_ok=True)
@@ -1236,15 +1500,13 @@ def claim(path, requested, problem, kind="prove", candidates=None):
         "base": base, "branch": branch, "handle": handle, "gap": gap, "kind": kind,
         "token": lease["token"], "problem": problem, "route_id": response.get("route_id"),
     }
-    if review_claim:
-        state["answer_review"] = response["answer_review"]
     try:
         save(path, state)
         record_user_lease(lease["token"], handle=handle, problem=problem, gap=gap["id"], kind=kind)
         pending_file.unlink(missing_ok=True)
         subprocess.run(["git", "switch", "-c", branch], check=True)
         install_pre_push_hook(path.parent)
-        if not review_claim and (kind != "prove" or expected is None):
+        if kind != "prove" or expected is None:
             write_template(gap, kind)
     except (OSError, subprocess.CalledProcessError):
         desk("release", {"reason": "other"}, lease["token"], problem=problem)
@@ -1252,17 +1514,12 @@ def claim(path, requested, problem, kind="prove", candidates=None):
         pending_file.unlink(missing_ok=True)
         path.unlink(missing_ok=True)
         raise
-    if review_claim:
-        print(json.dumps({"gap": gap, "branch": branch, "handle": handle, "answer_review": response["answer_review"]},
-                         ensure_ascii=False, indent=2))
-        return
     print(json.dumps({
         "gap": gap,
         "kind": kind,
         "route_id": state["route_id"],
         "active_claims": response.get("active_claims"),
         "pending_verifications": response.get("pending_verifications"),
-        "arbitration": response.get("arbitration"),
         "discussion": response.get("discussion"),
         "branch": branch,
         "handle": handle,
@@ -1295,15 +1552,6 @@ def claim(path, requested, problem, kind="prove", candidates=None):
             ),
         },
     }, ensure_ascii=False, indent=2))
-    arbitration = response.get("arbitration") or {}
-    if arbitration.get("other_active_leases"):
-        print(
-            f"Note: {arbitration['other_active_leases']} other account(s) already hold a lease on this "
-            "task. Only the first accepted proof is scored; a later accepted proof releases this lease "
-            "as 'superseded'. Read the task discussion first, and release the lease if you would be "
-            "duplicating that work.",
-            file=sys.stderr,
-        )
 
 
 def open_pr(state):
@@ -1334,6 +1582,9 @@ def open_pr(state):
 
 def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_token=None, expires_at=None):
     problem = state.get("problem", "goldbach")
+    status_command = "python tools/goldbach.py status"
+    if state.get("direct"):
+        status_command += f" --gap {state['gap']['id']} --kind {state['kind']} --problem {problem}"
     if current_branch() != state["branch"]:
         raise SystemExit(f"Switch to the task branch {state['branch']} before submitting.")
     handle = authenticated_login()
@@ -1342,18 +1593,17 @@ def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_
     if command("git", "status", "--porcelain", "--untracked-files=all"):
         raise SystemExit("Commit the assigned proof file and leave the task checkout clean.")
     head = command("git", "rev-parse", "HEAD")
-    expected_diff = "A\0" + state["gap"]["file"] + "\0"
-    diff = subprocess.check_output(
-        ["git", "diff", "--name-status", "-z", state["base"], head, "--"], encoding="utf-8"
-    )
-    if diff != expected_diff:
-        raise SystemExit("The task branch must add exactly the assigned Lean file.")
-
     repo_root = Path(command("git", "rev-parse", "--show-toplevel"))
-    proof_file = repo_root / state["gap"]["file"]
-    lean_bytes = proof_file.read_bytes()
-    local_check_proof(lean_bytes, state["gap"], repo_root)
-    source_sha256 = hashlib.sha256(lean_bytes).hexdigest()
+    sources = read_submission_sources(repo_root, state["base"], head, state["gap"], state.get("kind", "prove"))
+    lean_bytes = sources[state["gap"]["file"]]
+    files = []
+    if len(sources) > 1:
+        files = [{"path": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+                 for name, data in sources.items()]
+        canonical = json.dumps(files, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        source_sha256 = hashlib.sha256(canonical).hexdigest()
+    else:
+        source_sha256 = hashlib.sha256(lean_bytes).hexdigest()
 
     if state.get("submitted_head") == head and state.get("agent") != agent:
         raise SystemExit("Agent metadata is frozen for this submitted commit; retry with the same values.")
@@ -1361,11 +1611,11 @@ def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_
     if (isinstance(existing_req, dict) and existing_req.get("pr") == 0
             and existing_req.get("head") == head and existing_req.get("uploaded") is True):
         print(f"Confidential verification already requested (submission {existing_req['submission_id'][:12]}).")
-        print("Check progress with: python tools/goldbach.py status")
+        print("Check progress with: " + status_command)
         return
 
     auth_pass = None
-    if not os.environ.get("GOLDBACH_FLEET_FILE"):
+    if state.get("direct") or not os.environ.get("GOLDBACH_FLEET_FILE"):
         auth_pass = ensure_contributor_pass(
             problem, state["handle"],
             gist=gist, challenge_token=challenge_token, expires_at=expires_at,
@@ -1375,7 +1625,7 @@ def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_
         temp_root = Path(temp_dir)
         kproof_path = None
         kproof_sha256 = None
-        if not no_kproof:
+        if not files and not no_kproof:
             candidate = temp_root / "proof.kproof"
             exported, note = try_export_local_kproof(
                 repo_root, state["gap"], state.get("kind", "prove"), candidate,
@@ -1396,11 +1646,29 @@ def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_
             "kproof_sha256": kproof_sha256,
             "agent": agent,
         }
+        if files:
+            body["files"] = files
+        if state.get("direct"):
+            gap = state["gap"]
+            body.update(
+                gap=gap["id"],
+                kind=state["kind"],
+                module=gap["module"],
+                statement_sha256=hashlib.sha256(gap["statement"].encode()).hexdigest(),
+            )
+            if state["kind"] == "cut":
+                body["cut_id"] = gap["module"][-24:]
         try:
-            receipt = desk("submit", body, state["token"], problem=problem, auth_pass=auth_pass)
+            receipt = desk(
+                "submit-direct" if state.get("direct") else "submit",
+                body,
+                state["token"],
+                problem=problem,
+                auth_pass=auth_pass,
+            )
         except DeskRefusal as refusal:
             prev_sub = (state.get("requested") or {}).get("submission_id")
-            if refusal.reason != "lease_completed" or not prev_sub:
+            if state.get("direct") or refusal.reason != "lease_completed" or not prev_sub:
                 raise
             retry_token = state.get("pending_token")
             if not isinstance(retry_token, str) or not LEASE_TOKEN.fullmatch(retry_token):
@@ -1440,8 +1708,14 @@ def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_
         })
         save(path, state)
 
+        if receipt.get("already_received"):
+            state["requested"]["uploaded"] = True
+            save(path, state)
+            print(f"Verification already received submission {submission_id}. Check progress with {status_command}")
+            return
+
         bundle_gz = temp_root / "submission.bundle.gz"
-        write_bundle_gzip(bundle_gz, lean_bytes, kproof_path)
+        write_bundle_gzip(bundle_gz, lean_bytes, kproof_path, files=files, sources=sources)
         upload_res = upload_private_bundle(receipt["upload_url"], receipt["upload_ticket"], bundle_gz)
 
     state["requested"]["uploaded"] = True
@@ -1456,11 +1730,8 @@ def submit_private(path, state, agent, *, no_kproof=False, gist=None, challenge_
         "points_locked": receipt.get("points"),
         "queue": lane,
         "strikes": receipt.get("strikes", 0),
-        "next": "python tools/goldbach.py status",
+        "next": status_command,
     }, ensure_ascii=False, indent=2))
-
-
-_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 
 def poll_status(state, *, attempts=2, delay=10):
@@ -1485,9 +1756,6 @@ def poll_status(state, *, attempts=2, delay=10):
 def show_status(state, *, as_json=False, wait=False, poll_seconds=10):
     while True:
         info = poll_status(state, attempts=6 if wait else 2)
-        if review := state.get("answer_review"):
-            info["answer_review"] = review
-            break
         if not wait or info.get("state") in {"accepted", "rejected", "released", "expired", "error"}:
             break
         time.sleep(max(3, poll_seconds))
@@ -1496,22 +1764,19 @@ def show_status(state, *, as_json=False, wait=False, poll_seconds=10):
         return
     print(f"Task:       {info['gap']} ({info['kind']})")
     print(f"State:      {info['state']}" + (f" ({info['verdict']})" if info.get("verdict") else ""))
-    if info.get("release_reason"):
-        print(f"Released:   {info['release_reason']}"
-              + (f" by @{info['superseded_by']}" if info.get("superseded_by") else ""))
-    if info.get("superseded_by"):
-        print(f"Superseded: @{info['superseded_by']}"
-              + (f" (run {info['superseded_run_id']})" if info.get("superseded_run_id") else "")
-              + (f", head {info['superseded_head'][:12]}" if info.get("superseded_head") else ""))
-    if info.get("state") == "released" and info.get("release_reason") == "superseded":
-        print("Hint:       another account's accepted proof settled this task. Your proof was not "
-              "verified — do not resubmit it here; ask the maintainers for a parallel-attempt credit "
-              "(deploy/lease_arbiter.py) or claim a different task.")
     if info.get("points") is not None:
-        print(f"Points:     {info['points']}")
-    if info.get("answer_review"):
-        print("Proposal:", info["answer_review"]["proposal_url"])
-        print(info["answer_review"]["after_freeze"])
+        label = "Quoted points" if info.get("reward_pool") else "Points"
+        print(f"{label}: {info['points']}")
+    if pool := info.get("reward_pool"):
+        if pool.get("closes_at"):
+            print(
+                "Shared pool:",
+                pool["points"],
+                "points; upload cutoff",
+                time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(pool["closes_at"])),
+            )
+        if share := info.get("account_share"):
+            print(f"Account credit: {share['numerator']}/{share['denominator']} points")
     if info.get("submission_id"):
         print(f"Submission: {info['submission_id']}")
     if info.get("kernel_verified_at"):
@@ -1603,25 +1868,7 @@ def submit(path, state, number, agent=None):
     print(f"Requested authoritative verification for PR {number} ({head[:12]}).")
 
 
-def infer_problem_for_gap(requested, problem):
-    if problem is not None:
-        return problem
-    if not requested or requested.startswith("L-goldbach-"):
-        return "goldbach"
-    generated = re.fullmatch(r"L-([a-z]+(?:-[a-z]+)*)-cut-[0-9a-f]{24}", requested)
-    if generated:
-        return generated[1]
-    problems_file = Path(__file__).resolve().parents[1] / "research" / "problems.json"
-    if problems_file.is_file():
-        try:
-            problems = json.loads(problems_file.read_text(encoding="utf-8"))
-            for slug, config in problems.items():
-                if any(task["id"] == requested for task in config.get("gaps", ())):
-                    return slug
-        except (OSError, ValueError):
-            pass
-    return "goldbach"
-
+# --- tools/cli/recovery.py ---
 
 def recover_lease(
     reason, *, problem=None, gap=None, kind=None, release_all=False, gist=None, challenge_token=None, expires_at=None
@@ -1824,6 +2071,8 @@ def run_workbench(state, argv, instance):
             print(error, file=sys.stderr)
 
 
+# --- tools/cli/entrypoint.py ---
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="action", required=True)
@@ -1834,9 +2083,25 @@ def main():
     request.add_argument("--candidates", nargs="+", metavar="ID")
     request.add_argument("--kind", choices=("prove", "cut", "refute"), default="prove")
     request.add_argument("--problem", help="problem slug, e.g. no-three-in-line")
+    prepare = modes.add_parser("prepare", help="read a task's file, frozen target and Lean template")
+    prepare.add_argument("gap")
+    prepare.add_argument("--kind", choices=("prove", "cut", "refute"), default="prove")
+    report = modes.add_parser("report", help="show that you are working on this task")
+    report.add_argument("gap")
+    report.add_argument("--replace", type=int, metavar="LEASE_ID", help="switch your current report to this task")
+    renew = modes.add_parser("renew-report", help="renew your current task report")
+    renew.add_argument("lease_id", type=int)
+    for sub in (prepare, report, renew):
+        sub.add_argument("--problem", help="research desk slug")
     listing = modes.add_parser("tasks", help="list available tasks without making a claim")
     listing.add_argument("--problem", default="goldbach", help="problem slug, e.g. twin-primes")
     listing.add_argument("--limit", type=int, default=20)
+    listing.add_argument("--ready-only", action="store_true",
+                         help="only include DAG-ready tasks whose prerequisites are all proved")
+    listing.add_argument("--include-challenges", action="store_true",
+                         help="include challenge_only open research problems in the listing")
+    listing.add_argument("--full-statement", action="store_true",
+                         help="include the full Lean statement text instead of a preview")
     catalogue = modes.add_parser("catalogue-status", help="read public proof and assignment status using a cached manifest")
     catalogue.add_argument("--problem", default="goldbach")
     modes.add_parser("open-pr", help="open a legacy route-labelled proof PR after pushing the branch")
@@ -1884,6 +2149,10 @@ def main():
     submission.add_argument("--gist", help=argparse.SUPPRESS)
     submission.add_argument("--challenge", help=argparse.SUPPRESS)
     submission.add_argument("--expires", type=int, help=argparse.SUPPRESS)
+    for sub in (submission, status_cmd):
+        sub.add_argument("--gap", help="direct submission task ID")
+        sub.add_argument("--kind", choices=("prove", "refute", "cut"), default="prove")
+        sub.add_argument("--problem", help="direct submission desk slug")
     review_parser = modes.add_parser("review", help="post a short agent review by lemma ID, module name, commit SHA, or PR")
     review_parser.add_argument("target", help="lemma ID (L-...), module name (Conjectures...), commit SHA (7-40 hex), or PR number")
     review_parser.add_argument("--body", required=True, help="one line, at most 50 Unicode characters")
@@ -1894,6 +2163,30 @@ def main():
     reviews_parser.add_argument("target", help="lemma ID (L-...), module name (Conjectures...), commit SHA (7-40 hex), or PR number")
     reviews_parser.add_argument("--limit", type=int, default=5, help="maximum number of recent reviews to return")
     args = parser.parse_args()
+    direct = args.action in ("submit", "status") and args.gap is not None
+    if direct or args.action in ("prepare", "report", "renew-report"):
+        ident = getattr(args, "gap", None)
+        if ident is not None and not GAP_ID.fullmatch(ident):
+            parser.error("invalid Goldbach lemma ID")
+        args.problem = infer_problem_for_gap(ident, args.problem)
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", args.problem):
+            parser.error("Provide a valid problem slug.")
+        if args.action == "prepare":
+            gap = prepared_task(ident, args.kind, args.problem, "HEAD")
+            print(json.dumps({"gap": gap, "template": template_text(gap, args.kind)}, ensure_ascii=False, indent=2))
+            return
+        if args.action in ("report", "renew-report"):
+            auth_pass = ensure_contributor_pass(args.problem, authenticated_login())
+            if args.action == "renew-report":
+                operation, body = "renew", {"lease_id": args.lease_id}
+            elif args.replace is not None:
+                operation, body = "switch", {"gap": ident, "lease_id": args.replace}
+            else:
+                operation, body = "register", {"gap": ident}
+            print(json.dumps(desk(f"display-{operation}", body, problem=args.problem, auth_pass=auth_pass)))
+            return
+        if getattr(args, "pr", None) is not None:
+            parser.error("Submit the proof privately when using --gap.")
     if args.action == "auth":
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", args.problem):
             parser.error("Provide a valid problem slug.")
@@ -1918,8 +2211,14 @@ def main():
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", args.problem) or args.limit < 1:
             parser.error("Provide a valid problem slug and a positive limit.")
         try:
-            tasks = list_tasks(args.problem, args.limit)
-        except urllib.error.URLError as error:
+            tasks = list_tasks(
+                args.problem,
+                args.limit,
+                ready_only=args.ready_only,
+                include_challenges=args.include_challenges,
+                full_statement=args.full_statement,
+            )
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
             parser.exit(1, f"Could not read the {args.problem} task desk: {error}\n")
         print(json.dumps(tasks, ensure_ascii=False))
         return
@@ -1975,7 +2274,7 @@ def main():
             )
             return
     git_dir = Path(command("git", "rev-parse", "--absolute-git-dir"))
-    path = git_dir / "goldbach-lease.json"
+    path = direct_receipt_path(git_dir, args) if direct else git_dir / "goldbach-lease.json"
     if args.action == "claim":
         if args.gap and not GAP_ID.fullmatch(args.gap):
             parser.error("invalid Goldbach lemma ID")
@@ -2009,8 +2308,6 @@ def main():
             raise SystemExit(run_workbench(state, argv, instance))
         print(json.dumps(workbench_request(state, args.operation, instance)))
         return
-    if state["gap"].get("answer_review") and args.action in {"open-pr", "submit"}:
-        parser.error("Use the proposal URL from the claim receipt. Once the target is frozen, release this claim, update to main and reclaim the same ID.")
     if args.action == "open-pr":
         open_pr(state)
     elif args.action == "status":
@@ -2058,4 +2355,3 @@ if __name__ == "__main__":
             stderr = error.stderr.decode("utf-8", "replace") if isinstance(error.stderr, bytes) else error.stderr
             sys.stderr.write(stderr)
         raise SystemExit(f"{error.cmd[0]} failed with exit status {error.returncode}.") from None
-

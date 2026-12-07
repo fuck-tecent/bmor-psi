@@ -70,6 +70,8 @@ Nginx strips the /goldbach/ prefix on movan.tech and forwards to the HTTPS servi
 
 ## Jenkins 生产 CI
 
+CI 主机的 `goldbach-ci-site-runner.service` 默认用 Leck 核验投稿源码。受信快照、缓存和发布步骤见 [Goldbach 源码核验](jenkins/leck/README.md)。
+
 Jenkins 运行在 `114.55.113.128`。GitHub App 经 HTTPS 投递签名事件。Lean 验证使用固定版 Lean 与 Mathlib，接受最多 2 MiB 的单个证明文件。沙箱禁网且不挂载凭据，当前最多并行 4 路，每个 Lean 沙箱最多使用 8 个逻辑 CPU 和 16 GiB 内存。首发关闭 GRH 验证。
 
 Jenkins 仅在产生 `ACCEPTED` 或 `REJECTED` 后向网站发送签名裁决，任务台与 GitHub Checks 分别排队重试。生产网站校验 `X-Goldbach-Signature` 中的原始请求体 HMAC-SHA256。GitHub App 私钥、Webhook 密钥和任务台签名密钥通过服务器私有文件和 systemd 凭据提供。

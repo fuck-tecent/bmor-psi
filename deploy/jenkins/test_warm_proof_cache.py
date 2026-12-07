@@ -105,3 +105,39 @@ class WarmSweepTests(unittest.TestCase):
              self.assertLogs(level="WARNING"):
             self.assertEqual(sweep(self.base, self.cache, self.root, ["Lib.A", "Lib.B"], 1), 1)
         self.assertEqual(calls.call_count, 1)
+
+    def test_leck_release_change_finishes_current_group_then_reloads(self):
+        live = True
+        def run(base, verified, names, cache, root, runtime):
+            nonlocal live
+            self.assertEqual(names, ("Main",))
+            live = False
+            return {"Main", "Lib.A"}
+
+        with patch("warm_proof_cache.warm_group", side_effect=run) as calls:
+            result = sweep(self.base, self.cache, self.root, ["Main", "Lib.A", "Lib.B"],
+                           runtime=object(), still_current=lambda: live)
+        self.assertIsNone(result)
+        self.assertEqual(calls.call_count, 1)
+
+    def test_leck_uses_module_records_and_skips_dependencies_already_warmed(self):
+        def run(base, verified, names, *args):
+            return {"Main", "Lib.A"} if names == ("Main",) else set(names)
+
+        with patch("warm_proof_cache.warm_group", side_effect=run) as calls:
+            self.assertEqual(sweep(self.base, self.cache, self.root, ["Main", "Lib.A", "Lib.B"],
+                                   runtime=object()), 0)
+        self.assertEqual([call.args[2] for call in calls.call_args_list], [("Main",), ("Lib.B",)])
+
+    def test_leck_does_not_carry_coverage_across_changed_sources(self):
+        new = self.snapshot("replacement")
+        current = Mock(spec=Path)
+        current.resolve.return_value = self.base
+        def run(*args):
+            current.resolve.return_value = new
+            return {"Main", "Lib.A"}
+
+        with patch("warm_proof_cache.snapshot_generation", return_value="same"), \
+             patch("warm_proof_cache.warm_group", side_effect=run) as calls:
+            self.assertIsNone(sweep(current, self.cache, self.root, ["Main", "Lib.A"], runtime=object()))
+        self.assertEqual(calls.call_count, 1)

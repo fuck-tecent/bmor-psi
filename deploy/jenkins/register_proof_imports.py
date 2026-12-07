@@ -50,16 +50,26 @@ def merge_pending_import_pull(app, repo, pull):
     Registration only ever adds module names to `imports` arrays, every registered module
     must match main byte for byte, and the PR refuses to build if any other field would
     change, so a green catalogue check is the same evidence a maintainer would review.
-    A pull request that no longer merges cleanly is closed so the next round regenerates
-    it against current main.
+    A pull request that no longer merges cleanly — or whose catalogue check failed against
+    an older `main` — is closed so the next round regenerates it against current main.
     """
     number = pull["number"]
-    head = (pull.get("head") or {}).get("sha")
+    head_info = pull.get("head") or {}
+    head = head_info.get("sha")
+    head_ref = head_info.get("ref", "")
     query = urlencode({"check_name": "Goldbach CI / catalogue PR", "per_page": 20})
     runs = app.request("GET", f"{repo}/commits/{head}/check-runs?{query}")["check_runs"]
-    if not any(run.get("head_sha") == head and run.get("name") == "Goldbach CI / catalogue PR"
-               and run.get("status") == "completed" and run.get("conclusion") == "success"
-               for run in runs):
+    matching = [
+        run for run in runs
+        if run.get("head_sha") == head and run.get("name") == "Goldbach CI / catalogue PR"
+    ]
+    if not any(run.get("status") == "completed" and run.get("conclusion") == "success" for run in matching):
+        if matching and all(run.get("status") == "completed" for run in matching):
+            current_main = app.request("GET", f"{repo}/git/ref/heads/main")["object"]["sha"]
+            if head_ref != f"{BRANCH}-{current_main[:12]}":
+                app.request("PATCH", f"{repo}/pulls/{number}", {"state": "closed"})
+                logging.info("Closed stale failed import PR #%s (main is now %s)", number, current_main[:12])
+                return False
         logging.info("Import PR #%s is waiting for its catalogue check", number)
         return False
     detail = app.request("GET", f"{repo}/pulls/{number}")

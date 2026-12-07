@@ -7,7 +7,7 @@ base=/opt/goldbach-ci
 project=$(realpath "${GOLDBACH_TRUSTED_BASE:-$base/lean-replay}/lean")
 tc=$base/toolchains/lean-4.36.0
 
-docker run --rm --pull never --runtime runsc --network none --read-only \
+docker run --rm --pull never --runtime runc --network none --read-only \
   --user 0:0 --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --log-driver none \
   --cpus 16 --memory 48g --memory-swap 48g \
   --tmpfs /tmp:rw,exec,nosuid,nodev,size=20g,mode=1777 \

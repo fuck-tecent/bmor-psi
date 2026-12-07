@@ -10,7 +10,7 @@ For each module the script
   2. checks that every community import is a verified-style module
      `Conjectures.<Problem>.<Lemma>` that exists under `lean/`,
   3. prints the transitive community dependency closure and its size (the
-     platform limit is 16).
+     platform limit is 32).
 
 It does not compile anything. Use `cd lean && lake build <module>` for that.
 """
@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import goldbach  # noqa: E402
 
-MAX_COMMUNITY_DEPS = 16
+MAX_COMMUNITY_DEPS = 32
 
 
 def module_path(mod: str) -> pathlib.Path:

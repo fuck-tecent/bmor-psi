@@ -15,7 +15,7 @@ GRH_PATHS = {
     "deploy/jenkins/check-grh.sh", ".github/workflows/grh.yml",
 }
 PROOF_PATH = re.compile(
-    r"lean/Conjectures/[A-Z][A-Za-z0-9]*/[A-Z][A-Za-z0-9]*\.lean"
+    r"lean/Conjectures/(?:[A-Z][A-Za-z0-9]*/)+[A-Z][A-Za-z0-9]*\.lean"
 )
 
 

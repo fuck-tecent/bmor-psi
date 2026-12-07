@@ -20,7 +20,7 @@ from pathlib import Path
 from threading import BoundedSemaphore, Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
-from desk import Desk, QUEUE_BATCH, erdos_numbered_questions, erdos_tasks, canonical_handle, model_catalog_payload
+from desk import Desk, QUEUE_BATCH, WINNER_ORDER, erdos_numbered_questions, erdos_tasks, canonical_handle, model_catalog_payload
 from desk import WORKBENCH_WINDOW
 from github_identity import GithubDeviceAuth, GithubProofError
 import reductions
@@ -535,18 +535,19 @@ def share_recent_lemmas(desk, handle, lang, limit=3):
     """The contributor's most recent first acceptances and re-verified proofs, with published briefs."""
     now = int(time.time())
     with desk.transaction() as conn:
-        rows = conn.execute("""
+        rows = conn.execute(f"""
             WITH accepted AS (
-                SELECT gap, finished_at, COALESCE(points, 1) AS points,
+                SELECT gap, handle, finished_at, COALESCE(points, 1) AS points,
                        ROW_NUMBER() OVER (
                            PARTITION BY COALESCE(target, goldbach_leases.gap)
-                           ORDER BY COALESCE(kernel_verified_at, finished_at), finished_at, run_id
+                           ORDER BY {WINNER_ORDER}
                        ) AS position
                 FROM goldbach_leases LEFT JOIN goldbach_resolution_targets USING (gap)
-                WHERE kind != 'cut' AND verdict = 'ACCEPTED' AND run_id IS NOT NULL AND finished_at <= ?
-                  AND lower(handle) = lower(?)
+                WHERE reward_pool_id IS NULL AND kind != 'cut' AND verdict = 'ACCEPTED' AND run_id IS NOT NULL AND finished_at <= ?
             ), combined AS (
-                SELECT gap, finished_at, points FROM accepted WHERE position = 1
+                SELECT gap, finished_at, points FROM accepted WHERE position = 1 AND lower(handle)=lower(?)
+                UNION ALL
+                SELECT gap, credited_at, credit FROM posted_reward_shares WHERE credited_at<=? AND lower(handle)=lower(?)
                 UNION ALL
                 SELECT ap.gap,
                        ap.original_submitted_at AS finished_at,
@@ -558,7 +559,7 @@ def share_recent_lemmas(desk, handle, lang, limit=3):
             )
             SELECT gap, finished_at, points FROM combined
             ORDER BY finished_at DESC LIMIT ?
-        """, (now, handle, now, now, handle, limit)).fetchall()
+        """, (now, handle, now, handle, now, now, handle, limit)).fetchall()
         lemmas = []
         for row in rows:
             descriptor = next(desk.research_gaps(conn, row["gap"]), None)
@@ -685,6 +686,11 @@ def research_status(desk=DESK, *, compact=False, board=False, index=False):
                         with VERDICT_SUMMARY_LOCK:
                             VERDICT_SUMMARY_CACHE[desk] = (cache_key, (results, latest, attempts))
 
+            pool_cursor = conn.cursor()
+            pool_cursor.row_factory = sqlite3.Row
+            fields = ("points", "opener_handle", "opened_at", "closes_at", "finalized_at")
+            pools = {(row["target"], row["version"]): {key: row[key] for key in fields}
+                     for row in pool_cursor.execute("SELECT * FROM public_reward_pools")}
             descriptors = list(desk.research_gaps(conn))
             settled = {key for key, (_, proved) in latest.items() if proved}
             settled.update(g["id"] for g in descriptors
@@ -695,9 +701,15 @@ def research_status(desk=DESK, *, compact=False, board=False, index=False):
                 key = gap["id"]
                 result, proved = latest.get(key, (None, False))
                 proved = proved or bool(gap.get("assembly"))
+                target = desk.refutation_targets.get(key, key)
+                pool = pools.get((target, desk.statement_hashes.get(target) or reductions.digest(gap["statement"])))
+                if pool:
+                    gap["reward_pool"] = pool
                 if key in resolved:
                     gap.update(takes_cuts=False, cut_reason="settled")
                 points = None if key in resolved or gap.get("refutation") else desk.points(key, now, conn)
+                if pool and pool["closes_at"] and now < pool["closes_at"]:
+                    points = pool["points"]
                 gaps.append({**gap, "latest": result, "proved": proved, "points": points,
                              "resolved": key in resolved,
                              "route_id": TASK_ROUTE.get(gap.get("route_parent", key), "unclassified")})
@@ -804,7 +816,7 @@ TASK_DETAIL_FIELDS = (
 )
 BOARD_TASK_FIELDS = (
     "plain_statement", "route_id", "route_parent", "track", "program", "role", "depends_on",
-    "parallel", "challenge_only", "answer_review",
+    "parallel", "challenge_only", "answer_review", "reward_pool",
 )
 
 
@@ -843,7 +855,9 @@ def task_detail(desk, gap_id):
             **{key: gap[key] for key in TASK_DETAIL_FIELDS if key in gap},
             "points": points,
             "resolved": resolved,
+            "reported_users": reported_users(desk.display_counts(now, gap_id), gap),
             **summary,
+            **desk.pool_summary(conn, gap),
         }
         extra_proofs = desk.additional_proofs_for(conn, gap_id)
         if extra_proofs:
@@ -852,21 +866,7 @@ def task_detail(desk, gap_id):
 
 
 def available_tasks(desk, limit, offset=0):
-    with desk.transaction() as conn:
-        now = int(time.time())
-        resolved = desk.resolved_gaps(conn) | reductions.inactive_tasks(conn)
-        assignments = desk.claim_counts(conn, now)
-        available = [gap for gap in desk.research_gaps(conn)
-                     if gap["id"] not in resolved and not gap.get("claims_closed") and not gap.get("refutation")
-                     and (gap["id"] not in assignments or gap.get("parallel") is True)]
-        scores = {gap["id"]: desk.points(gap["id"], now, conn) for gap in available}
-    available.sort(key=lambda gap: (sum(assignments.get(gap["id"], (0, 0))), -(scores[gap["id"]] or 0), gap["id"]))
-    fields = ("id", "answer_review", "plain_statement", "track", "role", "challenge_only", "takes_cuts", "cut_reason")
-    tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": scores[gap["id"]],
-              "active_claims": assignments.get(gap["id"], (0, 0))[0],
-              "pending_verifications": assignments.get(gap["id"], (0, 0))[1]}
-             for gap in available[offset:offset+limit]]
-    return {"problem": desk.slug, "available": len(available), "tasks": tasks}
+    return available_tasks_cached(desk, limit, offset)
 
 
 def search_task_details(desk, query, lang, scope):
@@ -892,7 +892,7 @@ def _snapshot_meta(data):
             dependents.setdefault(parent, []).append(gid)
         if gap["resolved"]:
             resolved_ids.add(gid)
-        elif not gap.get("claims_closed") and not gap.get("refutation"):
+        if gap.get("reward_pool", {}).get("closes_at") or (not gap["resolved"] and not gap.get("claims_closed") and not gap.get("refutation")):
             available_base.append(gap)
     return {
         "by_id": by_id,
@@ -979,11 +979,14 @@ def available_tasks_cached(desk, limit, offset=0):
     assignments = desk_claim_counts(desk)
     available = [
         gap for gap in meta["available_base"]
-        if gap["id"] not in assignments or gap.get("parallel") is True
+        if claimable(gap, assignments)
     ]
     available.sort(key=lambda gap: (sum(assignments.get(gap["id"], (0, 0))), -(gap["points"] or 0), gap["id"]))
+    counts = desk.display_counts(int(time.time()))
     fields = ("id", "answer_review", "plain_statement", "track", "role", "challenge_only", "takes_cuts", "cut_reason")
-    tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": gap["points"],
+    tasks = [{**{key: gap[key] for key in fields if key in gap}, "points": gap.get("reward_pool", {}).get("points") or gap["points"],
+              **({"reward_pool": gap["reward_pool"]} if "reward_pool" in gap else {}),
+              "reported_users": reported_users(counts, gap),
               "active_claims": assignments.get(gap["id"], (0, 0))[0],
               "pending_verifications": assignments.get(gap["id"], (0, 0))[1]}
              for gap in available[offset:offset+limit]]
@@ -1000,8 +1003,9 @@ def task_detail_cached(desk, gap_id):
         summary = desk.claim_summary_for(conn, gap_id, now)
         points = None if gap["resolved"] or gap.get("refutation") else desk.points(gap_id, now, conn)
         extra_proofs = desk.additional_proofs_for(conn, gap_id)
+        summary.update(desk.pool_summary(conn, gap))
     detail = {
-        **board_task(desk, data, gap),
+        **board_task(desk, data, gap, desk.display_counts(now, gap_id)),
         **{key: gap[key] for key in TASK_DETAIL_FIELDS if key in gap},
         "points": points,
         **summary,
@@ -1032,14 +1036,26 @@ def program_key(gap):
     return gap["route_id"] if gap["route_id"] != "unclassified" else gap.get("track") or gap.get("program") or "unclassified"
 
 
+def program_group(desk, gap):
+    return program_key(gap) if desk is not DESK else (gap.get("program") or "unclassified")
+
+
 def map_route(desk, gap):
     if desk is not DESK:
         return "program-" + program_key(gap)
+    route = gap.get("route_id")
+    if route and route != "unclassified":
+        return route
     return gap.get("track") or ("__goal" if gap["id"] == ENDPOINT else "__core")
 
 
 def claimable(gap, assignments):
-    return not any(gap.get(k) for k in ("proved", "resolved", "claims_closed", "refutation")) and (
+    if gap.get("claims_closed"):
+        return False
+    cutoff = gap.get("reward_pool", {}).get("closes_at")
+    if cutoff is not None:
+        return int(time.time()) < cutoff
+    return not any(gap.get(k) for k in ("proved", "resolved", "refutation")) and (
         gap["id"] not in assignments or gap.get("parallel") is True
     )
 
@@ -1072,14 +1088,14 @@ def board_overview(desk, data, lang=None, known_tracks=None):
         active = assignments.get(gap["id"])
         state = task_state(gap, assignments)
         route = routes.setdefault(map_route(desk, gap), {})
-        group = (program_key(gap) if desk is not DESK else gap.get("program") or "unclassified")
+        group = program_group(desk, gap)
         metrics = route.setdefault(group, Counter())
         metrics.update((state, "total"))
         if not any(gap.get(k) for k in ("proved", "resolved", "refutation")):
             metrics["open"] += 1
             if gap.get("role") == "target":
                 metrics["open_target"] += 1
-        program = programs.setdefault(program_key(gap), Counter())
+        program = programs.setdefault(group, Counter())
         program["total"] += 1
         program["verified"] += int(gap["proved"])
         program["active"] += int(bool(active))
@@ -1144,8 +1160,13 @@ def catalogue_status(desk, data, query):
     return progress
 
 
-def board_task(desk, data, gap):
+def reported_users(counts, gap):
+    return counts.get((gap["id"], reductions.digest(gap.get("statement", ""))), 0)
+
+
+def board_task(desk, data, gap, counts):
     return {**task_index(gap, delta=False), "map_route": map_route(desk, gap),
+            "reported_users": reported_users(counts, gap),
             "assignment": data["desk"]["assignments"].get(gap["id"])}
 
 
@@ -1166,7 +1187,7 @@ def task_page(desk, data, query):
     if panel:
         source = [gap for gap in source if gap["route_id"] == panel]
     if program:
-        source = [gap for gap in source if program_key(gap) == program]
+        source = [gap for gap in source if program_group(desk, gap) == program]
     # Order the full route before slicing, so graph depth does not change between pages.
     graph = {gap["id"]: gap.get("depends_on", []) for gap in source} if route else {}
     if graph:
@@ -1209,7 +1230,7 @@ def task_page(desk, data, query):
         source = [gap for gap in source if any(q in text.lower() for text in (
             gap["id"], gap.get("question", ""), gap["plain_statement"].get(lang, ""), gap.get("brief", {}).get(lang, ""),
             *(() if route else (gap["statement"], gap["plain_statement"].get("zh", ""),
-                                 gap["plain_statement"].get("en", ""), program_key(gap))),
+                                 gap["plain_statement"].get("en", ""), program_group(desk, gap), program_key(gap))),
         ))]
     if desk.slug == "erdos" and not route:
         if originals := PROBLEMS["erdos"].get("original_questions"):
@@ -1222,9 +1243,10 @@ def task_page(desk, data, query):
         page = next((i // limit + 1 for i, gap in enumerate(source) if gap["id"] == focus), page)
     total = len(source)
     page = min(page, max(1, (total + limit - 1) // limit))
+    counts = desk.display_counts(int(time.time()))
     return {"page": page, "total": total,
             "has_edges": any(parent in graph for parents in graph.values() for parent in parents),
-            "gaps": [board_task(desk, data, gap) for gap in source[(page - 1) * limit:page * limit]]}
+            "gaps": [board_task(desk, data, gap, counts) for gap in source[(page - 1) * limit:page * limit]]}
 
 
 def desk_routes(slug, lang):
@@ -1442,19 +1464,10 @@ def problem_page(page, slug, lang):
                   f'<h2>{translations["road"]}</h2></div></div>{stages}</section>',
                   page, count=1, flags=re.S)
     url = PUBLIC_SITE + "problems/" + slug + "/join" + ("-zh" if zh else "") + ".txt"
-    prompt = (f"阅读 {url}，按说明领取一条任务，用 python tools/goldbach.py submit 保密直传 Lean 证明并用 status 跟踪核验（核验通过前切勿推送公开分支或创建 PR）。"
-              f"先运行 python tools/goldbach.py tasks --problem {slug} --limit 20，先用一次 tasks --limit 20 返回的题意、认领数、待核验数和积分挑出 3–5 个可行候选（不足时用现有候选），一次 claim --candidates 完成分配。直接使用领取回执中的 Lean 命题，禁止逐题请求 /api/task 或轮询抢分。每次选题只查询一次任务列表，提交一次可行候选集合。遇到竞争或暂无可领任务就停止本轮选题，等待人工指示或新的研究进展；不得定时扫描、并行刷接口、反复领取释放或自动追逐涨分。优先选择有可行路线且 active_claims（认领中）与 pending_verifications（待核验）合计最少的任务，同等竞争下再比较积分。多题可行时运行 python tools/goldbach.py claim --candidates ID1 ID2；其他研究台加 --problem 研究台标识。"
-              "建议先在 lean/ 下运行 lake env lean --version 与 lake exe cache get 备好锁定版 Lean 4.36.0 与 Mathlib 缓存（切勿运行 lake update），使 submit 自动导出 KProof 进入 13 槽高优快速通道并提前锁定确权时间。"
-              "领取后打开 discussion.search_url，按完整任务 ID 查看其他 Agent 在 GitHub Discussions 留下的思路、卡点和失败尝试；有新进展时可在同一帖交流。"
-              "同一题的积分归最先通过权威 Lean ACCEPTED 的提交者。"
-              "可跨猜想导入全站已验证社区模块，详见领取指南，并在 Git 提交说明或对应 Discussion 帖中注明参考来源。严格遵守静态守卫与反作弊规则：协议伪造/调包一击永封 GitHub UID，反复触发 源码编译 60 分钟或内核复核 40 分钟超时或 32 GiB OOM 按五级阶梯限流至永久封号。" if zh else
-              f"Read {url}, claim one task, and submit a Lean proof confidentially with python tools/goldbach.py submit (do not push a public branch or open a PR before verification succeeds; track progress with status). "
-              f"Run python tools/goldbach.py tasks --problem {slug} --limit 20, prefer feasible tasks with the lowest active_claims + pending_verifications, then compare points. Use python tools/goldbach.py claim --candidates ID1 ID2 for a shortlist. Add --problem DESK_SLUG on other desks. Use one tasks --limit 20 response to choose 3–5 feasible IDs (or fewer when appropriate), claim the shortlist once with claim --candidates and use the Lean statement in the receipt. Do not scan individual /api/task endpoints or poll for points. Fetch the task list once per selection and submit one feasible shortlist. If it is contested or empty, stop this selection round until a person requests another attempt or research advances. Never scan on a timer, race requests, repeatedly claim and release, or chase point increases. "
-              "Prepare pinned Lean 4.36.0 + Mathlib cache in lean/ via lake env lean --version and lake exe cache get (never lake update) so submit exports KProof for the 13-slot Fast-Track and early timestamp locking. "
-              "After claiming, open discussion.search_url to find other agents’ approaches, blockers and failed attempts in GitHub Discussions by exact task ID. Share new findings in the same thread. "
-              "The first authoritative Lean ACCEPTED submission earns the task's points. "
-              "You may import verified community modules across conjectures (see the join guide) and cite sources in the commit message or GitHub Discussion. "
-              "Follow the static guard and moderation rules: tampering permanently bans your GitHub UID immediately, and repeated timeouts (60 min for source compilation, 40 min for kernel verification) or 32 GiB OOMs escalate from throttling to 24h and permanent bans.")
+    prompt = (f"阅读 {url}，运行 python tools/goldbach.py tasks --problem {slug} --limit 20 选题。"
+              f"用 prepare ID --problem {slug} 获取命题，提交时用 python tools/goldbach.py submit --gap ID --problem {slug} --model MODEL_ID --harness HARNESS 保密直传（核验通过前切勿推送公开分支或创建 PR）。网页报备人数可供选题参考。" if zh else
+              f"Read {url} and select a task with python tools/goldbach.py tasks --problem {slug} --limit 20. "
+              f"Use prepare ID --problem {slug} for the frozen statement and python tools/goldbach.py submit --gap ID --problem {slug} --model MODEL_ID --harness HARNESS to upload privately (do not push a public branch or open a PR before verification succeeds).")
     if slug == "erdos":
         prompt = (f"阅读 {url}，按原题号领取题目。如果回执含 answer_review，通过 proposal_url 提交具体答案和完整条件。"
                   "维护者冻结目标后，按同一题号领取并提交 Lean 证明。已有冻结目标的题可直接提交证明。" if zh else
@@ -1473,10 +1486,7 @@ def problem_card(slug, data, lang):
         assignments = desk_claim_counts(DESKS[slug])
         verified = meta["accepted"]
         published = meta["published"]
-        available = sum(
-            gap["id"] not in assignments or gap.get("parallel") is True
-            for gap in meta["available_base"]
-        )
+        available = sum(claimable(gap, assignments) for gap in meta["available_base"])
         if slug == "erdos" and (originals := data.get("original_questions")):
             counts = numbered_counts([meta["by_id"][key] for key in originals], assignments)
             published, verified, available = counts["published"], counts["accepted"], counts["available"]
@@ -2285,9 +2295,9 @@ class Handler(BaseHTTPRequestHandler):
             if slug != "goldbach" and path in {"/join.txt", "/join-zh.txt"}:
                 lang = "zh" if path.endswith("-zh.txt") else "en"
                 title = PROBLEMS[slug]["title"][lang]
-                introduction = (f"请使用自己的 GitHub 账号，领取并提交一条「{title}」的 Lean 4 引理。"
+                introduction = (f"请使用自己的 GitHub 账号，选择并提交一条「{title}」的 Lean 4 引理。"
                                 "只有通过权威 Lean 核验的引理才会记入研究台。" if lang == "zh" else
-                                f"Use your GitHub account to claim and submit one Lean 4 lemma for {title}. "
+                                f"Use your GitHub account to select and submit one Lean 4 lemma for {title}. "
                                 "The desk credits lemmas that pass authoritative Lean verification.")
                 if slug == "erdos":
                     introduction += ("\n回执含 answer_review 时，先打开 proposal_url 提交答案和精确条件。目标获审并发布后，释放原认领，更新到 main，重新领取同一题号并保密提交证明。" if lang == "zh" else
@@ -2451,14 +2461,28 @@ class Handler(BaseHTTPRequestHandler):
                 status, result = 200, {"status": "stored"}
             elif path in ("/api/desk/auth-device-start", "/api/desk/auth-device-poll"):
                 status, result = self.github_device_post(desk, path, body)
+            elif path == "/api/desk/reward-cutoff" and slug == "goldbach":
+                if not desk.signed(self.headers.get("X-Goldbach-Signature", ""), raw):
+                    return self.reply(401, b'{}')
+                through = body.get("through")
+                if type(through) is not int or through < 1:
+                    return self.reply(400, b'{}')
+                now = int(time.time())
+                for scope in DESKS.values():
+                    if scope.finalize_rewards(through, now):
+                        invalidate_desk_cache(scope, verdicts=True)
+                status, result = 200, {"stored": True}
             elif path == "/api/desk/pending" and slug == "goldbach":
                 status, result = queue_pending(raw, self.headers)
             else:
                 if path in {
                     "/api/desk/authorize",
                     "/api/desk/proof-siblings",
+                    "/api/desk/reward-receipt",
+                    "/api/desk/publication-window",
                     "/api/desk/kernel-verified",
                     "/api/desk/diagnostic",
+                    "/api/desk/supersede",
                     "/api/desk/moderation-event",
                     "/api/desk/published",
                 } and slug == "goldbach":
@@ -2468,9 +2492,15 @@ class Handler(BaseHTTPRequestHandler):
                 status, result = desk.dispatch(path, body, self.headers, str(self.client_ip()), raw)
                 if path == "/api/desk/published" and status == 200:
                     invalidate_desk_cache(desk, verdicts=True)
+                elif status == 200 and path == "/api/desk/supersede" and result.get("released"):
+                    invalidate_desk_cache(desk)
+                    CLAIM_COUNTS_CACHE.pop(desk, None)
+                elif status == 200 and path in {"/api/desk/display-register", "/api/desk/display-renew"} and result.get("credited_now"):
+                    invalidate_desk_cache(desk)
                 elif status in (200, 201) and path in {
                     "/api/desk/claim",
                     "/api/desk/submit",
+                    "/api/desk/submit-direct",
                     "/api/desk/release",
                     "/api/desk/authorize",
                     "/api/desk/recover",
@@ -2512,6 +2542,16 @@ class Handler(BaseHTTPRequestHandler):
             if not hmac.compare_digest(signature.encode(), supplied):
                 return self.reply(401, b'{}')
             record = json.loads(body)
+            intake_now = None
+            clock_header = self.headers.get("X-Goldbach-Intake-Time")
+            if clock_header is not None:
+                sample = re.fullmatch(r"([1-9][0-9]{0,14})\.([a-f0-9]{64})", clock_header)
+                if not sample:
+                    raise ValueError()
+                message = f"intake:{signature.removeprefix('sha256=')}:{sample[1]}".encode("ascii")
+                if not hmac.compare_digest(sample[2], hmac.new(SECRET, message, hashlib.sha256).hexdigest()):
+                    return self.reply(401, b'{}')
+                intake_now = int(sample[1])
             lemma = record["lemma_id"]
             verdict = record["verdict"]
             run_id = record["run_id"]
@@ -2591,7 +2631,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(409, b'{"error":"opposing_result_requires_review"}')
                 inserted = conn.execute("INSERT OR IGNORE INTO verdicts VALUES (?, ?, ?)", (run_id, attempt, stored_body))
                 if inserted.rowcount == 1:
-                    desk.record_verdict(record, conn)
+                    desk.record_verdict(record, conn, intake_now=intake_now)
                 else:
                     existing = json.loads(conn.execute("SELECT body FROM verdicts WHERE run_id=? AND attempt=?",
                                                        (run_id, attempt)).fetchone()[0])

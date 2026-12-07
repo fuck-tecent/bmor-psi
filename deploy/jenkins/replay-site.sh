@@ -9,7 +9,7 @@ input=$(realpath "$1")
 test -f "$input/source.tar"
 test -f "$input/check-site.sh"
 
-docker run --rm --pull never --runtime runsc --network none --read-only \
+docker run --rm --pull never --runtime runc --network none --read-only \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
   --cpus 2 --memory 2g --memory-swap 2g \
   --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 \

@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 from github_app import GitHubApp, RateLimited
 from kernel_replay_cache import snapshot_generation
+from seed_verified_imports import export_records, seed
 from merge_proofs import (PreparedPR, PrivateProof, ProofSnapshot, REPO, TRUST_FILES, SkipMerge, drain, git_blob, main,
                           merge, prune_snapshots, snapshot_for, sync_published_catalogue, verify_dependency)
 
@@ -130,13 +131,14 @@ class MergeProofTests(unittest.TestCase):
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         def upload(path):
-            return PrivateProof(path, {}, hashlib.sha256(self.proof).hexdigest(), self.proof, "alice",
+            return PrivateProof(path, {}, {path: (None, hashlib.sha256(self.proof).hexdigest())},
+                                {path: self.proof}, "alice",
                                 "alice@example.org", "Proof")
         items = {1: upload("lean/Conjectures/Goldbach/A.lean"), 2: PreparedPR(self.file, {}, self.proof, None),
                  3: upload("lean/Conjectures/Goldbach/C.lean"), 4: upload(self.file)}
         jobs = [(n, 55 if n == 2 else 0, self.head, json.dumps(self.record | {"kind": "cut"}), 0) for n in items]
         def publish(repo, app, tasks, base, dry_run):
-            return {n: (self.merged, item.path, item.content) for n, item in tasks}
+            return {n: (self.merged, item.path, item.sources) for n, item in tasks}
         with patch("merge_proofs.eligible", return_value=jobs), \
              patch("merge_proofs.preflight", side_effect=lambda job, *args: items[job.id]), \
              patch("merge_proofs.ProofGit"), patch("merge_proofs.private_batch", side_effect=publish) as batch, \
@@ -243,6 +245,36 @@ class MergeProofTests(unittest.TestCase):
                          [(1, "merged"), (2, "skipped"), (3, "retry"), (4, "merged")])
         self.assertEqual(db.execute("SELECT job_id FROM proof_sibling_queue ORDER BY job_id").fetchall(), [(1,), (4,)])
 
+    def test_seed_requires_all_blobs_from_one_accepted_verdict(self):
+        store = self.base.parent
+        current = store / "current"
+        current.symlink_to(self.base)
+        helper = self.file.removesuffix(".lean") + "/Aux.lean"
+        files = []
+        tree = {}
+        for path, content in [(self.file, self.proof), (helper, b"helper")]:
+            (self.base / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.base / path).write_bytes(content)
+            files.append({"path": path, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()})
+            tree[path] = git_blob(content)
+        self.record["module"] = self.module
+        manifest = self.record["manifest"]
+        manifest["files"] = files
+        manifest["rests_on"].append({"module": self.module + ".Aux", "sha256": files[1]["sha256"]})
+        db = sqlite3.connect(store / "desk.sqlite3")
+        self.addCleanup(db.close)
+        db.execute("CREATE TABLE verdicts (body)")
+        with db:
+            db.execute("INSERT INTO verdicts VALUES (?)", (json.dumps(self.record),))
+        evidence = export_records(store)
+        for incomplete in [{self.file: tree[self.file]}, {**tree, helper: tree[self.file]}]:
+            with self.assertRaisesRegex(ValueError, "No matching"):
+                seed(store, evidence, incomplete, self.merged)
+            self.assertEqual(current.resolve(), self.base)
+        self.assertEqual(seed(store, evidence, tree, self.merged), 2)
+        self.assertEqual(json.loads((current / "verified-imports.json").read_bytes()),
+                         {item["module"]: item["sha256"] for item in manifest["rests_on"]})
+
     def test_index_only_repair_reuses_source_inode(self):
         store = self.base.parent
         (store / "current").symlink_to(self.base)
@@ -250,7 +282,7 @@ class MergeProofTests(unittest.TestCase):
         source.parent.mkdir(parents=True)
         source.write_bytes(self.proof)
         batch = ProofSnapshot(self.base)
-        batch.add(self.merged, self.file, self.proof)
+        batch.add(self.merged, {self.file: self.proof})
         batch.publish(store)
         current = (store / "current").resolve()
         self.assertTrue((current / self.file).samefile(source))

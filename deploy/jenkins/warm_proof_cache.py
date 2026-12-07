@@ -1,4 +1,4 @@
-"""Warm the CI proof caches. Run with no arguments for a full sweep, or pass individual module names."""
+"""Warm the active Leck kernel store. Run a full sweep or select registered community and GRH modules."""
 
 import argparse
 import errno
@@ -7,6 +7,8 @@ import json
 import logging
 import os
 import subprocess
+import sys
+import time
 import tempfile
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
@@ -33,7 +35,7 @@ def targets(base, verified):
             yield (name,)
 
 
-def warm(base, verified, names, work, toolchain, ownership):
+def guarded_inputs(base, verified, names, work, *, registered=False):
     for name in names:
         if not MODULE.fullmatch(name) or (PROOF_MODULE.fullmatch(name) and name not in verified):
             raise ValueError(f"unregistered cache target: {name}")
@@ -46,55 +48,91 @@ def warm(base, verified, names, work, toolchain, ownership):
     probe = "Conjectures.Warmup.CacheProbe"
     while (base / "lean" / module_path(probe)).exists():
         probe += "X"
-    guard(base, guard_dir, "closure", "/base", "/input/imports.json", "lean/" + module_path(probe), "/input",
-          quiet=True)
+    guard(base, guard_dir, "assembly-closure" if registered else "closure", "/base", "/input/imports.json",
+          "lean/" + module_path(probe), "/input", quiet=True)
     project = base / "lean"
-    check_cache(project, guard_dir)
     dependencies = (guard_dir / "outside-build-order.txt").read_text().splitlines()
     for name in dependencies:
         if not PROOF_MODULE.fullmatch(name):
             raise ValueError(f"invalid community dependency: {name}")
         source = project / module_path(name)
+        if registered and name not in verified:
+            raise ValueError(f"Unregistered community dependency: {name}")
         if name in verified:
             if source.is_symlink() or hashlib.sha256(source.read_bytes()).hexdigest() != verified[name]:
                 raise ValueError(f"verified source changed: {name}")
+    return guard_dir, dependencies
+
+
+def warm(base, verified, names, work, toolchain, ownership):
+    """Explicit legacy KProof cache preparation for callers running that verifier."""
+    guard_dir, dependencies = guarded_inputs(base, verified, names, work)
+    project = base / "lean"
+    check_cache(project, guard_dir)
     exports = work / "exports"
     exports.mkdir()
     KProofWorker.prepare_dependencies(dependencies, guard_dir, project, toolchain, ownership, exports, warm=True)
 
 
-def warm_group(base, verified, names, cache, root):
+def warm_group(base, verified, names, cache, root, runtime):
     with tempfile.TemporaryDirectory(dir=cache) as temp:
-        warm(base, verified, names, Path(temp), root / "toolchains/lean-4.36.0",
-             root / "controller/build-ownership.sh")
+        work = Path(temp)
+        toolchain = root / "toolchains/lean-4.36.0"
+        ownership = root / "controller/build-ownership.sh"
+        if runtime is None:
+            return warm(base, verified, names, work, toolchain, ownership)
+        from warm_leck_cache import warm as warm_leck
+        guarded, deps = guarded_inputs(base, verified, names, work, registered=True)
+        return warm_leck(runtime, base, names, guarded, deps, work, toolchain, ownership)
 
 
-def sweep(current, cache, root, modules, jobs=1):
+def sweep(current, cache, root, modules, jobs=1, *, runtime=None, still_current=lambda: True):
     base = current.resolve(strict=True)
     generation = snapshot_generation(base)
     verified = json.loads((base / "verified-imports.json").read_bytes())
-    groups = list(dict.fromkeys(((n,) for n in modules) if modules else targets(base, verified)))
+    candidates = ((n,) for n in modules) if modules else targets(base, verified)
+    # Leck records individual modules, so warming combinations creates no additional cache keys.
+    groups = list(dict.fromkeys(g for g in candidates if runtime is None or len(g) == 1))
     started = finished = failed = 0
     pending = {}
+    covered = set()
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         while finished < len(groups):
+            if not still_current():
+                logging.info("Active Leck release changed; draining active groups before reloading")
+                return None
             active = current.resolve(strict=True)
             if active != base:
                 if snapshot_generation(active) != generation:
                     logging.info("Verifier baseline changed; finishing active groups before restarting")
                     return None
-                verified = json.loads((active / "verified-imports.json").read_bytes())
-                base = active
+                updated = json.loads((active / "verified-imports.json").read_bytes())
+                if runtime is not None:
+                    # If an existing proof changed, its transitive users may have new keys too.
+                    # Start a fresh pass; Leck reuses unrelated artifacts without replay.
+                    if any(updated.get(n) != sha for n, sha in verified.items()):
+                        return None
+                    if not modules:
+                        groups.extend((n,) for n in sorted(updated.keys() - verified.keys()))
+                verified, base = updated, active
             while started < len(groups) and len(pending) < jobs:
                 names = groups[started]
                 started += 1
+                if runtime is not None and covered.issuperset(names):
+                    finished += 1
+                    continue
                 logging.info("[%d/%d] %s", started, len(groups), ", ".join(names))
-                pending[pool.submit(warm_group, base, verified, names, cache, root)] = names
+                future = pool.submit(warm_group, base, verified, names, cache, root, runtime)
+                pending[future] = (names, base)
+            if not pending:
+                continue
             done, _ = wait(pending, return_when=FIRST_COMPLETED)
             for future in done:
-                names = pending.pop(future)
+                names, source_base = pending.pop(future)
                 try:
-                    future.result()
+                    result = future.result()
+                    if runtime is not None and source_base == base:
+                        covered.update(result)
                 except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                     failed += 1
                     logging.warning("Could not warm %s: %s", ", ".join(names), exc)
@@ -103,7 +141,7 @@ def sweep(current, cache, root, modules, jobs=1):
                 finished += 1
                 logging.info("Finished %d/%d groups (%d incomplete): %s", finished, len(groups), failed,
                              ", ".join(names))
-    if snapshot_generation(current.resolve(strict=True)) != generation:
+    if not still_current() or snapshot_generation(current.resolve(strict=True)) != generation:
         return None
     logging.info("Warmed %d/%d groups; %d incomplete", len(groups) - failed, len(groups), failed)
     return int(failed != 0)
@@ -111,7 +149,7 @@ def sweep(current, cache, root, modules, jobs=1):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--jobs", type=int, default=2, help="number of concurrent groups (default: 2)")
+    parser.add_argument("--jobs", type=int, default=1, help="number of concurrent groups (default: 1)")
     parser.add_argument("modules", nargs="*", help="optional individual modules to warm")
     args = parser.parse_args()
     if args.jobs < 1:
@@ -120,14 +158,30 @@ def main():
         parser.error("expected a GRH or registered community module")
     os.umask(0o022)  # Match the runner: read-only inputs must be readable by its sandbox user.
     root = Path("/opt/goldbach-ci")
-    current = Path(os.environ.get("GOLDBACH_TRUSTED_BASE", root / "proof-bases/current"))
-    cache = Path(os.environ.setdefault("GOLDBACH_LEAN_DEP_CACHE", "/var/cache/goldbach-lean-deps"))
-    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    from warm_leck_cache import running_config
+    from leck_authority import load_authority
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    while True:
-        status = sweep(current, cache, root, args.modules, args.jobs)
-        if status is not None:
-            return status
+    # The snapshot, controller and running PID are switched in separate operations.
+    for _ in range(30):
+        runtime = running_config()
+        if runtime is not None:
+            try:
+                _, release = load_authority(runtime.current.resolve(strict=True) / "lean", runtime.bundle)
+            except (FileNotFoundError, ValueError) as exc:
+                logging.warning("Waiting for the active Leck bundle and its admitted snapshot: %s", exc)
+            else:
+                break
+        time.sleep(2)
+    else:
+        raise RuntimeError("Primary runner did not become ready")
+    version = release["engine"]["version"]
+    logging.info("Warming Leck %s in %s (%d group workers)", version, runtime.store, args.jobs)
+    status = sweep(runtime.current, runtime.compile_cache, root, args.modules, args.jobs,
+                   runtime=runtime, still_current=lambda: running_config() == runtime)
+    if status is None:
+        # A deployed driver or Python adapter can change as well as the binary. Start with fresh imports.
+        os.execv(sys.executable, [sys.executable, "-B", "-u", *sys.argv])
+    return status
 
 
 if __name__ == "__main__":
