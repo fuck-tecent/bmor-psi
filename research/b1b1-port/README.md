@@ -11155,3 +11155,69 @@ The energy route via `per_denominator_energy_l2` is closed.  Two facts worth car
 
 `hlarge` and `hmain` remain open.  The GRH uniform-progression / dispersion route is unaffected by
 this rejection.
+
+## Milestone 221: reproducible build restored — pinned RSBounds, no absolute path
+
+The M218 wiring required `RSBounds` at the absolute path `/mnt/ramdisk/rsbounds-port`.  The ramdisk
+was cleared, so the port could no longer be verified at all.  This milestone restores a
+reproducible build.  It is a minimal infrastructure repair, not the production-release effort.
+
+### 221.1 Why a pinned git require rather than vendoring
+
+Three facts decided it:
+
+* The existing 4.35 `RSBounds` under `Migrated/calr3/ternary-goldbach/.lake/packages/` is
+  **gitignored** (`lean/Migrated/calr3/ternary-goldbach/.gitignore:1: /.lake`) and **2.4 GB** on
+  disk.  The repository's practice is to *fetch* Lake packages, not to vendor them in git.
+* The import closure of `RSBounds.Moebius003.Complete` is **2,327 modules / 36 MB** — more than half
+  the package's 4,282 Lean files.  Vendoring it would be a large, mostly-unused addition.
+* The pinned revision is already published: `fuck-tecent/RSBounds`, branch `port/mathlib-4.36`, and
+  its `PORTING.md` records the scope and a prior successful build.
+
+So the fix is to require it from git at the exact revision that was verified:
+
+```toml
+[[require]]
+name = "RSBounds"
+git = "https://github.com/fuck-tecent/RSBounds.git"
+rev = "cd72e23b7710ea7d14bd766455dbe2392e3bfce7"
+```
+
+This also settles two items from the release checklist: the actual RSBounds revision is now pinned,
+and the absolute-path dependency is gone.
+
+### 221.2 `require mathlib` last is load-bearing, not cosmetic
+
+The port's **own** `lean-toolchain` still says `leanprover/lean4:v4.35.0`, and its
+`lake-manifest.json` still pins mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679` (the 4.35-era
+commit).  The root's `require mathlib` **last** is what makes the Mathlib-4.36 port build under the
+4.36 toolchain: Mathlib's pinned versions take precedence over the transitive requirements of
+`TernaryGoldbach` and `RSBounds`.  A comment in `lean/lakefile.toml` now records this, because
+reordering the requires silently re-resolves every pin.
+
+### 221.3 Verified
+
+* **No absolute path remains** in `lean/lakefile.toml`.
+* The `lake-manifest.json` diff against the pre-change manifest shows **only** `RSBounds` changed
+  (path → pinned rev).  Mathlib is still `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, and all eight
+  transitive pins (`plausible`, `LeanSearchClient`, `importGraph`, `proofwidgets`, `aesop`, `Qq`,
+  `batteries`, `Cli`) are byte-identical.  No `lake update` pin drift.
+* `lake build RSBounds.Moebius003.Complete` → **Build completed successfully (23 180 jobs)**,
+  exactly the figure `PORTING.md` records.
+* `lake build RSBounds.Moebius003.Upstream TernaryGoldbach.Prelim.LiouvilleBound` →
+  **Build completed successfully (23 362 jobs)**, again matching `PORTING.md`.
+* **Full port check rerun**: `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0,
+  0 errors**.  The build is reproducible again from a clean `lake update`.
+
+Landmine: `RSBounds.Moebius003.Upstream` is needed **transitively through
+`TernaryGoldbach.Prelim.RamareMoebius`**, not through `RSBounds.Moebius003.Complete`.  Building only
+`Complete` leaves the port failing with
+`object file '.../RSBounds/Moebius003/Upstream.olean' of module RSBounds.Moebius003.Upstream does not
+exist`.  Both targets must be built.
+
+### 221.4 What this does not do
+
+The trusted-snapshot admission of `TernaryGoldbach` and `RSBounds`, and the resulting
+community-closure count against the 16-module cap, are unchanged and remain maintainer decisions
+(M218 §218.5).  This milestone makes the build *reproducible*; it does not make the port
+*judged-proof admissible*.

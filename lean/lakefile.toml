@@ -10,10 +10,13 @@ path = "Migrated/calr3/ternary-goldbach"
 
 [[require]]
 name = "RSBounds"
-path = "/mnt/ramdisk/rsbounds-port"
+git = "https://github.com/fuck-tecent/RSBounds.git"
+rev = "cd72e23b7710ea7d14bd766455dbe2392e3bfce7"
 
 # mathlib LAST, so its pinned versions take precedence over the transitive requirements of the
 # two packages above (Lake's own advice; otherwise `lake update` re-resolves every pin).
+# RSBounds' own manifest still advertises the 4.35 mathlib 56a005855ea1 and its own lean-toolchain
+# is 4.35.0; this ordering is what makes the Mathlib-4.36 port build under the 4.36 toolchain.
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
