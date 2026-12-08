@@ -27603,4 +27603,113 @@ theorem dilatedModelUnitSingularResidual_eq_matched_principal_tail
   unfold dilatedModelPrincipalUnitSum
   rw [← dilatedModelFullUnitJointMode_eq_diagonalUnit n hn 0]
 
+
+/-! ### Milestone 226: separating `UnitSingularSeriesInput` — principal-arc deviation and denominator tail
+
+M225 identified the principal part of the unit residual as the deviation of the principal arc from the
+full circle at `q = 1`.  This milestone separates `UnitSingularSeriesInput` into its two named parts
+and pins down exactly what the existing M129–M156 machinery does and does not give for the tail.
+
+Two exact identifications first:
+
+```text
+dilatedModelUnitSingularResidual n 0 = dilatedDiagonalUnitJointMode n 0 − largeModelNonzeroFourierSum n 0
+dilatedModelDenominatorTail n        = largeModelNonzeroFourierSum n 1
+```
+
+The second says the denominator tail **is** the model nonzero Fourier sum at cutoff `R = 1`, so
+everything M145–M148 proved about `largeModelNonzeroFourierSum` applies to it directly. -/
+
+
+/-- The unit singular-series residual is the unit diagonal convolution minus the model nonzero
+Fourier sum at cutoff `0`.  Unconditional. -/
+theorem dilatedModelUnitSingularResidual_eq_diagonalUnit_sub_nonzero (n : ℕ) :
+    dilatedModelUnitSingularResidual n 0 =
+      dilatedDiagonalUnitJointMode n 0 - largeModelNonzeroFourierSum n 0 := by
+  unfold dilatedModelUnitSingularResidual
+  rw [largeModelNonzeroFourierSum_eq_jointMode]
+  rfl
+
+/-- **The denominator tail is the model nonzero Fourier sum at cutoff `1`.**  The moduli
+`(Icc 1 B).filter (1 < ·)` are exactly `Icc 2 B`, so M145–M148 apply to the tail verbatim. -/
+theorem dilatedModelDenominatorTail_eq_largeModelNonzeroFourierSum_one (n : ℕ) :
+    dilatedModelDenominatorTail n = largeModelNonzeroFourierSum n 1 := by
+  rw [largeModelNonzeroFourierSum_eq_jointMode]
+  unfold dilatedModelDenominatorTail
+  have hq : (Finset.Icc 1 (cutoffB n)).filter (fun q => 1 < q) = Finset.Icc 2 (cutoffB n) := by
+    ext q
+    simp only [Finset.mem_filter, Finset.mem_Icc]
+    omega
+  rw [hq]
+  rfl
+
+/-- The denominator tail is bounded by the dyadic joint masses **with the geometric `1/2^ℓ` factor
+retained**.  This is M147's `largeModelNonzeroFourierSum_norm_le_jointDyadicMass` at `R = 1`; the
+weaker M148 form `largeModelNonzeroFourierSum_norm_le_two_div_pi_jointTotalMass` discards the
+`1/2^ℓ` by summing `Σ_ℓ mass_ℓ/2^ℓ ≤ 2·Σ_ℓ mass_ℓ`, and is therefore too lossy to use here. -/
+theorem abs_dilatedModelDenominatorTail_le_dyadic (n : ℕ) :
+    ‖dilatedModelDenominatorTail n‖ ≤
+      ∑ q ∈ Finset.Icc 2 (cutoffB n),
+        ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          dilatedModelJointDyadicMass n q ℓ / (Real.pi * (2 : ℝ) ^ ℓ) := by
+  rw [dilatedModelDenominatorTail_eq_largeModelNonzeroFourierSum_one]
+  have h := largeModelNonzeroFourierSum_norm_le_jointDyadicMass n 1
+  have hq : (Finset.Icc 1 (cutoffB n)).filter (fun q => 1 < q) = Finset.Icc 2 (cutoffB n) := by
+    ext q
+    simp only [Finset.mem_filter, Finset.mem_Icc]
+    omega
+  rw [hq] at h
+  exact h
+
+/-- **The principal-arc deviation input**: the principal (`q = 1`) unit convolution at the zero
+frequency, minus its nonzero-frequency arc contribution.  Equivalently, the integral of the unit
+convolution's generating function over the complement of the principal arc. -/
+def PrincipalArcDeviationInput : Prop :=
+  EvenSmall (fun n =>
+    dilatedModelFullUnitJointMode n 0 -
+      ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+        dilatedModelFullUnitJointMode n m * wideArcModeKernel n 1 m)
+
+/-- **The denominator-tail input**: all denominators `q ≥ 2`. -/
+def DenominatorTailInput : Prop :=
+  EvenSmall (fun n => dilatedModelDenominatorTail n)
+
+/-- **The separated `UnitSingularSeriesInput`.**  M225's matched principal/tail identity splits the
+unit singular-series input into its two named parts. -/
+theorem unitSingularSeriesInput_of_principal_tail
+    (hprincipal : PrincipalArcDeviationInput) (htail : DenominatorTailInput) :
+    UnitSingularSeriesInput := by
+  unfold UnitSingularSeriesInput PrincipalArcDeviationInput DenominatorTailInput at *
+  intro e he
+  obtain ⟨N₁, h₁⟩ := hprincipal (e / 2) (half_pos he)
+  obtain ⟨N₂, h₂⟩ := htail (e / 2) (half_pos he)
+  refine ⟨max (max N₁ N₂) 1, fun n hn heven => ?_⟩
+  have hn1 : 1 ≤ n := (le_max_right _ _).trans hn
+  have hn₁ : N₁ ≤ n := (le_max_left N₁ N₂).trans ((le_max_left _ _).trans hn)
+  have hn₂ : N₂ ≤ n := (le_max_right N₁ N₂).trans ((le_max_left _ _).trans hn)
+  have hB : 0 < cutoffB n := by
+    have hQ : 1 ≤ cutoffB n := by
+      apply (Nat.one_le_floor_iff _).mpr
+      exact Real.one_le_rpow (by exact_mod_cast (show 1 ≤ n by omega)) (by norm_num)
+    exact_mod_cast hQ
+  dsimp only
+  rw [dilatedModelUnitSingularResidual_eq_matched_principal_tail n hn1 hB]
+  calc
+    _ ≤ ‖dilatedModelFullUnitJointMode n 0 -
+          ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+            dilatedModelFullUnitJointMode n m * wideArcModeKernel n 1 m‖ +
+        ‖dilatedModelDenominatorTail n‖ := norm_sub_le _ _
+    _ ≤ (e / 2) * (n : ℝ) + (e / 2) * (n : ℝ) := add_le_add (h₁ n hn₁ heven) (h₂ n hn₂ heven)
+    _ = e * (n : ℝ) := by ring
+
+/-- **The three-input `hmain` interface.**  With `UnitSingularSeriesInput` separated, `hmain` is the
+signed prime correlation, the principal-arc deviation, and the denominator tail. -/
+theorem modelMainTerm_dilatedPrimeModel_of_three_inputs
+    (hprime : SignedPrimeCorrelationInput)
+    (hprincipal : PrincipalArcDeviationInput)
+    (htail : DenominatorTailInput) :
+    ModelMainTerm dilatedPrimeModel :=
+  modelMainTerm_dilatedPrimeModel_of_inputs hprime
+    (unitSingularSeriesInput_of_principal_tail hprincipal htail)
+
 end B1B1Port

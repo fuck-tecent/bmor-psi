@@ -11631,3 +11631,143 @@ second splits into the principal-arc deviation and the denominator tail, both no
   `dilatedModelFullUnitJointMode_eq_diagonalUnit`, `dilatedModelJointMode_one_eq_diagonalUnit` and
   `dilatedModelSupport_eq_indicator`: each `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`,
   no `Lean.ofReduceBool`, no `Lean.trustCompiler`.
+
+## Milestone 226: separating `UnitSingularSeriesInput` — principal-arc deviation and denominator tail
+
+M225 identified the principal part of the unit residual as the deviation of the principal arc from
+the full circle at `q = 1`.  This milestone separates `UnitSingularSeriesInput` into its two named
+parts, and pins down what the existing M129–M156 machinery does and does not give for the tail.
+
+### 226.1 Two exact identifications (proved)
+
+```lean
+theorem dilatedModelUnitSingularResidual_eq_diagonalUnit_sub_nonzero (n : ℕ) :
+    dilatedModelUnitSingularResidual n 0 =
+      dilatedDiagonalUnitJointMode n 0 - largeModelNonzeroFourierSum n 0
+
+theorem dilatedModelDenominatorTail_eq_largeModelNonzeroFourierSum_one (n : ℕ) :
+    dilatedModelDenominatorTail n = largeModelNonzeroFourierSum n 1
+```
+
+The second is the useful one: `(Icc 1 B).filter (1 < ·) = Icc 2 B`, so **the denominator tail is
+exactly the model nonzero Fourier sum at cutoff `R = 1`**, and everything M145–M148 proved about
+`largeModelNonzeroFourierSum` applies to it verbatim.
+
+### 226.2 The tail bound, with the geometric factor retained (proved)
+
+```lean
+theorem abs_dilatedModelDenominatorTail_le_dyadic (n : ℕ) :
+    ‖dilatedModelDenominatorTail n‖ ≤
+      ∑ q ∈ Finset.Icc 2 (cutoffB n),
+        ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          dilatedModelJointDyadicMass n q ℓ / (Real.pi * (2 : ℝ) ^ ℓ)
+```
+
+This is M147's `largeModelNonzeroFourierSum_norm_le_jointDyadicMass` at `R = 1`.
+
+**Important:** the weaker M148 form
+`largeModelNonzeroFourierSum_norm_le_two_div_pi_jointTotalMass` must **not** be used here.  It
+discards the `1/2^ℓ` by the estimate `Σ_ℓ mass_ℓ/2^ℓ ≤ 2·Σ_ℓ mass_ℓ`, i.e. it replaces the
+`1/|m|`-weighted sum by the unweighted total.  Since `Σ_m ‖M(q,m)‖` is `n²`-scale (the model has
+that much total mass spread over the frequency envelope), M148 is far too lossy — it cannot give
+`o(n)`.  The retained form is the one to build on.
+
+### 226.3 The separated interface (proved)
+
+```lean
+def PrincipalArcDeviationInput : Prop :=
+  EvenSmall (fun n =>
+    dilatedModelFullUnitJointMode n 0 -
+      ∑ m ∈ dilatedModelNonzeroFrequencySet n,
+        dilatedModelFullUnitJointMode n m * wideArcModeKernel n 1 m)
+
+def DenominatorTailInput : Prop :=
+  EvenSmall (fun n => dilatedModelDenominatorTail n)
+
+theorem unitSingularSeriesInput_of_principal_tail
+    (hprincipal : PrincipalArcDeviationInput) (htail : DenominatorTailInput) :
+    UnitSingularSeriesInput
+
+theorem modelMainTerm_dilatedPrimeModel_of_three_inputs
+    (hprime : SignedPrimeCorrelationInput)
+    (hprincipal : PrincipalArcDeviationInput)
+    (htail : DenominatorTailInput) :
+    ModelMainTerm dilatedPrimeModel
+```
+
+### 226.4 Does the existing machinery discharge the tail?
+
+**Not as wired — but the gap is a bounded, concrete piece of work, not a new idea.**
+
+What exists:
+
+| lemma | statement |
+|---|---|
+| `dilatedModelHarmonicCoeff_abs_le` | `\|BandTail.F n q / q\| ≤ 1/φ(q)` |
+| `dilatedModelSum_inv_totient_le` | `Σ_{q ≤ Q} 1/φ(q) ≤ (1 + log Q)²` |
+| `dilatedModelHarmonicSincSum_abs_le_inv` | `\|Σ_{q ∈ S} (F n q/q)·K_q(m)\| ≤ (1+log B)²/(π\|m\|)` |
+| `dilatedModelHarmonicSincSum_abs_le_radius` | same with `2·cutoffH n/n` in place of `1/(π\|m\|)` |
+| `dilatedModelCoprimeJointMode_eq_local_sq` | coprime mode `= (μ(q)/φ(q))² · unit mode` |
+| `dilatedModelJointMode_eq_coprime_add_exceptional` | the coprime/exceptional split at every `(q,m)` |
+| `dilatedModelJointResidual_eq_coprime_exceptional` | the residual with the classical coefficient separated |
+
+What is **missing** is the bridge from those caps to `abs_dilatedModelDenominatorTail_le_dyadic`: the
+tail is expressed through `dilatedModelJointDyadicMass`, and no lemma relates the dyadic mass to the
+classical reciprocal-totient caps.
+
+**Heuristic size (conditional, not proved).**  With the `1/2^ℓ` retained, `mass_ℓ/2^ℓ` is the
+*average* of `‖M(q,m)·ram_q(−n)‖` over shell `ℓ`, and the number of shells is
+`Nat.log 2 (2·envelope) + 1 ≈ (5/4)·log₂ n`.  The model's total `ℓ¹` mass is
+`Σ_{a,a'} (n/a)(n/a')·|scalar|² ≈ n²·log²n` spread over `2·envelope ≈ 2n^{5/4}` frequencies, so the
+per-shell average is `≈ n^{3/4}·log²n` times the local-factor scale.  The decisive point is that the
+local factor is `μ(r)/φ(r)` with `r = dilatedModulus q a = q/gcd(a,q)`, so the **coprime** part
+carries `1/φ(q)²`, and `Σ_q 1/φ(q)²` converges.  That would leave
+
+```text
+tail  ≲  n^{3/4} · polylog  =  o(n)
+```
+
+whereas dropping the local factor (bounding it by `1`) would give `n^{13/12}·polylog` — over by
+`n^{1/12}`.  So the tail plausibly closes **if** the `1/φ(q)²` from
+`dilatedModelCoprimeJointMode_eq_local_sq` is carried through to the dyadic mass.  The **exceptional**
+part (`dilatedModelExceptionalJointMode`, where `r_a` is a proper divisor of `q` and `φ(r_a)` is
+smaller) needs separate treatment.
+
+### 226.5 The principal-arc deviation is a minor-arc integral
+
+`dilatedModelFullUnitJointMode n 0 − Σ_{m ≠ 0} dilatedModelFullUnitJointMode n m·K₁(m)` is the
+`m = 0` coefficient (which is the full-circle integral of the unit convolution's generating function)
+minus the principal-arc integral.  So it equals the integral of that generating function over the
+**complement of the principal arc** — a minor-arc quantity for the bilinear sum
+`G(t) = Σ_a lowMoebiusWeight U a·Σ_{U<j≤n/a} e(a·j·t)`.  This is not a formality and no existing
+module bounds it.
+
+### 226.6 Answer to the question
+
+**`hmain` does not reduce to the dispersion input alone.**  With `UnitSingularSeriesInput` separated,
+it is three inputs:
+
+1. `SignedPrimeCorrelationInput` — the hard dispersion input (M224: nothing in the repo supplies a
+   square-root bound for a band-coefficient binary correlation at nonzero offsets);
+2. `PrincipalArcDeviationInput` — a minor-arc integral of the unit bilinear convolution;
+3. `DenominatorTailInput` — plausibly `o(n)` via the `1/φ(q)²` local factor, but the bridge from
+   M143's caps to the dyadic mass is not in the port.
+
+Item 3 is the most concrete next target: it needs one lemma relating `dilatedModelJointDyadicMass` to
+the classical coefficient `BandTail.F n q / q`, using `dilatedModelCoprimeJointMode_eq_local_sq` and
+`dilatedModelHarmonicCoeff_abs_le`.  That is a bounded piece of work, unlike items 1 and 2.
+
+### 226.7 Verification
+
+* `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0, 0 errors**.
+* `b1b1_port.lean` 27 715 lines, **0 real `sorry`**; namespace balance 16 opens / 16 ends.
+* No new imports; community closure unchanged.
+* `#print axioms` on `modelMainTerm_dilatedPrimeModel_of_three_inputs`,
+  `unitSingularSeriesInput_of_principal_tail`, `abs_dilatedModelDenominatorTail_le_dyadic` and
+  `dilatedModelDenominatorTail_eq_largeModelNonzeroFourierSum_one`: each
+  `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`, no `Lean.ofReduceBool`,
+  no `Lean.trustCompiler`.
+
+Landmine: after `unfold`ing an `EvenSmall`-valued `def` at the goal, the goal is
+`‖(fun n => …) n‖ ≤ e * ↑n` with an unreduced beta-redex, so `rw` cannot find the pattern.  Insert
+`dsimp only` first.
