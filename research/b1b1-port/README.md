@@ -12254,3 +12254,94 @@ there were correct and useful — they isolated the `1/φ(q)` factor, lifted the
 factorisation, and settled the `O(1)` constant — but the estimate they reduce to needs cancellation.
 
 `hlarge` remains separately open (M220/M224).  The response requires both.
+
+## Milestone 232: CORRECTION to M231 — the Möbius sieve was buggy, and the unification claim is withdrawn
+
+Two corrections to M231.  Neither changes the Lean: `b1b1_port.lean` is unchanged (28 244 lines,
+0 real `sorry`), so the M230 build and its axiom audit stand.
+
+### 232.1 Correction 1 — M231's numerics used a wrong Möbius function
+
+M231's measurements were computed with a linear sieve that returned wrong values on semiprimes and
+other composite numbers: `μ(6)`, `μ(10)`, `μ(15)` came out `−1` instead of `+1` (56 mismatches in
+`1..199`).  Every "measured tail" figure in M231 §231.2 is therefore invalid.
+
+With a sieve verified against a direct factorisation (`0` mismatches in `1..5000`):
+
+| `n` | `U` | `L` | `B` | M231 (wrong `μ`) | corrected | corrected `tail/n` |
+|---|---|---|---|---|---|---|
+| 1 000 | 1 | 5 | 9 | 20 703.79 | 20 703.79 | 20.70 |
+| 4 000 | 1 | 7 | 15 | 234 113.77 | **194 223.75** | 48.56 |
+| 16 000 | 1 | 11 | 25 | 2 429 696.34 | **1 857 631.08** | 116.10 |
+
+(The `n = 1000` row is unchanged because `A = {2,3,4,5}` contains no semiprime, so the buggy sieve
+happened to agree there.)
+
+**The qualitative conclusion survives**: `tail/n` still grows, `20.7 → 48.6 → 116.1`, i.e.
+`tail ≈ n·log^{4.7}n` — over the `o(n)` budget by a `polylog` factor.  The exponent is `≈ 4.7`, not the
+`5.7` M231 reported.  These remain conditional heuristics, not a proof.
+
+### 232.2 Correction 2 — the unification claim is withdrawn
+
+M231 §231.4 asserted that all three `hmain` inputs and `hlarge` "reduce to the same missing analytic
+ingredient: a quantitative PNT for the truncated Möbius weights", and called it "a single, well-posed
+target".  **That is not established, and is withdrawn.**  Specifically:
+
+1. **The tail's signed replacement is a proposed route, not a proved necessity.**  The tail is a signed
+   sum of joint modes against sinc kernels.  Passing from `(Σ_a |w_a|/a)²` to `(Σ_a w_a/a)²` requires
+   a new rearrangement; no such rearrangement exists in the port, and no proof that it would suffice
+   has been given.  *One possible route* is to exploit signed cancellation in the Möbius-weighted atom
+   sums, but the required joint-mode estimate remains to be formulated and proved.
+2. **A one-dimensional mean-value estimate does not imply the binary correlation estimate.**
+   `SignedPrimeCorrelationInput` concerns a binary anti-diagonal correlation — a *second-moment*
+   object.  Bounds on harmonic Möbius sums are *mean-value* estimates.  Conflating them is wrong: that
+   input needs a dispersion, variance, or higher-moment argument.
+3. **The principal-arc input is genuinely different.**  `PrincipalArcDeviationInput` is a minor-arc
+   exponential-sum integral; a quantitative harmonic Möbius bound does not by itself control Fourier
+   oscillation over an arc complement.
+4. **`hlarge` has not been reduced to such an estimate either.**  M223–M224 produced no reduction of
+   `hlarge` to a single truncated-Möbius statement; it still needs signed joint `(q,z)` actual/model
+   dispersion, with both binary-correlation and model-side components.
+5. **No well-posed common target was stated** — no exact proposition, uniformity ranges, norm, or
+   error rate.  Calling it "one target" was unsupported.
+6. **M218 already supplies a specific quantitative coprime Möbius harmonic bound locally**, so the
+   missing input must be distinguished from it rather than described as generically unavailable.
+   `coprimeMoebiusLogBound : CoprimeMoebiusLogBound` gives
+   `|Σ_{n ≤ x, (n,q)=1} μ(n)/n| ≤ 2.8·(q/φ(q))/log(x/q)`, discharged from the imported GRH via the
+   Ramaré/RSBounds chain, and M211's adapter turns it into
+   `|M_r(x)| ≤ 5.6·(r/φ(r))/log x` for `r² ≤ x`.
+
+### 232.3 What the corrected numerics do show
+
+With the correct `μ`, the signed and absolute atom sums differ substantially — which is the
+*evidence* behind route (1), not a proof:
+
+| `U` | `L` | `Σ_{a∈(U,L]} w_a/a` | `Σ_{a∈(U,L]} \|w_a\|/a` | cancellation | `#positive w_a` |
+|---|---|---|---|---|---|
+| 1 | 10 | −1.9290 | 1.9290 | 0.0000 | 0 |
+| 2 | 31 | −1.3681 | 1.3681 | 0.0000 | 0 |
+| 3 | 177 | −0.6717 | 1.9922 | 0.6629 | 29 |
+| 5 | 1 000 | 0.2155 | 3.0834 | 0.9301 | 266 |
+| 8 | 5 000 | 0.0727 | 3.1303 | 0.9768 | 1 095 |
+| 16 | 50 000 | −0.5223 | 3.2519 | 0.8394 | 7 425 |
+
+The signed sum stays bounded while the absolute sum grows like `log²L`.  This is consistent with the
+signed sum being a Mertens-type quantity — and M218's chain makes a quantitative harmonic Möbius bound
+available locally — but **no rearrangement in the port connects that one-dimensional bound to the
+joint-mode estimate the tail needs.**
+
+### 232.4 Corrected position
+
+`hmain` has three open analytic inputs, and they are **distinct obligations**:
+
+| input | nature |
+|---|---|
+| `SignedPrimeCorrelationInput` | second-moment / dispersion for a binary anti-diagonal correlation |
+| `DenominatorTailInput` | joint-mode estimate against sinc kernels; absolute-value majorants lose essential cancellation, and a signed rearrangement is a possible but unproved route |
+| `PrincipalArcDeviationInput` | minor-arc exponential-sum integral |
+
+`hlarge` remains separately open and has not been reduced to any of these.  Recent work (M226–M231)
+shows that absolute-value majorants lose essential cancellation, but **no common reduction among the
+three `hmain` inputs — or between them and `hlarge` — has been proved.**  A quantitative
+truncated-Möbius estimate may well be useful, especially for the tail, but the binary correlation, the
+principal minor-arc integral, and the large-modulus dispersion remain distinct analytic obligations.
