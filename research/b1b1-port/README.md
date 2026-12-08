@@ -12172,3 +12172,85 @@ Landmines:
   term.
 * `Set.InjOn` hypotheses arrive beta-unreduced as `(fun m => m.natAbs) m₁ = (fun m => m.natAbs) m₂`;
   `dsimp at h` before rewriting.
+
+## Milestone 231: the denominator tail does not close — a `polylog` gap
+
+M229–M230 were correct and settled the `O(1)` constant, but this milestone records that **neither the
+`ℓ²`/Parseval route nor the direct `1/|m|` route closes `DenominatorTailInput`** with the available
+tools.  README-only; `b1b1_port.lean` is unchanged, so the M230 build and its axiom audit stand.
+
+### 231.1 The `ℓ²`/Parseval route is the wrong tool (loss `~√n/log n`)
+
+M229+M230 give `Σ_ℓ mass_ℓ/2^ℓ ≤ 2·√(π²/3)·‖f‖_{ℓ²}`.  That is correct, but it is **lossy** here: for
+a mode spread over the frequency envelope, the dyadic `ℓ¹` sum is `#shells × avg` while the `ℓ²`
+bound is `2c·√(2E)·avg`.  The ratio is `√(2E)/#shells ≈ √(2n)/log n`.
+
+Measured on the actual model (`coprimeUnitJointMode`, `q = 1`, real cutoffs, `Σ_m ‖f m‖/|m|` versus
+`2√(π²/3)·‖f‖₂`):
+
+| `n` | direct `Σ‖f m‖/\|m\|` | `2√(π²/3)·‖f‖₂` | ratio | `√(2n)/log n` |
+|---|---|---|---|---|
+| 2 000 | 8 103.7 | 88 079.5 | 10.87 | 8.32 |
+| 6 000 | 8 864.9 | 160 374.8 | 18.09 | 12.59 |
+
+The ratio grows as predicted.  **So a Parseval `ℓ²` bound on the joint modes cannot close the tail** —
+it is worse than the object it is bounding, by a factor tending to infinity.
+
+### 231.2 The direct route gives `n·log⁵n`, not `o(n)`
+
+The direct object is `Σ_m ‖f m‖/|m|`, which by the atom structure is bounded by
+
+```text
+Σ_{a,a' ∈ (U,L]} |w_a|·|w_{a'}| · Σ_{j ∈ Ioc U (n/a)} Σ_{k ∈ Ioc U (n/a')} 1/|a·j + a'·k − n|
+  ≍  (Σ_{a ∈ (U,L]} |w_a|/a)² · n · log n
+```
+
+Measured against that prediction (`Σ_{a ∈ (U,L]} |w_a|/a ≈ ½·log²L`):
+
+| `n` | `U` | `L` | `(Σ\|w_a\|/a)²·n·log n` | measured tail | ratio |
+|---|---|---|---|---|---|
+| 1 000 | 1 | 5 | 11 376.7 | 20 703.8 | 1.82 |
+| 4 000 | 1 | 7 | 123 090.7 | 234 113.8 | 1.90 |
+| 16 000 | 1 | 11 | 1 009 680.8 | 2 429 696.3 | 2.41 |
+
+(Here "measured tail" is `Σ_{q=2}^{B} (1/φ(q))·Σ_m ‖mode_q(m)‖/|m|`, the coprime part of the tail with
+M227's `1/φ(q)` factor.)  The prediction matches within a factor `≈ 2`, and `tail/n` grows:
+`20.7 → 58.5 → 151.9`, i.e. `tail ≈ n·log^{5.7}n`.
+
+**These are conditional heuristics — numerical evidence on the actual model, not a proof.**  The
+analytic estimate behind them is `Σ_{j,k} 1/|a j + a' k − n| ≍ n·log n/(a a')`, i.e. the harmonic sum
+along the lattice line, which is elementary.
+
+### 231.3 The gap, and what would close it
+
+The gap is `polylog` — far smaller than M220's `n^{1/3}` or M224's `n^{1/16}` — but it is real.  It is
+exactly the passage
+
+```text
+(Σ_{a ∈ (U,L]} |w_a|/a)²   ≍   log⁴ L        (absolute values)
+(Σ_{a ∈ (U,L]}  w_a /a)²   ≍   O(1)          (signed — needs PNT-level cancellation)
+```
+
+with `w_a = lowMoebiusWeight U a = Σ_{d | a, d > U} μ(d)`.  The signed sum is a Mertens-type quantity:
+`Σ_{a ≤ L} w_a/a` is small only by a quantitative PNT for the truncated Möbius weights — **the same
+kind of input M220 found unavailable for `tauCoeff` and M224 found unavailable for the offset
+correlation.**
+
+So `DenominatorTailInput` is not an elementary estimate.  It needs a cancellation input of the same
+nature as `SignedPrimeCorrelationInput`.
+
+### 231.4 Consequence for `hmain`
+
+`hmain` has **three** hard inputs, all of the same nature:
+
+| input | obstruction |
+|---|---|
+| `SignedPrimeCorrelationInput` | square-root cancellation for a band-coefficient binary correlation at nonzero offsets (M224: nothing in the repo supplies it) |
+| `DenominatorTailInput` | needs `(Σ_a w_a/a)²` in place of `(Σ_a \|w_a\|/a)²` — a quantitative PNT for the truncated Möbius weights (this milestone) |
+| `PrincipalArcDeviationInput` | a minor-arc integral of the unit bilinear convolution (M226 §226.5) |
+
+The tail is no longer the "bounded, concrete" input it appeared to be in M226–M230: the reductions
+there were correct and useful — they isolated the `1/φ(q)` factor, lifted the exceptional/generic
+factorisation, and settled the `O(1)` constant — but the estimate they reduce to needs cancellation.
+
+`hlarge` remains separately open (M220/M224).  The response requires both.
