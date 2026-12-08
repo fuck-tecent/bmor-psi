@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p875",
+  "statement": "(\nletI := Classical.propDecidable;\nlet rSums (A : Set ℕ) (r : ℕ) : Set ℕ :=\n  {s | ∃ T : Finset ℕ, (T : Set ℕ) ⊆ A ∧ T.card = r ∧ ∑ x ∈ T, x = s};\nlet IsAdmissible (A : Set ℕ) : Prop :=\n  (Set.Ici (1 : ℕ)).PairwiseDisjoint (rSums A);\nlet gap (A : Set ℕ) (n : ℕ) : ℕ :=\n  Nat.nth (· ∈ A) n - Nat.nth (· ∈ A) (n - 1);\n∃ c : ℝ, c < 3 + 2 * Real.sqrt 2 ∧\n  ∃ A : Set ℕ, A.Infinite ∧ IsAdmissible A ∧\n    ∀ᶠ n : ℕ in Filter.atTop, (gap A n : ℝ) ≤ (n : ℝ) ^ c\n)",
+  "plain_statement": {
+    "zh": "Erdős #875 · 可容许集相邻间隙可达到 n^{c}（某个 c < 3+2√2）",
+    "en": "Erdős #875 · An admissible set with gaps at most n^{c} for some c < 3+2√2"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/875 。FC 的主定理写成“可行的 c 的集合 = answer”的求值型，无法自包含；页面没有给出明确猜想。已知结果：Erdős–Nicolas–Sárközy 证明每个 c > 5+2√6 可行；2026 年 5 月讨论区的 note（附 Lean 形式化 github.com/lechmazur/erdos_875，并经他人独立检查）把绝对间隙指数推进到端点 c = 3+2√2（且 a_{n+1} − a_n = o(n^{3+2√2})），页面与 FC 尚未收录。本任务取“朝题目所问方向改进已知界”的最直接开放陈述：存在 c < 3+2√2 与无限可容许集 A，使 a_{n+1} − a_n ≤ n^c 对所有充分大的 n 成立，即严格改进这一已知指数（若上述 note 不被采纳，本陈述仍严格强于 ENS91 的端点 5+2√6）。",
+    "en": "Let $A=\\{a_1<a_2<\\cdots\\}\\subset \\mathbb{N}$ be an infinite set such that the sets\\[S_r = \\{ a_1+\\cdots +a_r : a_1<\\cdots<a_r\\in A\\}\\]are disjoint for distinct $r\\geq 1$. How fast can such a sequence grow? How small can $a_{n+1}-a_n$ be? In particular, for which $c$ is it possible that $a_{n+1}-a_n\\leq n^{c}$? The page gives no explicit conjecture; the known results are Erdős–Nicolas–Sárközy (every $c>5+2\\sqrt6$ is possible) and the May 2026 forum note with a Lean formalization (github.com/lechmazur/erdos_875), which pushes the gap exponent to the endpoint $c=3+2\\sqrt2$ with $a_{n+1}-a_n=o(n^{3+2\\sqrt2})$, so the task asks for the open statement that there is $c<3+2\\sqrt2$ and an infinite admissible set with $a_{n+1}-a_n\\leq n^{c}$ for all large $n$. Original question: https://www.erdosproblems.com/875"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/875",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p409",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ p : ℕ, Nat.Prime p ∧\n  Set.Infinite {n : ℕ | ∃ i : ℕ, (fun m : ℕ => Nat.totient m + 1)^[i] n = p}\n)",
+  "plain_statement": {
+    "zh": "Erdős #409 · n ↦ φ(n)+1 的迭代是否让无穷多个 n 到达同一个素数",
+    "en": "Erdős #409 · Can infinitely many n reach the same prime under n ↦ φ(n)+1?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/409 。题面第一问（需要多少次迭代）在 FC 中是 answer 占位且页面未给具体猜想，故本任务形式化题面第二问（FC 的 erdos_409.parts.ii）：存在素数 p，使无穷多个 n 在 n ↦ φ(n)+1 的迭代下到达 p。",
+    "en": "How many iterations of $n\\mapsto \\phi(n)+1$ are needed before a prime is reached? Can infinitely many $n$ reach the same prime? What is the density of $n$ which reach any fixed prime? The first and third questions are `answer` placeholders in Formal Conjectures and the page gives no conjectured value, so the task formalises the second question: there is a prime $p$ such that infinitely many $n$ reach $p$ under the iteration $n\\mapsto\\phi(n)+1$. Original question: https://www.erdosproblems.com/409"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/409.lean#L116-L119",
+  "imports": []
+}

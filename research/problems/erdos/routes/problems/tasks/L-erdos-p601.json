@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p601",
+  "statement": "(\nletI := Classical.propDecidable;\nlet P (α : Ordinal.{0}) : Prop := ∀ G : SimpleGraph (Ordinal.ToType α),\n  (∃ f : ℕ → Ordinal.ToType α, Function.Injective f ∧ ∀ n : ℕ, G.Adj (f n) (f (n + 1))) ∨\n  (∃ s : Set (Ordinal.ToType α), G.IsIndepSet s ∧\n      @Ordinal.type (Set.Elem s) (· < ·) inferInstance = α);\n∀ α : Ordinal.{0}, Order.IsSuccLimit α → P α\n)",
+  "plain_statement": {
+    "zh": "Erdős #601 · Erdős–Hajnal–Milner 猜想：任意极限序数上的图都有无穷路或满序型独立集",
+    "en": "Erdős #601 · Erdős–Hajnal–Milner conjecture for all limit ordinals"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/601 。题面是对哪些极限序数 α 成立，属于刻画型问题；本任务形式化 Formal Conjectures 记录的 Erdős–Hajnal–Milner 猜想（Erdős 悬赏 500 美元的一般情形）：对每个极限序数 α，α 上的任意图都含有无穷路或序型为 α 的独立集。已知 α<ω₁^{ω+2} 成立（Erdős–Hajnal–Milner 1970）；α=ω₁^{ω+2} 是页面悬赏 250 美元的首个未决情形（Formal Conjectures 的另一个 open 变体，本任务未形式化）。Baumgartner–Larson 在 ◇ 下对 ω₁^{ω+1} < α < ω₂ 的序数（特别地 α=ω₁^{ω+2}）构造了反例，所以 ZFC 不能证明本陈述（V=L 即是反例模型）；Larson 在 Martin 公理下证明对 α < 2^{ℵ₀} 成立；ZFC 能否否证本陈述尚不清楚。",
+    "en": "For which limit ordinals $\\alpha$ is it true that if $G$ is a graph with vertex set $\\alpha$ then $G$ must have either an infinite path or independent set on a set of vertices with order type $\\alpha$? The task formalizes the Erdős–Hajnal–Milner conjecture recorded in Formal Conjectures: every graph on every limit ordinal $\\alpha$ contains an infinite path or an independent set of order type $\\alpha$. This is known for $\\alpha<\\omega_1^{\\omega+2}$ (Erdős–Hajnal–Milner 1970). Baumgartner–Larson constructed counterexamples under $\\diamondsuit$ for ordinals $\\omega_1^{\\omega+1}<\\alpha<\\omega_2$ (in particular $\\alpha=\\omega_1^{\\omega+2}$), so ZFC cannot prove this statement; Larson proved it for $\\alpha<2^{\\aleph_0}$ under Martin's axiom. Whether ZFC can refute it is not known. Original question: https://www.erdosproblems.com/601"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/601.lean#L75-L78",
+  "imports": []
+}

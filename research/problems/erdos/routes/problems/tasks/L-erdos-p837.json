@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p837",
+  "statement": "(\nletI := Classical.propDecidable;\nlet density {n : ℕ} (r : ℕ) (H : Finset (Finset (Fin n))) : ℝ :=\n  (H.card : ℝ) / (n.choose r : ℝ);\nlet jump (r : ℕ) (α β : ℝ) (strict : Bool) : Prop :=\n  ∀ v : ℕ → ℕ, Filter.Tendsto v Filter.atTop Filter.atTop →\n    ∀ G : (n : ℕ) → Finset (Finset (Fin (v n))),\n      (∀ n, ∀ e ∈ G n, e.card = r) →\n      (if strict then α < Filter.atTop.liminf (fun n ↦ density r (G n))\n        else α ≤ Filter.atTop.liminf (fun n ↦ density r (G n))) →\n      ∃ S : (n : ℕ) → Finset (Fin (v n)),\n        Filter.Tendsto (fun n ↦ (S n).card) Filter.atTop Filter.atTop ∧\n        β < Filter.atTop.liminf\n          (fun n ↦ (((G n).filter (fun e ↦ e ⊆ S n)).card : ℝ) /\n            ((S n).card.choose r : ℝ));\n∀ α : ℝ, α ∈ Set.Ico (0 : ℝ) 1 →\n  (∃ β : ℝ, α < β ∧ jump 3 α β true ∧ ¬ jump 3 α β false) → α < 4 / 9\n)",
+  "plain_statement": {
+    "zh": "Erdős #837 · 3-一致超图的密度跳变集 A₃ 不含 [4/9,1) 中的任何 α",
+    "en": "Erdős #837 · No α in [4/9,1) belongs to the density-jump set A₃ for 3-uniform hypergraphs"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/837 。“A₃ 是什么”是求值型，页面只给出 A₂ = {1−1/k}，没有关于 A₃ 的猜想；本任务取 Liu–Mubayi（arXiv:2605.13567）猜想 1.2 的后半部分：A₃ ∩ [0,1) ⊆ [0,4/9)，即 [4/9,1) 中没有 jump。该文定理 1.1 已证明 4/9 是非 jump，故开放内容是 (4/9,1)；猜想的前半部分（[0,4/9) ⊆ A₃）未纳入本任务。A₃ 的定义按 FC 的 Hypergraph.HasDensityJump 内联（strict 取 true/false 对应题面的 >α 与 ≥α）；按题面定义 α=1 是平凡成员（liminf 密度 >1 的前提恒假，而完全超图使 ≥1 的版本失效），故只对 α<1 量化。",
+    "en": "Let $k\\geq 2$ and $A_k\\subseteq [0,1]$ be the set of $\\alpha$ such that there exists some $\\beta(\\alpha)>\\alpha$ with the property that, if $G_1,G_2,\\ldots$ is a sequence of $k$-uniform hypergraphs with\\[\\liminf \\frac{e(G_n)}{\\binom{\\lvert G_n\\rvert}{k}} >\\alpha\\]then there exist subgraphs $H_n\\subseteq G_n$ such that $\\lvert H_n\\rvert \\to \\infty$ and\\[\\liminf \\frac{e(H_n)}{\\binom{\\lvert H_n\\rvert}{k}} >\\beta,\\]and further that this property does not necessarily hold if $>\\alpha$ is replaced by $\\geq \\alpha$.What is $A_3$? This is a value question; the page records only $A_2=\\{1-1/k:k\\geq 1\\}$. The task formalises the second half of Conjecture 1.2 of Liu and Mubayi (arXiv:2605.13567): no $\\alpha\\in[4/9,1)$ belongs to $A_3$. Their Theorem 1.1 proves that $4/9$ is a non-jump, so the open part is the range $(4/9,1)$; the first half of their conjecture ($[0,4/9)\\subseteq A_3$) is not part of this task. The definition of $A_3$ is inlined from `Hypergraph.HasDensityJump` of the Formal Conjectures file, the boolean distinguishing the strict and the weak hypothesis; $\\alpha=1$ is excluded because the definition makes it a trivial member (the hypothesis $\\liminf>1$ is vacuous). Original question: https://www.erdosproblems.com/837"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/837",
+  "imports": []
+}

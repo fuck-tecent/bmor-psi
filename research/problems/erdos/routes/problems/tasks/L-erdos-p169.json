@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p169",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasKAP (A : Finset ℕ) (k : ℕ) : Prop :=\n  ∃ a d : ℕ, 0 < d ∧ ∀ i : ℕ, i < k → a + i * d ∈ A;\nlet IsVW (k N : ℕ) : Prop :=\n  ∀ c : ℕ → Bool, ∃ a d : ℕ, 1 ≤ a ∧ 0 < d ∧ a + (k - 1) * d ≤ N ∧\n    ∃ b : Bool, ∀ i : ℕ, i < k → c (a + i * d) = b;\nlet W (k : ℕ) : ℕ :=\n  if h : ∃ N : ℕ, IsVW k N then @Nat.find (IsVW k) (fun N => Classical.dec (IsVW k N)) h else 0;\n∀ C : ℝ, 0 < C → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → 3 ≤ k →\n  ∃ A : Finset ℕ, (∀ n ∈ A, 0 < n) ∧ ¬ HasKAP A k ∧\n    C * Real.log (W k : ℝ) < ∑ n ∈ A, ((n : ℝ))⁻¹\n)",
+  "plain_statement": {
+    "zh": "Erdős #169 · 无 k 项等差数列集合的倒数和与 van der Waerden 数之比",
+    "en": "Erdős #169 · Reciprocal sums of k-AP-free sets versus the van der Waerden number"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/169 。本任务形式化题面第二问 lim_{k→∞} f(k)/log W(k) = ∞。f(k) 是上确界且可能为 +∞，所以不用 sSup/tsum，而是把 f(k) > C·log W(k) 展开为：存在不含 k 项等差数列（公差为正）的正整数有限集 A，使 ∑_{n∈A} 1/n > C·log W(k)；W(k) 本地定义为 2-染色的 van der Waerden 数（最小的 N，使任意 2-染色在 {1,…,N} 中都有单色 k 项等差数列）。页面指出 f(k)/log W(k) ≥ 1/2 是平凡的（取一个无单色 k 项等差数列的 2-染色的两个颜色类中倒数和较大的那个），把它改进到任何大于 1/2 的常数都是开放的；本任务取题面所问的「极限为无穷」。",
+    "en": "Let $k\\geq 3$ and $f(k)$ be the supremum of $\\sum_{n\\in A}\\frac{1}{n}$ as $A$ ranges over all sets of positive integers which do not contain a $k$-term arithmetic progression. Estimate $f(k)$. Is\\[\\lim_{k\\to \\infty}\\frac{f(k)}{\\log W(k)}=\\infty\\]where $W(k)$ is the van der Waerden number? This task formalises the second question: for every $C>0$ and all sufficiently large $k\\geq3$ there is a finite set $A$ of positive integers containing no $k$-term arithmetic progression such that $\\sum_{n\\in A}1/n>C\\log W(k)$, where $W(k)$ is defined locally as the least $N$ such that every 2-colouring of $\\{1,\\ldots,N\\}$ contains a monochromatic $k$-term arithmetic progression. Original question: https://www.erdosproblems.com/169"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/169",
+  "imports": []
+}

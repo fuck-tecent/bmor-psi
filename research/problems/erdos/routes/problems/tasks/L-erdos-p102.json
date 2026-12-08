@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p102",
+  "statement": "(\nletI := Classical.propDecidable;\nlet line (u v : ℝ × ℝ) : Set (ℝ × ℝ) :=\n  (affineSpan ℝ ({u, v} : Set (ℝ × ℝ)) : Set (ℝ × ℝ));\nlet richLines (P : Finset (ℝ × ℝ)) : ℕ :=\n  (((P.powersetCard 2).image (fun s => (affineSpan ℝ (s : Set (ℝ × ℝ)) : Set (ℝ × ℝ)))).filter\n    (fun L => 3 < (P.filter (fun p => p ∈ L)).card)).card;\n∀ c : ℝ, 0 < c → ∀ M : ℕ, ∀ᶠ n : ℕ in Filter.atTop,\n  ∀ P : Finset (ℝ × ℝ), P.card = n → c * (n : ℝ) ^ 2 ≤ (richLines P : ℝ) →\n    ∃ u v : ℝ × ℝ, u ≠ v ∧ M ≤ (P.filter (fun p => p ∈ line u v)).card\n)",
+  "plain_statement": {
+    "zh": "Erdős #102 · 富直线点集必有一条直线含任意多个点",
+    "en": "Erdős #102 · Rich-line point sets contain a line with arbitrarily many points"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/102 。本任务形式化题面最后一问：对任意固定 c>0 与任意 M，所有充分大的 n 都满足——平面上任意 n 个点若确定了至少 cn² 条各含超过三个点的直线，则存在一条直线含至少 M 个点（页面指出甚至 h_c(n) ≥ 5 都未知）。直线内联为两个不同点决定的仿射子空间，平面取 ℝ×ℝ。",
+    "en": "Let $c>0$ and $h_c(n)$ be such that for any $n$ points in $\\mathbb{R}^2$ such that there are $\\geq cn^2$ lines each containing more than three points, there must be some line containing $h_c(n)$ many points. Estimate $h_c(n)$. Is it true that, for fixed $c>0$, we have $h_c(n)\\to \\infty$? The task formalises the last question: for every fixed $c>0$ and every $M$, all sufficiently large $n$ have the property that any $n$ points in the plane determining at least $cn^2$ lines with more than three of the points on them have a line containing at least $M$ of the points. (It is not even known whether $h_c(n)\\geq 5$ for all sufficiently large $n$.) Original question: https://www.erdosproblems.com/102"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/102.lean#L116",
+  "imports": []
+}

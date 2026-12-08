@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p811",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsBalanced (n m : ℕ) (c : Sym2 (Fin n) → Fin m) : Prop :=\n  ∀ v : Fin n, ∀ i : Fin m,\n    Set.ncard {e : Sym2 (Fin n) | e ∈ (⊤ : SimpleGraph (Fin n)).edgeSet ∧ c e = i ∧ v ∈ e} = n / m;\nlet HasRainbowCopy (n m : ℕ) (c : Sym2 (Fin n) → Fin m) (H : SimpleGraph (Fin 6)) : Prop :=\n  ∃ f : Fin 6 → Fin n, Function.Injective f ∧\n    ∀ u v x y : Fin 6, H.Adj u v → H.Adj x y → Sym2.mk u v ≠ Sym2.mk x y →\n      c (Sym2.mk (f u) (f v)) ≠ c (Sym2.mk (f x) (f y));\n∀ n : ℕ, 1 ≤ n → ∀ c : Sym2 (Fin (6 * n + 1)) → Fin 6,\n  IsBalanced (6 * n + 1) 6 c → HasRainbowCopy (6 * n + 1) 6 c (SimpleGraph.cycleGraph 6)\n)",
+  "plain_statement": {
+    "zh": "Erdős #811 · 平衡 6 着色中的彩虹六边形",
+    "en": "Erdős #811 · A rainbow 6-cycle in every balanced 6-colouring of K_{6n+1}"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/811 。题面是分类问题（哪些图 G 有此性质），不是一个命题；本任务形式化页面记录 Erdős 在 [Er91][Er96] 提出的具体挑战中仍然开放的那一半：K_{6n+1} 的任何 6 色 balanced 着色（每个顶点在每种颜色下恰有 ⌊(6n+1)/6⌋=n 条关联边）都含彩虹 C₆。挑战的另一半（彩虹 K₄）已被 Clemen–Wagner 否定，故不写；Axenovich–Clemen 关于「所有 K_m（m≥4）都没有此性质」的猜想 2026 年已有 Lean 验证的证明（Kitamura），也已不是开放陈述，故不采用。着色写成 Sym2 (Fin n) → Fin m，彩虹拷贝要求单射 f 使不同的边颜色不同。 本陈述对所有 n ≥ 1 量化，严格强于题面的「充分大的 n」；按题面的版本请领取 L-erdos-p811-v2。 本陈述对所有 n ≥ 1 量化，严格强于题面的「充分大的 n」；按题面的版本请领取 L-erdos-p811-v2。 本陈述对所有 n ≥ 1 量化，严格强于题面的「充分大的 n」；按题面的版本请领取 L-erdos-p811-v2。 本陈述对所有 n ≥ 1 量化，严格强于题面的「充分大的 n」；按题面的版本请领取 L-erdos-p811-v2。",
+    "en": "Suppose $n\\equiv 1\\pmod{m}$. We say that an edge-colouring of $K_n$ using $m$ colours is balanced if every vertex sees exactly $\\lfloor n/m\\rfloor$ many edges of each colours. For which graphs $G$ is it true that, if $m=e(G)$, for all large $n\\equiv 1\\pmod{m}$, every balanced edge-colouring of $K_n$ with $m$ colours contains a rainbow copy of $G$? (That is, a subgraph isomorphic to $G$ where each edge receives a different colour.) The question is a classification problem, so this task formalises the still-open half of the specific challenge Erdős posed in [Er91] and [Er96]: every balanced 6-colouring of $K_{6n+1}$ contains a rainbow $C_6$. The other half (a rainbow $K_4$) was disproved by Clemen and Wagner, and the Axenovich–Clemen conjecture that no $K_m$ with $m\\geq 4$ has the property now has a Lean-verified proof (Kitamura, 2026), so neither is used. Original question: https://www.erdosproblems.com/811 This statement quantifies over all n >= 1, which is strictly stronger than the question's 'for all large n'; see L-erdos-p811-v2. This statement quantifies over all n >= 1, which is strictly stronger than the question's 'for all large n'; see L-erdos-p811-v2. This statement quantifies over all n >= 1, which is strictly stronger than the question's 'for all large n'; see L-erdos-p811-v2. This statement quantifies over all n >= 1, which is strictly stronger than the question's 'for all large n'; see L-erdos-p811-v2."
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/811",
+  "imports": []
+}

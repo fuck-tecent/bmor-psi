@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p507",
+  "statement": "(\nletI := Classical.propDecidable;\nlet area (p q r : EuclideanSpace ℝ (Fin 2)) : ℝ :=\n  |(q 0 - p 0) * (r 1 - p 1) - (q 1 - p 1) * (r 0 - p 0)| / 2;\nlet minTriangleArea (S : Finset (EuclideanSpace ℝ (Fin 2))) : ℝ :=\n  sInf { a : ℝ | ∃ p : Fin 3 → EuclideanSpace ℝ (Fin 2), Function.Injective p ∧\n    (∀ i, p i ∈ S) ∧ a = area (p 0) (p 1) (p 2) };\nlet α (n : ℕ) : ℝ :=\n  sSup (minTriangleArea '' { S : Finset (EuclideanSpace ℝ (Fin 2)) |\n    S.card = n ∧ (S : Set (EuclideanSpace ℝ (Fin 2))) ⊆ Metric.closedBall 0 1 ∧\n    ¬ Collinear ℝ (S : Set (EuclideanSpace ℝ (Fin 2))) });\n∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in Filter.atTop, α n ≤ C * Real.log (n : ℝ) / (n : ℝ) ^ 2\n)",
+  "plain_statement": {
+    "zh": "Erdős #507 · 单位圆盘内 Heilbronn 三角形面积 α(n) 的上界",
+    "en": "Erdős #507 · Upper bound for the Heilbronn triangle area α(n)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/507 。页面未给出明确猜想，只给出当前最好界 log n/n² ≪ α(n) ≪ n^{-7/6+o(1)}；本任务取的是把已知上界改进到与已知下界同量级的开放陈述（只改上界一侧）：存在 C>0 使充分大的 n 满足 α(n) ≤ C·log n/n²。α(n) 按 Formal Conjectures 取闭单位圆盘内不共线的 n 点集上最小三角形面积的上确界，三角形面积用坐标行列式内联定义（Mathlib 没有 triangle_area）。",
+    "en": "Let $\\alpha(n)$ be such that every set of $n$ points in the unit disk contains three points which determine a triangle of area at most $\\alpha(n)$. Estimate $\\alpha(n)$. The page states no explicit conjecture and gives only the current best bounds $\\frac{\\log n}{n^2}\\ll \\alpha(n)\\ll n^{-7/6+o(1)}$; this task formalizes the open statement that improves the known upper bound to the order of the known Komlós–Pintz–Szemerédi lower bound, i.e. there is $C>0$ with $\\alpha(n)\\le C\\log n/n^2$ for all sufficiently large $n$. Here $\\alpha(n)$ is the supremum, over non-collinear sets of $n$ points in the closed unit disk, of the least area of a triangle determined by three of the points (as in Formal Conjectures), and the area is defined inline by the coordinate determinant. Original question: https://www.erdosproblems.com/507"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/507",
+  "imports": []
+}

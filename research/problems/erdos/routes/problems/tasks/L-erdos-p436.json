@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p436",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsPowerResidue (k p a : ℕ) : Prop :=\n  (a : ZMod p) ≠ 0 ∧ ∃ x : ZMod p, x ^ k = (a : ZMod p);\nlet r (k m p : ℕ) : ℕ∞ :=\n  ⨅ (n : ℕ) (_ : 1 ≤ n ∧ ∀ i < m, IsPowerResidue k p (n + i)), (n : ℕ∞);\nlet Λ (k m : ℕ) : ℕ∞ :=\n  Filter.limsup (r k m) (Filter.atTop ⊓ Filter.principal {p : ℕ | Nat.Prime p});\n∀ k : ℕ, 3 ≤ k → Odd k → Λ k 3 < ⊤\n)",
+  "plain_statement": {
+    "zh": "Erdős #436 · 奇数 k 时 Λ(k,3) 有限",
+    "en": "Erdős #436 · Finiteness of Λ(k,3) for odd k"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/436 。Λ(k,2) 有限已由 Hildebrand 解决，本任务形式化仍未解决的第二问：对每个奇数 k≥3，Λ(k,3)=limsup_{p→∞} r(k,3,p) 有限；r、Λ 的定义取自 Formal Conjectures。",
+    "en": "If $p$ is a prime and $k,m\\geq 2$ then let $r(k,m,p)$ be the minimal $r$ such that $r,r+1,\\ldots,r+m-1$ are all $k$th power residues modulo $p$. Let\\[\\Lambda(k,m)=\\limsup_{p\\to \\infty} r(k,m,p).\\]Is it true that $\\Lambda(k,2)$ is finite for all $k$? Is $\\Lambda(k,3)$ finite for all odd $k$? How large are they? The first question was resolved by Hildebrand; this task formalizes the still open second one: $\\Lambda(k,3)$ is finite for every odd $k\\geq 3$. Original question: https://www.erdosproblems.com/436"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/436.lean#L87",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p876",
+  "statement": "(\nletI := Classical.propDecidable;\nlet subsetSumFree (A : Set ℕ) : Prop :=\n  ∀ a ∈ A, 0 < a ∧ ∀ T : Finset ℕ, (∀ b ∈ T, b ∈ A ∧ b < a) → T.sum (fun b => b) ≠ a;\n∃ A : Set ℕ, A.Infinite ∧ subsetSumFree A ∧\n  ∃ s : ℝ, HasSum (fun a : A ↦ (1 : ℝ) / (a : ℕ)) s ∧ 21 / 10 < s\n)",
+  "plain_statement": {
+    "zh": "Erdős #876 · 无和序列倒数和的下界（> 21/10）",
+    "en": "Erdős #876 · A lower bound (> 21/10) for the reciprocal sum of a sum-free sequence"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/876 。本任务形式化的是倒数和那一问（Erdős 在 [Er75b]/[Er77c] 中问 ∑_{n∈A} 1/n 的最大可能值，页面记其上确界为 R）：存在无限 subset-sum-free 集 A 使 ∑_{a∈A} 1/a > 21/10。页面只写了 Sullivan 的猜想「最大值略大于 2」，而 R > 2 已知（{1,2,4,8,…} 给出 2），无法忠实形式化，故按选题原则 v2 取「严格改进已知下界」这一开放陈述：已知下界是 Abbott 1987 的 2.0648（Zhang 1992 未发表手稿 2.0649），常数 21/10 由本任务选取。间隙那一问（a_{n+1}−a_n < n）已被 Liam Price 2026-07-18 的 proof claim 否定（limsup (a_{n+1}−a_n)/n = ∞），故不形式化。subsetSumFree 的写法沿用 Formal Conjectures 的 Erdos876.IsSubsetSumFree（内联）。",
+    "en": "Let $A=\\{a_1<a_2<\\cdots\\}\\subset \\mathbb{N}$ be an infinite sum-free set - that is, there are no solutions to\\[a=b_1+\\cdots+b_r\\]with $b_1<\\cdots<b_r<a\\in A$. How small can $a_{n+1}-a_n$ be? Is it possible that $a_{n+1}-a_n<n$? This task formalises the reciprocal-sum question (in [Er75b] and [Er77c] Erdős asks for the maximum of $\\sum_{n\\in A}1/n$): we ask for an infinite sum-free set $A$ with $\\sum_{a\\in A}1/a>21/10$. The page only reports Sullivan's vague conjecture that the maximum is slightly larger than $2$ (and $R>2$ is already known), so the task takes the strict improvement of the known lower bound $2.0648$ (Abbott 1987; $2.0649$ in Zhang's unpublished 1992 manuscript); the constant $21/10$ is chosen by this task. The gap question is not formalised: it was refuted by Liam Price's proof claim of 2026-07-18. Original question: https://www.erdosproblems.com/876"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/876",
+  "imports": []
+}

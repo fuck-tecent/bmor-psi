@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p513",
+  "statement": "(\nletI := Classical.propDecidable;\nlet ratio (r : ℝ) (f : ℂ → ℂ) : ℝ :=\n  (⨆ n : ℕ, ‖iteratedDeriv n f 0 * (Nat.factorial n : ℝ)⁻¹ * r ^ n‖) /\n    (⨆ z : {z : ℂ // ‖z‖ = r}, ‖f z‖);\nlet B : ℝ := ⨆ f : {f : ℂ → ℂ // Differentiable ℂ f ∧ ∀ p : Polynomial ℂ, f ≠ fun z : ℂ => Polynomial.eval z p},\n    Filter.liminf (fun r : ℝ => ratio r f) Filter.atTop;\n0.5851 < B\n)",
+  "plain_statement": {
+    "zh": "Erdős #513 · 最大项常数 B 的下界 B > 0.5851",
+    "en": "Erdős #513 · Lower bound B > 0.5851 for the Erdős maximum-term constant"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/513 。题面只问最大可能值 B 是多少，页面没有给出具体猜想值，只给出已知界 0.5850788 < B ≤ 2/π − c。页面未给出明确猜想，本任务取的是严格改进已知下界这一开放陈述（改的是下界一侧）：存在超越整函数 f 使 liminf_{r→∞} μ(r,f)/M(r,f) > 0.5851，即 B > 0.5851；这严格强于页面记录的下界 0.5850788。上界一侧（2/π − c）本任务未形式化。μ(r,f)、M(r,f) 按 Formal Conjectures 的定义内联，超越整函数写成整函数且不等于任何多项式。",
+    "en": "Let $f=\\sum_{n=0}^\\infty a_nz^n$ be a transcendental entire function. What is the greatest possible value of\\[\\liminf_{r\\to \\infty} \\frac{\\max_n\\lvert a_nr^n\\rvert}{\\max_{\\lvert z\\rvert=r}\\lvert f(z)\\rvert}?\\] The page states no conjectured value, only the known bounds $0.5850788<B\\leq 2/\\pi-c$, so the task formalizes the strict improvement of the known lower bound: there is a transcendental entire function $f$ with $\\liminf_{r\\to\\infty}\\mu(r,f)/M(r,f)>0.5851$, i.e. $B>0.5851$ (this strictly improves the $0.5850788$ recorded on the page). The upper-bound side is not formalized. Original question: https://www.erdosproblems.com/513"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/513",
+  "imports": []
+}

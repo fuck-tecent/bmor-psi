@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p508",
+  "statement": "(\nletI := Classical.propDecidable;\nlet G : SimpleGraph (EuclideanSpace ℝ (Fin 2)) :=\n  { Adj := fun x y => dist x y = 1\n    symm := ⟨fun x y h => by rw [dist_comm]; exact h⟩\n    loopless := ⟨fun x h => by rw [dist_self] at h; norm_num at h⟩ };\nG.chromaticNumber = 6\n)",
+  "plain_statement": {
+    "zh": "Erdős #508 · 平面的色数等于 6",
+    "en": "Erdős #508 · The chromatic number of the plane is 6"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/508 。页面只给出已知范围 6 ≤ χ(ℝ²) ≤ 7（下界 χ≥6 已有形式化证明），没有给出具体猜想；本任务取 χ(ℝ²)=6 作为形式化目标，即在 χ≥6 已知的前提下问平面是否可 6 着色（另一种可能是 χ=7）。单位距离图按题面内联定义。",
+    "en": "What is the chromatic number of the plane? That is, what is the smallest number of colours required to colour $\\mathbb{R}^2$ such that no two points of the same colour are distance $1$ apart? The page gives only the known range $6\\le\\chi(\\mathbb{R}^2)\\le 7$ (the lower bound has a formalised proof) without a specific conjecture; this task formalizes $\\chi(\\mathbb{R}^2)=6$, i.e. it asks whether the plane admits a proper $6$-colouring, the lower bound $\\chi\\ge 6$ being known (the other possibility being $\\chi(\\mathbb{R}^2)=7$). Original question: https://www.erdosproblems.com/508"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/508",
+  "imports": []
+}

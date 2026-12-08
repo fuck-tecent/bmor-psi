@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p901",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsColorable (v k : ℕ) (E : Finset (Finset (Fin v))) : Prop :=\n  ∃ c : Fin v → Fin k, ∀ e ∈ E, ∃ x ∈ e, ∃ y ∈ e, c x ≠ c y;\nlet m (n : ℕ) : ℕ :=\n  sInf {c : ℕ | ∃ v : ℕ, ∃ E : Finset (Finset (Fin v)), (∀ e ∈ E, e.card = n) ∧\n    IsColorable v 3 E ∧ (∀ j < 3, ¬ IsColorable v j E) ∧ c = E.card};\nAsymptotics.IsTheta Filter.atTop (fun n : ℕ => (m n : ℝ)) (fun n : ℕ => (n : ℝ) * (2 : ℝ) ^ n)\n)",
+  "plain_statement": {
+    "zh": "Erdős #901 · 3-染色 n-一致超图的最少边数是否为 Θ(n·2^n)",
+    "en": "Erdős #901 · Is the minimum number of edges of a 3-chromatic n-uniform hypergraph Θ(n·2^n)?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/901 。页面引用 Erdős–Lovász 的明确预期：n·2^n 是 m(n) 的正确量级（已知 √(n/log n)·2^n ≪ m(n) ≪ n²·2^n），故本任务形式化这一猜想 m(n) = Θ(n·2^n)。m(n) 取遍所有顶点数的 n-一致、色数恰为 3（与页面所说“没有 Property B”等价：边数极小的不可二染色超图色数必恰为 3）的超图的边数之最小值（用 sInf，边数集合向下有 0，sInf 即最小值）。",
+    "en": "Let $m(n)$ be minimal such that there is an $n$-uniform hypergraph with $m(n)$ edges which is $3$-chromatic. Estimate $m(n)$. The page records the explicit expectation of Erdős and Lovász that $n2^n$ is the correct order of magnitude (the known bounds are $\\sqrt{n/\\log n}\\,2^n\\ll m(n)\\ll n^2 2^n$), so the task formalises $m(n)=\\Theta(n2^n)$. Original question: https://www.erdosproblems.com/901"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/901",
+  "imports": []
+}

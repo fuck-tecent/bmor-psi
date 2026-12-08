@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1095",
+  "statement": "(\nletI := Classical.propDecidable;\nlet g (k : ℕ) : ℕ := sInf {m : ℕ | k + 1 < m ∧ k < (m.choose k).minFac};\n∃ c C : ℝ, 0 < c ∧ c ≤ C ∧ ∀ᶠ k : ℕ in Filter.atTop,\n  c * ((k : ℝ) / Real.log (k : ℝ)) ≤ Real.log (g k : ℝ) ∧\n  Real.log (g k : ℝ) ≤ C * ((k : ℝ) / Real.log (k : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #1095 · log g(k) 与 k/log k 同阶",
+    "en": "Erdős #1095 · log g(k) is of order k/log k"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1095 。本任务形式化页面记录的 Sorenson–Sorenson–Webster 启发式（FC 的开放命题 erdos_1095.variants.log_equivalent）：log g(k) ≍ k/log k，即存在 0<c≤C 使 c·k/log k ≤ log g(k) ≤ C·k/log k 对所有充分大的 k 成立；这同时蕴含 Erdős–Lacampagne–Selfridge 的下界猜想 g(k) ≥ exp(c·k/log k)（FC 的 erdos_1095.variants.lower_conjecture），而已知上界只到 exp((1+o(1))k)、已知下界只到 exp(c(log k)^2)（Konyagin）。g 用 sInf 按题面定义：m>k+1 且 C(m,k) 的最小素因子 > k。",
+    "en": "Let $g(k)>k+1$ be the smallest $n$ such that all prime factors of $\\binom{n}{k}$ are $>k$. Estimate $g(k)$. The task formalizes the heuristic of Sorenson, Sorenson and Webster recorded on the page (the open statement erdos_1095.variants.log_equivalent in Formal Conjectures): $\\log g(k)\\asymp k/\\log k$, i.e. there are $0<c\\leq C$ with $c\\cdot k/\\log k\\leq \\log g(k)\\leq C\\cdot k/\\log k$ for all sufficiently large $k$. This implies the Erdős-Lacampagne-Selfridge lower bound conjecture $g(k)\\geq \\exp(ck/\\log k)$, while the known bounds are only $g(k)\\gg \\exp(c(\\log k)^2)$ and $g(k)\\leq \\exp((1+o(1))k)$. Original question: https://www.erdosproblems.com/1095"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/1095.lean#L78",
+  "imports": []
+}

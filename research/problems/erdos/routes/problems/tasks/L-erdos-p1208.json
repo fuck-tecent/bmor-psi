@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1208",
+  "statement": "(\nletI := Classical.propDecidable;\nlet DistPD (B : Finset (EuclideanSpace ℝ (Fin 2))) : Prop :=\n  ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B, ∀ w ∈ B, x ≠ y → z ≠ w → dist x y = dist z w →\n    (x = z ∧ y = w) ∨ (x = w ∧ y = z);\n∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 2 ≤ n →\n  ∀ A : Finset (EuclideanSpace ℝ (Fin 2)), A.card = n →\n    ∃ B : Finset (EuclideanSpace ℝ (Fin 2)), B ⊆ A ∧ DistPD B ∧\n      C * (n : ℝ) ^ ((1 : ℝ) / 3 + δ) ≤ (B.card : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1208 · 平面点集中距离两两不同子集的下界指数改进",
+    "en": "Erdős #1208 · Improving the lower-bound exponent for distance-distinct subsets in the plane"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1208 。页面只给出已知界 n^{1/3}/(log n)^{1/3} ≪ F_2(n) ≪ n^{1/2-c}（下界 Charalambides [Ch13]，上界 Lee–Pohoata–Zhu [LPZ26]；平面下界此后被 Clemen–Führer–Roche-Newton 改进为 F_2(n) ≫ n^{1/3}），没有明确猜想，因此本任务取“朝题目所问方向改进已知下界”的最直接开放陈述：存在 δ>0 与 C>0，使每个 n≥2 点的平面点集都含一个距离两两不同、基数 ≥ C·n^{1/3+δ} 的子集（只改进下界一侧，且严格改进已知下界指数 1/3）。12-02 形式化包原先选的 F_2(n) ≥ C·n^{1/2-ε}（对每个 ε>0）已被 [LPZ26] 的上界 F_2(n) ≪ n^{1/2-c} 否定，故未采用。点集取 Finset (EuclideanSpace ℝ (Fin 2))，“距离两两不同”写成无序点对到距离的单射；不定义 F_d，避免 sInf/sSup 退化。",
+    "en": "For $d\\geq 2$ let $F_d(n)$ be minimal such that every set of $n$ points in $\\mathbb{R}^d$ contains a set of $F_d(n)$ points with distinct distances. Estimate $F_d(n)$ for fixed $d$ as $n\\to \\infty$. The page states only the known bounds $\\frac{n^{1/3}}{(\\log n)^{1/3}}\\ll F_2(n)\\ll n^{1/2-c}$ for some $c>0$ (lower bound Charalambides [Ch13], upper bound Lee–Pohoata–Zhu [LPZ26]; the planar lower bound has since been improved to $F_2(n)\\gg n^{1/3}$ by Clemen–Führer–Roche-Newton) and gives no explicit conjecture, so this task formalizes the most direct open improvement of the known lower bound: there exist $\\delta>0$ and $C>0$ such that every set of $n\\geq 2$ points in $\\mathbb{R}^2$ contains a subset of size at least $C n^{1/3+\\delta}$ all of whose pairwise distances are distinct. Original question: https://www.erdosproblems.com/1208"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1208",
+  "imports": []
+}

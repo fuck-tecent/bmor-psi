@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p959-v2",
+  "statement": "(\nletI := Classical.propDecidable;\nlet dist2 (p q : ℝ × ℝ) : ℝ := Real.sqrt ((p.1 - q.1) ^ 2 + (p.2 - q.2) ^ 2);\nlet pairs (n : ℕ) : Finset (Fin n × Fin n) :=\n  (Finset.univ ×ˢ Finset.univ).filter fun ij => ij.1 < ij.2;\nlet freq (n : ℕ) (P : Fin n → ℝ × ℝ) (d : ℝ) : ℕ :=\n  ((pairs n).filter fun ij => dist2 (P ij.1) (P ij.2) = d).card;\nlet vals (n : ℕ) (P : Fin n → ℝ × ℝ) : Finset ℝ :=\n  (pairs n).image fun ij => dist2 (P ij.1) (P ij.2);\nlet gap (n : ℕ) (P : Fin n → ℝ × ℝ) : ℕ :=\n  (vals n P).sup fun d => freq n P d - ((vals n P).erase d).sup (freq n P);\nlet M (n : ℕ) : ℝ :=\n  sSup {x : ℝ | ∃ P : Fin n → ℝ × ℝ, Function.Injective P ∧ 2 ≤ (vals n P).card ∧ x = (gap n P : ℝ)};\n∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in Filter.atTop, M n ≤ (n : ℝ) ^ (1 + ε)\n)",
+  "plain_statement": {
+    "zh": "Erdős #959 · 平面点集距离重数差 M(n) 的 n^{1+o(1)} 上界",
+    "en": "Erdős #959 · The multiplicity gap M(n) is at most n^{1+o(1)}"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/959 。本任务形式化页面提出的猜想：对每个 ε > 0，所有充分大的 n 都有 M(n) ≤ n^{1+ε}，其中 M(n) 是 n 点平面构型上两种距离出现次数之差 f(d₁) − f(d₂) 的最大值。历史任务 L-erdos-p959 的陈述写成 ∃ δ > 0 使 M(n) ≤ n^{1+δ}，取 δ = 1 即由点对总数 ≤ n² 平凡成立，因此改用本任务。讨论区有一条未经审稿的声明称 M(n) ≥ n^{1+c}（c > 0）；若成立则本猜想为假，页面仍列为开放。",
+    "en": "Let $A\\subset \\mathbb{R}^2$ be a set of size $n$ and let $\\{d_1,\\ldots,d_k\\}$ be the set of distinct distances determined by $A$. Let $f(d)$ be the number of pairs of points at distance $d$. Let $M(n)$ be the maximum of $f(d_1)-f(d_2)$ over all configurations and choices of $d_1\\ne d_2$. Is $M(n)\\le n^{1+o(1)}$? The task formalises the page's conjecture: for every $\\varepsilon>0$, all sufficiently large $n$ satisfy $M(n)\\le n^{1+\\varepsilon}$. The historical task L-erdos-p959 stated the weaker $\\exists\\delta>0,\\ M(n)\\le n^{1+\\delta}$, which holds trivially with $\\delta=1$ because $M(n)$ is at most the number of pairs, so this task replaces it. Original question: https://www.erdosproblems.com/959"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/959",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p710-v2",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasTuple (n L : ℕ) : Prop :=\n  ∃ a : Fin n → ℕ, Function.Injective a ∧\n    ∀ i : Fin n, n < a i ∧ a i < n + L ∧ (i.val + 1) ∣ a i;\nlet f (n : ℕ) : ℕ := sInf {L : ℕ | HasTuple n L};\n∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in Filter.atTop,\n  (f n : ℝ) ≤ (Real.sqrt 2 / Real.exp 1 + ε) * (n : ℝ) * Real.sqrt (Real.log n)\n)",
+  "plain_statement": {
+    "zh": "Erdős #710 · f(n) ≤ (√2/e + ε)·n·√(log n)",
+    "en": "Erdős #710 · The bound f(n) <= (sqrt(2)/e + eps) n sqrt(log n)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/710 。页面未给出明确猜想，只给出 Erdős–Pomerance 的界 (2/√e+o(1))·n·(log n/log log n)^{1/2} ≤ f(n) ≤ (1.7398⋯+o(1))·n·(log n)^{1/2}；页面另有一条未验证的证明声明 f(n) ~ (√2/e)·n·√(log n)。本任务形式化该声明的上界一侧：对每个 ε > 0，所有充分大的 n 都有 f(n) ≤ (√2/e+ε)·n·√(log n)。历史任务 L-erdos-p710 断言 f(n) = o(n·√(log n))，这被上述声明否定（常数 √2/e ≈ 0.52 不为 0），因此改用本任务。f 用 sInf 定义：区间长度 L ≥ n 时取 a_i = n + i + 1 的适当倍数即可，故定义集合非空。",
+    "en": "Let $f(n)$ be minimal such that in $(n,n+f(n))$ there exist distinct integers $a_1,\\ldots,a_n$ such that $k\\mid a_k$ for all $1\\leq k\\leq n$. Obtain an asymptotic formula for $f(n)$. The page gives no explicit conjecture, only the Erdős–Pomerance bounds $(2/\\sqrt{e}+o(1))n(\\log n/\\log\\log n)^{1/2}\\leq f(n)\\leq (1.7398\\cdots+o(1))n(\\log n)^{1/2}$, together with an unverified proof claim that $f(n)\\sim(\\sqrt{2}/e)n(\\log n)^{1/2}$. The task formalises the upper-bound half of that claim: for every $\\varepsilon>0$, all sufficiently large $n$ satisfy $f(n)\\leq(\\sqrt{2}/e+\\varepsilon)n(\\log n)^{1/2}$. The historical task L-erdos-p710 asserted $f(n)=o(n(\\log n)^{1/2})$, which the claim contradicts; this task replaces it. Original question: https://www.erdosproblems.com/710"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/710",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p506-v2",
+  "statement": "(\nletI := Classical.propDecidable;\nlet numCircles (P : Set (EuclideanSpace ℝ (Fin 2))) : ℕ :=\n  Set.ncard { s : EuclideanGeometry.Sphere (EuclideanSpace ℝ (Fin 2)) |\n    3 ≤ Set.ncard { p ∈ P | p ∈ s } };\n∀ n : ℕ, 4 ≤ n →\n  ∀ P : Finset (EuclideanSpace ℝ (Fin 2)),\n    P.card = n →\n    ¬ Collinear ℝ (P : Set (EuclideanSpace ℝ (Fin 2))) →\n    ¬ EuclideanGeometry.Cospherical (P : Set (EuclideanSpace ℝ (Fin 2))) →\n    (n - 1).choose 2 + 1 - (n - 1) / 2 ≤ numCircles (P : Set (EuclideanSpace ℝ (Fin 2)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #506 · n 个点确定的圆数的下界",
+    "en": "Erdős #506 · Lower bound for the number of circles determined by n points"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/506 。页面未给出明确猜想，只说明修正后的公式 C(n-1,2)+1-⌊(n-1)/2⌋ 在 n>393 时成立、小 n 仍未解决；本任务形式化该公式对所有 n≥4 的下界一侧：任意 n 个不共线且不共圆的点至少确定 C(n-1,2)+1-⌊(n-1)/2⌋ 个圆（n>393 已知，4≤n≤393 未解决）。历史任务 L-erdos-p506 断言该公式对所有 n≥4 都是最小值，这在 n=5（公式给 5，最小值 6）和 n=6（公式给 9，最小值 10）处为假，因此改用本任务。非退化条件取 Elliott 的读法（不共线且不共圆），圆数定义沿用 Formal Conjectures。 本陈述已被反驳（Conjectures.Cuts.Refute2e3258ee2902d3583b5dc2b0）：存在 6 个不共线且不共圆的点只确定 8 个圆，而公式在 n=6 处给出 9。页面的公式只对 n > 393 成立；小 n 的最小圆数是另一个问题。",
+    "en": "What is the minimum number of circles determined by any $n$ points in $\\mathbb{R}^2$, not all on a circle? Following Elliott, the non-degeneracy condition used here is that the points are not all on a line and not all on a circle. The page states no explicit conjecture: it only says that the problem appears to remain open for small $n$. The task formalises the lower-bound side of the corrected formula for every $n\\ge 4$: any $n$ points that are neither collinear nor concyclic determine at least $\\binom{n-1}{2}+1-\\left\\lfloor\\frac{n-1}{2}\\right\\rfloor$ circles (known for $n>393$, open for $4\\le n\\le 393$). The historical task L-erdos-p506 asserted that the formula is the minimum for every $n\\ge 4$, which is false for $n=5$ (formula 5, minimum 6) and $n=6$ (formula 9, minimum 10); this task replaces it. Original question: https://www.erdosproblems.com/506 This statement was refuted (Conjectures.Cuts.Refute2e3258ee2902d3583b5dc2b0): there are six points, neither collinear nor concyclic, that determine only eight circles, while the formula gives nine for n = 6. The page's formula is only claimed for n > 393; the minimum for small n is a different question."
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/506",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p329",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsSidon (A : Set ℕ) : Prop :=\n  ∀ i₁ ∈ A, ∀ j₁ ∈ A, ∀ i₂ ∈ A, ∀ j₂ ∈ A,\n    i₁ + i₂ = j₁ + j₂ → (i₁ = j₁ ∧ i₂ = j₂) ∨ (i₁ = j₂ ∧ i₂ = j₁);\nlet density (A : Set ℕ) : ℝ :=\n  Filter.limsup (fun N : ℕ => ((A ∩ Set.Icc 1 N).ncard : ℝ) / Real.sqrt (N : ℝ)) Filter.atTop;\nsSup { x : ℝ | ∃ A : Set ℕ, IsSidon A ∧ x = density A } = 1\n)",
+  "plain_statement": {
+    "zh": "Erdős #329 · Sidon 集 √N 归一化上密度的最大可能值",
+    "en": "Erdős #329 · Maximum √N-normalised upper density of a Sidon set"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/329 。Sidon 集 A 的归一化上密度 limsup |A∩{1,…,N}|/N^{1/2} 已知可达到 1/√2（Krückeberg）且总不超过 1（Erdős–Turán）；本任务形式化页面记录的 Erdős–Krückeberg 猜想：该上确界等于 1。",
+    "en": "Suppose $A\\subseteq \\mathbb{N}$ is a Sidon set. How large can\\[\\limsup_{N\\to \\infty}\\frac{\\lvert A\\cap \\{1,\\ldots,N\\}\\rvert}{N^{1/2}}\\]be? Known: $1/\\sqrt{2}$ is attainable (Krückeberg) and the limsup is always at most $1$ (Erdős–Turán). This task formalizes the Erdős–Krückeberg conjecture recorded on the page that the supremum over Sidon sets equals $1$. Original question: https://www.erdosproblems.com/329"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/329",
+  "imports": []
+}

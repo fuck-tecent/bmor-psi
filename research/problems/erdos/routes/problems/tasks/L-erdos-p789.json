@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p789",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Sep (n m : ℕ) : Prop :=\n  ∀ A : Finset ℤ, A.card = n → ∃ B : Finset ℤ, B ⊆ A ∧ m ≤ B.card ∧\n    ∀ T : Finset ℤ, T ⊆ B → ∀ S : Finset ℤ, S ⊆ B →\n      S.Nonempty → T.Nonempty → (∑ a ∈ T, a) = (∑ b ∈ S, b) → T.card = S.card;\nlet h (n : ℕ) : ℕ := sSup {m : ℕ | Sep n m};\nAsymptotics.IsTheta Filter.atTop (fun n : ℕ ↦ (h n : ℝ)) (fun n : ℕ ↦ Real.sqrt (n : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #789 · 子集和能区分项数的子集的最大大小 h(n) = Θ(√n)",
+    "en": "Erdős #789 · The largest subset whose subset sums determine the number of summands is Θ(√n)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/789 。估计型问题，页面正文只给出上界 h(n) ≪ √n（Straus）与下界 h(n) ≫ (n log n)^{1/3}（Erdős–Choi），没有明确猜想；页面另有 Korsky 的证明声明 h(n) ≫ √(n log log n/log n)，FC 已把它收录为已解变体。本任务形式化 FC 的开放命题 erdos_789.variants.sq：h(n) = Θ(√n)，其中 h(n) 是保证能取到的、其子集和只在项数相同时才相等的子集的最大大小。",
+    "en": "Let $h(n)$ be maximal such that if $A\\subseteq \\mathbb{Z}$ with $\\lvert A\\rvert=n$ then there is $B\\subseteq A$ with $\\lvert B\\rvert \\geq h(n)$ such that if $a_1+\\cdots+a_r=b_1+\\cdots+b_s$ with $a_i,b_i\\in B$ then $r=s$.Estimate $h(n)$. This is an estimate question; the page records only $h(n)\\ll \\sqrt n$ (Straus) and $h(n)\\gg (n\\log n)^{1/3}$ (Erdős and Choi), and a proof claim of Korsky gives $h(n)\\gg \\sqrt{n\\log\\log n/\\log n}$ (recorded in the Formal Conjectures file as a solved variant). The task formalises the open conjecture `erdos_789.variants.sq`, namely $h(n)=\\Theta(\\sqrt n)$, where $h(n)$ is the maximal size of a subset whose subset sums can only coincide when the subsets have the same cardinality. Original question: https://www.erdosproblems.com/789"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/789.lean#L87",
+  "imports": []
+}

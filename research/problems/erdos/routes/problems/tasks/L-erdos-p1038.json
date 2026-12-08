@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1038",
+  "statement": "(\nletI := Classical.propDecidable;\nENNReal.ofReal (1834 / 1000 : ℝ) ≤\n  ⨅ f : {f : Polynomial ℝ // f.Monic ∧ f ≠ 1 ∧\n      (f.roots.filter fun x => x ∈ Set.Icc (-1 : ℝ) 1).card = f.natDegree},\n    MeasureTheory.volume {x : ℝ | |f.1.eval x| < 1}\n)",
+  "plain_statement": {
+    "zh": "Erdős #1038 · 单实根首一多项式下水平集测度的下确界",
+    "en": "Erdős #1038 · Infimum of the sublevel-set measure of monic real-rooted polynomials"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1038 。上确界已由 Tao 证明等于 2√2（Formal Conjectures 的 erdos_1038.parts.ii），下确界仍未定；页面只给出已知界 2^{4/3}-1 ≈ 1.519 ≤ inf ≤ 1.835，没有明确猜想。本任务取改进已知下界的最直接开放陈述：inf ≥ 1.834（只改进下界一侧；严格改进页面给出的 2^{4/3}-1，也严格改进讨论区 2026 年 6 月认证到的下界 1.814；讨论区另有三份未审稿的证明声明把下确界确定为 1.834430475762661711…，本陈述与之一致）。下确界按 Formal Conjectures 的 erdos_1038.parts.i 取在“非恒定首一、根全为实且落在 [-1,1]”的多项式上；条件 f ≠ 1 排除常数多项式 1（其下水平集测度为 0）。",
+    "en": "Determine the infimum and supremum of\\[\\lvert \\{ x\\in \\mathbb{R} : \\lvert f(x)\\rvert < 1\\}\\rvert\\]as $f\\in \\mathbb{R}[x]$ ranges over all non-constant monic polynomials, all of whose roots are real and in the interval $[-1,1]$. The supremum is known to be $2\\sqrt2$ (Tao; Formal Conjectures `erdos_1038.parts.ii`); the infimum is open, the page recording only $2^{4/3}-1\\leq\\inf\\leq 1.835$ and no explicit conjecture. This task formalizes the most direct open improvement of the known lower bound, namely $\\inf\\geq 1.834$ (only the lower side is improved; it strictly improves the $2^{4/3}-1$ of the page as well as the lower bound $1.814$ certified in the discussion by June 2026, and it is consistent with the three unrefereed proof claims on the page which put the infimum at $1.834430475762661711\\ldots$). Original question: https://www.erdosproblems.com/1038"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1038",
+  "imports": []
+}

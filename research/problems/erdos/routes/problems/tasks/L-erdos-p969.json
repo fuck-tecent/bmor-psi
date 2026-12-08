@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p969",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Q (x : ℕ) : ℕ := ((Finset.Icc 1 x).filter Squarefree).card;\nlet E (x : ℕ) : ℝ := (Q x : ℝ) - 6 / Real.pi ^ 2 * (x : ℝ);\nlet g (x : ℕ) : ℝ := (x : ℝ) ^ (1 / 4 : ℝ);\n(Asymptotics.IsBigO Filter.atTop (fun x : ℕ => |E x|) g) ∧\n  ¬ (Asymptotics.IsLittleO Filter.atTop (fun x : ℕ => |E x|) g)\n)",
+  "plain_statement": {
+    "zh": "Erdős #969 · 无平方因子整数计数误差项的量级",
+    "en": "Erdős #969 · Order of magnitude of the squarefree counting error term"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/969 。页面明确指出 E(x) ≫ x^{1/4}（Evelyn–Linfoot）且“这很可能是真正的量级”，并指出 E(x) ≪ x^{1/4} 可推出黎曼猜想；本任务形式化这一猜想：|E(x)| = O(x^{1/4}) 且 |E(x)| ≠ o(x^{1/4})，后者是已知的 Evelyn–Linfoot 定理，保留它使整条陈述恰好是 Formal Conjectures 主定理取 answer = x^{1/4} 的形式。",
+    "en": "Let $Q(x)$ count the number of squarefree integers in $[1,x]$. Determine the order of magnitude in the error term in the asymptotic\\[Q(x)=\\frac{6}{\\pi^2}x+E(x).\\] The page states that $E(x)\\gg x^{1/4}$ (Evelyn–Linfoot), that this is likely the true order of magnitude, and that the Riemann Hypothesis would follow from $E(x)\\ll x^{1/4}$. This task formalizes that conjecture: $|E(x)|=O(x^{1/4})$ together with $|E(x)|\\ne o(x^{1/4})$ (the latter is the known Evelyn–Linfoot theorem). Original question: https://www.erdosproblems.com/969"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/969",
+  "imports": []
+}

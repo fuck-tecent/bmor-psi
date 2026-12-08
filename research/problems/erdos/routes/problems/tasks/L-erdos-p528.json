@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p528",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsSAW (n k : ℕ) (w : Fin (n + 1) → (Fin k → ℤ)) : Prop :=\n  w 0 = 0 ∧ Function.Injective w ∧\n    ∀ i : Fin n, (∑ j : Fin k, ((w i.succ - w i.castSucc) j).natAbs) = 1;\nlet sawCount (n k : ℕ) : ℕ := Nat.card {w : Fin (n + 1) → (Fin k → ℤ) // IsSAW n k w};\n∃ C : ℝ,\n  Filter.Tendsto (fun n : ℕ => ((sawCount n 2 : ℕ) : ℝ) ^ ((1 : ℝ) / (n : ℝ))) Filter.atTop (nhds C) ∧\n  2.6381585303 < C ∧ C < 2.6381585304\n)",
+  "plain_statement": {
+    "zh": "Erdős #528 · 二维自避免游走连接常数 C₂ 的前十位小数",
+    "en": "Erdős #528 · First ten decimal places of the connective constant C_2"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/528 。题面是 Determine C_k 型：页面写明极限存在性已由 Hammersley–Morton 证明，严格界只有 Conway–Guttmann 的 C₂ ≥ 2.62 与 Alm 的 C₂ ≤ 2.696，而 Jacobsen–Scullard–Guttmann 数值算得 C₂ = 2.6381585303279⋯；本任务形式化的开放命题正是这一数值断言的前十位小数 2.6381585303 < C₂ < 2.6381585304（k=2；格点用 Fin k → ℤ，n 步自避免游走写成 Fin (n+1) → (Fin k → ℤ) 的单射且每步 ℓ¹ 长度为 1，条数用 Nat.card；一般 k 的极限存在性是已知定理，未写入）。",
+    "en": "Let $f(n,k)$ count the number of self-avoiding walks of $n$ steps (beginning at the origin) in $\\mathbb{Z}^k$ (i.e. those walks which do not intersect themselves). Determine\\[C_k=\\lim_{n\\to\\infty}f(n,k)^{1/n}.\\] The page gives no conjectured closed form for general $k$: the existence of the limit is known (Hammersley–Morton) and the rigorous bounds are only $C_2\\geq 2.62$ (Conway–Guttmann) and $C_2\\leq 2.696$ (Alm), while Jacobsen, Scullard, and Guttmann computed $C_2=2.6381585303279\\cdots$. This task formalizes the open assertion that the first ten decimal places of $C_2$ are these, i.e. $2.6381585303<C_2<2.6381585304$. Original question: https://www.erdosproblems.com/528"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/528",
+  "imports": []
+}

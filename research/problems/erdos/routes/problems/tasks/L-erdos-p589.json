@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p589",
+  "statement": "(\nletI := Classical.propDecidable;\n∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 2 ≤ n →\n  ∃ A : Finset (EuclideanSpace ℝ (Fin 2)), A.card = n ∧\n    (∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A, ∀ w ∈ A,\n      x ≠ y → y ≠ z → x ≠ z → z ≠ w → x ≠ w → y ≠ w →\n      ¬ ∃ s t : ℝ, z - x = s • (y - x) ∧ w - x = t • (y - x)) ∧\n    ∀ B : Finset (EuclideanSpace ℝ (Fin 2)), B ⊆ A →\n      (∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B, x ≠ y → y ≠ z → x ≠ z →\n        ¬ ∃ s : ℝ, z - x = s • (y - x)) →\n      (B.card : ℝ) ≤ C * (n : ℝ) ^ ((1 : ℝ) / 2 + ε)\n)",
+  "plain_statement": {
+    "zh": "Erdős #589 · 存在无四点共线的 n 点集，其无三点共线子集至多 C·n^{1/2+ε} 个点",
+    "en": "Erdős #589 · An n-point set with no four collinear points whose subsets with no three collinear points have size at most C n^{1/2+ε}"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/589 。题面是 Estimate g(n) 型，页面只给出已知界（贪心给 g(n) ≫ n^{1/2}；Füredi 的 n^{1/2} log n ≪ g(n) = o(n)；Balogh–Solymosi 的 g(n) ≪ n^{5/6+o(1)}），没有给出猜想值；本任务取把上界指数从 5/6 压到 1/2 的最直接开放陈述：对每个 ε > 0 存在 C > 0，使每个 n ≥ 2 都存在一个无四点共线的 n 点集，其中任何无三点共线的子集都不超过 C·n^{1/2+ε} 个点（这与 g(n) ≤ C n^{1/2+ε} 等价）。点集用 Finset (EuclideanSpace ℝ (Fin 2))，共线写成 ∃ t : ℝ, z - x = t • (y - x) 并对两两不同的点量化。",
+    "en": "Let $g(n)$ be maximal such that in any set of $n$ points in $\\mathbb{R}^2$ with no four points on a line there exists a subset on $g(n)$ points with no three points on a line. Estimate $g(n)$. The page gives only known bounds (the greedy algorithm gives $g(n)\\gg n^{1/2}$; Füredi proved $n^{1/2}\\log n\\ll g(n)=o(n)$; Balogh–Solymosi proved $g(n)\\ll n^{5/6+o(1)}$) and no conjectured value, so this task takes the most direct open statement in that direction: the upper-bound exponent can be pushed from $5/6$ down to $1/2$, i.e. for every $\\varepsilon>0$ there is $C>0$ such that for every $n\\geq 2$ there is a set of $n$ points with no four on a line in which every subset with no three on a line has at most $Cn^{1/2+\\varepsilon}$ points (equivalent to $g(n)\\leq Cn^{1/2+\\varepsilon}$). Original question: https://www.erdosproblems.com/589"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/589",
+  "imports": []
+}

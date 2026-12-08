@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p576",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsCubeAdj (k : ℕ) (f g : Fin k → Bool) : Prop :=\n  f ≠ g ∧ ∃ i : Fin k, ∀ j : Fin k, j ≠ i → f j = g j;\nlet HasCube (k n : ℕ) (G : SimpleGraph (Fin n)) : Prop :=\n  ∃ f : (Fin k → Bool) → Fin n, Function.Injective f ∧\n    ∀ u v : Fin k → Bool, IsCubeAdj k u v → G.Adj (f u) (f v);\n∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →\n  (∀ G : SimpleGraph (Fin n), ¬ HasCube 3 n G → (G.edgeSet.ncard : ℝ) ≤ c₂ * (n : ℝ) ^ ((8 : ℝ) / 5)) ∧\n  (∃ G : SimpleGraph (Fin n), ¬ HasCube 3 n G ∧ c₁ * (n : ℝ) ^ ((8 : ℝ) / 5) ≤ (G.edgeSet.ncard : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #576 · 超立方体 Turán 数 ex(n;Q₃) ≍ n^{8/5}",
+    "en": "Erdős #576 · The hypercube Turán number ex(n;Q_3) is of order n^{8/5}"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/576 。题面是 Determine the behaviour of ex(n;Q_k) 型，一般 k 没有猜想值；页面明确记录的 Erdős 提问（[Er74c][Er81][Er93]）是 ex(n;Q₃) ≍ n^{8/5}，本任务形式化的就是这一条（k=3）：存在常数 c₁,c₂ > 0，使充分大的 n 上每个无 Q₃ 拷贝的图边数 ≤ c₂ n^{8/5}，且存在无 Q₃ 拷贝的图边数 ≥ c₁ n^{8/5}（上界一半是 Erdős–Simonovits 的已知结果 ex(n;Q₃) ≪ n^{8/5}，下界一半开放，已知只有 (1/2+o(1))n^{3/2}）。Q_k 按定义内联：顶点 Fin k → Bool，两点相邻当且仅当恰有一个坐标不同；拷贝取保边的单射。",
+    "en": "Let $Q_k$ be the $k$-dimensional hypercube graph (so that $Q_k$ has $2^k$ vertices and $k2^{k-1}$ edges). Determine the behaviour of\\[\\mathrm{ex}(n;Q_k).\\] The page gives no conjectured order for general $k$, but records Erdős's explicit question (in [Er74c], [Er81], [Er93]) whether $\\mathrm{ex}(n;Q_3)\\asymp n^{8/5}$; this task formalizes exactly that question for $k=3$: there are constants $c_1,c_2>0$ such that for all sufficiently large $n$ every $Q_3$-free graph on $n$ vertices has at most $c_2n^{8/5}$ edges, and some $Q_3$-free graph on $n$ vertices has at least $c_1n^{8/5}$ edges. The upper-bound half is Erdős–Simonovits's known $\\mathrm{ex}(n;Q_3)\\ll n^{8/5}$; the lower-bound half is open (only $(\\tfrac12+o(1))n^{3/2}$ is known). $Q_k$ is inlined by definition: vertices are `Fin k → Bool`, adjacent iff they differ in exactly one coordinate. Original question: https://www.erdosproblems.com/576"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/576",
+  "imports": []
+}

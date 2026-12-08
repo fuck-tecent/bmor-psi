@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p265",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ a : ℕ → ℕ, StrictMono a ∧ (∀ n : ℕ, 2 ≤ a n) ∧\n  Summable (fun n : ℕ => (1 : ℝ) / (a n : ℝ)) ∧\n  Summable (fun n : ℕ => (1 : ℝ) / ((a n : ℝ) - 1)) ∧\n  (∃ q : ℚ, (q : ℝ) = ∑' n : ℕ, (1 : ℝ) / (a n : ℝ)) ∧\n  (∃ q : ℚ, (q : ℝ) = ∑' n : ℕ, (1 : ℝ) / ((a n : ℝ) - 1)) ∧\n  1 < Filter.limsup (fun n : ℕ => (a n : ℝ) ^ ((1 : ℝ) / (2 : ℝ) ^ (n : ℝ))) Filter.atTop\n)",
+  "plain_statement": {
+    "zh": "Erdős #265 · 两个倒数级数同时有理时 a_n 的最快增长",
+    "en": "Erdős #265 · Fastest growth of a_n when both reciprocal sums are rational"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/265 。题面问 a_n 能增长多快；本任务形式化页面给出的剩余开放陈述：是否存在严格递增序列使 ∑1/a_n 与 ∑1/(a_n−1) 都有理，且 limsup a_n^{1/2^n} > 1。解释选择：要求所有 a_n ≥ 2（a_n = 1 会使 1/(a_n−1) 无定义）；「有理」写成级数可和且其 tsum 等于某个有理数。注意：论坛 2026-09 有一条未经验证的 Lean 证明声称该命题为假（github.com/KitaKen1/erdos-265-lean），页面仍把它列为开放。",
+    "en": "Let $1\\leq a_1<a_2<\\cdots$ be an increasing sequence of integers. How fast can $a_n\\to \\infty$ grow if\\[\\sum\\frac{1}{a_n}\\quad\\textrm{and}\\quad\\sum\\frac{1}{a_n-1}\\]are both rational? This task formalises the remaining open question on the page: can such a sequence satisfy $\\limsup a_n^{1/2^n}>1$? Original question: https://www.erdosproblems.com/265"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/265",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1070",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Plane := EuclideanSpace ℝ (Fin 2);\nlet f (n : ℕ) : ℕ :=\n  sSup {m : ℕ | ∀ X : Finset Plane, X.card = n →\n    ∃ Y ⊆ X, m ≤ Y.card ∧ ∀ x ∈ Y, ∀ y ∈ Y, x ≠ y → dist x y ≠ 1};\n∃ ε : ℝ, 0 < ε ∧ ∀ᶠ n : ℕ in Filter.atTop, (0.22936 + ε) * (n : ℝ) ≤ (f n : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1070 · 平面单位距离图独立数下界的改进（超过 Croft 的 0.22936）",
+    "en": "Erdős #1070 · Improving the lower bound for the independence number of planar unit-distance graphs (beyond Croft's 0.22936)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1070 。页面记录的猜想 f(n)=(1/4+o(1))n（Matolcsi–Ruzsa–Varga–Zsámboki）已与 Dúcz–Varga 的结果矛盾：他们构造出独立数比严格小于 1/4 的有限单位距离图（FC 的 erdos_1070.parts.ii 已标为 solved），而 f 次可加（Fekete 引理），故 lim f(n)/n = inf f(n)/n < 1/4，不能再把 1/4 写进 statement。页面没有别的明确猜想，已知界是 0.22936n ≤ f(n) ≤ (1/4+o(1))n；本任务取“朝题目所问方向严格改进已知下界”的最直接开放陈述：存在 ε>0，使 (0.22936+ε)·n ≤ f(n) 对所有充分大的 n 成立（只改进下界一侧；0.22936 是 Croft 给出的最好已知下界）。f 用 sSup 定义（能保证取到的“两两距离不为 1”的子集大小向下封闭且含 0）。",
+    "en": "Let $f(n)$ be maximal such that, given any $n$ points in $\\mathbb{R}^2$, there exist $f(n)$ points such that no two are distance $1$ apart. Estimate $f(n)$. In particular, is it true that $f(n)\\geq n/4$? The conjecture $f(n)=(1/4+o(1))n$ recorded on the page is contradicted by the result of Ducz and Varga (a finite unit-distance graph with independence ratio strictly below $1/4$, which is the solved statement erdos_1070.parts.ii in Formal Conjectures), since $f$ is subadditive and therefore $\\lim f(n)/n=\\inf f(n)/n<1/4$; the page gives no other explicit conjecture, so the task takes the most direct open statement improving the known lower bound: there is $\\varepsilon>0$ such that $(0.22936+\\varepsilon)n\\leq f(n)$ for all sufficiently large $n$, where $0.22936$ is Croft's best known lower bound. Original question: https://www.erdosproblems.com/1070"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1070",
+  "imports": []
+}

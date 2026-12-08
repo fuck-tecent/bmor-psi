@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p611",
+  "statement": "(\nletI := Classical.propDecidable;\nlet tau {V : Type} (G : SimpleGraph V) : ℕ :=\n  sInf {k : ℕ | ∃ T : Finset V, T.card = k ∧\n    ∀ S : Finset V, 2 ≤ S.card → Maximal (fun U : Finset V => G.IsClique (U : Set V)) S →\n      ∃ v ∈ S, v ∈ T};\n∀ c > (0 : ℝ), ∀ ε > (0 : ℝ), ∀ᶠ n : ℕ in Filter.atTop, ∀ G : SimpleGraph (Fin n),\n  (∀ S : Finset (Fin n), Maximal (fun U : Finset (Fin n) => G.IsClique (U : Set (Fin n))) S →\n    c * (n : ℝ) ≤ (S.card : ℝ)) →\n  (tau G : ℝ) ≤ ε * (n : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #611 · 所有最大团都很大时团横截数是 o(n)",
+    "en": "Erdős #611 · Clique transversals are sublinear when all maximal cliques are large"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/611 。本任务形式化题面第一问（Formal Conjectures 的 erdos_611.parts.i）：对任意 c>0，若 n 点图的所有最大团都至少有 cn 个顶点，则对任意 ε>0 与充分大的 n 有 τ(G) ≤ εn；τ 按 cliqueTransversalNumber 内联（只计至少两个顶点的最大团，与 #151 一致）。题面第二问（估计 k_c(n)）未纳入本任务。",
+    "en": "For a graph $G$ let $\\tau(G)$ denote the minimal number of vertices that include at least one from each maximal clique of $G$ (sometimes called the clique transversal number).Is it true that if all maximal cliques in $G$ have at least $cn$ vertices then $\\tau(G)=o_c(n)$?Similarly, estimate for $c>0$ the minimal $k_c(n)$ such that if every maximal clique in $G$ has at least $k_c(n)$ vertices then $\\tau(G)<(1-c)n$. The task formalises the first question, the sublinearity of $\\tau(G)$ when all maximal cliques have at least $cn$ vertices; the second question about $k_c(n)$ is not part of this task. Original question: https://www.erdosproblems.com/611"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/611.lean#L66",
+  "imports": []
+}

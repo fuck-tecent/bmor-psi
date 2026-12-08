@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p416",
+  "statement": "(\nletI := Classical.propDecidable;\nlet V (x : ℝ) : ℝ :=\n  (((Finset.Icc 1 (Nat.floor x)).filter (fun n => ∃ m : ℕ, Nat.totient m = n)).card : ℝ);\nlet F (C₁ C₂ C₃ x : ℝ) : ℝ :=\n  x / Real.log x * Real.exp (C₁ * (Real.log (Real.log (Real.log x)) - Real.log (Real.log (Real.log (Real.log x)))) ^ 2\n    + C₂ * Real.log (Real.log (Real.log x)) - C₃ * Real.log (Real.log (Real.log (Real.log x))));\n∃ C₁ C₂ C₃ : ℝ, 0 < C₁ ∧ 0 < C₂ ∧ 0 < C₃ ∧\n  Filter.Tendsto (fun x : ℝ => V x / F C₁ C₂ C₃ x) Filter.atTop (nhds 1)\n)",
+  "plain_statement": {
+    "zh": "Erdős #416 · 欧拉函数取值个数 V(x) 的渐近公式",
+    "en": "Erdős #416 · An asymptotic formula for the number of totient values V(x)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/416 。V(2x)/V(x)→2 已有形式化证明，故本任务形式化题面第二问；页面未给出明确的渐近式，本任务取最直接的开放陈述：存在常数 C₁,C₂,C₃>0 使 V(x) 与 Ford 的主项渐近等价，即把已知的 ≍ 界加强为渐近公式。",
+    "en": "Let $V(x)$ count the number of $n\\leq x$ such that $\\phi(m)=n$ is solvable. Does $V(2x)/V(x)\\to 2$? Is there an asymptotic formula for $V(x)$? The first question is now solved; the page states no explicit conjecture for the second one, so this task formalizes the most direct open statement, namely that Ford's main term is asymptotic: there are constants $C_1,C_2,C_3>0$ with $V(x)\\sim \\frac{x}{\\log x}e^{C_1(\\log\\log\\log x-\\log\\log\\log\\log x)^2+C_2\\log\\log\\log x-C_3\\log\\log\\log\\log x}$. Original question: https://www.erdosproblems.com/416"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/416",
+  "imports": []
+}

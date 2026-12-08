@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p620",
+  "statement": "(\nletI := Classical.propDecidable;\nlet tf (n : ℕ) (G : SimpleGraph (Fin n)) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).powerset.filter\n    (fun S : Finset (Fin n) => G.CliqueFreeOn (S : Set (Fin n)) 3)).sup Finset.card;\nlet f (n : ℕ) : ℕ := sInf {k : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 4 ∧ tf n G = k};\nAsymptotics.IsTheta Filter.atTop (fun n : ℕ => (f n : ℝ))\n  (fun n : ℕ => Real.sqrt ((n : ℝ) * Real.log (n : ℝ)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #620 · K₄-free 图中最大无三角形诱导子图的阶",
+    "en": "Erdős #620 · Order of the largest induced triangle-free subgraph of a K₄-free graph"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/620 。本任务取 Formal Conjectures 的主定理 erdos_620，并填入其 docstring 记录的开放阶 f(n)=Θ(√(n log n))（Morris–Sahasrabudhe–Verstraëte 的预印本主张，页面仍把该题列为未解决）；f(n) 是所有 n 点 K₄-free 图中最大无三角形诱导子图大小的最小值。",
+    "en": "If $G$ is a graph on $n$ vertices without a $K_4$ then how large a triangle-free induced subgraph must $G$ contain? The task takes the main theorem of the Formal Conjectures file and supplies the order recorded there as the open answer, $f(n)=\\Theta(\\sqrt{n\\log n})$ (the claim of Morris, Sahasrabudhe and Verstraëte, while the page still lists the problem as open); $f(n)$ is the minimum over $K_4$-free graphs on $n$ vertices of the size of the largest induced triangle-free subgraph. Original question: https://www.erdosproblems.com/620"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/620.lean#L125",
+  "imports": []
+}

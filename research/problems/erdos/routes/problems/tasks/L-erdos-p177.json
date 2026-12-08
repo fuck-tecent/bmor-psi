@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p177",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ c : ℝ, 0 < c ∧ c < 8 ∧ ∃ f : ℕ → ℝ, (∀ n : ℕ, f n = 1 ∨ f n = -1) ∧\n  ∀ d : ℕ, 2 ≤ d → ∀ a m : ℕ, 1 ≤ a →\n    |∑ i ∈ Finset.range m, f (a + i * d)| ≤ (d : ℝ) ^ c\n)",
+  "plain_statement": {
+    "zh": "Erdős #177 · ±1 序列在固定公差等差数列上的偏差（把 Beck 的指数 8 改进为 c<8）",
+    "en": "Erdős #177 · Discrepancy of a ±1 sequence along progressions of fixed common difference (improving Beck's exponent 8 to some c<8)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/177 。题面是「求最小 h(d)」的极值问题，页面只给出已知界（Cantor–Erdős–Schreiber–Straus 的 h(d)≪d!、Beck 的 h(d)≤d^{8+ε}、Roth 的 h(d)≫d^{1/2}），没有明确猜想；按选题原则 v2，本任务取「朝题目所问方向改进已知界」的最直接开放陈述：存在 c<8 与 f:ℕ→{-1,1}，使对每个 d≥2、任意起点 a≥1 与任意长度 m，都有 |∑_{i<m} f(a+i·d)| ≤ d^c，即把 Beck 的指数 8 改进为某个 c<8。只写 d≥2：若把 d=1 也写进去，该不等式会强迫 f 交替（相邻两项之和的绝对值 ≤1），从而 d=2 上的和必然无界。",
+    "en": "Find the smallest $h(d)$ such that the following holds. There exists a function $f:\\mathbb{N}\\to\\{-1,1\\}$ such that, for every $d\\geq 1$,\\[\\max_{P_d}\\left\\lvert \\sum_{n\\in P_d}f(n)\\right\\rvert\\leq h(d),\\]where $P_d$ ranges over all finite arithmetic progressions with common difference $d$. The page gives no conjecture for the extremal question, so this task formalises the most direct open improvement of Beck's bound $h(d)\\leq d^{8+\\epsilon}$: there is $c<8$ and a $\\pm1$-valued $f$ such that $|\\sum_{i<m}f(a+id)|\\leq d^{c}$ for every $d\\geq2$, every start $a\\geq1$ and every length $m$. Original question: https://www.erdosproblems.com/177"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/177",
+  "imports": []
+}

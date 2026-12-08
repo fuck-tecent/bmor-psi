@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p555",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Mono (m k n : ℕ) : Prop := ∀ c : Fin m → Fin m → Fin k, (∀ u v : Fin m, c u v = c v u) →\n  ∃ (emb : Fin (2 * n) → Fin m) (j : Fin k), Function.Injective emb ∧\n    ∀ a b : Fin (2 * n), (SimpleGraph.cycleGraph (2 * n)).Adj a b → c (emb a) (emb b) = j;\nlet R (k n : ℕ) : ℕ := sInf {m : ℕ | Mono m k n};\n∀ n : ℕ, 2 ≤ n → Asymptotics.IsTheta Filter.atTop (fun k : ℕ => (R k n : ℝ))\n  (fun k : ℕ => (k : ℝ) ^ ((n : ℝ) / ((n : ℝ) - 1)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #555 · 偶圈多色 Ramsey 数的阶 R_k(C_{2n}) ≍ k^{n/(n−1)}",
+    "en": "Erdős #555 · Order of magnitude of the multicolor Ramsey number R_k(C_{2n})"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/555 。题面是确定 R_k(C_{2n}) 的值，页面没有具体猜想，只有 Erdős 的界 k^{1+1/2n} ≪ R_k(C_{2n}) ≪ k^{1+1/(n−1)}。页面未给出明确猜想，本任务取的是把已知下界严格改进到与上界同阶这一开放陈述（改的是下界一侧）：对每个 n≥2 都有 R_k(C_{2n}) ≍ k^{n/(n−1)}（k→∞），即 Erdős–Graham 上界指数对所有 n 都是精确的；上界一侧对所有 n 已知，n=2,3,5 时下界也已知（Li–Lih 2009），开放的是其余 n（最小的是 n=4）的下界。k 色边染色与单色 C_{2n} 按 Formal Conjectures 的定义内联，C_{2n} 用 Mathlib 的 cycleGraph (2n)。",
+    "en": "Let $R_k(G)$ denote the minimal $m$ such that if the edges of $K_m$ are $k$-coloured then there is a monochromatic copy of $G$. Determine the value of\\[R_k(C_{2n}).\\] The page gives no conjectured value, only Erdős's bounds $k^{1+\\frac1{2n}}\\ll R_k(C_{2n})\\ll k^{1+\\frac1{n-1}}$, so the task formalizes the strict improvement of the known lower bound to the order of the upper bound: for every $n\\geq2$, $R_k(C_{2n})=\\Theta(k^{n/(n-1)})$ as $k\\to\\infty$. The upper-bound side is known for every $n$, and the lower-bound side is known for $n=2,3,5$ (Li–Lih 2009); the open part is the lower bound for the remaining $n$ (the smallest being $n=4$). Original question: https://www.erdosproblems.com/555"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/555",
+  "imports": []
+}

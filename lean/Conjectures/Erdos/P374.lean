@@ -1,0 +1,28 @@
+import Main
+import Conjectures.Erdos.P374.Assembly
+
+/-!
+CLEAN-ROOM PROOF OF ERDOS PROBLEM 374 (L-ERDOS-P374).
+
+ATTRIBUTION (CC BY 4.0):
+MATHEMATICAL FRAMEWORK ADAPTED FROM FEDIR YUDIN,
+SQUARE PRODUCTS OF FACTORIALS AND A CONJECTURE OF ERDOS AND GRAHAM,
+ARXIV:2610.01899V1 (SUBMITTED 1 OCT 2026),
+LICENSED UNDER CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL (CC BY 4.0),
+HTTPS://CREATIVECOMMONS.ORG/LICENSES/BY/4.0/ .
+SIMPLIFIED USING VERIFIED REPOSITORY MODULES MAIN (RH/GRH),
+EXPLICITPSISUBTHETA, GRHPROGRESSIONERROR, AND RHSHORTINTERVALLARGE
+(OUTSIDE CLOSURE = 3), PLUS AN ELEMENTARY MOD-Q STEPANOV POLYNOMIAL BOUND,
+GALLAGHER LARGER SIEVE, AND CONGRUENCE-CLASS DENSITY FOR R.
+-/
+
+theorem Conjectures.Erdos.P374 :
+(
+letI := Classical.propDecidable;
+let F (m : ℕ) : ℕ :=
+  sInf {k : ℕ | 2 ≤ k ∧ ∃ A : Finset ℕ, A.card = k ∧ m ∈ A ∧ (∀ x ∈ A, 1 ≤ x ∧ x ≤ m) ∧
+    IsSquare (A.prod Nat.factorial)};
+∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in Filter.atTop,
+  c * (n : ℝ) ≤ (Set.ncard {m : ℕ | m ≤ n ∧ F m = 6} : ℝ)
+) :=
+  Conjectures.Erdos.P374Aux.erdos_p374_of_rh_grh riemannHypothesis LFunction_eq_zero_re

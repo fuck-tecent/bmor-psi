@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1066",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Plane := EuclideanSpace ℝ (Fin 2);\nlet g (n : ℕ) : ℕ :=\n  sSup {m : ℕ | ∀ X : Finset Plane, X.card = n →\n    (∀ x ∈ X, ∀ y ∈ X, x ≠ y → 1 ≤ dist x y) →\n      ∃ Y ⊆ X, m ≤ Y.card ∧ ∀ x ∈ Y, ∀ y ∈ Y, x ≠ y → 1 < dist x y};\n∃ ε : ℝ, 0 < ε ∧ ∀ᶠ n : ℕ in Filter.atTop, (6 / 23 + ε) * (n : ℝ) ≤ (g n : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1066 · 最小距离为 1 的平面单位距离图独立数的下界（改进 6/23）",
+    "en": "Erdős #1066 · Lower bound for the independence number of planar unit-distance graphs with minimum distance 1 (improving 6/23)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1066 。页面只给出已知界 8/31·n ≤ g(n) ≤ 5/16·n（Swanepoel 的下界与 Pach–Tóth 的上界），没有明确猜想；g(n)/n 的极限由 Fekete 引理存在，所以 FC 的主命题（求极限值）无法自包含地写成非平凡的开放陈述。讨论区有未经验证的下界改进声称（7/27 与 6/23，AI 辅助、未经同行评审，页面未收录），因此本任务取“朝题目所问方向严格改进已知下界”的最直接开放陈述，并把常数取在 6/23 之上，使它无论该声称是否成立都是开放的：存在 ε>0，使 (6/23+ε)·n ≤ g(n) 对所有充分大的 n 成立（只改进下界一侧；6/23 < 5/16，与已知上界相容）。g 用 sSup 定义（能保证取到的独立集大小向下封闭且含 0，sSup 即最大值）；最小距离 ≥1 时“独立集”等价于“两两距离 >1”。",
+    "en": "Let $G$ be a graph given by $n$ points in $\\mathbb{R}^2$, where any two distinct points are at least distance $1$ apart, and we draw an edge between two points if they are distance $1$ apart.Let $g(n)$ be maximal such that any such graph always has an independent set on at least $g(n)$ vertices. Estimate $g(n)$, or perhaps $\\lim \\frac{g(n)}{n}$. The page gives no explicit conjecture, only the known bounds $\\frac{8}{31}n\\leq g(n)\\leq \\frac{5}{16}n$ (Swanepoel and Pach-Toth), and the limit of $g(n)/n$ exists by Fekete's lemma; the discussion section contains unverified claims of the improved lower bounds $7/27$ and $6/23$ (not recorded on the page), so the task takes the most direct open statement improving the lower bound beyond $6/23$: there is $\\varepsilon>0$ such that $(\\frac{6}{23}+\\varepsilon)n\\leq g(n)$ for all sufficiently large $n$. Original question: https://www.erdosproblems.com/1066"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1066",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p40",
+  "statement": "(\nletI := Classical.propDecidable;\nlet rep (A : Set ℕ) (n : ℕ) : ℕ :=\n  ((Finset.Icc 0 n ×ˢ Finset.Icc 0 n).filter\n    (fun p : ℕ × ℕ => p.1 + p.2 = n ∧ p.1 ∈ A ∧ p.2 ∈ A)).card;\n∃ g : ℕ → ℝ, Filter.Tendsto g Filter.atTop Filter.atTop ∧\n  ∀ A : Set ℕ,\n    Asymptotics.IsBigO Filter.atTop (fun N : ℕ => Real.sqrt (N : ℝ) / g N)\n      (fun N : ℕ => ((A ∩ Set.Icc 1 N).ncard : ℝ)) →\n    Filter.limsup (fun n : ℕ => (rep A n : ℕ∞)) Filter.atTop = ⊤\n)",
+  "plain_statement": {
+    "zh": "Erdős #40 · 存在 g(N)→∞ 使大稠密度的 A 有无界的和表示数",
+    "en": "Erdős #40 · Some g(N)→∞ forces unbounded additive representation counts"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/40 。页面问对哪些 g 成立；本任务形式化其较弱但仍开放的形式（Formal Conjectures 的 erdos_40.variants.weaker）：存在一个 g(N)→∞，使 |A∩{1,…,N}| ≫ N^{1/2}/g(N) 蕴含 limsup (1_A∗1_A)(n)=∞。页面指出这一条已经蕴含 Erdős–Turán 猜想（#28）。",
+    "en": "For what functions $g(N)\\to \\infty$ is it true that\\[\\lvert A\\cap \\{1,\\ldots,N\\}\\rvert \\gg \\frac{N^{1/2}}{g(N)}\\]implies $\\limsup 1_A\\ast 1_A(n)=\\infty$? The task formalises the weaker open form raised on the page: there exists at least one function $g(N)\\to\\infty$ for which the implication holds (establishing it for a single such $g$ already implies the Erdős–Turán conjecture, Erdős problem #28). Original question: https://www.erdosproblems.com/40"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/40.lean#L67",
+  "imports": []
+}

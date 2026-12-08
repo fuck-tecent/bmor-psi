@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p222",
+  "statement": "(\nletI := Classical.propDecidable;\nlet SumTwoSquares (n : ℕ) : Prop := ∃ a b : ℕ, n = a ^ 2 + b ^ 2;\nlet gap (n : ℕ) : ℕ := sInf {m : ℕ | n < m ∧ SumTwoSquares m} - n;\n∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in Filter.atTop,\n  SumTwoSquares n → (gap n : ℝ) ≤ (n : ℝ) ^ ε\n)",
+  "plain_statement": {
+    "zh": "Erdős #222 · 两平方和数列相邻间隙的次多项式上界",
+    "en": "Erdős #222 · Sub-polynomial gaps between consecutive sums of two squares"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/222 。题面要求「求好的上下界」，页面只列出已知结果（Erdős 的下界 ≫ log n/√(log log n)、Richards 及后续改进的 limsup ≥ 1/4（现为 0.868…）、Bambah–Chowla 的上界 ≪ n^{1/4}），没有给出猜想；本任务取上界方向的开放目标：对每个 ε>0，充分大的两平方和 n 到下一个两平方和的间隙 ≤ n^ε（gap n 用「n 之后最小的两平方和减去 n」定义，不按序号枚举数列）。",
+    "en": "Let $n_1<n_2<\\cdots$ be the sequence of integers which are the sum of two squares. Explore the behaviour of (i.e. find good upper and lower bounds for) the consecutive differences $n_{k+1}-n_k$. The page lists only known bounds, so this task formalises the open upper-bound target: for every $\\varepsilon>0$, all sufficiently large sums of two squares $n$ have gap at most $n^{\\varepsilon}$ to the next sum of two squares (the best known upper bound is $n^{1/4}$). The gap is defined as the least sum of two squares strictly greater than $n$, minus $n$. Original question: https://www.erdosproblems.com/222"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/222",
+  "imports": []
+}

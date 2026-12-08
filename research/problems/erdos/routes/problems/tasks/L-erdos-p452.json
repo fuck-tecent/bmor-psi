@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p452",
+  "statement": "(\nletI := Classical.propDecidable;\n∀ k : ℕ, ∀ᶠ x : ℕ in Filter.atTop,\n  ∃ start len : ℕ, x ≤ start ∧ start + len ≤ 2 * x + 1 ∧\n    (Real.log (x : ℝ)) ^ k ≤ (len : ℝ) ∧\n    ∀ n ∈ Finset.Ico start (start + len),\n      Real.log (Real.log (n : ℝ)) < (n.primeFactors.card : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #452 · 区间上 ω(n) 处处大于 log log n 的长度",
+    "en": "Erdős #452 · Long intervals on which ω(n) exceeds log log n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/452 。本任务形式化页面提出的可能成立的加强：对任意 k，所有充分大的 x 在 [x,2x] 内都有一段长度至少 (log x)^k 的区间，其上每个 n 都满足 ω(n) > log log n。",
+    "en": "Let $\\omega(n)$ count the number of distinct prime factors of $n$. What is the size of the largest interval $I\\subseteq [x,2x]$ such that $\\omega(n)>\\log\\log n$ for all $n\\in I$? The task asks the possible strengthening raised on the page: for every $k$, all sufficiently large $x$ admit such an interval of length at least $(\\log x)^k$. Original question: https://www.erdosproblems.com/452"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/452",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p170",
+  "statement": "(\nletI := Classical.propDecidable;\nlet PerfectRuler (N : ℕ) (A : Finset ℕ) : Prop :=\n  ∀ k ∈ Finset.range (N + 1), ∃ a₀ ∈ A, ∃ a₁ ∈ A, k = a₁ - a₀;\nlet F (N : ℕ) : ℝ :=\n  sInf { x : ℝ | ∃ A : Finset ℕ, A ⊆ Finset.range (N + 1) ∧ PerfectRuler N A ∧ x = (A.card : ℝ) };\nFilter.Tendsto (fun N : ℕ => F N / Real.sqrt (N : ℝ)) Filter.atTop (nhds (Real.sqrt 3))\n)",
+  "plain_statement": {
+    "zh": "Erdős #170 · 稀疏尺（受限差基）极小大小的极限值",
+    "en": "Erdős #170 · Limit of the minimum size of a sparse ruler"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/170 。F(N) 是 {0,…,N} 中满足 {0,…,N} ⊆ A−A 的最小 |A|；极限存在（Erdős–Gál），已知落在 [1.56, √3]，本任务形式化页面给出的猜想：极限等于 Wichmann 上界 √3（Pegg 的计算证据）。",
+    "en": "Let $F(N)$ be the smallest possible size of $A\\subset \\{0,1,\\ldots,N\\}$ such that $\\{0,1,\\ldots,N\\}\\subset A-A$. Find the value of\\[\\lim_{N\\to \\infty}\\frac{F(N)}{N^{1/2}}.\\] The limit exists (Erdős–Gál) and is known to lie in $[1.56,\\sqrt{3}]$. This task formalizes the conjecture on the page that the limit equals the Wichmann upper bound $\\sqrt{3}$ (suggested by Pegg's computational evidence). Original question: https://www.erdosproblems.com/170"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/170",
+  "imports": []
+}

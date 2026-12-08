@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p838",
+  "statement": "(\nletI := Classical.propDecidable;\nlet ConvexPos (S : Finset (EuclideanSpace ℝ (Fin 2))) : Prop :=\n  ∀ a ∈ S, a ∉ convexHull ℝ ((S : Set (EuclideanSpace ℝ (Fin 2))) \\ {a});\nlet numConvex (P : Finset (EuclideanSpace ℝ (Fin 2))) : ℕ :=\n  (P.powerset.filter (fun S => ConvexPos S)).card;\nlet NonTrilinear (P : Finset (EuclideanSpace ℝ (Fin 2))) : Prop :=\n  ∀ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ P → T.card = 3 →\n    ¬ Collinear ℝ (T : Set (EuclideanSpace ℝ (Fin 2)));\nlet f (n : ℕ) : ℕ :=\n  sInf {m : ℕ | ∃ P : Finset (EuclideanSpace ℝ (Fin 2)), P.card = n ∧ NonTrilinear P ∧\n    numConvex P = m};\n∃ c : ℝ, Filter.Tendsto (fun n : ℕ ↦ Real.log (f n : ℝ) / Real.log (n : ℝ) ^ 2) Filter.atTop (nhds c)\n)",
+  "plain_statement": {
+    "zh": "Erdős #838 · 凸位置子集个数 f(n) 满足 log f(n)/(log n)² 收敛",
+    "en": "Erdős #838 · The limit of log f(n)/(log n)² exists for the number of convex subsets"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/838 。“估计 f(n)”需要具体渐近式，页面只给出 n^{c₁·log n} < f(n) < n^{c₂·log n}，没有给出答案；本任务形式化题面“in particular”这一问，即 FC 的 erdos_838.parts.ii：存在常数 c 使 log f(n)/(log n)² → c，其中 f(n) 是任意 n 个无三点共线的点所确定的凸位置子集个数的最小值（空集、单点集、两点集按凸位置计）。",
+    "en": "Let $f(n)$ be maximal such that any $n$ points in $\\mathbb{R}^2$, with no three on a line, determine at least $f(n)$ different convex subsets. Estimate $f(n)$ - in particular, does there exist a constant $c$ such that\\[\\lim \\frac{\\log f(n)}{(\\log n)^2}=c?\\] The estimate part asks for an asymptotic formula that the page does not supply, so this task formalises the `in particular` question, i.e. `erdos_838.parts.ii`: there is a constant $c$ such that $\\log f(n)/(\\log n)^2\\to c$, where $f(n)$ is the least number of convex-position subsets determined by $n$ points with no three on a line (empty sets, singletons and pairs count as convex). Original question: https://www.erdosproblems.com/838"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/838.lean#L81",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1194",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsPDS (A : Set ℕ) : Prop :=\n  0 ∉ A ∧ ∀ z : ℤ, z ≠ 0 → ∃! p : ℕ × ℕ, p.1 ∈ A ∧ p.2 ∈ A ∧ (p.1 : ℤ) - (p.2 : ℤ) = z;\nlet Larger (A : Set ℕ) (n a : ℕ) : Prop := a ∈ A ∧ ∃ b ∈ A, a = b + n;\n∀ A : Set ℕ, IsPDS A → ∃ c : ℝ, 0 < c ∧\n  ∃ᶠ n : ℕ in Filter.atTop, ∃ a : ℕ, Larger A n a ∧ c * (n : ℝ) ^ 2 ≤ (a : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1194 · 完美差集中 a_n≥c·n² 对无穷多个 n 成立",
+    "en": "Erdős #1194 · a_n ≥ c n² infinitely often in a perfect difference set"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1194 。FC 的 erdos_1194 是带 answer 的求值型（单调函数 G 的集合），页面也没有明确猜想；已知的是 Erdős 的 limsup a_n/n=∞（其论证给出 a_n≫n log n 无穷多次）、贪心构造的 a_n≪n³，以及页面评论中（已有 Lean 形式化的）改进 a_n≫n²/log n 无穷多次。本任务取朝题目所问方向（a_n/n 必须增长多快）改进已知下界的最直接开放陈述：每个完美差集 A 都存在 c>0，使 a_n≥c·n² 对无穷多个 n 成立（a_n 是 n=a_n−b_n 的表示中较大的那个元素，不是 A 的第 n 个元素）。完美差集按 FC 的 IsPerfectDifferenceSetInt 内联（差映射在 A×A 的非对角元与 ℤ∖{0} 之间双射）。注意页面正文把 GPT-5.4 Pro 论证的条件写成 Σ1/(nf(n)) 发散，评论中已更正为收敛；评论中最新结果（GPT-5.5 Pro + Codex，附 Lean 形式化）给出 a_n ≫ n²/(log n − log log n + B) 无穷多次，所以 a_n ≫ n² 无穷多次仍然开放。",
+    "en": "Let $A\\subset\\mathbb{N}$ be such that every integer $n\\geq 1$ can be written uniquely as $a_n-b_n$ for some $a_n,b_n\\in A$. How fast must $a_n/n$ increase? The Formal Conjectures entry is a value question (a set of monotone functions G) and the page states no conjecture; what is known is Erdos's limsup a_n/n = infinity (his argument gives a_n >> n log n infinitely often), the greedy construction a_n << n^3, and the improvement a_n >> n^2/log n infinitely often recorded in the comments. The task asks the most direct open statement improving the known lower bound in the direction the question asks: for every perfect difference set A there is c>0 such that a_n >= c n^2 for infinitely many n, where a_n is the larger element in the representation n = a_n - b_n. The page's text prints the condition on f as divergence of sum 1/(n f(n)); the comments correct it to convergence, and the newest comment (GPT-5.5 Pro with Codex, with a Lean formalisation) gives a_n >> n^2/(log n - log log n + B) infinitely often, so a_n >> n^2 infinitely often is still open. Original question: https://www.erdosproblems.com/1194"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1194",
+  "imports": []
+}

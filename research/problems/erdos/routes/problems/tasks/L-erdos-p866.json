@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p866",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasSums (A : Finset ℕ) (k : ℕ) : Prop :=\n  ∃ b : Fin k → ℤ, Function.Injective b ∧\n    ∀ i j : Fin k, i ≠ j → ∃ a ∈ A, (a : ℤ) = b i + b j;\n∃ c : ℝ, 0 < c ∧ c < 1 / 8 ∧ ∃ C : ℝ, 0 < C ∧ ∀ N : ℕ, 1 ≤ N →\n  ∀ A : Finset ℕ, (∀ a ∈ A, 1 ≤ a ∧ a ≤ 2 * N) →\n    N + Nat.ceil (C * (N : ℝ) ^ (7 / 8 - c)) ≤ A.card → HasSums A 7\n)",
+  "plain_statement": {
+    "zh": "Erdős #866 · 七个整数的两两和所需集合大小的阈值",
+    "en": "Erdős #866 · Threshold size forcing the pairwise sums of seven integers"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/866 。g_k(N) 是使 |A|≥N+g_k(N) 的任意 A⊆{1,…,2N} 都含 k 个两两不同整数 b_i 的全部两两和的最小阈值；页面只要求「Estimate g_k(N)」，没有给出猜想值。已知上界：页面所引 Choi–Erdős–Szemerédi 证明 g_k(N)≪_k N^{1−2^{-k}}，van Doorn（arXiv:2605.00040，Lean 已验证）改进为 g_k(N)<4N^{1−2^{2−k}}（k=7 即 31/32），Koch（Zenodo 10.5281/zenodo.24543678，2026-11-25 预印本，未经评审）又把 k=7 的上界指数改进为 7/8，并给出下界指数 2/3，同时说明 k=7 的量级仍未定。因此本任务取「朝题目所问方向改进已知上界」的最直接开放陈述：k=7 时把指数 7/8 严格改进为 7/8−c，即存在 c>0 与 C>0，使 |A|≥N+⌈C·N^{7/8−c}⌉ 的任意 A⊆{1,…,2N} 都含 7 个两两不同整数的全部两两和（若 Koch 的 7/8 不被接受，本陈述仍是对 van Doorn 的 31/32 的严格改进）。b_i 取整数（题面允许其中一个非正），并要求两两不同（否则命题平凡成立）。",
+    "en": "Let $k\\geq 3$ and $g_k(N)$ be minimal such that if $A\\subseteq \\{1,\\ldots,2N\\}$ has $\\lvert A\\rvert \\geq N+g_k(N)$ then there exist integers $b_1,\\ldots,b_k$ such that all $\\binom{k}{2}$ pairwise sums are in $A$ (but the $b_i$ themselves need not be in $A$).Estimate $g_k(N)$. The page asks only for an estimate and states no conjecture. Known upper bounds: Choi, Erdős and Szemerédi proved $g_k(N)\\ll_k N^{1-2^{-k}}$, van Doorn (arXiv:2605.00040, Lean-verified) improved this to $g_k(N)<4N^{1-2^{2-k}}$, i.e. $31/32$ for $k=7$, and Koch (Zenodo 10.5281/zenodo.24543678, preprint of 25 November 2026, not yet refereed) improves the $k=7$ upper exponent further to $7/8$ and gives the lower exponent $2/3$, while stating that the order for $k=7$ remains open. This task therefore formalises the most direct open improvement of the best known upper bound: for $k=7$ the exponent $7/8$ can be strictly improved to $7/8-c$ for some $c>0$ (if Koch's $7/8$ is not accepted, this is still a strict improvement of van Doorn's $31/32$). The $b_i$ are integers (at most one of them need be non-positive) and are required to be distinct, since otherwise the statement is trivial. Original question: https://www.erdosproblems.com/866"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/866",
+  "imports": []
+}

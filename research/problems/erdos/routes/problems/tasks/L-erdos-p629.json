@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p629",
+  "statement": "(\nletI := Classical.propDecidable;\nlet choosable {V : Type} (G : SimpleGraph V) (k : ℕ) : Prop :=\n  ∀ L : V → Finset ℕ, (∀ v, (L v).card = k) → ∃ C : G.Coloring ℕ, ∀ v, C v ∈ L v;\nlet chiL {V : Type} (G : SimpleGraph V) : ℕ := sInf {k : ℕ | choosable G k};\nlet n (k : ℕ) : ℕ := sInf {m : ℕ | ∃ G : SimpleGraph (Fin m), G.Colorable 2 ∧ k < chiL G};\n∃ c > (0 : ℝ), ∀ᶠ k : ℕ in Filter.atTop, (n k : ℝ) ≤ (k : ℝ) ^ (2 - c) * 2 ^ k\n)",
+  "plain_statement": {
+    "zh": "Erdős #629 · 列表色数超过 k 的二分图最小顶点数的上界（把 k² 的指数 2 改进为 2−c）",
+    "en": "Erdős #629 · Upper bound for the smallest bipartite graph with list chromatic number above k (improving the exponent 2 of k² to 2−c)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/629 。页面只给出已知界（Erdős–Rubin–Taylor 的 2^{k−1}<n(k)<k²2^{k+2}、Radhakrishnan–Srinivasan 的 n(k)≫2^k√(k/log k)、Hanson–MacGillivray–Toft 的递推 n(k)≤kn(k−2)+2^k），没有给出猜想；按选题原则 v2，本任务取「朝题目所问方向严格改进已知上界」的最直接开放陈述：存在 c>0，使对充分大的 k 有 n(k) ≤ k^{2−c}·2^k（只改进上界一侧；下界不纳入）。列表色数按 Formal Conjectures 的 listChromaticNumber 内联。",
+    "en": "The list chromatic number $\\chi_L(G)$ is defined to be the minimal $k$ such that for any assignment of a list of $k$ colours to each vertex of $G$ (perhaps different lists for different vertices) a colouring of each vertex by a colour on its list can be chosen such that adjacent vertices receive distinct colours.Determine the minimal number of vertices $n(k)$ of a bipartite graph $G$ such that $\\chi_L(G)>k$. The page gives only known bounds, $2^{k-1}<n(k)<k^22^{k+2}$ of Erdős, Rubin and Taylor and $n(k)\\gg 2^k(k/\\log k)^{1/2}$ from Radhakrishnan and Srinivasan, and no conjecture, so the task formalises the most direct open improvement of the upper bound: there is $c>0$ such that $n(k)\\leq k^{2-c}2^k$ for all sufficiently large $k$. Original question: https://www.erdosproblems.com/629"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/629",
+  "imports": []
+}

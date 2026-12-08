@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p634",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Collinear3 (x y z : EuclideanSpace ℝ (Fin 2)) : Prop :=\n  ∃ t : ℝ, z - x = t • (y - x);\nlet IsTri (T : Fin 3 → EuclideanSpace ℝ (Fin 2)) : Prop :=\n  ∀ i j k : Fin 3, i ≠ j → j ≠ k → i ≠ k → ¬ Collinear3 (T i) (T j) (T k);\nlet triSet (T : Fin 3 → EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2)) :=\n  convexHull ℝ (Set.range T);\n∀ T : Fin 3 → EuclideanSpace ℝ (Fin 2), IsTri T →\n  ¬ ∃ S : Fin 19 → (Fin 3 → EuclideanSpace ℝ (Fin 2)),\n    (∀ i : Fin 19, IsTri (S i)) ∧\n    (∀ i j : Fin 19, i ≠ j → ∀ x : EuclideanSpace ℝ (Fin 2),\n      ¬(x ∈ interior (triSet (S i)) ∧ x ∈ interior (triSet (S j)))) ∧\n    (⋃ i : Fin 19, triSet (S i)) = triSet T ∧\n    (∀ i j : Fin 19, ∃ e : IsometryEquiv (EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2)),\n      ∀ k : Fin 3, e (S i k) = S j k)\n)",
+  "plain_statement": {
+    "zh": "Erdős #634 · 任何三角形都不能剖分成 19 个全等三角形",
+    "en": "Erdős #634 · No triangle can be cut into 19 congruent triangles"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/634 。题面是 Find all n 型，没有单一命题；页面点出的具体情形是 n = 19（\"it is not known if 19 has this property\"），本任务形式化的就是这一情形，但取不可能方向：任何三角形都不能剖分成 19 个两两全等的小三角形。取这一方向的理由：页面同时写明\"any prime of the form 4n+3 does not have this property\"是可能的（19 正是 3 mod 4 素数，且不在已知可实现族 k^2、k^2+m^2、3k^2、2k^2、6k^2 与 Zhang 的 n^2ab 之内），论坛上有两条 2026 年 7 月的未验证证明声明（jphme、robertboy18）断言 19 不可能，另有 Harries 的预印本与 Bonfioli 的 Zenodo 预印本排除 3 mod 4 素数，因此\"存在 19 剖分\"极可能是假命题，本任务改为形式化其否定。三角形用 Fin 3 → EuclideanSpace ℝ (Fin 2) 表示（非退化 = 三顶点两两不同且不共线；IsTri 对所有有序三元组量化，故自动排除顶点重合），闭三角形取 convexHull ℝ (Set.range T)；cut into n congruent triangles 写成 19 个小三角形两两内部不相交、并集恰为大三角形、且两两全等（全等用平面的 IsometryEquiv 逐顶点对应；小三角形顶点编号可自由选取，故与无标号的全等等价）。",
+    "en": "Find all $n$ such that there is at least one triangle which can be cut into $n$ congruent triangles. This is a \"find all $n$\" question with no single proposition; the page singles out the case $n=19$ (\"it is not known if 19 has this property\"), and this task formalizes that case in the negative direction: no triangle can be cut into $19$ congruent triangles. The reason for taking the impossibility direction is that the page itself records the expectation that any prime of the form $4n+3$ does not have the property ($19$ is such a prime and lies in none of the known realizable families $k^2$, $k^2+m^2$, $3k^2$, $2k^2$, $6k^2$, or Zhang's $n^2ab$), and two unverified proof claims on the forum (July 2026) together with recent preprints (Harries; Bonfioli) assert that no triangle can be cut into 19 congruent triangles, so the existence direction is very likely false. A triangle is a map `Fin 3 → EuclideanSpace ℝ (Fin 2)` with three pairwise distinct non-collinear vertices, its closed region is `convexHull ℝ (Set.range T)`, and \"cut into $n$ congruent triangles\" means $19$ triangles with pairwise disjoint interiors whose union is the large triangle and which are pairwise congruent (congruence via an `IsometryEquiv` of the plane matching the vertices; the vertex labels of the small triangles are free, so this is equivalent to unlabelled congruence). Original question: https://www.erdosproblems.com/634"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/634",
+  "imports": []
+}

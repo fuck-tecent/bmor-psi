@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p731",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasDensity (A : Set ℕ) (d : ℝ) : Prop :=\n  Filter.Tendsto (fun x : ℕ => (((Finset.range x).filter (· ∈ A)).card : ℝ) / x) Filter.atTop (nhds d);\nlet m (n : ℕ) : ℕ := sInf {k : ℕ | 0 < k ∧ ¬ k ∣ n.centralBinom};\n∃ c : ℝ, 0 < c ∧ ∀ ε : ℝ, 0 < ε → HasDensity\n  {n : ℕ | |Real.log (m n : ℝ) / Real.sqrt (Real.log n) - c| < ε} 1\n)",
+  "plain_statement": {
+    "zh": "Erdős #731 · 存在常数 c>0，使对几乎所有 n 有 log m(n) ~ c·√(log n)",
+    "en": "Erdős #731 · For some constant c>0, log m(n) ~ c sqrt(log n) for almost all n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/731 。页面未给出明确猜想，只给出 Erdős–Graham–Ruzsa–Straus 的结果：对几乎所有 n，最小的不整除 C(2n,n) 的 m 满足 m = exp((log n)^{1/2+o(1)})；本任务取改进这一已知界的最直接开放陈述：存在常数 c>0，使对几乎所有 n 有 log m(n) ~ c·√(log n)，即 m(n) = exp((c+o(1))·√(log n))。常数 c 不预先指定：页面讨论区的启发式计算与一条未验证的证明声明都指向 c = √(log 2) ≈ 0.83，因此把常数写成 1 的两侧陈述很可能为假。",
+    "en": "Find some reasonable function $f(n)$ such that, for almost all integers $n$, the least integer $m$ such that $m\\nmid \\binom{2n}{n}$ satisfies\\[m\\sim f(n).\\] The page gives no explicit conjecture, only the Erdős–Graham–Ruzsa–Straus bound $m=\\exp((\\log n)^{1/2+o(1)})$ for almost all $n$; the task asks for the direct sharpening: there is a constant $c>0$ such that $\\log m(n)\\sim c\\sqrt{\\log n}$ for almost all $n$, i.e. $f(n)=\\exp((c+o(1))\\sqrt{\\log n})$. The constant is not pinned down, because the heuristic in the page's comments and an unverified proof claim both point to $c=\\sqrt{\\log 2}$. Original question: https://www.erdosproblems.com/731"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/731",
+  "imports": []
+}

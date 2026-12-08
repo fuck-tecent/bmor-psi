@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1186",
+  "statement": "(\nletI := Classical.propDecidable;\nlet monoCount (k n : ℕ) (c : ℕ → Bool) : ℕ :=\n  ((Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter fun p : ℕ × ℕ =>\n    p.1 + (k - 1) * p.2 ≤ n ∧ ∀ i ∈ Finset.range k, c (p.1 + i * p.2) = c p.1).card;\nlet minMonoCount (k n : ℕ) : ℕ := sInf {m : ℕ | ∃ c : ℕ → Bool, monoCount k n c = m};\nlet δ (k : ℕ) : ℝ := Filter.atTop.liminf (fun n : ℕ => (minMonoCount k n : ℝ) / (n : ℝ) ^ 2);\nδ 3 = 117 / 2192\n)",
+  "plain_statement": {
+    "zh": "Erdős #1186 · Parrilo–Robertson–Saracino 猜想 δ₃=117/2192",
+    "en": "Erdős #1186 · The Parrilo–Robertson–Saracino conjecture δ₃ = 117/2192"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1186 。本任务形式化 FC 的 erdos_1186.variants.prs_conjecture（research open）：δ₃=117/2192，其中 δ_k=liminf_{n→∞}A(n;k)/n²，A(n;k) 是 {1,…,n} 的二染色中单色 k 项等差数列数目的最小值。页面记录 Parrilo–Robertson–Saracino 证明了 1675/32768≤δ₃≤117/2192 并猜想上界成立；monoCount / minMonoCount / δ 的定义按 FC 内联（等差数列按 (首项,公差) 计数，公差 ≥1）。FC 的主定理 erdos_1186 是带 answer 的 Θ 型求值问题，无法自包含。页面 proof-claims 栏有一条未经核验的声明（Toledo，2026-10-05）声称已证明 δ₃=117/2192（证书由两个独立程序用精确有理算术核验，未在 Lean 中形式化）；本任务的形式化目标不变。",
+    "en": "Let $\\delta_k$ be such that in any $2$-colouring of $\\{1,\\ldots,n\\}$ there exist at least $(\\delta_k+o(1))n^2$ many monochromatic $k$-term arithmetic progressions. Give reasonable bounds (or even an asymptotic formula) for $\\delta_k$. The task formalises erdos_1186.variants.prs_conjecture of the Formal Conjectures file: delta_3 = 117/2192, where delta_k = liminf A(n;k)/n^2 and A(n;k) is the least number of monochromatic k-term arithmetic progressions over all 2-colourings of {1,...,n}. Parrilo, Robertson and Saracino proved 1675/32768 <= delta_3 <= 117/2192 and conjectured that the upper bound is correct. The main theorem erdos_1186 of the file is a value question and cannot be made self-contained. An unreviewed proof claim on the page (Toledo, 2026-10-05) asserts delta_3 = 117/2192, with certificates checked in exact rational arithmetic but no Lean formalisation. Original question: https://www.erdosproblems.com/1186"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/1186.lean#L130",
+  "imports": []
+}

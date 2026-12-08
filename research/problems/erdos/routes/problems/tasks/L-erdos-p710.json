@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p710",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasTuple (n L : ℕ) : Prop :=\n  ∃ a : Fin n → ℕ, Function.Injective a ∧\n    ∀ i : Fin n, n < a i ∧ a i < n + L ∧ (i.val + 1) ∣ a i;\nlet f (n : ℕ) : ℕ := sInf {L : ℕ | HasTuple n L};\n∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in Filter.atTop,\n  (f n : ℝ) ≤ ε * (n : ℝ) * Real.sqrt (Real.log n)\n)",
+  "plain_statement": {
+    "zh": "Erdős #710 · f(n) = o(n·√(log n))",
+    "en": "Erdős #710 · The bound f(n) = o(n sqrt(log n))"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/710 。页面未给出明确猜想，只给出 Erdős–Pomerance 的界 (2/√e+o(1))·n·(log n/log log n)^{1/2} ≤ f(n) ≤ (1.7398⋯+o(1))·n·(log n)^{1/2}；本任务取改进已知上界的最直接开放陈述：f(n) = o(n·(log n)^{1/2})（只改上界一侧）。页面另有一条未验证的证明声明 f(n) ~ (√2/e)·n·√(log n)，若成立即蕴含本任务结论；页面仍把本题列为开放，故仍按已知上界的改进来陈述。 本陈述 f(n) = o(n·√(log n)) 被页面那条未验证的声明 f(n) ~ (√2/e)·n·√(log n) 否定；与该声明相容的上界版本请领取 L-erdos-p710-v2。",
+    "en": "Let $f(n)$ be minimal such that in $(n,n+f(n))$ there exist distinct integers $a_1,\\ldots,a_n$ such that $k\\mid a_k$ for all $1\\leq k\\leq n$. Obtain an asymptotic formula for $f(n)$. The page gives no explicit conjecture, only the Erdős–Pomerance bounds $(2/\\sqrt{e}+o(1))n(\\log n/\\log\\log n)^{1/2}\\leq f(n)\\leq (1.7398\\cdots+o(1))n(\\log n)^{1/2}$; the task asks for the direct improvement of the known upper bound, namely $f(n)=o(n(\\log n)^{1/2})$. Original question: https://www.erdosproblems.com/710 The statement f(n) = o(n sqrt(log n)) is contradicted by the page's unverified claim f(n) ~ (sqrt(2)/e) n sqrt(log n); see L-erdos-p710-v2 for a bound compatible with it."
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/710",
+  "imports": []
+}

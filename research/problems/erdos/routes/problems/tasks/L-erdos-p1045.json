@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1045",
+  "statement": "(\nletI := Classical.propDecidable;\n∀ n : ℕ, Odd n → 3 ≤ n →\n  ∀ z : Fin n → ℂ, (∀ i j : Fin n, ‖z i - z j‖ ≤ 2) →\n    (∏ i : Fin n, ∏ j : Fin n, if i = j then (1 : ℝ) else ‖z i - z j‖) ≤\n      (1 / Real.cos (Real.pi / (2 * (n : ℝ)))) ^ (n * (n - 1)) *\n        ∏ i : Fin n, ∏ j : Fin n, if i = j then (1 : ℝ) else\n          ‖Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((i : ℕ) : ℂ) / (n : ℂ)) -\n            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((j : ℕ) : ℂ) / (n : ℂ))‖\n)",
+  "plain_statement": {
+    "zh": "Erdős #1045 · 奇数 n 时正多边形使 Δ 取到最大值",
+    "en": "Erdős #1045 · The regular polygon maximises Δ for odd n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1045 。页面说明偶数 n 时正多边形不是最大点（Hu–Tang、Cambie），奇数 n 时仍可能成立，且 [CDDHT26] 明确猜想成立；本任务形式化这一条：奇数 n≥3 时 Δ(z₁,…,z_n) 不超过正 n 边形的 Δ。解释选择：正多边形取直径为 2 的那个（外接圆半径 sec(π/2n)），与页面公式 Δ=cos(π/2n)^{−n(n−1)}n^n 一致；12-02 包用的是外接圆半径 1 的正多边形（直径 2cos(π/2n)<2），对奇数 n 不是最大点（n=3 时 27<64），故已修正。注意：2026-09-23 论坛有一条证明声明（Rogerhu，附 Lean 形式化），声称对充分大的 n 奇数情形正多边形最优；站点明示证明声明未经核验，且该声明只覆盖充分大的 n，本任务覆盖全部奇数 n≥3。",
+    "en": "Let $z_1,\\ldots,z_n\\in \\mathbb{C}$ with $\\lvert z_i-z_j\\rvert\\leq 2$ for all $i,j$, and\\[\\Delta(z_1,\\ldots,z_n)=\\prod_{i\\neq j}\\lvert z_i-z_j\\rvert.\\]What is the maximum possible value of $\\Delta$? Is it maximised by taking the $z_i$ to be the vertices of a regular polygon? The task formalises the remaining open case, explicitly conjectured in [CDDHT26]: for odd $n\\geq 3$ the regular polygon maximises $\\Delta$. The regular polygon is taken with diameter $2$ (circumradius $\\sec(\\pi/2n)$), matching the page's value $\\cos(\\pi/2n)^{-n(n-1)}n^n$. Note: a proof claim (Rogerhu, 2026-09-23, with a Lean formalisation) asserts that the regular polygon is optimal for odd $n$ for all sufficiently large $n$; the site states that proof claims are not verified, and the claim only covers sufficiently large $n$ whereas this task covers every odd $n\\geq 3$. Original question: https://www.erdosproblems.com/1045"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1045",
+  "imports": []
+}

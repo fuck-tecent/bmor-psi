@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1011",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ c : ℝ, 1 / 2 < c ∧\n  ∀ ε : ℝ, 0 < ε → ∀ᶠ r : ℕ in Filter.atTop,\n    ∀ (n : ℕ) (G : SimpleGraph (Fin n)), G.CliqueFree 3 → ¬ G.Colorable (r - 1) →\n      ∀ S : Finset (Fin n),\n        (S.card : ℝ) < (c - ε) * (r : ℝ) ^ 2 * Real.log (r : ℝ) →\n        ¬ ∃ col : Fin n → Fin 2,\n            ∀ u v : Fin n, u ∉ S → v ∉ S → G.Adj u v → col u ≠ col v\n)",
+  "plain_statement": {
+    "zh": "Erdős #1011 · 无三角形高色数图的奇圈点割下界常数",
+    "en": "Erdős #1011 · Constant in the odd-cycle transversal bound for triangle-free graphs of high chromatic number"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1011 。题面是 Determine f_r(n)，页面没有给出明确猜想：f₂、f₃ 与 f₄(n≥150) 已知精确值，一般 r 只有 Simonovits 的 f_r(n)=n²/4−g(r)n/2+O(1)，其中 g(r) 是「任何色数 ≥ r 的无三角形图至少要删多少个顶点才能变成二部图」的最大值，页面给出 (1/2−o(1))r²log r ≤ g(r) ≤ (2+o(1))r²log r。本任务取朝题目所问方向改进已知界的最直接开放陈述（只改进一侧、严格改进）：把下界常数 1/2 改进为某个 c>1/2，即存在 c>1/2，使每个色数 ≥ r 的无三角形图至少要删 (c−o(1))r²log r 个顶点才能变成二部图；由 Simonovits 定理这给出 f_r(n) ≤ n²/4−(c−o(1))r²log r·n/2+O(1)。",
+    "en": "Let $f_r(n)$ be minimal such that every graph on $n$ vertices with $\\geq f_r(n)$ edges and chromatic number $\\geq r$ contains a triangle. Determine $f_r(n)$. The page gives no explicit conjecture; the task asks for the most direct strict improvement of a known bound in the direction of the question: for the quantity $g(r)$ in Simonovits's formula $f_r(n)=n^2/4-g(r)n/2+O(1)$ (the largest $m$ such that any triangle-free graph with chromatic number $\\geq r$ needs at least $m$ vertices removed to obtain a bipartite graph, known to satisfy $(1/2-o(1))r^2\\log r\\leq g(r)\\leq (2+o(1))r^2\\log r$), improve the lower-bound constant $1/2$ to some $c>1/2$: there is $c>1/2$ such that every triangle-free graph with chromatic number $\\geq r$ needs at least $(c-o(1))r^2\\log r$ vertices removed to obtain a bipartite graph. Original question: https://www.erdosproblems.com/1011"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1011",
+  "imports": []
+}

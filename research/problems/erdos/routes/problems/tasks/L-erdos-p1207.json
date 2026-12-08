@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1207",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 2 ≤ n →\n  ∃ A : Finset (EuclideanSpace ℝ (Fin 2)), A.card = n ∧\n    ∀ B : Finset (EuclideanSpace ℝ (Fin 2)), B ⊆ A →\n      (∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B, x ≠ y → y ≠ z → x ≠ z →\n        ¬(dist x y = dist y z ∨ dist y z = dist z x ∨ dist z x = dist x y)) →\n      (B.card : ℝ) ≤ C * Real.sqrt (n : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1207 · 平面点集中不含等腰三角形的子集至多 C√n",
+    "en": "Erdős #1207 · Isosceles-free subsets of planar point sets have size at most C√n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1207 。题面主问 P₂(n)<n^{1−c} 已由 Lee–Pohoata–Zhu 解决（FC 标为 research solved），页面把题目保留为“一般地估计 P_d(n)”的挑战；页面未给出明确猜想，已知界是 n^{0.432}≪P₂(n)≪n^{1−c}（以及正多边形给出的 P₂(n)≪r₃(n)）。本任务取 d=2 的尖锐形式 P₂(n)≪n^{1/2}（Brass–Moser–Pach 的断言；页面指出其正多边形论证似乎有误，但并未否定该界）：存在常数 C>0，使每个 n≥2 都存在一个 n 点平面点集，其中任何不含等腰三角形的子集至多有 C√n 个点。等腰三角形按 FC 的 Set.IsIsoscelesFree 理解为三个两两不同的点中有两边相等（不要求不共线，共线等距三点也算；这与页面所说 d=1 情形等价于无三项等差数列一致）。",
+    "en": "Let $P_d(n)$ be such that in any set of $n$ points in $\\mathbb{R}^d$ there exist at least $P_d(n)$ many points which do not contain an isosceles triangle. Estimate $P_d(n)$ - in particular, is it true that\\[P_2(n)<n^{1-c}\\]for some constant $c>0$? The main question P_2(n) < n^{1-c} was solved by Lee, Pohoata and Zhu, and the page keeps the problem open as a general challenge to estimate P_d(n); the page states no conjecture, the known bounds being n^{0.432} << P_2(n) << n^{1-c}. The task asks for the sharp planar form P_2(n) << n^{1/2} (claimed by Brass, Moser and Pach; the page notes that their regular-polygon argument seems incorrect but does not disprove the bound): there is a constant C>0 such that for every n>=2 there is a set of n points in the plane in which every subset containing no isosceles triangle has at most C sqrt(n) points. As in the Formal Conjectures definition Set.IsIsoscelesFree (and as in the page's remark that the case d=1 is equivalent to sets with no three-term arithmetic progression), a degenerate triple of equally spaced collinear points also counts as an isosceles triangle. Original question: https://www.erdosproblems.com/1207"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1207",
+  "imports": []
+}

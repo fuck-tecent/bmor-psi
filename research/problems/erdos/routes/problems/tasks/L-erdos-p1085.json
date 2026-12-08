@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1085",
+  "statement": "(\nletI := Classical.propDecidable;\nlet unitPairs (d : ℕ) (A : Finset (EuclideanSpace ℝ (Fin d))) : ℕ :=\n  (A.offDiag.filter (fun p => dist p.1 p.2 = 1)).card / 2;\nlet f (d n : ℕ) : ℕ :=\n  sSup {m : ℕ | ∃ A : Finset (EuclideanSpace ℝ (Fin d)), A.card = n ∧ unitPairs d A = m};\nAsymptotics.IsBigO Filter.atTop\n  (fun n : ℕ => (f 3 n : ℝ))\n  (fun n : ℕ => (n : ℝ) ^ (4 / 3 : ℝ) * Real.log (Real.log (n : ℝ)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #1085 · 三维单位距离点对数的上界 n^{4/3} log log n",
+    "en": "Erdős #1085 · The number of unit-distance pairs in three dimensions is O(n^{4/3} log log n)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1085 。本任务形式化 FC 的开放命题 erdos_1085.variants.upper_d3：三维时 Erdős 的下界 n^{4/3} log log n 是否同时也是上界，即 f_3(n) = O(n^{4/3} log log n)；页面上已知上界是 n^{3/2}β(n)（Clarkson–Edelsbrunner–Guibas–Sharir–Welzl），所以这是对已知上界的严格改进。f_d(n) 取 n 点集中距离恰为 1 的无序点对数的最大值（sSup，可达值集合非空且有界），点对数用 Finset.offDiag 计数后除以 2。",
+    "en": "Let $f_d(n)$ be minimal such that, in any set of $n$ points in $\\mathbb{R}^d$, there exist at most $f_d(n)$ pairs of points which distance $1$ apart. Estimate $f_d(n)$. The task formalizes the open question recorded in Formal Conjectures (erdos_1085.variants.upper_d3): is Erdos's lower bound $n^{4/3}\\log\\log n$ in dimension $3$ also an upper bound, i.e. $f_3(n)=O(n^{4/3}\\log\\log n)$? The best known upper bound on the page is $n^{3/2}\\beta(n)$, so this strictly improves it. Original question: https://www.erdosproblems.com/1085"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/1085.lean#L62",
+  "imports": []
+}

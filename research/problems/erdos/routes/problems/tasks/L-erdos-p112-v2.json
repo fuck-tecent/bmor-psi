@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p112-v2",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsIndepSetD (V : Type) (D : Digraph V) (S : Finset V) : Prop :=\n  ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ D.Adj u v ∧ ¬ D.Adj v u;\nlet IsTransTournament (V : Type) (D : Digraph V) (S : Finset V) : Prop :=\n  (∀ u ∈ S, ∀ v ∈ S, u ≠ v → (D.Adj u v ↔ ¬ D.Adj v u)) ∧\n  (∀ u ∈ S, ∀ v ∈ S, ∀ w ∈ S, D.Adj u v → D.Adj v w → D.Adj u w);\nlet HasIndepOrTransTour (V : Type) (D : Digraph V) (n m : ℕ) : Prop :=\n  (∃ S : Finset V, S.card = n ∧ IsIndepSetD V D S) ∨\n  (∃ T : Finset V, T.card = m ∧ IsTransTournament V D T);\n∃ c : ℝ, 0 < c ∧ c < 1 ∧ ∀ᶠ n : ℕ in Filter.atTop,\n  ∀ k : ℕ, Nat.floor ((n : ℝ) ^ (2 - c)) ≤ k →\n    ∀ D : Digraph (Fin k), (∀ v : Fin k, ¬ D.Adj v v) → HasIndepOrTransTour (Fin k) D n 3\n)",
+  "plain_statement": {
+    "zh": "Erdős #112 · 有向图中独立集与传递锦标赛的 Ramsey 型阈值（改进 k(n,3) ≤ n²）",
+    "en": "Erdős #112 · Ramsey-type threshold for independent sets versus transitive tournaments in digraphs (improving k(n,3) ≤ n²)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/112 。题面是「Determine k(n,m)」，页面只给出已知界（Erdős–Rado、Larson–Mitchell 的 k(n,3) ≤ n²、Zach Hunter 的 R(n,m) ≤ k(n,m) ≤ R(n,m,m)），没有明确猜想；按选题原则 v2，本任务取「朝题目所问方向改进已知界」的最直接开放陈述：存在 c∈(0,1)，使所有充分大的 n 都满足 k(n,3) ≤ n^{2-c}，即每个阶数 k ≥ ⌊n^{2-c}⌋ 的无自环有向图都含 n 元独立集或 3 元传递锦标赛（把 Larson–Mitchell 的指数 2 改进为 2-c）。历史任务 L-erdos-p112 把量词写成 k ≤ ⌊n^{2-c}⌋，方向写反：k = 0 时结论要求空图上有 n 元独立集，命题为假，因此改用本任务。有向图取 Mathlib 的 Digraph（任意二元关系），独立集要求两顶点间两个方向都无弧，传递锦标赛要求任意两点恰有一个方向有弧且 Adj 在该集合上传递。 本陈述已被反驳（Conjectures.Cuts.Refute7a6a905d39657e2907157261）：取 Adj u v := u ≠ v 的完全对称有向图，两个方向都有弧，既没有大小 ≥ 2 的独立集，也没有传递锦标赛（传递锦标赛要求每对顶点恰有一个方向有弧）。此外即使限制为定向图，R(n,3) ≤ k(n,3) 且 R(n,3) ≫ n²/log n，所以对任何固定 c > 0 都不可能有 k(n,3) ≤ n^{2-c}。#112 的正确开放问题是 k(n,3) 的常数阶（已知 R(n,3) ≤ k(n,3) ≤ R(n,3,3)）。",
+    "en": "Let $k=k(n,m)$ be minimal such that any directed graph on $k$ vertices must contain either an independent set of size $n$ or a transitive tournament of size $m$. Determine $k(n,m)$. The page states no conjectured value of $k(n,m)$, so this task formalises the most direct open improvement of the known bound $k(n,3)\\leq n^{2}$ of Larson and Mitchell: there is $c\\in(0,1)$ such that $k(n,3)\\leq n^{2-c}$ for all sufficiently large $n$, i.e. every loopless digraph on at least $\\lfloor n^{2-c}\\rfloor$ vertices contains an independent set of size $n$ or a transitive tournament of size $3$. The historical task L-erdos-p112 quantified over digraphs on at most $\\lfloor n^{2-c}\\rfloor$ vertices, which is false already for $k=0$; this task replaces it. Original question: https://www.erdosproblems.com/112 This statement was refuted (Conjectures.Cuts.Refute7a6a905d39657e2907157261): the complete symmetric digraph Adj u v := u != v has arcs in both directions, so it has neither an independent set of size at least 2 nor a transitive tournament (which requires exactly one arc per pair). Even for oriented graphs the statement is false, because R(n,3) <= k(n,3) and R(n,3) is of order n^2/log n, so no fixed power saving k(n,3) <= n^{2-c} is possible. The open problem in #112 is the constant-order behaviour (known: R(n,3) <= k(n,3) <= R(n,3,3))."
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/112",
+  "imports": []
+}

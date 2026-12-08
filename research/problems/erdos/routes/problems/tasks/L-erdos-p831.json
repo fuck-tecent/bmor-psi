@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p831",
+  "statement": "(\nletI := Classical.propDecidable;\nlet GenPos (X : Finset (EuclideanSpace ℝ (Fin 2))) : Prop :=\n  (∀ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ X → T.card = 3 →\n    ¬ Collinear ℝ (T : Set (EuclideanSpace ℝ (Fin 2)))) ∧\n  (∀ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ X → T.card = 4 →\n    ¬ ∃ c : EuclideanSpace ℝ (Fin 2), ∃ r : ℝ, ∀ p ∈ T, dist p c = r);\nlet radii (P : Finset (EuclideanSpace ℝ (Fin 2))) : Set ℝ :=\n  {r : ℝ | ∃ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ P ∧ T.card = 3 ∧\n    ∃ c : EuclideanSpace ℝ (Fin 2), ∀ p ∈ T, dist p c = r};\nlet h (n : ℕ) : ℕ :=\n  sInf {k : ℕ | ∃ P : Finset (EuclideanSpace ℝ (Fin 2)), P.card = n ∧ GenPos P ∧\n    (radii P).ncard = k};\n∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in Filter.atTop, (h n : ℝ) ≤ (n : ℝ) ^ (2 - c)\n)",
+  "plain_statement": {
+    "zh": "Erdős #831 · 一般位置点集所确定的不同外接圆半径数的次平方上界",
+    "en": "Erdős #831 · A sub-quadratic upper bound for the number of distinct circumradii determined by points in general position"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/831 。页面没有给出任何界或猜想；页面讨论帖中已知 h(n) ≥ (n−2)/2（用 #104 的 f(n) ≤ n(n−1)/3 双计数得到）与 h(n) ≤ n²·exp(O(√(log n)))（SamKorsky）。本任务取“朝题目所问方向改进已知上界”的最直接开放陈述：存在 c>0，使 h(n) ≤ n^{2−c} 对所有充分大的 n 成立。",
+    "en": "Let $h(n)$ be maximal such that in any $n$ points in $\\mathbb{R}^2$ (with no three on a line and no four on a circle) there are at least $h(n)$ many circles of different radii passing through three points. Estimate $h(n)$. The page gives no bounds and no conjecture; the discussion thread records $h(n)\\geq (n-2)/2$ (double counting with the bound of #104) and $h(n)\\leq n^2\\exp(O(\\sqrt{\\log n}))$ (SamKorsky). The task takes the most direct open statement improving the known upper bound: there is $c>0$ such that $h(n)\\leq n^{2-c}$ for all sufficiently large $n$. Original question: https://www.erdosproblems.com/831"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/831",
+  "imports": []
+}

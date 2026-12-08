@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p122",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasProp (f : ℕ → ℕ) : Prop :=\n  ∀ F : ℕ → ℕ, (∀ n : ℕ, 1 ≤ F n) → Filter.Tendsto F Filter.atTop Filter.atTop →\n    (∀ ε : ℝ, 0 < ε →\n      Filter.Tendsto (fun N : ℕ =>\n        (Set.ncard {n : ℕ | n ≤ N ∧ ε < (F n : ℝ) / (f n : ℝ)} : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)) →\n    (∀ M : ℝ, ∃ᶠ x : ℕ in Filter.atTop,\n      M ≤ (Set.ncard {n : ℕ | (x : ℝ) < (n : ℝ) + (f n : ℝ) ∧\n        (n : ℝ) + (f n : ℝ) < (x : ℝ) + (F x : ℝ)} : ℝ) / (F x : ℝ));\n¬ HasProp Nat.totient\n)",
+  "plain_statement": {
+    "zh": "Erdős #122 · 移位值 n+φ(n) 在短区间内的聚集：φ 不具有题面性质",
+    "en": "Erdős #122 · Clustering of shifted values in short intervals: φ does not have the property of the question"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/122 。题面是「for which f」的分类问题；页面记录 [Er97]/[Er97e] 中 Erdős 的预期：该性质对 φ(n)、σ(n)「probably fails」（对 τ、ω 已由 Erdős–Pomerance–Sárközy 证明）。本任务形式化这一预期，即 φ 不具有题面性质：存在正整数值函数 F，F(n)→∞ 且 F(n)/φ(n) 对几乎所有 n 趋于 0，使比值 #{n ∈ ℕ : n+φ(n) ∈ (x,x+F(x))}/F(x) 对所有充分大的 x 一致有界。关键解释选择：F 取正整数值且趋于无穷，以排除该题论坛评论中指出的平凡反例（取 F(x)=1/x 时区间内没有整数、比值恒为 0）；「for almost all n」按密度 1 写出；「→∞」按「对每个 M 有无穷多个 x 使比值 ≥ M」写出；φ 取 Mathlib 的 Nat.totient。",
+    "en": "For which number theoretic functions $f$ is it true that, for any $F(n)$ such that $F(n)/f(n)\\to 0$ for almost all $n$, there are infinitely many $x$ such that\\[\\frac{\\#\\{ n\\in \\mathbb{N} : n+f(n)\\in (x,x+F(x))\\}}{F(x)}\\to \\infty?\\] The page records Erdős's expectation that this property 'probably fails' for $\\phi(n)$ or $\\sigma(n)$, so this task formalises that expectation for $f=\\phi$: there is an integer-valued $F\\geq1$ with $F(n)\\to\\infty$ and $F(n)/\\phi(n)\\to0$ for almost all $n$ such that the displayed ratio stays bounded for all sufficiently large $x$ (integer-valued $F$ with $F\\to\\infty$ excludes the trivial disproof $F(x)=1/x$ noted in the forum). Original question: https://www.erdosproblems.com/122"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/122",
+  "imports": []
+}

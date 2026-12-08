@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p538",
+  "statement": "(\nletI := Classical.propDecidable;\nlet reps (A : Finset ℕ) (m : ℕ) : Finset (ℕ × ℕ) :=\n  (Finset.range (m + 1) ×ˢ A).filter (fun pa => Nat.Prime pa.1 ∧ m = pa.1 * pa.2);\nlet Adm (r N : ℕ) (A : Finset ℕ) : Prop :=\n  (∀ a ∈ A, 1 ≤ a ∧ a ≤ N) ∧ ∀ m : ℕ, (reps A m).card ≤ r;\nlet M (r N : ℕ) : ℝ := sSup ((fun A : Finset ℕ => ∑ a ∈ A, (1 : ℝ) / (a : ℝ)) '' {A : Finset ℕ | Adm r N A});\n∀ r : ℕ, 2 ≤ r → ∃ c : ℝ, 0 < c ∧\n  Asymptotics.IsEquivalent Filter.atTop (fun N : ℕ => M r N) (fun N : ℕ => c * Real.log N / Real.log (Real.log N))\n)",
+  "plain_statement": {
+    "zh": "Erdős #538 · 受限倒数和最大值的渐近常数存在性",
+    "en": "Erdős #538 · Existence of the asymptotic constant for the maximal reciprocal sum"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/538 。页面只给出 Erdős 的上界 ∑1/n ≪ r log N/log log N，没有具体猜想；按 Formal Conjectures 的读法（maxMass r N 是可容许 A 上倒数和的最大值），本任务形式化的是最佳上界具有 (c_r+o(1))·log N/log log N 的形式，即对每个 r≥2 存在常数 c_r>0 使 maxMass r N ~ c_r log N/log log N。数量级 Θ_r(log N/log log N) 已知（Formal Conjectures 的 erdos_538.matching_order 已标为 solved，页面 2026-07 的证明声明给出匹配下界），常数未定。",
+    "en": "Let $r\\geq 2$ and suppose that $A\\subseteq\\{1,\\ldots,N\\}$ is such that, for any $m$, there are at most $r$ solutions to $m=pa$ where $p$ is prime and $a\\in A$. Give the best possible upper bound for\\[\\sum_{n\\in A}\\frac{1}{n}.\\] The page gives only Erdős's bound $\\sum_{n\\in A}1/n\\ll r\\log N/\\log\\log N$ and no conjectured constant, so the task formalizes the existence of the sharp constant: with $\\mathrm{maxMass}(r,N)$ the largest reciprocal sum over admissible $A$, for every $r\\geq2$ there is $c_r>0$ with $\\mathrm{maxMass}(r,N)\\sim c_r\\log N/\\log\\log N$ (the order $\\Theta_r(\\log N/\\log\\log N)$ is known -- the matching lower bound is recorded as solved in Formal Conjectures, `erdos_538.matching_order` -- but the constant is not). Original question: https://www.erdosproblems.com/538"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/538",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p408",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n : ℕ) : ℕ := sInf {k : ℕ | 1 ≤ k ∧ Nat.totient^[k] n = 1};\nlet dens (S : Set ℕ) (d : ℝ) : Prop :=\n  Filter.Tendsto (fun N : ℕ => (((Finset.range N).filter (fun n : ℕ => n ∈ S)).card : ℝ) / (N : ℝ))\n    Filter.atTop (nhds d);\n(∃ F : ℝ → ℝ, Monotone F ∧ Filter.Tendsto F Filter.atBot (nhds 0) ∧ Filter.Tendsto F Filter.atTop (nhds 1) ∧\n  ∀ c : ℝ, ContinuousAt F c → dens {n : ℕ | (f n : ℝ) / Real.log (n : ℝ) ≤ c} (F c)) ∧\n(∃ α : ℝ, ∀ ε : ℝ, 0 < ε → dens {n : ℕ | |(f n : ℝ) / Real.log (n : ℝ) - α| < ε} 1)\n)",
+  "plain_statement": {
+    "zh": "Erdős #408 · f(n)/log n 是否有分布函数、是否几乎处处为常数",
+    "en": "Erdős #408 · Does f(n)/log n have a distribution function, and is it almost always constant?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/408 。本任务形式化题面前两问（FC 的 erdos_408.parts.i/ii）：f(n)/log n 是否有分布函数，以及是否几乎处处等于某个常数；题面第三问（φ_k(n) 的最大素因子）是开放式提问，FC 未形式化，与之相关的 Ford–Konyagin–Luca 定理在 FC 中已标为已解决，故本任务也未形式化该问。",
+    "en": "Let $\\phi(n)$ be the Euler totient function and $\\phi_k(n)$ be the iterated $\\phi$ function, so that $\\phi_1(n)=\\phi(n)$ and $\\phi_k(n)=\\phi(\\phi_{k-1}(n))$. Let\\[f(n) = \\min \\{ k : \\phi_k(n)=1\\}.\\]Does $f(n)/\\log n$ have a distribution function? Is $f(n)/\\log n$ almost always constant? What can be said about the largest prime factor of $\\phi_k(n)$ when, say, $k=\\log\\log n$? The task formalises the first two questions (existence of a distribution function, and existence of a constant $\\alpha$ such that $f(n)/\\log n$ is within $\\epsilon$ of $\\alpha$ for a density-one set of $n$); the third question is open-ended and is not formalised in Formal Conjectures, while the related theorem of Ford, Konyagin and Luca is recorded there as solved, so it is not formalised here either. Original question: https://www.erdosproblems.com/408"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/408.lean#L117-L137",
+  "imports": []
+}

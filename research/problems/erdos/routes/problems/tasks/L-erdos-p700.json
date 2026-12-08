@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p700",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n : ℕ) : ℕ := sInf {m : ℕ | ∃ k : ℕ, 1 < k ∧ k ≤ n / 2 ∧ m = Nat.gcd n (n.choose k)};\n∀ A : ℝ, 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ¬ n.Prime → 1 < n →\n  (f n : ℝ) ≤ C * (n : ℝ) / (Real.log n) ^ A\n)",
+  "plain_statement": {
+    "zh": "Erdős #700 · 复合数 n 上 f(n) ≪_A n/(log n)^A",
+    "en": "Erdős #700 · The bound f(n) ≪_A n/(log n)^A for composite n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/700 。题面三问中，(a) 是刻画型（FC 把它写成未知的集合，无法自包含），(b) 页面已记录一个肯定回答的证明声明；本任务形式化仍然开放的第三问：对每个 A>0 存在常数 C，使每个复合数 n 满足 f(n) ≤ C·n/(log n)^A（取自 FC 的 erdos_700.parts.iii）。",
+    "en": "Let\\[f(n)=\\min_{1<k\\leq n/2}\\textrm{gcd}\\left(n,\\binom{n}{k}\\right).\\]\nCharacterise those composite $n$ such that $f(n)=n/P(n)$, where $P(n)$ is the largest prime dividing $n$.\nAre there infinitely many composite $n$ such that $f(n)>n^{1/2}$?\n Is it true that, for every composite $n$,\\[f(n) \\ll_A \\frac{n}{(\\log n)^A}\\]for every $A>0$? The task formalises the third, still open part: for every $A>0$ there is a constant $C$ with $f(n)\\le C n/(\\log n)^A$ for every composite $n$. Original question: https://www.erdosproblems.com/700"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/700.lean#L132-L136",
+  "imports": []
+}

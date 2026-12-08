@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p342",
+  "statement": "(\nletI := Classical.propDecidable;\nlet UniqueUlamSum (a : ℕ → ℕ) (n m : ℕ) : Prop :=\n  ∃! p : ℕ × ℕ, p.1 < p.2 ∧ p.2 < n ∧ m = a p.1 + a p.2;\nlet IsUlamSequence (a : ℕ → ℕ) : Prop :=\n  a 0 = 1 ∧ a 1 = 2 ∧\n  ∀ n : ℕ, 2 ≤ n →\n    a (n - 1) < a n ∧ UniqueUlamSum a n (a n) ∧\n    ∀ m : ℕ, a (n - 1) < m → m < a n → ¬ UniqueUlamSum a n m;\n∀ a : ℕ → ℕ, IsUlamSequence a →\n  Set.Infinite {n : ℕ | ∃ m : ℕ, a m = a n + 2}\n)",
+  "plain_statement": {
+    "zh": "Erdős #342 · Ulam 序列中是否有无穷多对相差 2 的项",
+    "en": "Erdős #342 · Are there infinitely many pairs a, a+2 in Ulam's sequence?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/342 。本任务只形式化题面第二问（FC 的 erdos_342.parts.i）：Ulam 序列中有无穷多对相差 2 的项。题面另两问未形式化：差分是否最终周期（parts.ii）与密度是否为 0（parts.iii）一般认为都不成立（OEIS A002858 记录数值上密度稳定在 0.074 附近、a_n 贴近 13.51n，差分呈周期约 21.6 的准周期波动），若并入合取会使整条命题为假。",
+    "en": "With $a_1=1$ and $a_2=2$ let $a_{n+1}$ for $n\\geq 2$ be the least integer $>a_n$ which can be expressed uniquely as $a_i+a_j$ for $i<j\\leq n$.What can be said about this sequence? Do infinitely many pairs $a,a+2$ occur? Does this sequence eventually have periodic differences? Is the density $0$? The task formalises the second question only: there are infinitely many pairs $(a,a+2)$ of Ulam numbers. The last two questions are not formalised, because both are generally believed to have a negative answer (OEIS A002858 records that the density appears to hover near $0.074$, that $a_n$ is close to $13.51n$, and that the gaps form a quasiperiodic pattern of period about $21.6$ rather than an eventually periodic one), so including them would make the conjunction false. Original question: https://www.erdosproblems.com/342"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/342.lean#L114-L118",
+  "imports": []
+}

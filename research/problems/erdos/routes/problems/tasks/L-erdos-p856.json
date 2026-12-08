@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p856",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasEqualLcmTuple (k : ℕ) (A : Finset ℕ) : Prop :=\n  ∃ S : Finset ℕ, S ⊆ A ∧ S.card = k ∧\n    ∃ L : ℕ, ∀ a ∈ S, ∀ b ∈ S, a ≠ b → Nat.lcm a b = L;\nlet f (k N : ℕ) : ℝ :=\n  sSup {s : ℝ | ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧ ¬ HasEqualLcmTuple k A ∧\n    s = ∑ n ∈ A, (n : ℝ)⁻¹};\n∃ c : ℝ, 0 < c ∧ c < 3 / (2 : ℝ) ^ ((2 : ℝ) / 3) - 1 ∧\n  ∀ᶠ N : ℕ in Filter.atTop, f 3 N ≤ Real.log (N : ℝ) ^ c\n)",
+  "plain_statement": {
+    "zh": "Erdős #856 · f₃(N) 的对数指数严格小于 3/2^{2/3} − 1",
+    "en": "Erdős #856 · The logarithmic exponent of f₃(N) is strictly below 3/2^{2/3} − 1"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/856 。FC 的主定理写成 f k =Θ[atTop] answer 的求值型，无法自包含；页面只给出已知界 (log N)^{0.438} ≤ f₃(N) ≤ (log N)^{0.889}（Tang–Zhang），没有明确猜想。本任务取“朝题目所问方向改进已知界”的开放陈述：存在 c < 3/2^{2/3} − 1（=0.8898…）使 f₃(N) ≤ (log N)^c 对所有充分大的 N 成立，即严格改进 Tang–Zhang 上界的指数。f 用 sSup 定义（可达值的集合向上有界且含 0）。",
+    "en": "Let $k\\geq 3$ and $f_k(N)$ be the maximum value of $\\sum_{n\\in A}\\frac{1}{n}$, where $A$ ranges over all subsets of $\\{1,\\ldots,N\\}$ which contain no subset of size $k$ with the same pairwise least common multiple.Estimate $f_k(N)$. The page gives only the known bounds $(\\log N)^{0.438}\\leq f_3(N)\\leq(\\log N)^{0.889}$ (Tang–Zhang) and no explicit conjecture, so the task asks for the open statement that there is $c<\\frac{3}{2^{2/3}}-1$ with $f_3(N)\\leq(\\log N)^c$ for all large $N$, a strict improvement of the known upper exponent. Original question: https://www.erdosproblems.com/856"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/856",
+  "imports": []
+}

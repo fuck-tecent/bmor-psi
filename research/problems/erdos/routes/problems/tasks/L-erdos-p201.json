@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p201",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsAPFree (B : Finset ℤ) (k : ℕ) : Prop :=\n  ¬ ∃ a d : ℤ, 0 < d ∧ ∀ i : ℕ, i < k → a + (i : ℤ) * d ∈ B;\nlet R (k N : ℕ) : ℝ :=\n  sSup { x : ℝ | ∃ B : Finset ℤ, (∀ b ∈ B, 1 ≤ b ∧ b ≤ N) ∧ IsAPFree B k ∧ x = (B.card : ℝ) };\nlet G (k N : ℕ) : ℝ :=\n  sSup { x : ℝ | ∃ m : ℕ, x = (m : ℝ) ∧ ∀ A : Finset ℤ, A.card = N →\n      ∃ B : Finset ℤ, B ⊆ A ∧ IsAPFree B k ∧ m ≤ (B.card : ℝ) };\nFilter.Tendsto (fun N : ℕ => R 3 N / G 3 N) Filter.atTop (nhds 1)\n)",
+  "plain_statement": {
+    "zh": "Erdős #201 · 无三项等差数列子集的最优大小之比",
+    "en": "Erdős #201 · Ratio of the extremal and worst-case 3-AP-free subset sizes"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/201 。R_k(N) 是 {1,…,N} 中不含 k 项等差数列的最大子集大小，G_k(N) 是任意 N 个整数中都保证能取到的无 k 项等差数列子集的最大保证大小（对每个 N 元集合取其最大无 k 项等差数列子集的大小，再对所有 N 元集合取最小）；本任务形式化题面最后一问 lim R₃(N)/G₃(N) = 1。G 用 sSup 定义：能保证的大小构成向下封闭的集合 {0,…,G_k(N)}，其上确界即 G_k(N)（用 sInf 会恒得 0）。",
+    "en": "Let $G_k(N)$ be such that any set of $N$ integers contains a subset of size at least $G_k(N)$ which does not contain a $k$-term arithmetic progression. Determine the size of $G_k(N)$. How does it relate to $R_k(N)$, the size of the largest subset of $\\{1,\\ldots,N\\}$ without a $k$-term arithmetic progression? Is it true that\\[\\lim_{N\\to \\infty}\\frac{R_3(N)}{G_3(N)}=1?\\] Original question: https://www.erdosproblems.com/201"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/201",
+  "imports": []
+}

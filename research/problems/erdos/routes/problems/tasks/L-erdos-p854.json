@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p854",
+  "statement": "(\nletI := Classical.propDecidable;\nlet kthPrimorial (k : ℕ) : ℕ := ∏ i ∈ Finset.range k, Nat.nth Nat.Prime i;\nlet coprimeList (n : ℕ) : List ℕ := ({a ∈ Finset.range n | n.Coprime a}).sort (· ≤ ·);\nlet gapSet (m : ℕ) : Finset ℕ :=\n  ((coprimeList m).zipWith (fun a b => b - a) (coprimeList m).tail).toFinset;\nlet maxGap (m : ℕ) : ℕ := (gapSet m).sup id;\n∃ c : ℝ, 0 < c ∧ ∀ᶠ k : ℕ in Filter.atTop,\n  c * (maxGap (kthPrimorial k) : ℝ) ≤ ((gapSet (kthPrimorial k)).card : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #854 · 第 k 个 primorial 的相邻互素数之差的不同取值个数",
+    "en": "Erdős #854 · Number of distinct gaps between consecutive integers coprime to the kth primorial"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/854 。本任务形式化题面第二问（Formal Conjectures 的 erdos_854.parts.ii）：存在常数 c > 0，使对所有充分大的 k，n_k 的互素数序列相邻差的“不同取值个数”至少是最大相邻差（Jacobsthal 函数）的 c 倍。第一问（估计最小的未出现的偶数差）FC 写成 =Θ[atTop] answer 的求值型，无法自包含，故未取。",
+    "en": "Let $n_k$ denote the $k$th primorial, i.e. the product of the first $k$ primes.If $1=a_1<a_2<\\cdots a_{\\phi(n_k)}=n_k-1$ is the sequence of integers coprime to $n_k$, then estimate the smallest even integer not of the form $a_{i+1}-a_i$. Are there\\[\\gg \\max_i (a_{i+1}-a_i)\\]many even integers of the form $a_{j+1}-a_j$? The task formalises the second question: there is an absolute constant $c>0$ such that, for all large $k$, the number of distinct values of $a_{i+1}-a_i$ is at least $c$ times $\\max_i(a_{i+1}-a_i)$. Original question: https://www.erdosproblems.com/854"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/854.lean#L105-L109",
+  "imports": []
+}

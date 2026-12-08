@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1013",
+  "statement": "(\nletI := Classical.propDecidable;\nlet h3 (k : ℕ) : ℕ :=\n  sInf {n : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = (k : ℕ∞)};\n(Filter.Tendsto (fun k : ℕ => (h3 (k + 1) : ℝ) / (h3 k : ℝ)) Filter.atTop (nhds 1)) ∧\n  (∃ c : ℝ, (1 / 2 : ℝ) < c ∧\n    ∀ᶠ k : ℕ in Filter.atTop, c * (k : ℝ) ^ 2 * Real.log (k : ℝ) ≤ (h3 k : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #1013 · 无三角形图最小阶 h₃(k) 的渐近与相邻比",
+    "en": "Erdős #1013 · Asymptotics and consecutive ratios for h₃(k)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1013 。题面问两件事：h₃(k) 的渐近式，以及 lim h₃(k+1)/h₃(k)=1；本任务用 ∧ 合并这两部分。第二部分直接取 Formal Conjectures 的 erdos_1013.parts.ii；第一部分页面只给已知界 (1/2-o(1))k²log k ≤ h₃(k) ≤ (1+o(1))k²log k（Formal Conjectures 记录的上界常数是 2+o(1)）而没有明确猜想，故取改进已知下界常数的最直接开放陈述：存在 c>1/2 使 h₃(k) ≥ c·k²·log k 对所有充分大的 k 成立（只改进下界一侧）。h₃ 用 sInf 定义：Mycielski 构造保证每个色数都有无三角形图，集合非空。",
+    "en": "Let $h_3(k)$ be the minimal $n$ such that there exists a triangle-free graph on $n$ vertices with chromatic number $k$. Find an asymptotic for $h_3(k)$, and also prove\\[\\lim_{k\\to \\infty}\\frac{h_3(k+1)}{h_3(k)}=1.\\] The task formalizes both parts of the question: the ratio limit (Formal Conjectures `erdos_1013.parts.ii`), and for the asymptotic part — where the page gives only the known bounds $(1/2-o(1))k^2\\log k\\leq h_3(k)\\leq (2+o(1))k^2\\log k$ and no explicit conjecture — the most direct open improvement of the known lower bound, namely $h_3(k)\\geq c\\,k^2\\log k$ for some $c>1/2$ and all sufficiently large $k$. Original question: https://www.erdosproblems.com/1013"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/1013.lean#L81",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p614",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n k : ℕ) : ℕ :=\n  sInf {m : ℕ | ∃ G : SimpleGraph (Fin n), G.edgeFinset.card = m ∧\n    ∀ s : Finset (Fin n), s.card = k + 2 →\n      ∃ v ∈ s, k ≤ (s.filter (fun w => G.Adj v w)).card};\n∃ c > (0 : ℝ), ∀ ε > (0 : ℝ), ∀ᶠ n : ℕ in Filter.atTop,\n  (c - ε) * (n : ℝ) ^ ((3 : ℝ) / 2) ≤ (n.choose 2 : ℝ) - (f n 3 : ℝ) ∧\n  (n.choose 2 : ℝ) - (f n 3 : ℝ) ≤ (c + ε) * (n : ℝ) ^ ((3 : ℝ) / 2)\n)",
+  "plain_statement": {
+    "zh": "Erdős #614 · k=3 时 C(n,2)−f(n,3) 的主项常数是否存在",
+    "en": "Erdős #614 · Existence of the leading constant of C(n,2)−f(n,3) for k=3"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/614 。页面既无猜想也无已知界；本任务形式化「确定 f(n,k)」中第一个尚未解决的情形 k=3（k=1 是 Mantel 定理，k=2 归结为已知的 ex(n,C₄)=(1/2+o(1))n^{3/2}）：按题面讨论帖中 Ma–Tang 的 Turán 化简，f(n,3)=C(n,2)−ex(n,{C₅,K_{2,3},K₁∨2K₂})，其阶为 n^{3/2}（射影平面关联图给出下界 (1/(2√2)−o(1))n^{3/2}，Füredi 的 K_{2,3} 结果给出上界 (1/√2+o(1))n^{3/2}），但主项常数未知；页面与文献都没有给出具体猜想，本任务取最直接的开放陈述：存在常数 c>0 使 C(n,2)−f(n,3)=(c+o(1))n^{3/2}（即该比值的极限存在）。",
+    "en": "Let $f(n,k)$ be minimal such that there is a graph with $n$ vertices and $f(n,k)$ edges where every set of $k+2$ vertices induces a subgraph with maximum degree at least $k$. Determine $f(n,k)$. The page gives neither a conjecture nor any bound, so the task formalises the first open case, $k=3$ (the case $k=1$ is Mantel's theorem and $k=2$ reduces to the known $\\mathrm{ex}(n,C_4)=(1/2+o(1))n^{3/2}$): by the Turán reduction recorded in the problem's discussion thread, $f(n,3)=\\binom{n}{2}-\\mathrm{ex}(n,\\{C_5,K_{2,3},K_1\\vee 2K_2\\})$, whose order is $n^{3/2}$ while the leading constant is unknown, and the task asks for a constant $c>0$ with $\\binom{n}{2}-f(n,3)=(c+o(1))n^{3/2}$. Original question: https://www.erdosproblems.com/614"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/614",
+  "imports": []
+}

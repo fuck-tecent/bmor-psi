@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p757",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsSidon (S : Set ℝ) : Prop :=\n  ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, ∀ d ∈ S,\n    a + b = c + d → (a = c ∧ b = d) ∨ (a = d ∧ b = c);\nlet IsAdmissible (c : ℝ) : Prop :=\n  ∀ A : Set ℝ, A.Finite → (∀ B ⊆ A, B.ncard = 4 → 11 ≤ (Set.image2 (· - ·) B B).ncard) →\n    ∃ S ⊆ A, IsSidon S ∧ c * (A.ncard : ℝ) ≤ (S.ncard : ℝ);\n∃ c : ℝ, 9 / 17 < c ∧ IsAdmissible c\n)",
+  "plain_statement": {
+    "zh": "Erdős #757 · 可容许常数严格大于 9/17",
+    "en": "Erdős #757 · An admissible constant strictly larger than 9/17"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/757 。页面未给出明确猜想，只给出 Ma–Tang 的界 9/17 ≤ c ≤ 4/7（此前 Gyárfás–Lehel 为 1/2+1/(141·76) ≤ c ≤ 3/5）；本任务取改进已知下界的最直接开放陈述：存在可容许常数 c > 9/17。",
+    "en": "Let $A\\subset \\mathbb{R}$ be a set of size $n$ such that every subset $B\\subseteq A$ with $\\lvert B\\rvert =4$ has $\\lvert B-B\\rvert\\geq 11$. Find the best constant $c>0$ such that $A$ must always contain a Sidon set of size $\\geq cn$. The page gives no explicit conjecture, only the bounds $9/17\\le c\\le 4/7$ of Ma and Tang; the task asks for the direct improvement of the known lower bound, namely that there is an admissible constant $c>9/17$. Original question: https://www.erdosproblems.com/757"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/757",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1183",
+  "statement": "(\nletI := Classical.propDecidable;\nlet F (n : ℕ) : ℕ :=\n  sSup {m : ℕ | ∀ c : Finset (Fin n) → Bool, ∃ ℱ : Finset (Finset (Fin n)),\n    m ≤ ℱ.card ∧ (∃ b : Bool, ∀ A ∈ ℱ, c A = b) ∧ ∀ A ∈ ℱ, ∀ B ∈ ℱ, A ∪ B ∈ ℱ};\n(∀ c : ℝ, ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) ^ c < (F n : ℝ)) ∧\n  ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in Filter.atTop, (F n : ℝ) < (1 + ε) ^ n\n)",
+  "plain_statement": {
+    "zh": "Erdős #1183 · 单色并封闭族大小 F(n) 的超多项式与亚指数界",
+    "en": "Erdős #1183 · Super-polynomial and sub-exponential bounds for F(n)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1183 。本任务形式化 FC 的 erdos_1183.parts.iii（research open, question），即题面最后的 in particular 一问：F(n)（只要求对并封闭的单色族的最大保证大小）满足对每个实数 c 都有 F(n)>n^c（n 充分大），并且对每个 ε>0 都有 F(n)<(1+ε)^n（n 充分大）。F(n) 按 FC 的定义用 sSup 内联（可取到的 m 构成含 0 的向下封闭集合，其上确界即最大值）。FC 的 parts.i/ii 是带 answer 的 Θ 型求值问题，无法自包含。页面 proof-claims 栏有一条未经核验的声明（Bhattacharjee–Mandal–Bhattacharya，arXiv:2610.02833，2026-10-05）声称已证明这两半并附 Lean 形式化；FC 仍把两部分合起来标为 open，本任务照此保留两个合取项。",
+    "en": "Let $f(n)$ be maximal such that in any $2$-colouring of the subsets of $\\{1,\\ldots,n\\}$ there is always a monochromatic family of at least $f(n)$ sets which is closed under taking unions and intersections. Estimate $f(n)$.Let $F(n)$ be defined similarly, except that we only require the family be closed under taking unions. Estimate $F(n)$. In particular, is it true that $F(n)\\geq n^{\\omega(n)}$ for some $\\omega(n)\\to \\infty$ as $n\\to \\infty$, and $F(n)<(1+o(1))^n$? The task formalises erdos_1183.parts.iii of the Formal Conjectures file (the 'in particular' question): for every real c one has F(n)>n^c for all sufficiently large n, and for every epsilon>0 one has F(n)<(1+epsilon)^n for all sufficiently large n, where F(n) is the largest m such that every 2-colouring of the subsets of {1,...,n} has a monochromatic union-closed family of at least m sets. Parts i and ii of the file are value questions and cannot be made self-contained. An unreviewed proof claim on the page (Bhattacharjee, Mandal and Bhattacharya, arXiv:2610.02833, 2026-10-05) asserts both halves, with a Lean formalisation; the file still marks the two conjuncts together as open, and the task keeps both. Original question: https://www.erdosproblems.com/1183"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/1183.lean#L110",
+  "imports": []
+}

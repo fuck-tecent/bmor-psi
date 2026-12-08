@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p558",
+  "statement": "(\nletI := Classical.propDecidable;\nlet MonoCopy {m k : ℕ} {W : Type} (c : Fin m → Fin m → Fin k) (i : Fin k) (H : SimpleGraph W) : Prop :=\n  ∃ f : W → Fin m, Function.Injective f ∧ ∀ u v : W, H.Adj u v → c (f u) (f v) = i;\n∀ s t : ℕ, 2 ≤ s → 2 ≤ t →\n  let M (c : ℝ) (k : ℕ) : ℕ := ⌈c * (k : ℝ) ^ min s t⌉₊;\n  ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∃ K₀ : ℕ, 2 ≤ K₀ ∧ ∀ k : ℕ, K₀ ≤ k →\n    (∀ c : Fin (M c₂ k) → Fin (M c₂ k) → Fin k, (∀ u v, c u v = c v u) →\n      ∃ i : Fin k, MonoCopy c i (completeBipartiteGraph (Fin s) (Fin t))) ∧\n    (∃ c : Fin (M c₁ k) → Fin (M c₁ k) → Fin k, (∀ u v, c u v = c v u) ∧\n      ∀ i : Fin k, ¬ MonoCopy c i (completeBipartiteGraph (Fin s) (Fin t)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #558 · 多色 Ramsey 数 R_k(K_{s,t}) ≍ k^{min(s,t)}",
+    "en": "Erdős #558 · Multicolour Ramsey numbers R_k(K_{s,t}) are of order k^{min(s,t)}"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/558 。题面是 Determine R_k(K_{s,t}) 型，页面只给出已知结果（Chung–Graham 的一般界 (2π√(st))^{1/(s+t)}((s+t)/e²)k^{(st-1)/(s+t)} ≤ R_k(K_{s,t}) ≤ (t-1)(k+k^{1/s})^s，R_k(K_{2,2})=(1+o(1))k²，Alon–Rónyai–Szabó 的 R_k(K_{3,3})=(1+o(1))k³ 以及 s ≥ (t-1)!+1 时 R_k(K_{s,t}) ≍ k^t），没有给出一般情形的猜想值；本任务取把 Alon–Rónyai–Szabó 的范围限制去掉的最直接开放陈述：对一切 s,t ≥ 2 都有 R_k(K_{s,t}) ≍ k^{min(s,t)}（指数落在较小的部上）。上界一半是 Chung–Graham 的已知结果，下界一半在 min(s,t) ≥ 4 且 max(s,t) < (min(s,t)-1)!+1 时仍开放（最小开放情形是 K_{4,4}）。命题不定义 R_k(K_{s,t})（避免 sInf），直接写成：存在 c₁,c₂ > 0 与 K₀ ≥ 2，使每个 k ≥ K₀ 的对称 k 着色下 K_{⌈c₂k^{min(s,t)}⌉₊} 必含单色 K_{s,t}（上界），而 K_{⌈c₁k^{min(s,t)}⌉₊} 有不含单色 K_{s,t} 的对称 k 着色（下界）；K_{s,t} 用 Mathlib 的 completeBipartiteGraph (Fin s) (Fin t)，单色拷贝取保边单射。",
+    "en": "Let $R_k(G)$ denote the minimal $m$ such that if the edges of $K_m$ are $k$-coloured then there is a monochromatic copy of $G$. Determine\\[R_k(K_{s,t})\\]where $K_{s,t}$ is the complete bipartite graph with $s$ vertices in one component and $t$ in the other. The page states no conjecture for the general case, only the known results of Chung–Graham (general bounds, $R_k(K_{2,2})=(1+o(1))k^2$) and Alon–Rónyai–Szabó ($R_k(K_{3,3})=(1+o(1))k^3$, and $R_k(K_{s,t})\\asymp k^t$ when $s\\geq (t-1)!+1$). This task takes the most direct open statement in that direction, removing the Alon–Rónyai–Szabó range restriction: for all $s,t\\geq 2$ one has $R_k(K_{s,t})\\asymp k^{\\min(s,t)}$, with the exponent on the smaller part (the upper-bound half is Chung–Graham's known bound; the lower-bound half is open as soon as $\\min(s,t)\\geq 4$ and $\\max(s,t)<(\\min(s,t)-1)!+1$, the smallest open case being $K_{4,4}$). It is stated without defining $R_k(K_{s,t})$: there are $c_1,c_2>0$ and $K_0\\geq 2$ such that for every $k\\geq K_0$ every symmetric $k$-colouring of $K_{\\lceil c_2k^{\\min(s,t)}\\rceil}$ contains a monochromatic $K_{s,t}$, while some symmetric $k$-colouring of $K_{\\lceil c_1k^{\\min(s,t)}\\rceil}$ contains none. Original question: https://www.erdosproblems.com/558"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/558",
+  "imports": []
+}

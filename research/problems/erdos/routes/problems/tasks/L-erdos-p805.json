@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p805",
+  "statement": "(\nletI := Classical.propDecidable;\nlet LocallyRamsey {n : ℕ} (G : SimpleGraph (Fin n)) (m k : ℕ) : Prop :=\n  ∀ S : Finset (Fin n), S.card = m →\n    (∃ C : Finset (Fin n), C ⊆ S ∧ k ≤ C.card ∧ G.IsClique (C : Set (Fin n))) ∧\n    (∃ I : Finset (Fin n), I ⊆ S ∧ k ≤ I.card ∧ G.IsIndepSet (I : Set (Fin n)));\n∀ᶠ n : ℕ in Filter.atTop, ¬ ∃ G : SimpleGraph (Fin n),\n  LocallyRamsey G ⌊Real.log (n : ℝ) ^ 3⌋₊ ⌈Real.log (n : ℝ)⌉₊\n)",
+  "plain_statement": {
+    "zh": "Erdős #805 · 不存在每个 (log n)^3 顶点的诱导子图都含 log n 大小的团与独立集的 n 阶图",
+    "en": "Erdős #805 · No graph on n vertices has a clique and an independent set of size log n in every induced subgraph on (log n)^3 vertices"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/805 。第一问（哪些 g(n) 可行）是求值型，页面与 FC 都没有给出答案；本任务形式化题面“In particular”这一问，取 Erdős–Hajnal 在页面上写明的预期（否定形式）：对所有充分大的 n，不存在 n 阶图，使每个 ⌊(log n)^3⌋ 个顶点的诱导子图都含有大小至少 ⌈log n⌉ 的团和独立集。FC 的 erdos_805.parts.ii 写的是正面存在性陈述，页面明确写 Erdős–Hajnal 认为这样的图不存在，故按 v2 取否定形式；已知 Alon–Sudakov 对 g(n)=(c/log log n)(log n)^3 证明了否定结论，Alon–Bucić–Sudakov 对更大的 g(n) 给出了正面构造。",
+    "en": "For which functions $g(n)$ with $n>g(n)\\geq (\\log n)^2$ is there a graph on $n$ vertices in which every induced subgraph on $g(n)$ vertices contains a clique of size $\\geq \\log n$ and an independent set of size $\\geq \\log n$?In particular, is there such a graph for $g(n)=(\\log n)^3$? The first part is a value question with no conjectured answer, so this task formalises the `In particular` question in the form of the expectation of Erdős and Hajnal recorded on the page (the negative answer): for all sufficiently large $n$ there is no graph on $n$ vertices in which every induced subgraph on $\\lfloor(\\log n)^3\\rfloor$ vertices contains a clique and an independent set of size at least $\\lceil\\log n\\rceil$. The Formal Conjectures file states the positive proposition (`erdos_805.parts.ii`); the page records that Erdős and Hajnal thought there is no such graph, so the negative form is taken. Original question: https://www.erdosproblems.com/805"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/805",
+  "imports": []
+}

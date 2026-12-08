@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p953",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ c : ℝ, 0 < c ∧ ∃ r₀ : ℝ, 1 ≤ r₀ ∧ ∀ r : ℝ, r₀ ≤ r →\n  ∃ A : Set (ℝ × ℝ), MeasurableSet A ∧\n    (∀ x ∈ A, Real.sqrt (x.1 ^ 2 + x.2 ^ 2) < r) ∧\n    (∀ a ∈ A, ∀ b ∈ A, a ≠ b →\n      ¬ ∃ m : ℤ, (m : ℝ) = Real.sqrt ((a.1 - b.1) ^ 2 + (a.2 - b.2) ^ 2)) ∧\n    c * Real.sqrt r ≤ (MeasureTheory.volume : MeasureTheory.Measure (ℝ × ℝ)).real A\n)",
+  "plain_statement": {
+    "zh": "Erdős #953 · 无整数距离的平面集面积的下界",
+    "en": "Erdős #953 · Lower bound for the area of a planar set with no integer distances"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/953 。设 M(r) 为半径 r 的开圆盘内无整数距离的可测集面积的上确界，题目问 M(r) 能有多大。页面只给出平凡上界 O(r) 与下界 ≫_ε r^{1/2−ε}（Sárközy，经 Koizumi–Kovač 改写）；2026 年 Chojecki（经 Kovač 核对，并已有 Lean 形式化）证明了上界 M(r)≪r^{1/2}，于是 M(r)=r^{1/2+o(1)}，指数已定，页面所写的上界 O(r) 已成为定理。剩下开放的是常数因子问题：M(r) 是否恰为 r^{1/2} 的量级。因此本任务取「朝题目所问方向改进已知下界」的最直接开放陈述：存在 c>0，使对所有充分大的 r 都存在这样的可测集 A，面积 ≥ c·r^{1/2}。平面用 ℝ×ℝ，距离显式写成 sqrt，测度用乘积 Lebesgue 测度的 Measure.real。",
+    "en": "Let $A\\subset \\{ x\\in \\mathbb{R}^2 : \\lvert x\\rvert <r\\}$ be a measurable set with no integer distances, that is, such that $\\lvert a-b\\rvert \\not\\in \\mathbb{Z}$ for any distinct $a,b\\in A$. How large can the measure of $A$ be? The trivial upper bound is $O(r)$ and the known lower bound is $\\gg_\\epsilon r^{1/2-\\epsilon}$; in 2026 Chojecki proved the matching upper bound $M(r)\\ll r^{1/2}$ (checked by Kovač, with a Lean formalisation), so the exponent is settled and what remains open is the constant factor. This task therefore formalises the most direct open improvement of the known lower bound: there is $c>0$ such that for all sufficiently large $r$ some measurable $A$ in the disc of radius $r$ with no integer distances has area at least $c\\,r^{1/2}$. Original question: https://www.erdosproblems.com/953"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/953",
+  "imports": []
+}

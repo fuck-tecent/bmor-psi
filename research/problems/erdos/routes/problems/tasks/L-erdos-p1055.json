@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1055",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsOfClass : ℕ+ → ℕ → Prop := fun r ↦\n  PNat.caseStrongInductionOn (p := fun (_ : ℕ+) ↦ ℕ → Prop) r\n    (fun p ↦ (p + 1).primeFactors ⊆ {2, 3})\n    (fun n H p ↦\n      (∀ (m : ℕ+) (hm : m ≤ n), ¬ H m hm p) ∧\n      (∀ r ∈ (p + 1).primeFactors,\n        ∃ (m : ℕ+) (hm : m ≤ n), H m hm r) ∧\n      (∃ r ∈ (p + 1).primeFactors,\n        ∀ (m : ℕ+) (hm : m ≤ n), H m hm r → m = n));\nlet p (r : ℕ+) : ℕ := sInf {q : ℕ | q.Prime ∧ IsOfClass r q};\n(∀ r : ℕ+, {q : ℕ | q.Prime ∧ IsOfClass r q}.Infinite) ∧\n  Filter.Tendsto (fun r : ℕ+ => ((p r : ℕ) : ℝ) ^ (1 / ((r : ℕ) : ℝ))) Filter.atTop Filter.atTop\n)",
+  "plain_statement": {
+    "zh": "Erdős #1055 · 每个 Erdős–Selfridge 级别中都有无穷多素数",
+    "en": "Erdős #1055 · Infinitely many primes in each Erdős–Selfridge class"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1055 。题面问两件事：每个级别是否都有无穷多素数，以及 p_r^{1/r} 的行为；本任务用 ∧ 合并 Formal Conjectures 的 erdos_1055 与 erdos_1055.variants.erdos_limit（Erdős 的猜想 p_r^{1/r}→∞）。页面同时记录 Selfridge 认为 p_r^{1/r} 有界，与 Erdős 的猜想相反，故只取 Erdős 一侧。级别定义按 Formal Conjectures 内联（第一 conjunct 排除 p 本身属于 ≤r-1 级）；p_r 用 sInf 定义，Formal Conjectures 的 exists_p 保证每级非空。",
+    "en": "A prime $p$ is in class $1$ if the only prime divisors of $p+1$ are $2$ or $3$. In general, a prime $p$ is in class $r$ if every prime factor of $p+1$ is in some class $\\leq r-1$, with equality for at least one prime factor.Are there infinitely many primes in each class? If $p_r$ is the least prime in class $r$, then how does $p_r^{1/r}$ behave? The task formalizes both parts of the question: infinitely many primes in each class (Formal Conjectures `erdos_1055`), and Erdős's conjecture that $p_r^{1/r}\\to\\infty$ (Formal Conjectures `erdos_1055.variants.erdos_limit`); the page also records Selfridge's opposite expectation that $p_r^{1/r}$ is bounded, so only Erdős's side is included. Original question: https://www.erdosproblems.com/1055"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/1055.lean#L71",
+  "imports": []
+}

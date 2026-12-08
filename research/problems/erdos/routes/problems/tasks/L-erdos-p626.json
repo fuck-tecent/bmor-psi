@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p626",
+  "statement": "(\nletI := Classical.propDecidable;\nlet g (k n : ℕ) : ℕ :=\n  sSup {m : ℕ | ∃ G : SimpleGraph (Fin n), G.chromaticNumber = (k : ℕ∞) ∧ (m : ℕ∞) < G.egirth};\n∀ k : ℕ, 4 ≤ k → ∃ L : ℝ,\n  Filter.Tendsto (fun n : ℕ => (g k n : ℝ) / Real.log (n : ℝ)) Filter.atTop (nhds L)\n)",
+  "plain_statement": {
+    "zh": "Erdős #626 · 色数为 k 的高围长图的极限 g_k(n)/log n 是否存在",
+    "en": "Erdős #626 · Existence of the limit g_k(n)/log n for graphs of chromatic number k"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/626 。本任务形式化题面第一问（Formal Conjectures 的 erdos_626.parts.i）：对每个 k≥4，极限 lim g_k(n)/log n 存在；g_k(n) 用 Mathlib 的 egirth 与 chromaticNumber 内联。题面第二问（log h^{(m)}(n)/log n 的极限及其值）未纳入本任务。",
+    "en": "Let $k\\geq 4$ and $g_k(n)$ denote the largest $m$ such that there is a graph on $n$ vertices with chromatic number $k$ and girth $>m$ (i.e. contains no cycle of length $\\leq m$). Does\\[\\lim_{n\\to \\infty}\\frac{g_k(n)}{\\log n}\\]exist?Conversely, if $h^{(m)}(n)$ is the maximal chromatic number of a graph on $n$ vertices with girth $>m$ then does\\[\\lim_{n\\to \\infty}\\frac{\\log h^{(m)}(n)}{\\log n}\\]exist, and what is its value? The task formalises the first question, the existence of $\\lim g_k(n)/\\log n$ for every $k\\geq 4$; the second question about $h^{(m)}(n)$ is not part of this task. Original question: https://www.erdosproblems.com/626"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/626.lean#L85",
+  "imports": []
+}

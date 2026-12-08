@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p432",
+  "statement": "(\nletI := Classical.propDecidable;\nlet S (A B : Set ℕ) : Set ℕ := {s : ℕ | ∃ a ∈ A, ∃ b ∈ B, s = a + b};\n∃ A B : Set ℕ, A.Infinite ∧ B.Infinite ∧\n  (∀ x ∈ S A B, ∀ y ∈ S A B, x ≠ y → Nat.Coprime x y) ∧\n  ∃ c : ℝ, 0 < c ∧ ∀ᶠ N : ℕ in Filter.atTop,\n    c * (N : ℝ) / Real.log (N : ℝ) ≤ (Set.ncard (S A B ∩ Set.Icc 1 N) : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #432 · 两两互素的和集 A+B 的计数函数下界",
+    "en": "Erdős #432 · Lower bound for the counting function of a pairwise coprime sumset A+B"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/432 。页面只问「A+B 能有多稠密」，没有给出猜想；由于 A+B 的元素两两互素，每个大于 1 的元素占用一个不同的素因子，所以 |A+B∩[1,N]| ≤ π(N)+1（自然密度恒为 0）。页面未给出明确猜想，本任务取朝题目方向的开放陈述：存在无限集 A、B 使 |A+B∩[1,N]| ≫ N/log N，即达到平凡上界的量级（讨论帖给出的已知一致下界只有 ≫ (log N/log log N)²）。和集用 let 内联的显式定义，两两互素写成 Nat.Coprime。",
+    "en": "Let $A,B\\subseteq \\mathbb{N}$ be two infinite sets. How dense can $A+B$ be if all elements of $A+B$ are pairwise relatively prime? The page states no conjecture; since the elements of $A+B$ are pairwise coprime, $|A+B\\cap[1,N]|\\leq \\pi(N)+1$. This task asks for the matching lower bound: there are infinite $A,B$ with $|A+B\\cap[1,N]|\\gg N/\\log N$ for all large $N$ (the best known uniform lower bound is $\\gg(\\log N/\\log\\log N)^2$). Original question: https://www.erdosproblems.com/432"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/432",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p468",
+  "statement": "(\nletI := Classical.propDecidable;\nlet D (n : ℕ) : Set ℕ :=\n  {s : ℕ | ∃ c : ℕ, 1 < c ∧ c ∣ n ∧\n    s = (n.divisors.filter (fun d => 1 < d ∧ d ≤ c)).sum id};\n∀ k : ℕ, ∃ n : ℕ, k ≤ Set.ncard {s : ℕ | s ∈ D n ∧ ∀ m : ℕ, m < n → s ∉ D m}\n)",
+  "plain_statement": {
+    "zh": "Erdős #468 · 约数前缀和中新出现元素个数无界",
+    "en": "Erdős #468 · The number of new prefix sums of divisors is unbounded"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/468 。D_n 是 n 的所有大于 1 的约数 d_1<d_2<… 的前缀和 d_1, d_1+d_2, …，这里写成「对某个约数 c>1，取所有满足 1<d≤c 的约数之和」（与 OEIS A387502 的 D(n) 一致）。题面第二问 f(N)=o(N) 已被 Tao 否定（见 #1054 页面：{n : f(n)≤δn} 的上密度 ≪ δ²），同一上密度界也否定了第三问「也许对几乎所有 N」，因此本任务形式化仍然开放的第一问：D_n∖∪_{m<n}D_m 的大小无界（讨论帖的实验记录只有 |D'_75600|=24，并称这些集合「can likely become arbitrarily large」）。",
+    "en": "For any $n$ let $D_n$ be the set of sums of the shape $d_1,d_1+d_2,d_1+d_2+d_3,\\ldots$ where $1<d_1<d_2<\\cdots$ are the divisors of $n$. What is the size of $D_n\\backslash \\cup_{m<n}D_m$?If $f(N)$ is the minimal $n$ such that $N\\in D_n$ then is it true that $f(N)=o(N)$? Perhaps just for almost all $N$? The second question was disproved by Tao (see the page of #1054), and the same density bound refutes the 'almost all $N$' variant, so this task formalizes the still open first question in its strongest form: the sizes $|D_n\\setminus\\cup_{m<n}D_m|$ are unbounded (the experimental record is $|D'_{75600}|=24$). Here $D_n$ consists of the prefix sums $d_1,d_1+d_2,\\ldots$ of the divisors $>1$ of $n$. Original question: https://www.erdosproblems.com/468"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/468",
+  "imports": []
+}

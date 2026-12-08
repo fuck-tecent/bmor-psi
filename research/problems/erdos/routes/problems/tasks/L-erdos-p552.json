@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p552",
+  "statement": "(\nletI := Classical.propDecidable;\nlet R (n : ℕ) : ℕ := sInf {m : ℕ | ∀ C : SimpleGraph (Fin m),\n  (SimpleGraph.cycleGraph 4).IsContained C ∨\n    (completeBipartiteGraph (Fin 1) (Fin n)).IsContained (Compl.compl C)};\n∀ c : ℝ, 0 < c → Set.Infinite {n : ℕ | (R n : ℝ) ≤ (n : ℝ) + Real.sqrt n - c}\n)",
+  "plain_statement": {
+    "zh": "Erdős #552 · 无穷多 n 满足 R(C₄,Sₙ) ≤ n+√n−c",
+    "en": "Erdős #552 · Infinitely many n with R(C_4,S_n) at most n+sqrt(n)-c"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/552 。本任务形式化题面第二问（Erdős 悬赏 100 美元）：对任意 c>0 存在无穷多 n 使 R(C₄,Sₙ) ≤ n+√n−c；R(C₄,Sₙ) 按 Formal Conjectures 的 graphRamsey 定义内联，C₄ 用 Mathlib 的 cycleGraph 4，星 Sₙ 用 completeBipartiteGraph (Fin 1) (Fin n)。第一问确定 R(C₄,Sₙ) 的值是求值型，页面只给出 n+⌈√n⌉+{0,1} 的猜测（Zhang–Chen–Cheng），本任务未形式化；该猜测若成立，则本命题为假。",
+    "en": "Determine the Ramsey number\\[R(C_4,S_n),\\]where $S_n=K_{1,n}$ is the star on $n+1$ vertices.In particular, is it true that, for any $c>0$, there are infinitely many $n$ such that\\[R(C_4,S_n)\\leq n+\\sqrt{n}-c?\\] The task formalizes the second question (Erdős's \\$100 problem): for every $c>0$ there are infinitely many $n$ with $R(C_4,S_n)\\leq n+\\sqrt{n}-c$. The exact-value part is a value question and is not formalized here; Zhang, Chen, and Cheng speculate that $R(C_4,S_n)=n+\\lceil\\sqrt{n}\\rceil+\\{0,1\\}$ for all $n\\geq2$, which would make the answer to this question no. Original question: https://www.erdosproblems.com/552"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/552.lean#L59-L65",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p36",
+  "statement": "(\nletI := Classical.propDecidable;\nlet ov (A B : Finset ℤ) (x : ℤ) : ℕ := ((A ×ˢ B).filter (fun p => p.1 - p.2 = x)).card;\nlet M (N : ℕ) : ℕ :=\n  sInf {m : ℕ | ∃ A B : Finset ℤ, Disjoint A B ∧\n    A ∪ B = Finset.Icc (1 : ℤ) (2 * (N : ℤ)) ∧ A.card = N ∧ B.card = N ∧\n    ∀ x : ℤ, ov A B x ≤ m};\n∃ c : ℝ, 0.379005 < c ∧\n  c ≤ Filter.liminf (fun N : ℕ => (M N : ℝ) / (N : ℝ)) Filter.atTop\n)",
+  "plain_statement": {
+    "zh": "Erdős #36 · 最小重叠问题：严格改进 0.379005 的下界",
+    "en": "Erdős #36 · Minimum overlap problem: a lower bound strictly above 0.379005"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/36 。页面问最优常数 c；本任务形式化其 Formal Conjectures 开放变体“改进下界”：记 M(N) 为 {1,…,2N} 的所有等分拆 (A,B) 中最大差值重数 max_x #{a∈A,b∈B : a-b=x} 的最小值，则存在 c>0.379005 使 c ≤ liminf M(N)/N（White 2022 的 0.379005 是当前记录下界，页面的上界记录为 0.380876）。",
+    "en": "Find the optimal constant $c>0$ such that the following holds. For all sufficiently large $N$, if $A\\sqcup B=\\{1,\\ldots,2N\\}$ is a partition into two equal parts, so that $\\lvert A\\rvert=\\lvert B\\rvert=N$, then there is some $x$ such that the number of solutions to $a-b=x$ with $a\\in A$ and $b\\in B$ is at least $cN$. The task asks for a strict improvement of the record lower bound: with $M(N)$ the minimum, over all balanced partitions of $\\{1,\\ldots,2N\\}$, of the largest number of representations of a difference, there exists $c>0.379005$ with $c\\le \\liminf_{N\\to\\infty}M(N)/N$ (White's $0.379005$ is the current record lower bound; the page's upper record is $0.380876$). Original question: https://www.erdosproblems.com/36"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/36.lean#L364",
+  "imports": []
+}

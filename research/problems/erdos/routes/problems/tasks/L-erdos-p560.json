@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p560",
+  "statement": "(\nletI := Classical.propDecidable;\nlet K (n : ℕ) : SimpleGraph (Fin n ⊕ Fin n) := completeBipartiteGraph (Fin n) (Fin n);\nlet rhat (n : ℕ) : ℕ := sInf {m : ℕ | ∃ (p : ℕ) (F : SimpleGraph (Fin p)), F.edgeSet.ncard = m ∧\n  ∀ R : SimpleGraph (Fin p), R ≤ F → (K n).IsContained R ∨ (K n).IsContained (F \\ R)};\nAsymptotics.IsTheta Filter.atTop (fun n : ℕ => (rhat n : ℝ)) (fun n : ℕ => (n : ℝ) ^ 3 * 2 ^ n)\n)",
+  "plain_statement": {
+    "zh": "Erdős #560 · 完全二部图的大小 Ramsey 数 R̂(K_{n,n}) ≍ n³2ⁿ",
+    "en": "Erdős #560 · Size Ramsey number of K_{n,n} is of order n^3 2^n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/560 。题面是确定 R̂(K_{n,n})，页面没有具体数值猜想；本任务形式化页面上 Conlon–Fox–Wigderson 的猜想 R̂(K_{n,n}) ≍ n³2ⁿ（已知 (1/60)n²2ⁿ < R̂(K_{n,n}) < (3/2)n³2ⁿ）。大小 Ramsey 数按 Formal Conjectures 的 sizeRamsey 定义内联，K_{n,n} 用 Mathlib 的 completeBipartiteGraph。",
+    "en": "Let $\\hat{R}(G)$ denote the size Ramsey number, the minimal number of edges $m$ such that there is a graph $H$ with $m$ edges such that in any $2$-colouring of the edges of $H$ there is a monochromatic copy of $G$. Determine\\[\\hat{R}(K_{n,n}),\\]where $K_{n,n}$ is the complete bipartite graph with $n$ vertices in each component. The task formalizes the Conlon–Fox–Wigderson conjecture recorded on the page: $\\hat{R}(K_{n,n})\\asymp n^32^n$. Original question: https://www.erdosproblems.com/560"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/560.lean#L90-L93",
+  "imports": []
+}

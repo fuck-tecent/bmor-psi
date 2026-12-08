@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p902",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n : ℕ) : ℕ :=\n  sInf {m : ℕ | n ≤ m ∧ ∃ G : Digraph (Fin m),\n    (∀ v, ¬ G.Adj v v) ∧ (∀ u v, u ≠ v → (G.Adj u v ↔ ¬ G.Adj v u)) ∧\n    ∀ E : Finset (Fin m), E.card = n → ∃ x ∉ E, ∀ e ∈ E, G.Adj x e};\n∃ C > (0 : ℝ), ∀ᶠ n : ℕ in Filter.atTop, (f n : ℝ) ≤ C * (n : ℝ) * (2 : ℝ) ^ n\n)",
+  "plain_statement": {
+    "zh": "Erdős #902 · 具支配性质的锦标赛的最小阶",
+    "en": "Erdős #902 · Minimum order of a tournament with Schütte's property"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/902 。页面只给出已知界 2^{n+1}-1 ≤ f(n) ≪ n²2ⁿ 与 Szekeres–Szekeres 的 n2ⁿ ≪ f(n)，没有明确猜想；本任务取朝题目所问方向改进已知上界的最直接开放陈述：存在常数 C>0 使 f(n) ≤ C·n·2ⁿ 对所有充分大的 n 成立（与 Szekeres–Szekeres 的下界合起来即给出 f(n) 的量级）。f 用 sInf 定义：满足条件的顶点数集合非空，其最小元即 f(n)；条件 n ≤ m 排除顶点数少于 n 时性质真空成立的情形。",
+    "en": "Let $f(n)$ be minimal such that there is a tournament (a complete directed graph) on $f(n)$ vertices such that every set of $n$ vertices is dominated by at least one other vertex. Estimate $f(n)$. The page gives only the known bounds $2^{n+1}-1\\leq f(n)\\ll n^22^n$ and $n2^n\\ll f(n)$ (Szekeres–Szekeres), with no explicit conjecture; this task formalizes the most direct open improvement of the known upper bound, namely $f(n)\\leq Cn2^n$ for some constant $C>0$ and all sufficiently large $n$ (which together with the Szekeres–Szekeres lower bound would give the order of magnitude of $f(n)$). Original question: https://www.erdosproblems.com/902"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/902",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1097",
+  "statement": "(\nletI := Classical.propDecidable;\nlet D (A : Finset ℤ) : Finset ℤ :=\n  (A.biUnion (fun a => A.image (fun b => b - a))).filter\n    (fun d => d ≠ 0 ∧ ∃ a ∈ A, a + d ∈ A ∧ a + 2 * d ∈ A);\n∃ C : ℝ, 0 < C ∧ ∀ A : Finset ℤ, ((D A).card : ℝ) ≤ C * (A.card : ℝ) ^ (9 / 5 : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1097 · 三项等差数列公差个数上界指数的改进",
+    "en": "Erdős #1097 · Improving the exponent for the number of common differences of 3-term APs"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1097 。题面第二问 O(n^{3/2}) 已被否定（Zheng–AlphaEvolve 的下界指数 1.77898 > 3/2，FC 的 erdos_1097 已标为 solved），所以 12-02 形式化包按题面原样写的 O(n^{3/2}) 陈述是假命题，不采用。页面只给出已知界 1.77898… ≤ c ≤ 11/6（上界为 Katz–Tao），没有明确猜想；本任务取“严格改进已知上界”的最直接开放陈述：存在 C>0，使任意整数集 A 中三项等差数列的不同公差个数 ≤ C·|A|^{9/5}（9/5=1.8 严格小于 11/6≈1.8333，且大于已知下界指数 1.77898）。公差按 FC 的定义取 d≠0（正负公差分别计数），D 是所有差 b−a 中满足 a, a+d, a+2d ∈ A 的那些。",
+    "en": "Let $A$ be a set of $n$ integers. How many distinct $d$ can occur as the common difference of a three-term arithmetic progression in $A$?In particular, are there always $O(n^{3/2})$ many such $d$? The second part was answered negatively (the lower-bound exponent $1.77898$ exceeds $3/2$), and the page gives no explicit conjecture beyond the known bounds $1.77898\\cdots \\leq c\\leq 11/6$ (the upper bound due to Katz and Tao); the task therefore takes the most direct open statement improving the known upper bound: there is $C>0$ such that the number of distinct common differences of three-term arithmetic progressions in $A$ is at most $C|A|^{9/5}$, where $9/5<11/6$. Original question: https://www.erdosproblems.com/1097"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1097",
+  "imports": []
+}

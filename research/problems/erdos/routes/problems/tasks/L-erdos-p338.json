@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p338",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasOrder (A : Set ℕ) (h : ℕ) : Prop :=\n  ∀ᶠ m : ℕ in Filter.atTop, ∃ S : Multiset ℕ, (∀ x ∈ S, x ∈ A) ∧ S.card ≤ h ∧ S.sum = m;\nlet HasRestrictedOrder (A : Set ℕ) (t : ℕ) : Prop :=\n  ∀ᶠ m : ℕ in Filter.atTop, ∃ S : Finset ℕ, (∀ x ∈ S, x ∈ A) ∧ S.card ≤ t ∧ ∑ x ∈ S, x = m;\n∃ f : ℕ → ℕ, ∀ (A : Set ℕ) (h : ℕ), HasOrder A h →\n  (∃ t : ℕ, HasRestrictedOrder A t) → HasRestrictedOrder A (f h)\n)",
+  "plain_statement": {
+    "zh": "Erdős #338 · 基的限制阶能否由基的阶控制",
+    "en": "Erdős #338 · Bounding the restricted order of a basis by its order"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/338 。本任务形式化题面第二问（FC 的 erdos_338.variants.bounded_by_order）：存在函数 f，使任何阶为 h 的基 A 只要有受限阶，其受限阶就不超过 f(h)；题面另两问（受限阶存在的充要条件、等于基的阶的充要条件）在 FC 中是 answer 占位，无法自包含，未形式化。",
+    "en": "The restricted order of a basis is the least integer $t$ (if it exists) such that every large integer is the sum of at most $t$ distinct summands from $A$. What are necessary and sufficient conditions that this exists? Can it be bounded (when it exists) in terms of the order of the basis? What are necessary and sufficient conditions that this is equal to the order of the basis? The task formalises the second question: there is a function $f$ such that every basis $A$ of order $h$ which has a restricted order has restricted order at most $f(h)$ (the other two questions are `answer` placeholders in Formal Conjectures and are not formalised here). Original question: https://www.erdosproblems.com/338"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/338.lean#L96-L100",
+  "imports": []
+}

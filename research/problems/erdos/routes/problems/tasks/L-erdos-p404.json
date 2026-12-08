@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p404",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ p : ℕ, Nat.Prime p ∧ ∃ a : ℕ → ℕ, StrictMono a ∧\n  Filter.Tendsto (fun k : ℕ => padicValNat p (∑ i ∈ Finset.Icc 1 k, Nat.factorial (a i))) Filter.atTop Filter.atTop\n)",
+  "plain_statement": {
+    "zh": "Erdős #404 · 存在素数 p 与严格递增序列使 p 在 ∑_{i≤k} a_i! 中的指数趋于无穷",
+    "en": "Erdős #404 · A prime p and an increasing sequence with the p-adic valuation of ∑_{i≤k} a_i! tending to infinity"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/404 。前两问（对哪些 a、p 存在有限上界、f(a,p) 如何增长）是决定型问题，页面只给出 f(2,2) ≤ 254 这一已知结果、没有可形式化的猜想，故未形式化；本任务形式化第三问：存在素数 p 与严格递增序列 a_1 < a_2 < ⋯，使 p 在 Σ_{i≤k} a_i! 中的指数 m_k → ∞（m_k 用 padicValNat 表示）。",
+    "en": "For which integers $a\\geq 1$ and primes $p$ is there a finite upper bound on those $k$ such that there are $a=a_1<\\cdots<a_n$ with\\[p^k \\mid (a_1!+\\cdots+a_n!)?\\]If $f(a,p)$ is the greatest such $k$, how does this function behave?Is there a prime $p$ and an infinite sequence $a_1<a_2<\\cdots$ such that if $p^{m_k}$ is the highest power of $p$ dividing $\\sum_{i\\leq k}a_i!$ then $m_k\\to \\infty$? This task formalises the third question (the first two are determination problems): there is a prime $p$ and a strictly increasing sequence $a_1<a_2<\\cdots$ such that the exponent of $p$ in $\\sum_{i\\leq k}a_i!$ tends to infinity. Original question: https://www.erdosproblems.com/404"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/404",
+  "imports": []
+}

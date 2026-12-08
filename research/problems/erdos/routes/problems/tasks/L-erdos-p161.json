@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p161",
+  "statement": "(\nletI := Classical.propDecidable;\nlet F (n t : ℕ) (α : ℝ) : ℕ :=\n  sInf {m : ℕ | ∃ c : Finset (Fin n) → Bool, ∀ X : Finset (Fin n), m ≤ X.card →\n    ∀ b : Bool, let cnt := ((X.powersetCard t).filter (fun e => c e = b)).card\n      0 < cnt ∧ α * (X.card.choose t : ℝ) ≤ cnt};\n∀ t : ℕ, 3 ≤ t → ∀ α β : ℝ, 0 < α → α < 1 / 2 → 0 < β → β < 1 / 2 →\n  Asymptotics.IsTheta Filter.atTop (fun n : ℕ => (F n t α : ℝ)) (fun n : ℕ => (F n t β : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #161 · 超图平衡染色阈值只有一个跳跃（在 α=0）",
+    "en": "Erdős #161 · Balanced hypergraph colouring thresholds have a single jump at α=0"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/161 。本任务形式化 Erdős 的猜测“跳跃只发生在 α=0 一步”（Formal Conjectures 的 erdos_161.parts.ii）：对每个 t≥3 及任意 0<α,β<1/2，F^{(t)}(n,α) 与 F^{(t)}(n,β) 随 n→∞ 同阶；t=3 已由 Conlon–Fox–Sudakov 结合 Erdős–Spencer 证明，t≥4 仍开放。F^{(t)}(n,α) 在此内联定义，并保留 α=0 时每种颜色都必须出现的 Ramsey 约定。",
+    "en": "Let $\\alpha\\in[0,1/2)$ and $n,t\\geq 1$. Let $F^{(t)}(n,\\alpha)$ be the smallest $m$ such that we can $2$-colour the edges of the complete $t$-uniform hypergraph on $n$ vertices such that if $X\\subseteq [n]$ with $\\lvert X\\rvert \\geq m$ then there are at least $\\alpha \\binom{\\lvert X\\rvert}{t}$ many $t$-subsets of $X$ of each colour. For fixed $n,t$ as we change $\\alpha$ from $0$ to $1/2$ does $F^{(t)}(n,\\alpha)$ increase continuously or are there jumps? Only one jump? The task formalises Erdős's guess that the jump occurs all in one step at $0$: for every $t\\geq 3$ and all $0<\\alpha,\\beta<1/2$, $F^{(t)}(n,\\alpha)$ and $F^{(t)}(n,\\beta)$ have the same order of magnitude as $n\\to\\infty$ (known for $t=3$ by Conlon–Fox–Sudakov together with Erdős–Spencer, open for $t\\geq 4$). Original question: https://www.erdosproblems.com/161"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/161.lean#L62",
+  "imports": []
+}

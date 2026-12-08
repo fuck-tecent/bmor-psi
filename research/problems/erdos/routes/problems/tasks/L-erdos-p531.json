@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p531",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ C : ℕ, 1 ≤ C ∧ ∀ k : ℕ, 1 ≤ k →\n  ∀ c : ℕ → Bool,\n    ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 (2 ^ (2 ^ (C * k))) ∧ A.card = k ∧\n      A.sum id ≤ 2 ^ (2 ^ (C * k)) ∧\n      ∃ b : Bool, ∀ S : Finset ℕ, S ⊆ A → S.Nonempty → c (S.sum id) = b\n)",
+  "plain_statement": {
+    "zh": "Erdős #531 · Folkman 数 F(k) 的双指数上界",
+    "en": "Erdős #531 · Double-exponential upper bound for the Folkman number F(k)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/531 。题面是 Estimate F(k) 型，页面只给出下界（Erdős–Spencer 的 F(k) ≥ 2^{ck²/log k}，Balogh–Eberhard–Narayanan–Treglown–Wagner 的 F(k) ≥ 2^{2^{k-1}/k}），没有给出猜想的上界（已知上界是 tower 型，见 BENTW17 结论中引用的 Taylor 界）；本任务把上界一侧严格改进为与已知下界同量级的开放上界 F(k) ≤ 2^{2^{Ck}}（某个绝对常数 C），即 {1,…,2^{2^{Ck}}} 的任意二染色都含一个 k 元集，其所有非空子集和同色。命题不定义 F(k)（避免 sInf），直接对 N = 2^{2^{Ck}} 断言染色性质；并按 Folkman 定理的标准陈述额外要求 ∑_{a∈A} a ≤ N，使所有子集和落在被染色的范围内。",
+    "en": "Let $F(k)$ be the minimal $N$ such that if we two-colour $\\{1,\\ldots,N\\}$ there is a set $A$ of size $k$ such that all subset sums $\\sum_{a\\in S}a$ (for $\\emptyset\\neq S\\subseteq A$) are monochromatic. Estimate $F(k)$. The page records only lower bounds (Erdős–Spencer $F(k)\\geq 2^{ck^2/\\log k}$, Balogh–Eberhard–Narayanan–Treglown–Wagner $F(k)\\geq 2^{2^{k-1}/k}$) and no conjectured upper bound, so this task takes the open upper bound $F(k)\\leq 2^{2^{Ck}}$ for some absolute constant $C$, matching the known double-exponential lower bound and strictly improving the known tower-type upper bound. It is stated without defining $F(k)$: for every two-colouring of $\\{1,\\ldots,2^{2^{Ck}}\\}$ there is a $k$-element set $A$ whose nonempty subset sums are all monochromatic, with the standard Folkman convention $\\sum_{a\\in A}a\\leq N$ so that all subset sums lie in the coloured range. Original question: https://www.erdosproblems.com/531"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/531",
+  "imports": []
+}

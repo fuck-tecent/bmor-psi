@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p712",
+  "statement": "(\nletI := Classical.propDecidable;\nlet ex (n : ℕ) : ℕ :=\n  sSup {m : ℕ | ∃ E : Finset (Finset (Fin n)),\n    (∀ e ∈ E, e.card = 3) ∧\n    (∀ S : Finset (Fin n), S.card = 4 → ¬ S.powersetCard 3 ⊆ E) ∧\n    E.card = m};\nFilter.Tendsto (fun n : ℕ => (ex n : ℝ) / (n.choose 3 : ℝ)) Filter.atTop (nhds (5 / 9))\n)",
+  "plain_statement": {
+    "zh": "Erdős #712 · r=3、k=4 情形的超图 Turán 密度为 5/9",
+    "en": "Erdős #712 · The hypergraph Turán density 5/9 in the case r=3, k=4"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/712 。页面只给出 r=2（Turán 定理）时的值，对 k>r>2 未给值，只指引参见 #500；#500 页面明确写出 Turán 三分构造给出 ex₃(n,K₄³) ≥ (5/9+o(1))·C(n,3) 并称这很可能就是答案。本任务取该问题最著名的开放实例 r=3、k=4：ex₃(n,K₄³)/C(n,3) → 5/9（Turán 猜想）；与仓库已有 L-erdos-p500 的精确公式一致（其主项为 5n³/54，除以 C(n,3) ~ n³/6 正是 5/9）。",
+    "en": "Determine, for any $k>r>2$, the value of\\[\\frac{\\mathrm{ex}_r(n,K_k^r)}{\\binom{n}{r}},\\]where $\\mathrm{ex}_r(n,K_k^r)$ is the largest number of $r$-edges which can placed on $n$ vertices so that there exists no set of $k$ vertices which is covered by all $\\binom{k}{r}$ possible $r$-edges. The page gives Turán's value for $r=2$ only and refers to #500 for the case $r=3$, $k=4$, where the page states that Turán's construction gives $(5/9+o(1))\\binom{n}{3}$ and that this is probably the truth; the task formalises that instance: $\\mathrm{ex}_3(n,K_4^3)/\\binom{n}{3}\\to 5/9$. Original question: https://www.erdosproblems.com/712"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/712",
+  "imports": []
+}

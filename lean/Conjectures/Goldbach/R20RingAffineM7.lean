@@ -1,0 +1,35 @@
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum.Prime
+
+theorem Conjectures.Goldbach.R20RingAffineM7 : (by
+    classical
+    exact ∀ (g : ℕ → ℤ),
+      (∀ p ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p), ∀ q ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p), ∀ p' ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p), ∀ q' ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p),
+        p + q = p' + q' → g p + g q = g p' + g q') →
+      ∀ p ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p), g p = g 3 + ((p - 3) / 2 : ℕ) * (g 5 - g 3)) := by
+  classical
+  intro g hg p hp
+  have hmem : ∀ {n : ℕ}, 3 ≤ n → n ≤ 7 → Nat.Prime n → Odd n →
+      n ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p) := fun h1 h2 hp' ho =>
+    Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h1, h2⟩, hp', ho⟩
+  have h3 : 3 ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p) :=
+    hmem (by omega) (by omega) (by norm_num) ⟨1, by omega⟩
+  have h5 : 5 ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p) :=
+    hmem (by omega) (by omega) (by norm_num) ⟨2, by omega⟩
+  have h7 : 7 ∈ (Finset.Icc 3 7).filter (fun p => p.Prime ∧ Odd p) :=
+    hmem (by omega) (by omega) (by norm_num) ⟨3, by omega⟩
+  have hg7 : g 7 = g 3 + 2 * (g 5 - g 3) := by
+    have h := hg 3 h3 7 h7 5 h5 5 h5 (by omega)
+    omega
+  rcases Finset.mem_filter.mp hp with ⟨hp_icc, hp_prime, hp_odd⟩
+  rcases Finset.mem_Icc.mp hp_icc with ⟨hp3, hp7⟩
+  rcases hp_odd with ⟨k, rfl⟩
+  have hk1 : 1 ≤ k := by omega
+  have hk3 : k ≤ 3 := by omega
+  interval_cases k
+  · norm_num
+  · norm_num
+  · simpa using hg7

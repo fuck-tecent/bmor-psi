@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p359",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsGoodFor (A : ℕ → ℕ) (n : ℕ) : Prop := A 0 = n ∧ StrictMono A ∧\n  ∀ j : ℕ, IsLeast\n    {m : ℕ | A j < m ∧ ∀ a b : ℕ, Finset.Icc a b ⊆ Finset.Iic j → m ≠ ∑ i ∈ Finset.Icc a b, A i}\n    (A (j + 1));\n∀ A : ℕ → ℕ, IsGoodFor A 1 →\n  Filter.Tendsto (fun k : ℕ => (A k : ℝ) / (k : ℝ)) Filter.atTop Filter.atTop ∧\n  (∀ c : ℝ, 0 < c → Filter.Tendsto (fun k : ℕ => (A k : ℝ) / (k : ℝ) ^ (1 + c)) Filter.atTop (nhds 0))\n)",
+  "plain_statement": {
+    "zh": "Erdős #359 · MacMahon 序列的增长：a_k/k→∞ 且 a_k/k^{1+c}→0",
+    "en": "Erdős #359 · Growth of MacMahon's sequence: a_k/k → ∞ and a_k/k^{1+c} → 0"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/359 。本任务形式化 n=1 情形下题面明确问的两条（FC 的 erdos_359.parts.i/ii）：a_k/k→∞，以及对任意 c>0 有 a_k/k^{1+c}→0；页面提到的更强的 Andrews 猜想 a_k ~ k log k/log log k 未形式化。",
+    "en": "Let $a_1<a_2<\\cdots$ be an infinite sequence of integers such that $a_1=n$ and $a_{i+1}$ is the least integer which is not a sum of consecutive earlier $a_j$s. What can be said about the density of this sequence?In particular, in the case $n=1$, can one prove that $a_k/k\\to \\infty$ and $a_k/k^{1+c}\\to 0$ for any $c>0$? The task formalises both growth statements asked for the case $n=1$; the stronger conjecture of Andrews, $a_k\\sim k\\log k/\\log\\log k$, is not formalised here. Original question: https://www.erdosproblems.com/359"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/359.lean#L41-L52",
+  "imports": []
+}

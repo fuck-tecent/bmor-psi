@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1063",
+  "statement": "(\nletI := Classical.propDecidable;\nlet nk (k : ℕ) : ℕ :=\n  sInf {m : ℕ | 2 * k ≤ m ∧ ∃ i0 < k, ¬ (m - i0) ∣ m.choose k ∧\n    ∀ i < k, i ≠ i0 → (m - i) ∣ m.choose k};\n∃ C : ℝ, 0 < C ∧ ∀ᶠ k : ℕ in Filter.atTop,\n  (nk k : ℝ) ≤ Real.exp (C * (k : ℝ) / Real.log (k : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #1063 · 估计 n_k 的增长（改进已知上界）",
+    "en": "Erdős #1063 · Growth of n_k (improving the known upper bound)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1063 。页面只给出上界 n_k ≤ k[2,3,…,k−1] ≤ e^{(1+o(1))k}（Cambie），没有明确猜想；Formal Conjectures 记录的 2026 年 LEAP 形式化证明已把上界改进为 exp((k/log k)(log log k + log log log k + log 2))，所以 FC 的开放命题（给出 o(k·lcm(1,…,k−1)) 的上界）事实上已被解决。本任务取“朝题目所问方向严格改进已知上界”的最直接开放陈述：存在 C>0，使 n_k ≤ exp(C·k/log k) 对所有充分大的 k 成立（即去掉 LEAP 上界里的 log log k 因子）。n_k 用 sInf 按题面定义（恰有一个 i 使 n−i 不整除 C(n,k)）。",
+    "en": "Let $k\\geq 2$ and define $n_k\\geq 2k$ to be the least value of $n$ such that $n-i$ divides $\\binom{n}{k}$ for all but one $0\\leq i<k$. Estimate $n_k$. The page gives no explicit conjecture and records only Cambie's upper bound $n_k\\leq k[2,3,\\ldots,k-1]\\leq e^{(1+o(1))k}$, while the subexponential bound $n_k\\ll \\exp(\\frac{k}{\\log k}(\\log\\log k+\\log\\log\\log k+\\log 2))$ was later proved formally by the LEAP prover agent; the task therefore takes the most direct open statement improving the known upper bound: there is $C>0$ such that $n_k\\leq \\exp(Ck/\\log k)$ for all sufficiently large $k$. Original question: https://www.erdosproblems.com/1063"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1063",
+  "imports": []
+}

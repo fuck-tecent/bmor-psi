@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p271",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Has3AP (S : Finset ℕ) : Prop :=\n  ∃ x ∈ S, ∃ y ∈ S, ∃ z ∈ S, x < y ∧ y < z ∧ x + z = 2 * y;\n∀ n : ℕ, 1 ≤ n → ∃ a : ℕ → ℕ, a 0 = 0 ∧ a 1 = n ∧ StrictMono a ∧\n  (∀ k : ℕ, ¬ Has3AP ((Finset.range (k + 1)).image a)) ∧\n  (∀ k : ℕ, 1 ≤ k → ∀ m : ℕ, a k < m → m < a (k + 1) →\n    Has3AP (insert m ((Finset.range (k + 1)).image a))) ∧\n  ((∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ᶠ k : ℕ in Filter.atTop,\n      c * (k : ℝ) ^ (Real.log 3 / Real.log 2) ≤ (a k : ℝ) ∧\n      (a k : ℝ) ≤ C * (k : ℝ) ^ (Real.log 3 / Real.log 2)) ∨\n   (∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ᶠ k : ℕ in Filter.atTop,\n      c * (k : ℝ) ^ 2 / Real.log (k : ℝ) ≤ (a k : ℝ) ∧\n      (a k : ℝ) ≤ C * (k : ℝ) ^ 2 / Real.log (k : ℝ)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #271 · 贪心无三项等差数列序列的增长阶（Odlyzko–Stanley 猜想）",
+    "en": "Erdős #271 · Growth of the greedy 3-AP-free sequence (Odlyzko–Stanley conjecture)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/271 。题面两问（能否显式确定 a_k、增长多快）都是开放式问题，没有是/否形式；本任务形式化页面写出的 Odlyzko–Stanley 猜想：对每个 n ≥ 1 的贪心序列，最终总满足 a_k ≍ k^{log₂3} 或 a_k ≍ k²/log k。解释选择：题面的「least positive integer」按标准 Stanley 序列理解为严格递增的贪心选择（a_{k+1} 是大于 a_k 且加入后仍无三项等差数列的最小整数），用存在性条件刻画该序列。",
+    "en": "Let $A(n)=\\{a_0<a_1<\\cdots\\}$ be the sequence defined by $a_0=0$ and $a_1=n$, and for $k\\geq 1$ define $a_{k+1}$ as the least positive integer such that there is no three-term arithmetic progression in $\\{a_0,\\ldots,a_{k+1}\\}$.Can the $a_k$ be explicitly determined? How fast do they grow? This task formalises the Odlyzko–Stanley conjecture stated on the page: such a sequence always eventually satisfies $a_k\\asymp k^{\\log_2 3}$ or $a_k\\asymp k^2/\\log k$. Original question: https://www.erdosproblems.com/271"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/271",
+  "imports": []
+}

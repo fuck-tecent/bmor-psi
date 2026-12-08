@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p319",
+  "statement": "(\nletI := Classical.propDecidable;\nlet c (N : ℕ) : ℕ :=\n  sSup { m : ℕ | ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧\n      (∃ δ : ℕ → ℤˣ, (∑ n ∈ A, ((δ n).val : ℚ) / (n : ℚ)) = 0 ∧\n        ∀ A' ⊂ A, A'.Nonempty → (∑ n ∈ A', ((δ n).val : ℚ) / (n : ℚ)) ≠ 0) ∧ A.card = m };\n∃ ε : ℝ, 0 < ε ∧ ∀ᶠ N : ℕ in Filter.atTop, (1 - 1 / Real.exp 1 + ε) * (N : ℝ) ≤ (c N : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #319 · 极小零和单位分数关系的最大集合：下界超过 1−1/e",
+    "en": "Erdős #319 · Largest minimal zero-sum unit fraction set: lower bound beyond 1−1/e"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/319 。c(N) 是 {1,…,N} 中存在符号 δ:A→{−1,1} 使 Σ δ_n/n = 0 且任意非空真子集的和不为 0 的最大 |A|；页面只给出 Croot–Adenwalla 下界 (1−1/e+o(1))N 与平凡上界 N，未给明确猜想（页面上的 c(N)=N−o(N) 只是一条未经审稿、Lean 形式化尚不完整的证明声明）。本任务形式化朝题目所问方向改进已知下界的最直接开放陈述：存在 ε>0，使充分大的 N 满足 c(N) ≥ (1−1/e+ε)N。",
+    "en": "What is the size of the largest $A\\subseteq \\{1,\\ldots,N\\}$ such that there is a function $\\delta:A\\to \\{-1,1\\}$ such that\\[\\sum_{n\\in A}\\frac{\\delta_n}{n}=0\\]and\\[\\sum_{n\\in A'}\\frac{\\delta_n}{n}\\neq 0\\]for all non-empty $A'\\subsetneq A$? Writing $c(N)$ for this maximum, the page gives only the Croot–Adenwalla lower bound $(1-\\tfrac1e+o(1))N$ and the trivial upper bound $N$, and states no explicit conjecture (the claim $c(N)=N-o(N)$ on the page is an unrefereed proof claim with an incomplete Lean formalisation). This task formalizes the most direct open improvement of the known lower bound: there exists $\\varepsilon>0$ such that $c(N)\\geq (1-\\tfrac1e+\\varepsilon)N$ for all sufficiently large $N$. Original question: https://www.erdosproblems.com/319"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/319",
+  "imports": []
+}

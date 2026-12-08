@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p934",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Far {V : Type} (G : SimpleGraph V) (t : ℕ) : Prop :=\n  ∃ u v w x : V, G.Adj u v ∧ G.Adj w x ∧\n    ∀ a ∈ ({u, v} : Set V), ∀ b ∈ ({w, x} : Set V), (t : ℕ∞) ≤ G.edist a b;\nlet h (t d : ℕ) : ℕ :=\n  sInf {m : ℕ | ∀ (n : ℕ) (G : SimpleGraph (Fin n)),\n    (∀ v, (G.neighborSet v).ncard ≤ d) → m ≤ G.edgeSet.ncard → Far G t};\n∀ t : ℕ, 4 ≤ t → ∀ ε > (0 : ℝ), ∀ᶠ d : ℕ in Filter.atTop, (h t d : ℝ) ≤ (1 + ε) * (d : ℝ) ^ t\n)",
+  "plain_statement": {
+    "zh": "Erdős #934 · 有界最大度图中出现两条远距离边的阈值 h_t(d)",
+    "en": "Erdős #934 · Threshold h_t(d) for two edges at distance at least t"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/934 。页面记录 Cambie–Cames van Batenburg–de Joannis de Verclos–Kang 的猜想：对 t ≥ 3 有 h_t(d) ≤ (1+o(1))d^t（o(1) 随 d→∞ 趋于 0）；Kumar–Mohar–Pragada 已反驳 t=3 的情形（他们证明 liminf h_3(d)/d³ ≥ 253/225），讨论区指出 t=3 的情形因此被否定而 t ≥ 4 的情形仍未定（t=2 已有精确值 5d²/4+1，不在猜想范围内）。本任务形式化该猜想在仍未解决的范围 t ≥ 4 的部分。h_t(d) 用 sInf 定义：使“最大度 ≤ d 且边数 ≥ m 的图必含两条距离 ≥ t 的边”成立的最小 m。",
+    "en": "Let $h_t(d)$ be minimal such that every graph $G$ with $h_t(d)$ edges and maximal degree $\\leq d$ contains two edges whose shortest path between them has length $\\geq t$.Estimate $h_t(d)$. The page records the conjecture of Cambie, Cames van Batenburg, de Joannis de Verclos and Kang that $h_t(d)\\leq (1+o(1))d^t$ for all $t\\geq 3$ and all sufficiently large $d$; Kumar, Mohar and Pragada disproved the case $t=3$ (they show $\\liminf_{d\\to\\infty}h_3(d)/d^3\\geq 253/225$) and note that the conjecture remains undecided for $t\\geq 4$. This task formalizes that conjecture in the still open range $t\\geq 4$. Original question: https://www.erdosproblems.com/934"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/934",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1100",
+  "statement": "(\nletI := Classical.propDecidable;\nlet tauPerp (n : ℕ) : ℕ :=\n  (Finset.univ.filter fun i : Fin (n.divisors.card - 1) =>\n    Nat.Coprime (Nat.nth (fun x => x ∣ n) i.val) (Nat.nth (fun x => x ∣ n) (i.val + 1))).card;\nlet g (k : ℕ) : ℕ :=\n  sSup {t : ℕ | ∃ n : ℕ, Squarefree n ∧ n.primeFactors.card = k ∧ tauPerp n = t};\n∃ r : ℝ, (1 + Real.sqrt 5) / 2 < r ∧ ∀ᶠ k : ℕ in Filter.atTop, r ^ k < (g k : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1100 · g(k) 的指数底数严格大于黄金比 φ",
+    "en": "Erdős #1100 · The exponential base of g(k) is strictly larger than the golden ratio"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1100 。题面前两问已被解决（FC 的 parts.i、parts.ii 标为 solved），第三问“确定 g(k) 的增长”在 FC 里写成 =Θ[atTop] answer 的求值型，无法自包含。页面只给出已知界 (2^{1/2}+o(1))^k < g(k) < (2−c)^k（Erdős–Simonovits），FC 另记录 Erdős–Tenenbaum 的 g(k) ≤ 3(3·2^{−2/3})^k（底数 1.88988…），没有明确猜想。讨论区有未经验证的 φ^k 下界声称（Ross 的预印本，以及 SamKorsky 指出它可由 Chevyrev–Searles–Slinko 关于 flippable pairs 的结果推出），因此本任务取“朝题目所问方向严格改进已知下界”的最直接开放陈述，并把常数取在 φ 之上，使它无论该声称是否成立都是开放的：存在 r > (1+√5)/2，使 r^k < g(k) 对所有充分大的 k 成立（只改进下界一侧；φ < 1.88988…，与已知上界相容）。τ_⊥ 用 Nat.nth 列出 n 的约数后数相邻且互素的约数对，g 用 sSup 取 ω(n)=k 的无平方因子 n 上的最大值（可达值集合非空且有界）。",
+    "en": "If $1=d_1<\\cdots<d_{\\tau(n)}=n$ are the divisors of $n$, then let $\\tau_\\perp(n)$ count the number of $i$ for which $(d_i,d_{i+1})=1$.Is it true that $\\tau_\\perp(n)/\\omega(n)\\to \\infty$ for almost all $n$? Is it true that\\[\\tau_\\perp(n)< \\exp((\\log n)^{o(1)})\\]for all $n$?Let\\[g(k) = \\max_{\\omega(n)=k}\\tau_\\perp(n),\\]where $\\omega(n)$ counts the number of distinct prime divisors of $n$, and $n$ is restricted to squarefree integers. Determine the growth of $g(k)$. The first two questions are settled, and for the third the page gives only the known bounds $(2^{1/2}+o(1))^k<g(k)<(2-c)^k$ (Erdős-Simonovits; Erdős-Tenenbaum give $g(k)\\leq 3(3\\cdot 2^{-2/3})^k$) with no explicit conjecture; the discussion section contains unverified claims of a $\\varphi^k$ lower bound, so the task takes the most direct open statement improving the lower bound beyond the golden ratio: there is $r>(1+\\sqrt5)/2$ such that $r^k<g(k)$ for all sufficiently large $k$. Original question: https://www.erdosproblems.com/1100"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1100",
+  "imports": []
+}

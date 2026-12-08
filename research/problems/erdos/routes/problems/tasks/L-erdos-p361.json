@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p361",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (c : ℝ) (n : ℕ) : ℕ :=\n  ((Finset.Icc 1 ⌊c * (n : ℝ)⌋₊).powerset.filter\n    (fun A : Finset ℕ => ∀ B ∈ A.powerset, n ≠ ∑ a ∈ B, a)).sup Finset.card;\n∃ c : ℝ, 0 < c ∧ ¬ ∃ L : ℝ, Filter.Tendsto (fun n : ℕ => (f c n : ℝ) / (n : ℝ)) Filter.atTop (nhds L)\n)",
+  "plain_statement": {
+    "zh": "Erdős #361 · 避免子集和的最大集合规模是否以不规则方式依赖 n",
+    "en": "Erdős #361 · Does the largest subset-sum-avoiding set depend irregularly on n?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/361 。页面没有给出具体猜想值，故本任务形式化题面第二问\"是否以不规则方式依赖 n\"：存在 c>0，使最大规模 f_c(n)（{1,…,⌊cn⌋} 中没有子集和等于 n 的最大集合大小）满足 f_c(n)/n 不收敛。",
+    "en": "Let $c>0$ and $n$ be some large integer. What is the size of the largest $A\\subseteq \\{1,\\ldots,\\lfloor cn\\rfloor\\}$ such that $n$ is not a sum of a subset of $A$? Does this depend on $n$ in an irregular way? The page gives no conjectured value, so the task formalises the second question: there is a $c>0$ for which $f_c(n)/n$ does not converge, where $f_c(n)$ is the largest size of a subset of $\\{1,\\ldots,\\lfloor cn\\rfloor\\}$ with no subset summing to $n$. Original question: https://www.erdosproblems.com/361"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/361",
+  "imports": []
+}

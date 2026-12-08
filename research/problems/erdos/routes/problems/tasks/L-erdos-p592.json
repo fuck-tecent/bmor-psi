@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p592",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Ramsey (α β : Ordinal.{0}) : Prop := ∀ red : SimpleGraph (Ordinal.ToType α),\n  (∃ s : Set (Ordinal.ToType α), red.IsClique s ∧\n      @Ordinal.type (Set.Elem s) (· < ·) inferInstance = β) ∨\n  (∃ s : Set (Ordinal.ToType α), (Compl.compl red).IsClique s ∧ Cardinal.mk (Set.Elem s) = 3);\n∀ γ : Ordinal.{0}, Ordinal.card γ ≤ Cardinal.aleph0 →\n  (∃ a b c : Ordinal.{0}, c ≤ b ∧ b ≤ a ∧\n      γ = Ordinal.omega0 ^ a + Ordinal.omega0 ^ b + Ordinal.omega0 ^ c) →\n  Ramsey (Ordinal.omega0 ^ (Ordinal.omega0 ^ γ)) (Ordinal.omega0 ^ (Ordinal.omega0 ^ γ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #592 · Schipperus 之后的剩余开放情形：γ 为三个不可分解序数之和时 ω^{ω^γ} → (ω^{ω^γ},3)²",
+    "en": "Erdős #592 · Remaining open case: omega^{omega^gamma} arrows (omega^{omega^gamma},3)^2 when gamma is a sum of three indecomposable ordinals"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/592 。题面是确定哪些可数序数 β 具有该性质，属于刻画型求值问题；本任务形式化页面指出的剩余开放情形（Schipperus 之后）：β=ω^γ，其中 γ 是三个不可分解序数之和（γ=ω^a+ω^b+ω^c，a≥b≥c），此时 α=ω^β=ω^{ω^γ} 满足 α→(α,3)²，即任意红蓝边染色都有红 K_α 或蓝 K₃；最小实例是 γ=3（β=ω³，α=ω^{ω³}）。页面记录 γ 为一或两个不可分解序数之和时成立（Specker、Chang、Schipperus），γ 为四个及以上之和时不成立（Schipperus），所以“对所有可数 γ≥1 成立”（Galvin–Larson 的原始猜想）已是已知假命题，本任务不采用。红蓝染色写成红图 red 与其补图 redᶜ，红色 K_α 写成团的序型为 α，蓝色 K₃ 写成团的大小为 3。",
+    "en": "Determine which countable ordinals $\\beta$ have the property that, if $\\alpha=\\omega^{^\\beta}$, then in any red/blue colouring of the edges of $K_\\alpha$ there is either a red $K_\\alpha$ or a blue $K_3$. The task formalizes the remaining open case identified on the page (after Schipperus): $\\beta=\\omega^\\gamma$ where $\\gamma$ is the sum of three indecomposable ordinals ($\\gamma=\\omega^a+\\omega^b+\\omega^c$ with $a\\geq b\\geq c$), so that $\\alpha=\\omega^{\\omega^\\gamma}$ satisfies $\\alpha\\to(\\alpha,3)^2$; the smallest instance is $\\gamma=3$ ($\\alpha=\\omega^{\\omega^3}$). The page records that the property holds when $\\gamma$ is a sum of one or two indecomposable ordinals and fails when it is a sum of four or more, so the unrestricted Galvin–Larson conjecture is known to be false and is not used. Original question: https://www.erdosproblems.com/592"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/592",
+  "imports": []
+}

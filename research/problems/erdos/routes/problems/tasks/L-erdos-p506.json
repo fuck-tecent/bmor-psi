@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p506",
+  "statement": "(\nletI := Classical.propDecidable;\nlet numCircles (P : Set (EuclideanSpace ℝ (Fin 2))) : ℕ :=\n  Set.ncard { s : EuclideanGeometry.Sphere (EuclideanSpace ℝ (Fin 2)) |\n    3 ≤ Set.ncard { p ∈ P | p ∈ s } };\n∀ n : ℕ, 4 ≤ n →\n  IsLeast { k : ℕ | ∃ P : Finset (EuclideanSpace ℝ (Fin 2)),\n      P.card = n ∧\n      ¬ Collinear ℝ (P : Set (EuclideanSpace ℝ (Fin 2))) ∧\n      ¬ EuclideanGeometry.Cospherical (P : Set (EuclideanSpace ℝ (Fin 2))) ∧\n      numCircles (P : Set (EuclideanSpace ℝ (Fin 2))) = k }\n    ((n - 1).choose 2 + 1 - (n - 1) / 2)\n)",
+  "plain_statement": {
+    "zh": "Erdős #506 · n 个点确定的圆数的最小值",
+    "en": "Erdős #506 · Minimum number of circles determined by n points"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/506 。页面未给出明确猜想，只说明该公式在 n>393 时成立、小 n 仍未解决；本任务取的是把已知的大 n 公式推广到所有 n≥4 这一开放陈述：Purdy–Smith 修正后的公式 C(n-1,2)+1-⌊(n-1)/2⌋ 对所有 n≥4 都是最小值（n>393 已知，4≤n≤393 未解决）。非退化条件取 Elliott 的读法（不共线且不共圆），圆数定义沿用 Formal Conjectures。 本陈述断言公式对所有 n≥4 都是最小值，但 n=5（公式 5，最小值 6）与 n=6（公式 9，最小值 10）是反例，命题为假；下界版本请领取 L-erdos-p506-v2。 本陈述断言公式对所有 n≥4 都是最小值，但 n=5（公式 5，最小值 6）与 n=6（公式 9，最小值 10）是反例，命题为假；下界版本请领取 L-erdos-p506-v2。 本陈述断言公式对所有 n≥4 都是最小值，但 n=5（公式 5，最小值 6）与 n=6（公式 9，最小值 10）是反例，命题为假；下界版本请领取 L-erdos-p506-v2。",
+    "en": "What is the minimum number of circles determined by any $n$ points in $\\mathbb{R}^2$, not all on a circle? Following Elliott, the non-degeneracy condition used here is that the points are not all on a line and not all on a circle. The page states no explicit conjecture: it only says that the problem appears to remain open for small $n$. The task formalizes the open statement that the corrected bound $\\binom{n-1}{2}+1-\\left\\lfloor\\frac{n-1}{2}\\right\\rfloor$ is the minimum number of circles for every $n\\ge 4$; this is known for $n>393$ and open for $4\\le n\\le 393$. Original question: https://www.erdosproblems.com/506 This statement claims the formula is the minimum for every n >= 4, which is false for n = 5 (formula 5, minimum 6) and n = 6 (formula 9, minimum 10); the lower-bound version is L-erdos-p506-v2. This statement claims the formula is the minimum for every n >= 4, which is false for n = 5 (formula 5, minimum 6) and n = 6 (formula 9, minimum 10); the lower-bound version is L-erdos-p506-v2. This statement claims the formula is the minimum for every n >= 4, which is false for n = 5 (formula 5, minimum 6) and n = 6 (formula 9, minimum 10); the lower-bound version is L-erdos-p506-v2."
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/506",
+  "imports": []
+}

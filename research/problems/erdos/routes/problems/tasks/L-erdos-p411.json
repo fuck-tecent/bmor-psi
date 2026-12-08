@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p411",
+  "statement": "(\nletI := Classical.propDecidable;\nlet g (n : ℕ) : ℕ := n + Nat.totient n;\n∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n  (∀ᶠ k : ℕ in Filter.atTop, (g^[k + r]) n = 2 * (g^[k]) n) →\n  r = 2 ∧ ∃ j l : ℕ, 1 ≤ l ∧ ∃ p ∈ ({2, 3, 5, 7, 35, 47} : Finset ℕ), (g^[j]) n = 2 ^ l * p\n)",
+  "plain_statement": {
+    "zh": "Erdős #411 · 迭代 n+φ(n) 的倍增关系（Cambie 猜想）",
+    "en": "Erdős #411 · Iterates of n+φ(n) with g_{k+r}(n)=2g_k(n) (Cambie's conjecture)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/411 。页面写出 Cambie 的猜想：只有 r=2 且 n=2^l·p（l≥1，p∈{2,3,5,7,35,47}）才是解；本任务形式化它的必要性方向：任何使 g_{k+r}(n)=2g_k(n) 对所有充分大 k 成立的 (n,r) 必有 r=2，且存在 j 使 g_j(n)=2^l·p。g 用 let 内联为 n+φ(n)，g_k 写成 g^[k]，「对所有充分大的 k」写成 ∀ᶠ k in atTop。列表条件必须加在轨道上的某个迭代 g^[j] n 上，不能加在初值 n 本身：初值版本是假命题，例如 (n,r)=(18,2) 是解（g(18)=24，g(g(24))=48=2·24，故 g_{k+2}(18)=2g_k(18) 对一切 k≥1 成立），但 18=2·9 不在列表内。已知解 n=10=2·5 与 n=94=2·47 都在列表内（l=1），n=4,8,… 对应 p=2。",
+    "en": "Let $g_1=g(n)=n+\\phi(n)$ and $g_k(n)=g(g_{k-1}(n))$. For which $n$ and $r$ is it true that $g_{k+r}(n)=2g_k(n)$ for all large $k$? This task formalizes the necessity direction of Cambie's conjecture recorded on the page: every solution has $r=2$ and some iterate satisfies $g_j(n)=2^lp$ with $l\\geq 1$ and $p\\in \\{2,3,5,7,35,47\\}$. The list condition is imposed on the orbit rather than on the seed, because the seed version is false: $(18,2)$ is a solution ($g(18)=24$ and $g(g(24))=48=2\\cdot 24$, hence $g_{k+2}(18)=2g_k(18)$ for all $k\\geq 1$) although $18=2\\cdot 9$ is not of the form $2^lp$. Original question: https://www.erdosproblems.com/411"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/411",
+  "imports": []
+}

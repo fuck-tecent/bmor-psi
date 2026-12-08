@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1074-v2",
+  "statement": "(\nletI := Classical.propDecidable;\nlet EHS (m : ℕ) : Prop :=\n  1 ≤ m ∧ ∃ p : ℕ, Nat.Prime p ∧ ¬ Nat.ModEq m p 1 ∧ p ∣ m.factorial + 1;\nFilter.Tendsto (fun x : ℕ => (((Finset.Icc 1 x).filter (fun m => EHS m)).card : ℝ) / (x : ℝ))\n  Filter.atTop (nhds 1)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1074 · EHS 数的密度为 1",
+    "en": "Erdős #1074 · The EHS numbers have density one"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1074 。本任务形式化页面记录的猜想（Hardy–Subbarao 的计算与 Erdős 后来的认同）：EHS 数集合 S 的渐近密度为 1，其中 m ∈ S 当且仅当存在素数 p 满足 p ∣ m! + 1 且 p ≢ 1 (mod m)。密度写成显式极限 |S∩[1,x]|/x → 1；p ≢ 1 (mod m) 写成 ¬ Nat.ModEq m p 1（Mathlib 中 Nat.ModEq n a b 表示 a ≡ b (mod n)）。历史任务 L-erdos-p1074 把条件写成 ¬ Nat.ModEq p 1 m，参数顺序写反，实际条件变成 m ≢ 1 (mod p)，对 m ≥ 2 取 p = (m!+1) 的最小素因子即成立，因此改用本任务。关于 Pillai 素数集合 P 相对密度的第二问不包含在 statement 中。",
+    "en": "Let $S$ be the set of $m\\geq 1$ such that there exists a prime $p\\not\\equiv 1\\pmod{m}$ such that $m!+1\\equiv 0\\pmod{p}$. Does\\[\\lim \\frac{\\lvert S\\cap\\{1,\\ldots,x\\}\\rvert}{x}=1\\]? The task formalises the conjecture recorded on the page (Hardy–Subbarao's computation, later endorsed by Erdős) that the EHS numbers have density one. The historical task L-erdos-p1074 wrote the congruence as `¬ Nat.ModEq p 1 m`; since `Nat.ModEq n a b` means `a ≡ b (mod n)`, that was the condition `m ≢ 1 (mod p)`, which holds for every `m ≥ 2` by taking `p` to be the least prime factor of `m!+1`, so this task replaces it. Original question: https://www.erdosproblems.com/1074"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1074",
+  "imports": []
+}

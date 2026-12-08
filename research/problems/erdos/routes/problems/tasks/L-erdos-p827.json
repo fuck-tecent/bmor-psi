@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p827",
+  "statement": "(\nletI := Classical.propDecidable;\nlet OnCircle (S : Finset (EuclideanSpace ℝ (Fin 2))) (r : ℝ) : Prop :=\n  ∃ c : EuclideanSpace ℝ (Fin 2), ∀ p ∈ S, dist p c = r;\nlet DistinctRadii (S : Finset (EuclideanSpace ℝ (Fin 2))) : Prop :=\n  ∀ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ S →\n    ∀ T' : Finset (EuclideanSpace ℝ (Fin 2)), T' ⊆ S →\n      T.card = 3 → T'.card = 3 → T ≠ T' → ∀ r : ℝ, OnCircle T r → ¬ OnCircle T' r;\nlet GenPos (X : Finset (EuclideanSpace ℝ (Fin 2))) : Prop :=\n  (∀ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ X → T.card = 3 →\n    ¬ Collinear ℝ (T : Set (EuclideanSpace ℝ (Fin 2)))) ∧\n  (∀ T : Finset (EuclideanSpace ℝ (Fin 2)), T ⊆ X → T.card = 4 →\n    ¬ ∃ c : EuclideanSpace ℝ (Fin 2), ∃ r : ℝ, ∀ p ∈ T, dist p c = r);\nlet nk (k : ℕ) : ℕ :=\n  sInf {m : ℕ | ∀ X : Finset (EuclideanSpace ℝ (Fin 2)), X.card = m → GenPos X →\n    ∃ Y : Finset (EuclideanSpace ℝ (Fin 2)), Y ⊆ X ∧ Y.card = k ∧ DistinctRadii Y};\n∃ C : ℝ, 0 < C ∧ ∀ᶠ k : ℕ in Filter.atTop, (nk k : ℝ) ≤ C * (k : ℝ) ^ 3\n)",
+  "plain_statement": {
+    "zh": "Erdős #827 · 圆-Sidon 点集阈值 n_k 的立方上界",
+    "en": "Erdős #827 · The cubic upper bound n_k ≪ k^3 for circle-Sidon point sets"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/827 。“确定 n_k”是求值型，页面没有给出具体猜想；已知上界 n_k ≪ k^9（Martínez–Roldán-Pensado），页面讨论中改进为 n_k ≤ (3k)^5 与 O(k^5/log k)，下界 n_k ≥ k²·exp(−O(√(log k)))。本任务形式化页面讨论中 Thomas Bloom 给出的猜想：类比 Sidon 集，任意 n 个一般位置的点都含有大小 ≫ n^{1/3} 的、所有三元组外接圆半径互不相同的子集，等价于 n_k ≪ k³。",
+    "en": "Let $n_k$ be minimal such that if $n_k$ points in $\\mathbb{R}^2$ are in general position then there exists a subset of $k$ points such that all $\\binom{k}{3}$ triples determine circles of different radii.Determine $n_k$. This is a value question and the page gives no conjectured value; known are $n_k\\ll k^9$ (Martínez and Roldán-Pensado), improved in the comments to $n_k\\leq (3k)^5$ and $O(k^5/\\log k)$, and $n_k\\geq k^2\\exp(-O(\\sqrt{\\log k}))$. The task formalises the conjecture stated on the page by Thomas Bloom (the Sidon-set analogy): every set of $n$ points in general position contains a subset of size $\\gg n^{1/3}$ whose triples all have different circumradii, equivalently $n_k\\ll k^3$. Original question: https://www.erdosproblems.com/827"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/827",
+  "imports": []
+}

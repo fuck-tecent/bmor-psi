@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1162",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n : ℕ) : ℕ := Nat.card (Subgroup (Equiv.Perm (Fin n)));\n∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 2 ≤ n →\n  Real.logb 2 (f n : ℝ) ≤ (n : ℝ) ^ 2 / 16 + C * (n : ℝ) * Real.logb 2 (n : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1162 · S_n 子群个数上界的误差项为 n log n",
+    "en": "Erdős #1162 · Upper bound for the number of subgroups of S_n with an n log n error term"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1162 。FC 的 erdos_1162 是带 answer 的求值型（与 f 渐近等价的显式函数），无法自包含；页面也没有给出明确猜想，已知的是 Pyber 的 log f(n)≍n² 与 Roney-Dougal–Tracey 的 2^{n²/16+αn log n}≤f(n)≤2^{n²/16+βn^{3/2}}（对数以 2 为底）。本任务取朝题目所问方向（给出渐近公式）改进已知界的最直接开放陈述：把上界的误差项由 n^{3/2} 改进为 n log n，即存在常数 C 使 log₂f(n)≤n²/16+C·n·log₂n 对所有 n≥2 成立；这与已知下界同阶，从而给出精确到 n log n 的渐近公式。f(n) 按 FC 的定义取 S_n（Equiv.Perm (Fin n)）的全部子群个数。页面 proof-claims 栏另有一条未经核验的声明（Sarid，2026-10-01）给出更强的渐近公式（附有带外部信任边界的 Lean 形式化），若成立则蕴含本任务的上界。",
+    "en": "Give an asymptotic formula for the number of subgroups of $S_n$. Is there a statistical theorem on their order? The Formal Conjectures entry is a value question (an explicit function asymptotically equivalent to f), and the page states no conjecture; what is known is Pyber's log f(n) asymp n^2 and Roney-Dougal and Tracey's 2^{n^2/16+alpha n log n} <= f(n) <= 2^{n^2/16+beta n^{3/2}} (logarithms to base 2). The task asks the most direct open statement improving the known bound in the direction the question asks: there is a constant C with log_2 f(n) <= n^2/16 + C n log_2 n for every n>=2, i.e. the error term of the upper bound improves from n^{3/2} to n log n, matching the known lower bound. An unreviewed proof claim on the page (Sarid, 2026-10-01) asserts a much stronger asymptotic formula, which would imply this upper bound. Original question: https://www.erdosproblems.com/1162"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1162",
+  "imports": []
+}

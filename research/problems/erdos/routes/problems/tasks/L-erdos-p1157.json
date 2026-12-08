@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1157",
+  "statement": "(\nletI := Classical.propDecidable;\nlet ex (n r : ℕ) (P : Finset (Finset (Fin n)) → Prop) :=\n  (((Finset.univ : Finset (Fin n)).powersetCard r).powerset.filter P).sup Finset.card;\nlet F (n r k s : ℕ) :=\n  ex n r (fun H => ¬ ∃ S : Finset (Fin n), S.card = k ∧ s ≤ (H.filter (· ⊆ S)).card);\n∀ r t s k : ℕ, 2 ≤ t → t < r → 3 ≤ s → (r - t) * s + t + 1 ≤ k →\n  Asymptotics.IsLittleO Filter.atTop (fun n : ℕ => (F n r k s : ℝ)) (fun n : ℕ => (n : ℝ) ^ t)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1157 · Brown–Erdős–Sós 一般猜想 ex_r(n,F)=o(n^t)",
+    "en": "Erdős #1157 · The general Brown–Erdős–Sós conjecture ex_r(n,F)=o(n^t)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1157 。FC 的 erdos_1157 是带 answer 的求值型（configurationExtremalNumber 的精确值），无法自包含；本任务形式化页面明确写出的 Brown–Erdős–Sós 一般猜想：对所有 r>t≥2、s≥3，只要 k≥(r−t)s+t+1，就有 ex_r(n,F)=o(n^t)，其中 F 是全体“k 个顶点、s 条边”的 r-一致超图构成的族。页面印作 ex_t(n,F)=o(n^t)，但由 #716（s=r=3、k=6 即 ex_3(n,F)=o(n²)）与 #1178（d_r(e)=(r−2)e+3）可知下标应是 r-一致性、t 是指数，本任务按此理解；F 的 Turán 数按 FC 的 Hypergraph.configurationExtremalNumber 内联。",
+    "en": "Let $t,k,r\\geq 2$. Let $\\mathcal{F}$ be the family of all $r$-uniform hypergraphs with $k$ vertices and $s$ edges. Determine\\[\\mathrm{ex}_r(n,\\mathcal{F}).\\] The Formal Conjectures entry is a value question (the exact value of ex_r(n,F)), so the task formalises the general conjecture of Brown, Erdos and Sos stated on the page: for all r>t>=2 and s>=3, if k>=(r-t)s+t+1 then ex_r(n,F)=o(n^t), where F is the family of all r-uniform hypergraphs with k vertices and s edges. The page prints ex_t(n,F)=o(n^t); the subscript is read as r (the uniformity) and t as the exponent, consistently with #716 (s=r=3, k=6 gives ex_3(n,F)=o(n^2)) and #1178. Original question: https://www.erdosproblems.com/1157"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1157",
+  "imports": []
+}

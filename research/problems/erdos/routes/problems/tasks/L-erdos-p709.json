@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p709",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasDistinctMultiples (A : Finset ℕ) (start len : ℕ) : Prop :=\n  ∃ choice : ℕ → ℕ, Set.InjOn choice (A : Set ℕ) ∧\n    ∀ a ∈ A, start < choice a ∧ choice a ≤ start + len ∧ a ∣ choice a;\nlet IsAdmissible (n : ℕ) (c : ℝ) : Prop :=\n  ∀ A : Finset ℕ, A.card = n → (∀ a ∈ A, 2 ≤ a) →\n    ∀ start len : ℕ, c * ((A.sup id : ℕ) : ℝ) ≤ (len : ℝ) →\n      HasDistinctMultiples A start len;\nlet f (n : ℕ) : ℝ := sInf {c : ℝ | IsAdmissible n c};\n∃ c : ℝ, 0 < c ∧ ∃ C : ℝ, 0 < C ∧\n  ∀ᶠ n : ℕ in Filter.atTop, f n ≤ C * (n : ℝ) ^ (1 / 2 - c)\n)",
+  "plain_statement": {
+    "zh": "Erdős #709 · 区间内互异倍数问题中 f(n) 上界的幂次改进",
+    "en": "Erdős #709 · A power saving over the n^{1/2} upper bound for f(n)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/709 。页面未给出明确猜想，只给出 Erdős–Surányi 的界 (log n)^c ≪ f(n) ≪ n^{1/2} 与 van Doorn 改进的下界 (log n)/(log log n) ≪ f(n)；本任务取朝题目所问方向改进已知界的最直接开放陈述：存在 c>0 使 f(n) ≪ n^{1/2−c}（即把已知上界的指数 1/2 改进一个正量，只改上界一侧）。解释选择：区间取正整数的连续块，长度按 ≥ c·max(A) 理解，f(n) 取可容许 c 的下确界（与 FC 的 IsAdmissible 一致）。",
+    "en": "Let $f(n)$ be minimal such that, for any $A=\\{a_1,\\ldots,a_n\\}\\subseteq [2,\\infty)\\cap\\mathbb{N}$ of size $n$, in any interval $I$ of $f(n)\\max(A)$ consecutive integers there exist distinct $x_1,\\ldots,x_n\\in I$ such that $a_i\\mid x_i$.Obtain good bounds for $f(n)$, or even an asymptotic formula. The page gives no explicit conjecture, only the Erdős–Surányi bounds $(\\log n)^c\\ll f(n)\\ll n^{1/2}$ and van Doorn's improved lower bound $\\log n/\\log\\log n\\ll f(n)$; the task asks for the direct improvement of the known upper bound, namely that there exists $c>0$ with $f(n)\\ll n^{1/2-c}$. Original question: https://www.erdosproblems.com/709"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/709",
+  "imports": []
+}

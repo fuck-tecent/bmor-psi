@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p609",
+  "statement": "(\nletI := Classical.propDecidable;\nlet mono (n : ℕ) (c : Sym2 (Fin (2 ^ n + 1)) → Fin n) (i : Fin n) :\n    SimpleGraph (Fin (2 ^ n + 1)) := SimpleGraph.fromRel (fun u v => c s(u, v) = i);\nlet hasOddCycleLe (n m : ℕ) (c : Sym2 (Fin (2 ^ n + 1)) → Fin n) : Prop :=\n  ∃ (i : Fin n) (u : Fin (2 ^ n + 1)) (p : (mono n c i).Walk u u),\n    p.IsCycle ∧ Odd p.length ∧ p.length ≤ m;\nlet f (n : ℕ) : ℕ := sInf {m : ℕ | ∀ c : Sym2 (Fin (2 ^ n + 1)) → Fin n, hasOddCycleLe n m c};\n∃ c : ℝ, c < 1 / 2 ∧ ∀ᶠ n : ℕ in Filter.atTop, (f n : ℝ) ≤ 2 ^ (c * (n : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #609 · n 色边染 K_{2^n+1} 中最短单色奇圈长度的上界（把指数常数 1/2 改进为 c<1/2）",
+    "en": "Erdős #609 · Upper bound for the shortest monochromatic odd cycle in an n-coloured K_{2^n+1} (improving the exponent 1/2 to some c<1/2)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/609 。页面与所引文献（Day–Johnson、Girão–Hunter、Janzer–Yip）都没有给出具体猜想；按选题原则 v2，本任务取「朝题目所问方向严格改进已知上界」的最直接开放陈述：存在常数 c<1/2，使对充分大的 n 有 f(n) ≤ 2^{cn}，即把 Janzer–Yip 上界 f(n) ≪ n^{3/2}2^{n/2} 的指数常数 1/2 改进为 c<1/2（只改进上界一侧；Day–Johnson 的下界 f(n) ≥ 2^{c'√(log n)} 不纳入）。单色子图与奇圈长度按 Formal Conjectures 的定义内联。",
+    "en": "Let $f(n)$ be the minimal $m$ such that if the edges of $K_{2^n+1}$ are coloured with $n$ colours then there must be a monochromatic odd cycle of length at most $m$. Estimate $f(n)$. The page and the cited papers state no conjecture, so the task formalises the most direct open improvement of the known upper bound: there is a constant $c<1/2$ such that $f(n)\\leq 2^{cn}$ for all sufficiently large $n$, improving the exponent in the bound $f(n)\\ll n^{3/2}2^{n/2}$ of Janzer and Yip. Original question: https://www.erdosproblems.com/609"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/609",
+  "imports": []
+}

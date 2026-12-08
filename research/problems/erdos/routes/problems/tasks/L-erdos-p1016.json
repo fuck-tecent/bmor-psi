@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1016",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Pancyclic (n : ℕ) (G : SimpleGraph (Fin n)) : Prop :=\n  ∀ k : ℕ, 3 ≤ k → k ≤ n → ∃ (v : Fin n) (c : G.Walk v v), c.IsCycle ∧ c.length = k;\nlet logStar (n : ℕ) : ℕ := sInf {k : ℕ | (Nat.log2^[k]) n ≤ 1};\n∃ C : ℝ, ∀ (n h : ℕ),\n  (∀ h' : ℕ, (∃ G : SimpleGraph (Fin n), G.edgeSet.ncard = n + h' ∧ Pancyclic n G) → h ≤ h') →\n  (∃ G : SimpleGraph (Fin n), G.edgeSet.ncard = n + h ∧ Pancyclic n G) →\n  Real.logb 2 (n : ℝ) + (logStar n : ℝ) - C ≤ (h : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1016 · 泛圈图最少边数的下界 log₂ n + log_* n − O(1)",
+    "en": "Erdős #1016 · Lower bound log₂ n + log_* n − O(1) for the minimum excess of a pancyclic graph"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1016 。本任务形式化题面后半句明确提出的问题 h(n) ≥ log₂ n + log_* n − O(1)（Griffin 已证的下界只有 log₂(n−1)−1，上界 log₂ n + log_* n + O(1) 由 Bondy 声称）。h(n) 写成「最小的可行值」：h 可行（存在 n 个顶点、n+h 条边的泛圈图）且任何更小的 h' 都不可行；泛圈指含所有长度 3≤k≤n 的圈；log_* n 取反复取 ⌊log₂⌋ 直到 ≤1 的次数，−O(1) 写成与 n 无关的常数 C。注意：2026-09-24 论坛有一条证明声明（KNT，附约 685 个模块的 Lean 形式化），声称已证 h(n)=log₂ n+log_* n+O(1)；站点明示证明声明未经核验、页面仍把本题列为开放问题，故本任务仍按题面后半句形式化。",
+    "en": "Let $h(n)$ be minimal such that there is a graph on $n$ vertices with $n+h(n)$ edges which contains a cycle on $k$ vertices, for all $3\\leq k\\leq n$. Estimate $h(n)$. In particular, is it true that\\[h(n) \\geq \\log_2n+\\log_*n-O(1),\\]where $\\log_*n$ is the iterated logarithmic function? The task formalises the explicit question in the second sentence, $h(n)\\geq \\log_2 n+\\log_* n-O(1)$. Note: a proof claim (KNT, 2026-09-24, with an ~685-module Lean formalisation) asserts $h(n)=\\log_2 n+\\log_* n+O(1)$; the site states that proof claims are not verified and the problem is still listed as open. Original question: https://www.erdosproblems.com/1016"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1016",
+  "imports": []
+}

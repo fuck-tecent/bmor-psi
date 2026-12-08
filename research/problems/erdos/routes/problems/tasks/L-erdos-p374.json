@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p374",
+  "statement": "(\nletI := Classical.propDecidable;\nlet F (m : ℕ) : ℕ :=\n  sInf {k : ℕ | 2 ≤ k ∧ ∃ A : Finset ℕ, A.card = k ∧ m ∈ A ∧ (∀ x ∈ A, 1 ≤ x ∧ x ≤ m) ∧\n    IsSquare (A.prod Nat.factorial)};\n∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in Filter.atTop,\n  c * (n : ℝ) ≤ (Set.ncard {m : ℕ | m ≤ n ∧ F m = 6} : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #374 · 阶乘乘积为平方的最短链：|D₆∩{1,…,n}| ≫ n",
+    "en": "Erdős #374 · Shortest chains with square factorial product: |D₆ ∩ {1,…,n}| ≫ n"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/374 。第一问（3 ≤ k ≤ 6 时 |D_k∩{1,…,n}| 的增长阶）是求阶问题；本任务形式化页面给出的具体例子 |D₆∩{1,…,n}| ≫ n。F(m) 用 sInf 定义为最小的 k ≥ 2，使存在 1 ≤ a_1 < ⋯ < a_k = m 且 a_1!⋯a_k! 是平方（不存在这样的 k 时约定 F(m) = 0）。",
+    "en": "For any $m\\in \\mathbb{N}$, let $F(m)$ be the minimal $k\\geq 2$ (if it exists) such that there are $a_1<\\cdots <a_k=m$ with $a_1!\\cdots a_k!$ a square. Let $D_k=\\{ m : F(m)=k\\}$. What is the order of growth of $\\lvert D_k\\cap\\{1,\\ldots,n\\}\\rvert$ for $3\\leq k\\leq 6$? For example, is it true that $\\lvert D_6\\cap \\{1,\\ldots,n\\}\\rvert \\gg n$? This task formalises the last question, $\\lvert D_6\\cap\\{1,\\ldots,n\\}\\rvert\\gg n$. Original question: https://www.erdosproblems.com/374"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/374",
+  "imports": []
+}

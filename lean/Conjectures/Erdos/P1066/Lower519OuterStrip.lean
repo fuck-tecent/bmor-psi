@@ -1,0 +1,2 @@
+import Conjectures.Erdos.P1066.Lower519OuterStripP1
+import Conjectures.Erdos.P1066.Lower519OuterStripP2

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1103",
+  "statement": "(\nletI := Classical.propDecidable;\n∀ a : ℕ → ℕ, StrictMono a →\n  (∀ i j : ℕ, Squarefree (a i + a j)) →\n  ∀ C : ℝ, ¬ (∀ᶠ j : ℕ in Filter.atTop, (a j : ℝ) ≤ (j : ℝ) ^ C)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1103 · A+A 全平方自由的序列不可能多项式增长",
+    "en": "Erdős #1103 · No polynomial-growth sequence with squarefree sumset"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1103 。「How fast must A grow」没有是/否形式，本任务形式化页面记录 Erdős 的预期：不存在多项式增长的这种序列（Erdős 指出存在指数增长的，但不认为有多项式增长的）。已知下界只有 a_j>0.24j^{4/3}（van Doorn–Tao）与 a_j≫j^{15/11−o(1)}（Konyagin），上界 a_j<exp(5j/log j)，故此预期仍开放。解释选择：A 取严格递增的正整数序列 a : ℕ→ℕ；A+A 的每个元素（含 i=j，即 2a_i）都平方自由；「多项式增长」取 a_j≤j^C 对充分大 j 成立。",
+    "en": "Let $A$ be an infinite sequence of integers such that every $n\\in A+A$ is squarefree. How fast must $A$ grow? The task formalises Erdős's expectation recorded on the page: there is no such sequence of polynomial growth. Original question: https://www.erdosproblems.com/1103"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1103",
+  "imports": []
+}

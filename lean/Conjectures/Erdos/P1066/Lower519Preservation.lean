@@ -1,0 +1,3 @@
+import Conjectures.Erdos.P1066.Lower519PreservationP1
+import Conjectures.Erdos.P1066.Lower519PreservationP2
+import Conjectures.Erdos.P1066.Lower519PreservationP3

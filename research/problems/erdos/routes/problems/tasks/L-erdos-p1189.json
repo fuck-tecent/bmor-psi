@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1189",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsCov (M : Finset ℕ) : Prop :=\n  (∀ m ∈ M, 1 < m) ∧ ∃ a : ℕ → ℤ, ∀ z : ℤ, ∃ m ∈ M, Int.ModEq m z (a m);\nlet IsIrr (M : Finset ℕ) : Prop := IsCov M ∧ ∀ N : Finset ℕ, N ⊆ M → N ≠ M → ¬ IsCov N;\nlet I (k : ℕ) : ℕ := {M : Finset ℕ | IsIrr M ∧ M.card = k}.ncard;\n∃ c : ℝ, 0 < c ∧ ∀ᶠ k : ℕ in Filter.atTop,\n  Real.exp (c * ((k : ℝ) ^ (3 / 2 : ℝ) / Real.sqrt (Real.log (k : ℝ)))) ≤ (I k : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1189 · 不可约覆盖集个数 I(k) 的下界",
+    "en": "Erdős #1189 · Lower bound for the number I(k) of irreducible covering sets"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1189 。FC 的三个开放部分（parts.i/ii/iii）都是带 answer 的求值型，页面也没有给出明确猜想；页面记录的已知结果是 Simpson 的 n_k≤2^{k−1}、Balister–Bollobás–Morris–Sahasrabudhe–Tiba 的上界 I(k)≤exp((c+o(1))k^{3/2}/√(log k))（c=4√τ/3），以及 Σ1/n_i>1 这一平凡事实，第四问已由 Sun 解决。本任务取第一问（I(k) 的量级）中与已知上界对应的下界：存在常数 c>0，使对充分大的 k 有 I(k)≥exp(c·k^{3/2}/√(log k))，即不可约覆盖集的个数与 BBMST 的上界同量级。覆盖集与不可约覆盖集的定义按 FC 的 IsCoveringSet / IsIrreducibleCoveringSet 内联，I(k) 用 Set.ncard 计数（这样的集合只有有限多个）。页面 proof-claims 栏有一条未经核验的声明（Pickhardt，2026-07-28）声称 I(k)=exp((4√τ/3+o(1))k^{3/2}/√(log k))，即连同本任务的下界一起给出；若该声明成立，本任务的陈述就是其中的下界一半。",
+    "en": "Call a set of distinct integers $1<n_1<\\cdots<n_k$ a covering set if there is a choice of $a_i\\pmod{n_i}$ for $1\\leq i\\leq k$ such that every integer satisfies at least one of these congruences. A set is an irreducible covering set if no proper subset is a covering set. How many irreducible covering sets of size $k$ are there?What is the minimum and maximum that $n_k$ can be?Determine or estimate $\\max \\sum\\frac{1}{n_i}$, where the maximum ranges over all irreducible covering sets of size $k$.Are there infinitely many $n$ such that the divisors of $n$ (which are $>1$) form an irreducible covering set? The three open parts of the Formal Conjectures file are value questions and the page states no conjecture; the known results recorded there are Simpson's n_k <= 2^{k-1}, the upper bound I(k) <= exp((c+o(1))k^{3/2}/(log k)^{1/2}) of Balister, Bollobas, Morris, Sahasrabudhe and Tiba, and the trivial inequality sum 1/n_i > 1 (the last question was settled by Sun). The task asks for the lower bound matching the known upper bound: there is a constant c>0 such that I(k) >= exp(c k^{3/2}/(log k)^{1/2}) for all sufficiently large k, where I(k) is the number of irreducible covering sets of size k. An unreviewed proof claim on the page (Pickhardt, 2026-07-28) asserts the full asymptotic I(k) = exp((4 sqrt(tau)/3+o(1)) k^{3/2}/(log k)^{1/2}), whose lower-bound half is the statement of this task. Original question: https://www.erdosproblems.com/1189"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1189",
+  "imports": []
+}

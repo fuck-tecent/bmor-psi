@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p878",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n : ℕ) : ℕ := ∑ p ∈ n.primeFactors, p ^ Nat.log p n;\nlet H (x : ℕ) : ℝ := ∑ n ∈ Finset.Ico 1 x, (f n : ℝ) / (n : ℝ);\nAsymptotics.IsBigO Filter.atTop H\n  (fun x : ℕ => (x : ℝ) * Real.log (Real.log (Real.log (Real.log (x : ℝ)))))\n)",
+  "plain_statement": {
+    "zh": "Erdős #878 · H(x)=Σ_{n<x} f(n)/n 是否为 O(x log log log log x)",
+    "en": "Erdős #878 · Is H(x)=Σ_{n<x} f(n)/n bounded by O(x log log log log x)?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/878 。题面各问中只剩最后一问是开放的（Formal Conjectures 的 erdos_878.parts.vi）：已知 x log log log log x ≪ H(x) ≪ x log log log x（Erdős），问是否 H(x) ≪ x log log log log x。f(n)=Σ_{p|n} p^{⌊log_p n⌋}，H(x)=Σ_{1≤n<x} f(n)/n。",
+    "en": "If $n=\\prod_{1\\leq i\\leq t} p_i^{k_i}$ is the factorisation of $n$ into distinct primes then let\\[f(n)=\\sum p_i^{\\ell_i},\\]where $\\ell_i$ is chosen such that $n\\in [p_i^{\\ell_i},p_i^{\\ell_i+1})$. Furthermore, let\\[F(n)=\\max \\sum_{i} a_i\\]where the maximum is taken over all distinct $a_1,\\ldots,a_k\\leq n$ such that $(a_i,a_j)=1$ for $i\\neq j$ and all prime factors of each $a_i$ are prime factors of $n$.Is it true that, for almost all $n$,\\[f(n)=o(n\\log\\log n)\\]and\\[F(n) \\gg n\\log\\log n?\\]Is it true that\\[\\max_{n\\leq x}f(n)\\sim \\frac{x\\log x}{\\log\\log x}?\\]Is it true that (for all $x$, or perhaps just for all large $x$)\\[\\max_{n\\leq x}f(n)=\\max_{n\\leq x}F(n)?\\]Find an asymptotic formula for the number of $n<x$ such that $f(n)=F(n)$. Find an asymptotic formula for\\[H(x)=\\sum_{n<x}\\frac{f(n)}{n}.\\]Is it true that\\[H(x) \\ll x\\log\\log\\log\\log x?\\] Only the last question is still open (Erdős proved $x\\log\\log\\log\\log x\\ll H(x)\\ll x\\log\\log\\log x$); the task asks exactly this. Original question: https://www.erdosproblems.com/878"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/878.lean#L188-L192",
+  "imports": []
+}

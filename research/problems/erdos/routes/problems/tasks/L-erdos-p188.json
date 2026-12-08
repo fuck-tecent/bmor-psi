@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p188",
+  "statement": "(\nletI := Classical.propDecidable;\nlet s : Set ℕ := { k : ℕ | 1 ≤ k ∧ ∃ blue : Set ℂ,\n    (Set.univ \\ blue).Pairwise (fun p q => dist p q ≠ 1) ∧\n      ¬ ∃ z d : ℂ, ‖d‖ = 1 ∧ ∀ i : ℕ, i < k → z + (i : ℂ) * d ∈ blue };\n8 ∈ s\n)",
+  "plain_statement": {
+    "zh": "Erdős #188 · 无红色单位距离对且无蓝色 8 项单位等差数列的平面染色存在性",
+    "en": "Erdős #188 · Existence of a plane colouring without red unit pairs or blue 8-term unit-step progressions"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/188 。把 ℝ² 写成 ℂ，blue 的补集为红点集（红点两两距离不为 1），蓝点集中不含公差模长为 1 的 k 项等差数列。页面未给明确猜想：正文只写 6 ≤ k（Tsaturian）与 Erdős–Graham 未证明的 k ≤ 10^7，讨论区补充 Currier–Mody–Xie–Zhang 预印本的上界 6330；2026 年 10 月另有两份未经审稿的计算机辅助结果声称 7 ≤ k ≤ 60（Crocker）与 8 ≤ k ≤ 42（Plasma AI，附无 sorry 的 Lean 证明），因此“最小的 k 等于 6”很可能为假。本任务形式化朝题目所问方向改进已知上界的最直接开放陈述：8 ∈ s，即存在无红色单位距离对且无蓝色 8 项单位等差数列的染色（最小 k ≤ 8；若所称下界 k ≥ 8 成立，则等价于最小 k 等于 8）。",
+    "en": "What is the smallest $k$ such that $\\mathbb{R}^2$ can be red/blue coloured with no pair of red points unit distance apart, and no $k$-term arithmetic progression of blue points with distance $1$? The page states no explicit conjecture: its text gives $6\\leq k$ (Tsaturian) and Erdős–Graham's unproved claim $k\\leq 10000000$, and the discussion thread adds the preprint upper bound $6330$ (Currier–Mody–Xie–Zhang); two unreviewed computer-assisted results from October 2026 claim $7\\leq k\\leq 60$ (Crocker) and $8\\leq k\\leq 42$ (Plasma AI, with a sorry-free Lean proof), so the smallest $k$ is very unlikely to be $6$. This task formalizes the most direct open improvement of the known upper bound: $8\\in s$, i.e. there is a red/blue colouring of the plane with no red unit-distance pair and no blue $8$-term arithmetic progression with common difference of norm $1$ (the smallest such $k$ is at most $8$; together with the claimed lower bound $k\\geq 8$ this would say that the smallest $k$ equals $8$). Original question: https://www.erdosproblems.com/188"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/188",
+  "imports": []
+}

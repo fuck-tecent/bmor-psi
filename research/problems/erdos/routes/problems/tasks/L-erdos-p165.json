@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p165",
+  "statement": "(\nletI := Classical.propDecidable;\nlet R (a b : ℕ) : ℕ :=\n  sInf {n : ℕ | ∀ c : Finset (Fin n) → Bool,\n    (∃ S : Finset (Fin n), S.card = a ∧ ∀ e ∈ S.powersetCard 2, c e = true) ∨\n    (∃ T : Finset (Fin n), T.card = b ∧ ∀ e ∈ T.powersetCard 2, c e = false)};\nAsymptotics.IsEquivalent Filter.atTop (fun k : ℕ => (R 3 k : ℝ))\n  (fun k : ℕ => (k : ℝ) ^ 2 / (2 * Real.log (k : ℝ)))\n)",
+  "plain_statement": {
+    "zh": "Erdős #165 · R(3,k) 渐近于 k²/(2 log k)",
+    "en": "Erdős #165 · R(3,k) is asymptotic to k²/(2 log k)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/165 。本任务形式化页面给出的猜想渐近式（Formal Conjectures 的 erdos_165.variants.conjecture）：R(3,k) ~ k²/(2 log k)，由 Campos–Jenssen–Michelen–Sahasrabudhe 与 Hefty–Horn–King–Pfender 各自提出；已知 (1/2−o(1))k²/log k ≤ R(3,k) ≤ (1+o(1))k²/log k。R(3,k) 在此内联定义为经典 Ramsey 数。",
+    "en": "Give an asymptotic formula for $R(3,k)$. The task formalises the conjectured formula on the page: $R(3,k)\\sim k^2/(2\\log k)$ (conjectured by Campos–Jenssen–Michelen–Sahasrabudhe and by Hefty–Horn–King–Pfender; the known bounds are $(1/2-o(1))k^2/\\log k\\le R(3,k)\\le (1+o(1))k^2/\\log k$). Original question: https://www.erdosproblems.com/165"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/165.lean#L69",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1143",
+  "statement": "(\nletI := Classical.propDecidable;\n∀ ε : ℝ, 0 < ε →\n  ∃ k : ℕ, 3 ≤ k ∧ ∃ c : ℝ, 0 < c ∧\n    ∀ P : Finset ℕ, (∀ p ∈ P, Nat.Prime p) → 0 < P.card →\n      ∀ s : ℕ, 1 ≤ s →\n        c * (P.card : ℝ) ^ (1 - ε) ≤\n          (((Finset.Icc s (s + k * P.sup id - 1)).filter (fun x => ∃ p ∈ P, p ∣ x)).card : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1143 · 区间长度 k·p_u 时 F_k 的下界 u^{1−ε}",
+    "en": "Erdős #1143 · Lower bound u^{1−ε} for F_k on intervals of length k·p_u"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1143 。页面未给出明确猜想，只说 2<α<3 时 Erdős–Selfridge 找到了「精确界」（[Va99] 的转述，无出处），α>3 时「所知甚少」。本任务形式化讨论区（Thomas Bloom 2026-04-29 的回复）指出的、Green–Ruzsa [arXiv:1712.02108] 猜想 5（即算术 Kakeya 猜想的 Erdős–Selfridge 形式）：对每个 ε>0 存在整数 k≥3 与常数 c>0，使对任意 u 个素数 p₁<⋯<p_u 和任意长度 k·p_u 的正整数区间 I，都有 #(I∩⋃p_iℤ) ≥ c·u^{1−ε}；该猜想与算术 Kakeya 猜想等价，是题面所问范围 k=αp_u（α≥3）内最直接的定量开放陈述。素数族用 Finset ℕ（元素自动互异），p_u 取 P.sup id，区间为 [s, s+k·p_u−1]。",
+    "en": "Let $p_1<\\cdots<p_u$ be primes and let $k\\geq 1$. Let $F_k(p_1,\\ldots,p_u)$ be such that every interval of $k$ positive integers contains at least $F_k(p_1,\\ldots,p_u)$ multiples of at least one of the $p_i$.Estimate $F_k(p_1,\\ldots,p_u)$, particularly in the range $k=\\alpha p_u$ for constant $\\alpha>2$. The page gives no explicit conjecture. The task formalises Conjecture 5 of Green–Ruzsa (arXiv:1712.02108), identified in the discussion thread as the Erdős–Selfridge form of the arithmetic Kakeya conjecture: for every $\\varepsilon>0$ there are an integer $k\\geq 3$ and $c>0$ such that every interval of $k p_u$ consecutive positive integers contains at least $c u^{1-\\varepsilon}$ multiples of at least one of $p_1,\\ldots,p_u$. Original question: https://www.erdosproblems.com/1143"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1143",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p217",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Plane := EuclideanSpace ℝ (Fin 2);\nlet noThree (S : Finset Plane) : Prop :=\n  ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, a ≠ b → a ≠ c → b ≠ c → ¬ Collinear ℝ ({a, b, c} : Set Plane);\nlet noFour (S : Finset Plane) : Prop :=\n  ∀ T ⊆ S, T.card = 4 → ¬ ∃ c : Plane, ∃ r : ℝ, ∀ p ∈ T, dist p c = r;\nlet distanceSet (P : Finset Plane) : Finset ℝ := P.offDiag.image (fun q => dist q.1 q.2);\nlet mult (P : Finset Plane) (d : ℝ) : ℕ :=\n  (P.offDiag.filter (fun q => dist q.1 q.2 = d)).card / 2;\nlet Good (n : ℕ) : Prop :=\n  0 < n ∧ ∃ P : Finset Plane, P.card = n ∧ noThree P ∧ noFour P ∧\n    (distanceSet P).card = n - 1 ∧ (distanceSet P).image (mult P) = Finset.Icc 1 (n - 1);\n∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → ¬ Good n\n)",
+  "plain_statement": {
+    "zh": "Erdős #217 · 距离重数恰为 1,2,…,n−1 的平面点集不存在于充分大的 n",
+    "en": "Erdős #217 · No large planar point set whose distance multiplicities are 1,2,…,n−1"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/217 。n 个平面点无三点共线、无四点共圆，且恰定出 n−1 个不同距离、重数集合为 {1,2,…,n−1}；已知 n=4,…,8 有构型（Palásti 等），本任务形式化页面记录的 Erdős 猜想：充分大的 n 不存在这样的构型。",
+    "en": "For which $n$ are there $n$ points in $\\mathbb{R}^2$, no three on a line and no four on a circle, which determine $n-1$ distinct distances and so that (in some ordering of the distances) the $i$th distance occurs $i$ times? Examples are known for $n=4,\\ldots,8$ (Palásti). This task formalizes Erdős's belief recorded on the page: such a configuration does not exist for all sufficiently large $n$. Original question: https://www.erdosproblems.com/217"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/217",
+  "imports": []
+}

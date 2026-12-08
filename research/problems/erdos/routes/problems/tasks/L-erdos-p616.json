@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p616",
+  "statement": "(\nletI := Classical.propDecidable;\nlet hasTransversal {n : ℕ} (H : Finset (Finset (Fin n))) (b : ℕ) : Prop :=\n  ∃ T : Finset (Fin n), T.card ≤ b ∧ ∀ e ∈ H, ∃ v ∈ T, v ∈ e;\nlet t (r : ℕ) : ℕ :=\n  sInf {b : ℕ | ∀ (n : ℕ) (H : Finset (Finset (Fin n))),\n    (∀ e ∈ H, e.card = r) →\n    (∀ S : Finset (Fin n), S.card ≤ 3 * r - 3 →\n      hasTransversal (H.filter (fun e => e ⊆ S)) 1) →\n    hasTransversal H b};\n∃ c : ℝ, c < 1 / 5 ∧ ∀ᶠ r : ℕ in Filter.atTop, (t r : ℝ) ≤ c * (r : ℝ)\n)",
+  "plain_statement": {
+    "zh": "Erdős #616 · 局部横截条件下全局横截数的上界（把常数 1/5 改进为 c<1/5）",
+    "en": "Erdős #616 · Upper bound for the global transversal number under a local transversal hypothesis (improving the constant 1/5 to some c<1/5)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/616 。页面只给出 Erdős–Hajnal–Tuza 的已知双侧界（讨论帖澄清为 ⌊3r/16+7/8⌋ ≤ t(r) ≤ ⌈r/5⌉）而无猜想；按选题原则 v2，本任务取「朝题目所问方向严格改进已知上界」的最直接开放陈述：存在常数 c<1/5，使对充分大的 r 有 t(r) ≤ c·r（只改进上界一侧；下界不纳入）。t(r) 是 Formal Conjectures 的 localTransversalBound r (3r−3) 1 的内联 ℕ 值版本。",
+    "en": "Let $r\\geq 3$. For an $r$-uniform hypergraph $G$ let $\\tau(G)$ denote the covering number (or transversal number), the minimum size of a set of vertices which includes at least one from each edge in $G$.Determine the best possible $t$ such that, if $G$ is an $r$-uniform hypergraph $G$ where every subgraph $G'$ on at most $3r-3$ vertices has $\\tau(G')\\leq 1$, we have $\\tau(G)\\leq t$. The page gives only the known two-sided bounds of Erdős, Hajnal and Tuza, $\\lfloor 3r/16+7/8\\rfloor\\leq t(r)\\leq \\lceil r/5\\rceil$ (the rounded form, as clarified in the problem's discussion thread), and no conjecture, so the task formalises the most direct open improvement of the upper bound: there is a constant $c<1/5$ such that $t(r)\\leq cr$ for all sufficiently large $r$. Original question: https://www.erdosproblems.com/616"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/616",
+  "imports": []
+}

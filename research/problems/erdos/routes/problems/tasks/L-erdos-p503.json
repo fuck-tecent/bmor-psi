@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p503",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsIsoscelesSet (d : ℕ) (A : Set (EuclideanSpace ℝ (Fin d))) : Prop :=\n  ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,\n    dist x y = dist y z ∨ dist y z = dist x z ∨ dist x y = dist x z;\n∀ d : ℕ, 3 ≤ d → ∀ A : Set (EuclideanSpace ℝ (Fin d)),\n  IsIsoscelesSet d A → A.ncard < (d + 2).choose 2\n)",
+  "plain_statement": {
+    "zh": "Erdős #503 · 等腰三角形点集的 Blokhuis 上界不可达到",
+    "en": "Erdős #503 · The Blokhuis bound for isosceles sets is not attained"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/503 。页面未给出明确猜想，只给出界 C(d+1,2) ≤ |A| ≤ C(d+2,2)，并指出 d=3 时真值是 8，说明这两个界都不是真值；本任务取其中开放的上界方向作为形式化目标：对每个 d≥3，Blokhuis 的上界不可达到（|A| < C(d+2,2)；d=3 已知，d≥4 未解决）。等腰性质按题面内联定义。",
+    "en": "What is the size of the largest $A\\subseteq \\mathbb{R}^d$ such that every three points from $A$ determine an isosceles triangle? That is, for any three points $x,y,z$ from $A$, at least two of the distances $\\lvert x-y\\rvert,\\lvert y-z\\rvert,\\lvert x-z\\rvert$ are equal. The page states no explicit conjecture: it gives only the bounds $\\binom{d+1}{2}\\le |A|\\le \\binom{d+2}{2}$ and notes that the truth for $d=3$ is $8$, so neither bound is the truth; this task therefore formalizes the open upper-bound direction: for every $d\\ge 3$ no such set attains Blokhuis's bound, i.e. $|A|<\\binom{d+2}{2}$ (known for $d=3$ by Croft, open for $d\\ge 4$). Original question: https://www.erdosproblems.com/503"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/503",
+  "imports": []
+}

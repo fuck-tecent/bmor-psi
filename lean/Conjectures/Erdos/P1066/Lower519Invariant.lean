@@ -1,0 +1,2 @@
+import Conjectures.Erdos.P1066.Lower519InvariantP1
+import Conjectures.Erdos.P1066.Lower519InvariantP2

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p776",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsETFam {n : ℕ} (r : ℕ) (A : Finset (Finset (Fin n))) : Prop :=\n  (∀ a ∈ A, ∀ b ∈ A, a ≠ b → ¬ a ⊆ b) ∧\n  (∀ t : ℕ, (∃ a ∈ A, a.card = t) → r ≤ (A.filter (fun a => a.card = t)).card);\n∃ C : ℕ, ∀ r : ℕ, 2 ≤ r → ∀ n : ℕ, 2 * r + C < n →\n  ∃ A : Finset (Finset (Fin n)),\n    IsETFam r A ∧ (A.image Finset.card).card = n - 3\n)",
+  "plain_statement": {
+    "zh": "Erdős #776 · 达到 n−3 种集合大小的重数反链所需的 n",
+    "en": "Erdős #776 · Threshold n for an r-fold antichain with n−3 distinct set sizes"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/776 。族 A 是 {1,…,n} 的子集反链（两两互不包含），且每种出现的集合大小至少出现 r 次；题目问 n 要多大才能使这样的族取到 n−3 种不同的大小。页面只给出已知界（He–Tang：n₀(2)=3、n₀(3)=8，r≥4 时 2r+2 ≤ n₀(r) ≤ 2r+2log₂r+O(loglog r)），没有给出 n₀(r) 的一般猜想值，因此本任务取「朝题目所问方向改进已知上界」的最直接开放陈述：存在绝对常数 C，使对所有 r≥2 与所有 n>2r+C 都存在这样的族（即 n₀(r) ≤ 2r+C）。这比已知上界严格改进；讨论区里 Tang 明确说尚未找到 n₀(r)=2r+O(1) 的构造，mthiim 的数值实验猜 n₀(r)=2r+5（r≥11）。",
+    "en": "Let $r\\geq 2$ and $A_1,\\ldots,A_m\\subseteq \\{1,\\ldots,n\\}$ be such that $A_i\\not\\subseteq A_j$ for all $i\\neq j$ and for any $t$ if there exists some $i$ with $\\lvert A_i\\rvert=t$ then there must exist at least $r$ sets of that size.How large must $n$ be (as a function of $r$) to ensure that there is such a family which achieves $n-3$ distinct sizes of sets? The page gives only the known bounds of He and Tang, $n_0(2)=3$, $n_0(3)=8$, and $2r+2\\leq n_0(r)\\leq 2r+2\\log_2 r+O(\\log\\log r)$ for $r\\geq 4$, with no conjectured value of $n_0(r)$ for general $r$; this task therefore formalises the most direct open statement improving that upper bound: there is an absolute constant $C$ such that for every $r\\geq 2$ and every $n>2r+C$ such a family exists. Original question: https://www.erdosproblems.com/776"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/776",
+  "imports": []
+}

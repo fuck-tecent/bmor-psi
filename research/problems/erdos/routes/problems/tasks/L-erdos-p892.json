@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p892",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Primitive (a : ℕ → ℕ) : Prop :=\n  StrictMono a ∧ ∀ i j : ℕ, i ≠ j → ¬ (a i ∣ a j);\n∀ b : ℕ → ℕ, StrictMono b →\n  (∀ i j k : ℕ, i ≠ j → k ≠ i → k ≠ j → ¬ (Nat.gcd (b i) (b j) = b k)) →\n  ∃ a : ℕ → ℕ, Primitive a ∧ ∃ C : ℕ, 0 < C ∧ ∀ n : ℕ, a n ≤ C * b n\n)",
+  "plain_statement": {
+    "zh": "Erdős #892 · 无非平凡 gcd 解的序列所控制的 primitive 序列",
+    "en": "Erdős #892 · A primitive sequence controlled by a sequence with no non-trivial gcd solution"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/892 。主问题（是否存在一个充要条件）与第三问（找出充要条件）都是元问题，无法写成单一命题；本任务形式化题面中间那条明确的是/否猜想：若严格递增序列 b_1<b_2<⋯ 没有 (b_i,b_j)=b_k 的非平凡解，则存在 primitive 序列 a_1<a_2<⋯（任何元素都不整除另一个）使 a_n ≪ b_n。「非平凡」取 i、j、k 两两不同，即排除 (b_i,b_j)=b_i 这类由整除给出的平凡解（b 严格递增时任何解都有 k≤min(i,j)）。讨论区里有人问「平凡」指什么，回复猜的是 i=j=k；但若只排除 i=j（即只要求 i≠j），假设会推出 b 本身 primitive，取 a=b、C=1 就平凡成立，那样的陈述是恒真命题，所以本任务采用两两不同的读法——这也是唯一让猜想非平凡的读法（例如 b=1,2,4,8,… 满足假设而结论要用素数序列才得到）。序列用 ℕ→ℕ（下标从 0 起，对应 b_1,b_2,… 的平移；题面写「整数」，但 a_n ≪ b_n 与页面给出的必要条件都要求 b_n 为正），a_n ≪ b_n 写成存在与 n 无关的常数 C 使 a_n ≤ C·b_n。页面给出的两个必要条件未写进陈述。",
+    "en": "Is there a necessary and sufficient condition for a sequence of integers $b_1<b_2<\\cdots$ that ensures there exists a primitive sequence $a_1<a_2<\\cdots$ (i.e. no element divides another) with $a_n \\ll b_n$ for all $n$?In particular, is this always possible if there are no non-trivial solutions to $(b_i,b_j)=b_k$?Similarly, find necessary and sufficient conditions on a sequence $n_1<n_2<\\cdots$ that ensure there exists a primitive set $A$ such that\\[\\lvert A\\cap [1,2^{n_i}]\\rvert \\gg 2^{n_i}\\]for every $i$. The first and the third question ask for a characterisation and are not single propositions, so this task formalises the explicit yes/no conjecture in between: if the strictly increasing sequence $b_1<b_2<\\cdots$ has no non-trivial solution to $(b_i,b_j)=b_k$, then there is a primitive sequence $a_1<a_2<\\cdots$ with $a_n\\ll b_n$. Non-trivial is taken to mean that $i,j,k$ are pairwise distinct, i.e. solutions coming from divisibility, $(b_i,b_j)=b_i$, are excluded (since $b$ is strictly increasing, every solution has $k\\leq\\min(i,j)$). A thread comment guesses that trivial means $i=j=k$; but if one only excludes $i=j$, the hypothesis forces $b$ itself to be primitive and the conclusion holds trivially with $a=b$ and $C=1$, so that reading would give a vacuously true statement. The pairwise-distinct reading is the only one under which the conjecture is non-trivial (for instance $b=1,2,4,8,\\ldots$ satisfies the hypothesis). The sequences are $\\mathbb{N}\\to\\mathbb{N}$ (index shifted by one, and positive, as required by $a_n\\ll b_n$). Original question: https://www.erdosproblems.com/892"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/892",
+  "imports": []
+}

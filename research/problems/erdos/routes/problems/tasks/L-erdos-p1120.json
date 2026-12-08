@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p1120",
+  "statement": "(\nletI := Classical.propDecidable;\n∀ M : ℝ, ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n →\n  ∃ z : Fin n → ℂ, (∀ i : Fin n, ‖z i‖ ≤ 1) ∧\n    ∀ γ : ℝ → ℂ, Continuous γ → γ 0 = 0 → ‖γ 1‖ = 1 →\n      (∀ t ∈ Set.Icc (0 : ℝ) 1, ‖∏ i : Fin n, (γ t - z i)‖ ≤ 1) →\n      ENNReal.ofReal M ≤ eVariationOn γ (Set.Icc (0 : ℝ) 1)\n)",
+  "plain_statement": {
+    "zh": "Erdős #1120 · 最坏情形下 E 中从 0 到单位圆的最短路径长度趋于无穷",
+    "en": "Erdős #1120 · The worst-case shortest path length in E from 0 to the unit circle tends to infinity"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/1120 。「最短长度是多少」是求值型；本任务形式化页面记录 Erdős 的猜想「presumably this tends to infinity with n」（最坏情形，随 n 趋于无穷；f(z)=z^n 时最短长度为 1，故有趣的是最坏情形）。解释选择：多项式写成 f(w)=∏(w−z_i)，根 |z_i|≤1（首一、次数 n 自动成立）；E={w:|f(w)|≤1}；路径取连续曲线 γ:[0,1]→ℂ，γ 0=0、|γ 1|=1 且 γ t∈E；长度用 eVariationOn γ (Icc 0 1)（ℝ≥0∞ 上的总变差，可求长时即弧长），写成 ENNReal.ofReal M ≤ eVariationOn γ (Icc 0 1)：不可求长路径的长度为 ⊤，自动满足下界，不会像取 toReal 那样把 ⊤ 变成 0 而额外要求所有路径可求长。注意：2026-06 的预印本 arXiv:2606.19178 声称已证最坏情形最短长度 S(n) 满足 c√(log n) ≤ S(n) ≤ πn（从而 S(n)→∞）；该预印本未经同行评议、站点也未核验，页面仍把本题列为开放问题，故本任务仍按页面记录的 Erdős 猜想形式化。",
+    "en": "Let $f\\in \\mathbb{C}[z]$ be a monic polynomial of degree $n$, all of whose roots satisfy $\\lvert z\\rvert\\leq 1$. Let\\[E= \\{ z : \\lvert f(z)\\rvert \\leq 1\\}.\\]What is the shortest length of a path in $E$ joining $z=0$ to $\\lvert z\\rvert =1$? The task formalises Erdős's conjecture recorded on the page: the worst-case shortest length tends to infinity with $n$. Note: the preprint arXiv:2606.19178 (June 2026) claims $c\\sqrt{\\log n}\\leq S(n)\\leq \\pi n$ for the worst-case shortest length $S(n)$, hence $S(n)\\to\\infty$; it is not peer-reviewed and the site has not verified it, so the problem is still listed as open. Original question: https://www.erdosproblems.com/1120"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/1120",
+  "imports": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p195",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasMonotoneAP (f : ℕ → ℤ) (k : ℕ) : Prop :=\n  ∃ idx : Fin k → ℕ, StrictMono idx ∧\n    ∃ a d : ℤ, d ≠ 0 ∧ ∀ i : Fin k, f (idx i) = a + (i : ℤ) * d;\nsSup { k : ℕ | ∀ f : ℕ ≃ ℤ, HasMonotoneAP f k } = 4\n)",
+  "plain_statement": {
+    "zh": "Erdős #195 · 整数排列中必然出现的单调等差数列的最大长度",
+    "en": "Erdős #195 · Longest monotone arithmetic progression forced in every permutation of the integers"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/195 。把 ℤ 的排列看作双射 ℕ ≃ ℤ，单调 k 项等差数列指下标严格递增的子列，其值构成公差非零的等差数列（沿用 Formal Conjectures 的解释，可递增也可递减）；页面只给出上界 k ≤ 4（Adenwalla，此前 Geneson 给出 k ≤ 5），经典下界为 k ≥ 3（Davis–Entringer–Graham–Simmons），页面未给明确猜想，本任务形式化最大 k 等于 4，即每个排列都含单调 4 项等差数列。",
+    "en": "What is the largest $k$ such that in any permutation of $\\mathbb{Z}$ there must exist a monotone $k$-term arithmetic progression $x_1<\\cdots<x_k$? A permutation of $\\mathbb{Z}$ is read as a bijection $\\mathbb{N}\\to\\mathbb{Z}$, and a monotone $k$-term arithmetic progression is a subsequence with strictly increasing indices whose values form an arithmetic progression with nonzero common difference (increasing or decreasing, as in Formal Conjectures). The page gives only the upper bound $k\\leq 4$ (Adenwalla; previously $k\\leq 5$ by Geneson); the classical lower bound is $k\\geq 3$ (Davis–Entringer–Graham–Simmons). The page states no explicit conjecture; this task formalizes the conjecture that the largest such $k$ equals $4$, i.e. every permutation contains a monotone $4$-term arithmetic progression. Original question: https://www.erdosproblems.com/195"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/195",
+  "imports": []
+}

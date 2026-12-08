@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p766",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n k l : ℕ) : ℕ :=\n  sInf {m : ℕ | ∀ G : SimpleGraph (Fin n), G.edgeSet.ncard = m →\n    ∃ H : SimpleGraph (Fin k), H.edgeSet.ncard = l ∧ SimpleGraph.IsContained H G};\n∀ k : ℕ, ∀ᶠ n : ℕ in Filter.atTop, StrictMonoOn (f n k) (Set.Ioc k (k ^ 2 / 4))\n)",
+  "plain_statement": {
+    "zh": "Erdős #766 · 强制出现 k 顶点 l 边子图的边数阈值关于 l 的严格单调性",
+    "en": "Erdős #766 · Strict monotonicity in l of the forcing number f(n;k,l)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/766 。题面两问中“给出 f(n;k,l) 的好估计”是求值型，页面与 FC 都没有给出具体猜想，本任务形式化第二问：固定 k、n 充分大时 f(n;k,l) 在 k<l≤k²/4 上严格单调。按 FC 主定理 erdos_766.parts.ii，f 取 Er64c 的 f₁（n 阶图边数达到该值即含某个 k 顶点 l 边的子图）；页面定义的 min ex(n;G) 版本对应 FC 的变体 minExtremalNumber_strictMonoOn，未纳入本任务。",
+    "en": "Let $f(n;k,l)=\\min \\mathrm{ex}(n;G)$, where $G$ ranges over all graphs with $k$ vertices and $l$ edges.Give good estimates for $f(n;k,l)$ in the range $k<l\\leq k^2/4$. For fixed $k$ and large $n$ is $f(n;k,l)$ a strictly monotone function of $l$? The estimate part is a value question with no conjectured answer on the page, so this task formalises the second, yes/no question exactly as in `erdos_766.parts.ii`: for every fixed $k$ and all sufficiently large $n$, the forcing number $f_1(n;k,l)$ of [Er64c] (the least $m$ such that every graph on $n$ vertices with $m$ edges contains some graph with $k$ vertices and $l$ edges) is strictly monotone in $l$ on $k<l\\leq \\lfloor k^2/4\\rfloor$; the page's $\\min\\mathrm{ex}(n;G)$ version is the FC variant `minExtremalNumber_strictMonoOn` and is not part of this task. Original question: https://www.erdosproblems.com/766"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/766.lean#L119",
+  "imports": []
+}

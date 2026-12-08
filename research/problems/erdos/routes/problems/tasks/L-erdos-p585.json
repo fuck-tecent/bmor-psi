@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p585",
+  "statement": "(\nletI := Classical.propDecidable;\nlet HasTwoEdgeDisjointCycles {V : Type} (G : SimpleGraph V) : Prop :=\n  ∃ (u v : V) (p : G.Walk u u) (q : G.Walk v v),\n    p.IsCycle ∧ q.IsCycle ∧ (∀ x : V, x ∈ p.support ↔ x ∈ q.support) ∧\n    ∀ e ∈ p.edges, e ∉ q.edges;\n∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → ∀ G : SimpleGraph (Fin n),\n  C * (n : ℝ) * Real.log (Real.log (n : ℝ)) < (G.edgeSet.ncard : ℝ) → HasTwoEdgeDisjointCycles G\n)",
+  "plain_statement": {
+    "zh": "Erdős #585 · 无两条同顶点集边不交圈的图至多 C·n·log log n 条边",
+    "en": "Erdős #585 · Graphs without two edge-disjoint cycles on the same vertex set have at most C n log log n edges"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/585 。题面是求最大边数型，页面只给出已知界（Pyber–Rödl–Szemerédi 构造出 ≫ n log log n 条边的例子；Chakraborti–Janzer–Methuku–Montgomery 证明至多 n(log n)^{O(1)} 条边），没有给出猜想值；本任务取把上界压到与已知下界同量级的开放陈述：存在常数 C > 0，使充分大的 n 上任何 n 个顶点、边数超过 C·n·log log n 的图都含两条边不交且顶点集相同的圈。这正是 [CJMM24] 明确提出的目标（\"It would be very interesting to determine whether our bound in Theorem 2 can also be improved to O_k(n log log n)\"），严格改进其 n(log n)^{O(1)} 上界。两条圈用 Walk.IsCycle，顶点集相同写成 support 成员等价，边不交写成 p.edges 与 q.edges 无公共元素。",
+    "en": "What is the maximum number of edges that a graph on $n$ vertices can have if it does not contain two edge-disjoint cycles with the same vertex set? The page gives only the known bounds (Pyber–Rödl–Szemerédi constructed such a graph with $\\gg n\\log\\log n$ edges; Chakraborti–Janzer–Methuku–Montgomery proved the upper bound $n(\\log n)^{O(1)}$) and no conjectured value, so this task takes the open statement that the upper bound can be pushed down to the order of the known lower bound: there is a constant $C>0$ such that for all sufficiently large $n$, every graph on $n$ vertices with more than $Cn\\log\\log n$ edges contains two edge-disjoint cycles with the same vertex set. This is exactly the target named in [CJMM24] (\"It would be very interesting to determine whether our bound in Theorem 2 can also be improved to $O_k(n\\log\\log n)$\") and strictly improves their $n(\\log n)^{O(1)}$ bound. Original question: https://www.erdosproblems.com/585"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/585",
+  "imports": []
+}

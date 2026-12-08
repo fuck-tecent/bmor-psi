@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p272",
+  "statement": "(\nletI := Classical.propDecidable;\nlet IsAP (S : Finset ℕ) (l : ℕ) : Prop :=\n  ∃ a d : ℕ, 0 < d ∧ S = (Finset.range l).image (fun i => a + i * d);\nlet IsArithInterSet (N : ℕ) (A : Finset (Finset ℕ)) : Prop :=\n  (∀ S ∈ A, S ⊆ Finset.Icc 1 N) ∧\n    (A : Set (Finset ℕ)).Pairwise (fun S T => ∃ l : ℕ, 0 < l ∧ IsAP (S ∩ T) l);\nlet t (N : ℕ) : ℕ := sSup { m : ℕ | ∃ A : Finset (Finset ℕ), IsArithInterSet N A ∧ A.card = m };\nAsymptotics.IsBigO Filter.atTop\n  (fun N : ℕ => (t N : ℝ) - (N : ℝ) ^ 2 / 2) (fun N : ℕ => (N : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #272 · 两两交为等差数列的子集族最大大小的二阶误差",
+    "en": "Erdős #272 · Second-order error term for arithmetic-intersection families"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/272 。t(N) 是 {1,…,N} 的子集族中任意两成员之交为非空等差数列的最大族大小；Szabó 已证 t(N)=N²/2+O(N^{5/3}(log N)³)，本任务形式化他的猜想 t(N)=N²/2+O(N)（与页面的 C(N,2)+O(N) 等价）。",
+    "en": "Let $N\\geq 1$. What is the largest $t$ such that there are $A_1,\\ldots,A_t\\subseteq \\{1,\\ldots,N\\}$ with $A_i\\cap A_j$ a non-empty arithmetic progression for all $i\\neq j$? Szabó proved $t=N^2/2+O(N^{5/3}(\\log N)^3)$ and conjectures the sharper error term $t=N^2/2+O(N)$ (equivalently $t=\\binom{N}{2}+O(N)$); this task formalizes that conjecture. Original question: https://www.erdosproblems.com/272"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/272.lean#L82",
+  "imports": []
+}

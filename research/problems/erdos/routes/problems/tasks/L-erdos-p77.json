@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p77",
+  "statement": "(\nletI := Classical.propDecidable;\nlet R (k : ℕ) : ℕ :=\n  sInf {n : ℕ | ∀ c : Finset (Fin n) → Bool,\n    ∃ S : Finset (Fin n), S.card = k ∧\n      ((∀ e ∈ S.powersetCard 2, c e = true) ∨ (∀ e ∈ S.powersetCard 2, c e = false))};\nFilter.Tendsto (fun k : ℕ => (R k : ℝ) ^ (1 / (k : ℝ))) Filter.atTop (nhds 2)\n)",
+  "plain_statement": {
+    "zh": "Erdős #77 · 对角 Ramsey 数 R(k)^{1/k} 的极限等于 2",
+    "en": "Erdős #77 · The limit of the diagonal Ramsey number R(k)^{1/k} is 2"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/77 。页面问 lim R(k)^{1/k} 的值；本任务形式化页面给出的猜想值 2（Erdős：'perhaps it is 2 but we have no real evidence for this'），即该极限存在且等于 2；已知 √2 ≤ liminf ≤ limsup ≤ 3.7992⋯。R(k) 内联定义为：最小的 n，使 K_n 的每种 2-染色都含单色 K_k。",
+    "en": "If $R(k)$ is the Ramsey number for $K_k$, the minimal $n$ such that every $2$-colouring of the edges of $K_n$ contains a monochromatic copy of $K_k$, then find the value of\\[\\lim_{k\\to \\infty}R(k)^{1/k}.\\] The task asks for the value conjectured on the page: the limit exists and equals $2$ (Erdős: 'perhaps it is $2$ but we have no real evidence for this'; the known bounds are $\\sqrt{2}\\le \\liminf_{k\\to\\infty}R(k)^{1/k}\\le \\limsup_{k\\to\\infty}R(k)^{1/k}\\le 3.7992\\cdots$). Original question: https://www.erdosproblems.com/77"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/77.lean#L54",
+  "imports": []
+}

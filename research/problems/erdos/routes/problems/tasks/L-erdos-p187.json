@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p187",
+  "statement": "(\nletI := Classical.propDecidable;\n∃ c : ℕ → Bool, ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧\n  ∀ᶠ d : ℕ in Filter.atTop, ∀ a m : ℕ,\n    (1 - δ) * Real.log (d : ℝ) / Real.log 2 < (m : ℝ) →\n      ¬ ∃ b : Bool, ∀ i : ℕ, i < m → c (a + i * d) = b\n)",
+  "plain_statement": {
+    "zh": "Erdős #187 · 2-染色中指定公差的单色等差数列长度（改进 Beck 的常数 1）",
+    "en": "Erdős #187 · Lengths of monochromatic progressions with prescribed common difference (improving Beck's constant 1)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/187 。题面是「求最优 f(d)」的极值问题。页面写有 Erdős 的预期 f(d) ≤ d^{o(1)}，但 Beck 已构造出使 f(d) ≤ (1+o(1))log₂ d 的 2-染色，该预期因此已是已知定理，不能作为任务；按选题原则 v2，本任务取「朝题目所问方向改进已知界」的最直接开放陈述：存在 2-染色与 δ∈(0,1)，使对所有充分大的公差 d，任何颜色类都不含公差为 d、长度 m > (1-δ)log₂ d 的等差数列（把 Beck 的常数 1 改进为某个 1-δ）。染色写成 c:ℕ→Bool，等差数列写成 a+i·d（i<m），长度 m 取自然数。",
+    "en": "Find the best function $f(d)$ such that, in any 2-colouring of the integers, at least one colour class contains an arithmetic progression with common difference $d$ of length $f(d)$ for infinitely many $d$. The page records Erdős's expectation $f(d)\\leq d^{o(1)}$, but this is now implied by Beck's colouring giving $f(d)\\leq(1+o(1))\\log_2 d$, so this task formalises the most direct open improvement of that bound: there is a 2-colouring and a $\\delta\\in(0,1)$ such that, for all sufficiently large $d$, no colour class contains an arithmetic progression with common difference $d$ and length $m>(1-\\delta)\\log_2 d$. Original question: https://www.erdosproblems.com/187"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/187",
+  "imports": []
+}

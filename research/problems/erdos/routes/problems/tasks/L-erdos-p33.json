@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p33",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Adm (A : Set ℕ) : Prop := ∀ k : ℕ, ∃ n a : ℕ, a ∈ A ∧ k = a + n ^ 2;\nlet dens (A : Set ℕ) (N : ℕ) : EReal :=\n  (((A ∩ Set.Icc 1 N).ncard : ℝ) : EReal) / ((Real.sqrt (N : ℝ)) : EReal);\n∃ c : ℝ, 4 / Real.pi < c ∧\n  (∀ A : Set ℕ, Adm A → ((c : ℝ) : EReal) ≤ Filter.limsup (dens A) Filter.atTop)\n)",
+  "plain_statement": {
+    "zh": "Erdős #33 · 平方数加法补集的 limsup 密度下界可严格超过 4/π",
+    "en": "Erdős #33 · The limsup density of an additive complement of the squares can be bounded below by more than 4/π"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/33 。页面没有给出 limsup 最小值的明确猜想，只给出已知界：任意这样的 A 都有 liminf ≥ 4/π（Cilleruelo、Habsieger；页面并列引用 Balasubramanian–Ramana），因而 limsup ≥ 4/π；上界是 van Doorn 构造的 2φ^{5/2}≈6.66。本任务取“朝题目所问方向改进已知界”这一开放陈述：存在 c > 4/π，使每个满足“每个整数都能写成 n²+a（a∈A，n≥0）”的 A 都有 limsup |A∩{1,…,N}|/N^{1/2} ≥ c。不取上界方向，是因为论坛已有声明（13√2/4≈4.596）声称改进了 van Doorn 的界（另有第三方站点记录了 9/2 的声明），站点尚未核实。题面“每个充分大的整数”依 Formal Conjectures 的说明写成“每个整数”（两者等价）。",
+    "en": "Let $A\\subset\\mathbb{N}$ be such that every large integer can be written as $n^2+a$ for some $a\\in A$ and $n\\geq 0$. What is the smallest possible value of\\[\\limsup \\frac{\\lvert A\\cap\\{1,\\ldots,N\\}\\rvert}{N^{1/2}}?\\]Is\\[\\liminf \\frac{\\lvert A\\cap\\{1,\\ldots,N\\}\\rvert}{N^{1/2}}>1?\\] The page gives no conjectured value for the limsup, so the task formalises the open statement that improves the known lower bound: there is $c>4/\\pi$ such that every set $A$ for which every integer can be written as $n^2+a$ with $a\\in A$ and $n\\geq 0$ satisfies $\\limsup_{N\\to\\infty}\\lvert A\\cap\\{1,\\ldots,N\\}\\rvert/N^{1/2}\\geq c$ (known: every such $A$ has $\\liminf\\geq 4/\\pi$, hence $\\limsup\\geq 4/\\pi$; the upper-bound direction is not used because forum comments already claim improvements of van Doorn's $2\\phi^{5/2}$). Original question: https://www.erdosproblems.com/33"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/33",
+  "imports": []
+}

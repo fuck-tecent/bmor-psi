@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p142",
+  "statement": "(\nletI := Classical.propDecidable;\nlet APFree (B : Finset ℕ) (k : ℕ) : Prop :=\n  ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i : ℕ, i < k → a + i * d ∈ B;\nlet r (k N : ℕ) : ℕ :=\n  sSup {m : ℕ | ∃ B : Finset ℕ, (∀ b ∈ B, 1 ≤ b ∧ b ≤ N) ∧ APFree B k ∧ B.card = m};\n∀ k : ℕ, 1 < k →\n  Asymptotics.IsLittleO Filter.atTop (fun N : ℕ => (r k N : ℝ)) (fun N : ℕ => (N : ℝ) / Real.log (N : ℝ))\n)",
+  "plain_statement": {
+    "zh": "Erdős #142 · 无 k 项等差数列的最大子集大小是 o(N/log N)",
+    "en": "Erdős #142 · The largest k-AP-free subset size is o(N/log N)"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/142 。页面没有给出渐近公式的猜想值，本任务形式化 Erdős 另出 5000 美元所求的陈述（页面写作 essentially r_k(N) = o_k(N/log N)，见 #3；即 Formal Conjectures 的 erdos_142.variants.lower）：对每个 k>1，r_k(N) = o_k(N/log N)，其中 r_k(N) 是 {1,…,N} 中不含非平凡 k 项等差数列的最大子集大小。",
+    "en": "Let $r_k(N)$ be the largest possible size of a subset of $\\{1,\\ldots,N\\}$ that does not contain any non-trivial $k$-term arithmetic progression. Prove an asymptotic formula for $r_k(N)$. The page gives no conjectured formula, so the task formalises the statement for which Erdős separately offered \\$5000 (the page writes this as essentially $r_k(N)=o_k(N/\\log N)$, see Erdős problem #3): for every $k>1$, $r_k(N)=o_k(N/\\log N)$. Original question: https://www.erdosproblems.com/142"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/142.lean#L50",
+  "imports": []
+}

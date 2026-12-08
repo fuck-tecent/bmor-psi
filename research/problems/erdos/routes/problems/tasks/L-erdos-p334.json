@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p334",
+  "statement": "(\nletI := Classical.propDecidable;\nlet Smooth (m y : ℕ) : Prop := ∀ p : ℕ, Nat.Prime p → p ∣ m → p ≤ y;\nlet F (n : ℕ) : ℕ := sInf {y : ℕ | ∃ a b : ℕ, n = a + b ∧ Smooth a y ∧ Smooth b y};\n∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in Filter.atTop, (F n : ℝ) ≤ (n : ℝ) ^ ε\n)",
+  "plain_statement": {
+    "zh": "Erdős #334 · 两个光滑数之和的最优光滑界 f(n) ≤ n^{o(1)}",
+    "en": "Erdős #334 · The optimal smoothness bound f(n) for sums of two smooth numbers is n^{o(1)}"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/334 。把「best function」定义为最小光滑界 F(n) = sInf{y | n 可写成两个 y-光滑数之和}；本任务形式化页面写出的猜想 f(n) ≤ n^{o(1)}，即对每个 ε > 0 充分大的 n 有 F(n) ≤ n^ε。",
+    "en": "Find the best function $f(n)$ such that every $n$ can be written as $n=a+b$ where both $a,b$ are $f(n)$-smooth (that is, are not divisible by any prime $p>f(n)$.) This task formalises the conjecture on the page that $f(n)\\leq n^{o(1)}$, where $f(n)$ is the least $y$ such that $n$ is a sum of two $y$-smooth numbers. Original question: https://www.erdosproblems.com/334"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://www.erdosproblems.com/334",
+  "imports": []
+}

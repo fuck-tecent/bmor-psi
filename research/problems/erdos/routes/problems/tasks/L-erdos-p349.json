@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p349",
+  "statement": "(\nletI := Classical.propDecidable;\nlet f (n : ℕ) : ℕ := ⌊(3 / 2 : ℝ) ^ n⌋₊;\nSet.Infinite {n : ℕ | Odd (f n)} ∧ Set.Infinite {n : ℕ | Even (f n)}\n)",
+  "plain_statement": {
+    "zh": "Erdős #349 · ⌊(3/2)^n⌋ 是否奇、偶各出现无穷多次",
+    "en": "Erdős #349 · Does the sequence ⌊(3/2)^n⌋ take each parity infinitely often?"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/349 。题面的主问题（哪些 (t,α) 使 ⌊tα^n⌋ 完备）在 FC 中是 answer 占位；页面明确提出的可形式化开放陈述是 ⌊(3/2)^n⌋ 是否奇、偶各出现无穷多次（FC 的 erdos_349.variants.floor_3_halves_odd/even），本任务形式化这一条。",
+    "en": "For what values of $t,\\alpha \\in (0,\\infty)$ is the sequence $\\lfloor t\\alpha^n\\rfloor$ complete (that is, all sufficiently large integers are the sum of distinct integers of the form $\\lfloor t\\alpha^n\\rfloor$)? The classification of the good pairs is an `answer` placeholder in Formal Conjectures; the open statement the page singles out, and the one formalised here, is that $\\lfloor (3/2)^n\\rfloor$ is odd infinitely often and even infinitely often. Original question: https://www.erdosproblems.com/349"
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/349.lean#L82-L92",
+  "imports": []
+}

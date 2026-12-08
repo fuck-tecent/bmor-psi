@@ -1,0 +1,16 @@
+{
+  "id": "L-erdos-p596",
+  "statement": "(\nletI := Classical.propDecidable;\nlet NoCopy {U V : Type} (G : SimpleGraph U) (H : SimpleGraph V) : Prop := ¬ G.IsContained H;\n(∀ n : ℕ, 1 ≤ n → ∃ (V : Type) (H : SimpleGraph V), NoCopy (SimpleGraph.completeGraph (Fin 4)) H ∧\n    ∀ c : Fin n → SimpleGraph V, (H = ⨆ i, c i ∧ ∀ i j, i ≠ j → Disjoint (c i) (c j)) →\n      ∃ i, (SimpleGraph.completeGraph (Fin 3)).IsContained (c i)) ∧\n(∀ (W : Type) (H : SimpleGraph W), NoCopy (SimpleGraph.completeGraph (Fin 4)) H →\n    ∃ d : ℕ → SimpleGraph W, (H = ⨆ j, d j ∧ ∀ i j, i ≠ j → Disjoint (d i) (d j)) ∧\n      ∀ j, NoCopy (SimpleGraph.completeGraph (Fin 3)) (d j))\n)",
+  "plain_statement": {
+    "zh": "Erdős #596 · (K₄,K₃) 是否为 Erdős–Hajnal 例外对",
+    "en": "Erdős #596 · Whether (K_4,K_3) is an Erdős–Hajnal exceptional pair"
+  },
+  "brief": {
+    "zh": "原题 https://www.erdosproblems.com/596 。题面是对哪些 (G₁,G₂) 成立，属于刻画型问题；本任务形式化页面指出的最关键实例（也是 #595 的内容）：(G₁,G₂)=(K₄,K₃) 是否同时具有两条性质——对每个 n≥1 存在不含 K₄ 的图 H 使任意 n 色边染色都含单色三角形，且每个不含 K₄ 的图 H 都有可数边染色使每个色类都不含三角形。按 Formal Conjectures 的 IsErdosHajnalExceptional 定义内联（第一问不要求 H 有限）；第一问已知（Folkman 1970、Nešetřil–Rödl），开放的是第二问。Shelah（1987/89）用力迫法证明了其否定（存在不含 K₄ 且不是可数个无三角形图之并的图）相对 ZFC 一致（不需要大基数），所以 ZFC 不能证明本陈述；ZFC 能否否证它目前未知。 本陈述的第二合取项在 ZFC 中不可证（Shelah 证明了其否定相对 ZFC 一致），因此任务已关闭；第一合取项是 Folkman–Nešetřil–Rödl 定理（已知）。 本陈述的第二合取项在 ZFC 中不可证（Shelah 证明了其否定相对 ZFC 一致），因此任务已关闭；第一合取项是 Folkman–Nešetřil–Rödl 定理（已知）。 本陈述的第二合取项在 ZFC 中不可证（Shelah 证明了其否定相对 ZFC 一致），因此任务已关闭；第一合取项是 Folkman–Nešetřil–Rödl 定理（已知）。",
+    "en": "For which graphs $G_1,G_2$ is it true that\n for every $n\\geq 1$ there is a graph $H$ without a $G_1$ but if the edges of $H$ are $n$-coloured then there is a monochromatic copy of $G_2$, and yet\n for every graph $H$ without a $G_1$ there is an $\\aleph_0$-colouring of the edges of $H$ without a monochromatic $G_2$. The task formalizes the case $(G_1,G_2)=(K_4,K_3)$ singled out on the page (the content of Problem 595): every $n\\geq1$ admits a $K_4$-free graph whose every $n$-edge-colouring has a monochromatic triangle, and every $K_4$-free graph admits a countable edge-colouring with all colour classes triangle-free. The first part is known (Folkman 1970, Nešetřil–Rödl); the open part is the second. Shelah proved (by forcing, without large cardinals) that the negation is consistent with ZFC, so ZFC cannot prove this statement; whether ZFC can refute it is not known. Original question: https://www.erdosproblems.com/596 The second conjunct cannot be proved in ZFC (Shelah showed its negation is consistent with ZFC), so the task is closed; the first conjunct is the Folkman–Nešetřil–Rödl theorem. The second conjunct cannot be proved in ZFC (Shelah showed its negation is consistent with ZFC), so the task is closed; the first conjunct is the Folkman–Nešetřil–Rödl theorem. The second conjunct cannot be proved in ZFC (Shelah showed its negation is consistent with ZFC), so the task is closed; the first conjunct is the Folkman–Nešetřil–Rödl theorem."
+  },
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/b95b16ced8e2afdb809f0f4ce26f54d78ed680e5/FormalConjectures/ErdosProblems/596.lean#L104-L107",
+  "imports": []
+}
