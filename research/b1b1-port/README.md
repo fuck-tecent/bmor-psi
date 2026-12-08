@@ -11771,3 +11771,105 @@ the classical coefficient `BandTail.F n q / q`, using `dilatedModelCoprimeJointM
 Landmine: after `unfold`ing an `EvenSmall`-valued `def` at the goal, the goal is
 `‖(fun n => …) n‖ ≤ e * ↑n` with an unreduced beta-redex, so `rw` cannot find the pattern.  Insert
 `dsimp only` first.
+
+## Milestone 227: splitting the denominator-tail dyadic mass — coprime and exceptional
+
+M226 reduced `DenominatorTailInput` to the dyadic masses with the geometric `1/2^ℓ` factor retained.
+This milestone splits that mass along the coprime/exceptional partition and locks in the `1/φ(q)`
+saving on the coprime side.
+
+### 227.1 The three masses
+
+```lean
+def coprimeDyadicMass (n q ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+    ‖dilatedModelCoprimeJointMode n q m * ramanujanPhase q (-(n : ℝ))‖
+
+def coprimeUnitDyadicMass (n q ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖dilatedModelCoprimeUnitJointMode n q m‖
+
+def exceptionalDyadicMass (n q ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+    ‖dilatedModelExceptionalJointMode n q m * ramanujanPhase q (-(n : ℝ))‖
+```
+
+### 227.2 Step 1, corrected: the mass split is an inequality
+
+```lean
+theorem dilatedModelJointDyadicMass_le_coprime_add_exceptional (n q ℓ : ℕ) :
+    dilatedModelJointDyadicMass n q ℓ ≤ coprimeDyadicMass n q ℓ + exceptionalDyadicMass n q ℓ
+```
+
+`dilatedModelJointMode_eq_coprime_add_exceptional` makes the **mode** split exact, but the mass is a
+sum of norms, so `‖(C+E)·ram‖ ≤ ‖C·ram‖ + ‖E·ram‖`.  The statement must be `≤`; writing `=` here
+would not be provable.  An upper bound is what the tail needs, so nothing is lost.
+
+### 227.3 Step 2a: the coprime mass is the classical coefficient times the unit mass
+
+```lean
+theorem coprimeDyadicMass_eq_coeff_mul_unit (n q ℓ : ℕ) :
+    coprimeDyadicMass n q ℓ =
+      ‖GoldbachExplicitModeledMajor.coefficient q n‖ * coprimeUnitDyadicMass n q ℓ
+```
+
+from `dilatedModelCoprimeJointMode_mul_phase`, which turns the Ramanujan phase into the classical
+coefficient at every frequency.
+
+### 227.4 Step 2b: the `1/φ(q)` saving
+
+```lean
+theorem coefficient_norm_le_inv_totient (n q : ℕ) (hq : 0 < q) :
+    ‖GoldbachExplicitModeledMajor.coefficient q n‖ ≤ 1 / (q.totient : ℝ)
+
+theorem coprimeDyadicMass_le_inv_totient_mul_unit (n q ℓ : ℕ) (hq : 0 < q) :
+    coprimeDyadicMass n q ℓ ≤ (1 / (q.totient : ℝ)) * coprimeUnitDyadicMass n q ℓ
+```
+
+The route is `dilatedModelCoefficient_eq_harmonic` (the coefficient is the **real** cast of
+`BandTail.F n q / q`), then `Complex.norm_real` and `Real.norm_eq_abs`, then
+`dilatedModelHarmonicCoeff_abs_le`.  Together with `dilatedModelSum_inv_totient_le`
+(`Σ_{q ≤ Q} 1/φ(q) ≤ (1 + log Q)²`) this keeps the reciprocal-totient saving instead of replacing it
+by `1`.
+
+### 227.5 Nonnegativity, for the assembly step
+
+```lean
+theorem coprimeUnitDyadicMass_nonneg (n q ℓ : ℕ) : 0 ≤ coprimeUnitDyadicMass n q ℓ
+theorem exceptionalDyadicMass_nonneg  (n q ℓ : ℕ) : 0 ≤ exceptionalDyadicMass n q ℓ
+```
+
+### 227.6 What is still missing for `DenominatorTailInput`
+
+The local factor is now isolated, but it does **not** finish the tail:
+
+1. **`coprimeUnitDyadicMass` has no bound.**  `dilatedModelCoprimeUnitJointMode` is the
+   Dirichlet-kernel convolution over atom-coprime `(a, a')` with the support indicators; nothing in
+   the port bounds it.  This is the estimate the plan's step 2 flagged.
+2. **The exceptional part is untouched.**  `dilatedModelExceptionalJointMode` is *defined* as
+   `M − coprime`, so it is not an independent sum.  M139 already supplies the gcd/reduced-modulus
+   factorisation at the **arithmetic-pair** level —
+   `dilatedModelReducedPair_eq_exceptional_mul_classical` with
+   `dilatedModelExceptionalPart_mul_genericPart : d·r = q` — so what is needed is to lift that
+   factorisation from `dilatedModelReducedPair` (atom-indexed) to the joint mode and then to
+   `exceptionalDyadicMass`.
+
+Only after both are available can the `q`- and `ℓ`-sums be assembled through
+`abs_dilatedModelDenominatorTail_le_dyadic`, keeping the `1/2^ℓ` throughout (M148's unweighted
+total-mass theorem must not be used).
+
+### 227.7 Verification
+
+* `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0, 0 errors** (first attempt; no
+  iteration needed).
+* `b1b1_port.lean` 27 788 lines, **0 real `sorry`**; namespace balance 16 opens / 16 ends.
+* No new imports; community closure unchanged.
+* `#print axioms` on `coprimeDyadicMass_le_inv_totient_mul_unit`,
+  `coprimeDyadicMass_eq_coeff_mul_unit`, `coefficient_norm_le_inv_totient` and
+  `dilatedModelJointDyadicMass_le_coprime_add_exceptional`: each
+  `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`, no `Lean.ofReduceBool`,
+  no `Lean.trustCompiler`.
+
+Landmine: `‖coefficient q n‖ ≤ 1/φ(q)` needs the coefficient to be a *real* cast before
+`Complex.norm_real` applies; `dilatedModelCoefficient_eq_harmonic` supplies exactly that
+(`coefficient q n = ((BandTail.F n q / q : ℝ) : ℂ)`), and `Real.norm_eq_abs` finishes the bridge to
+`dilatedModelHarmonicCoeff_abs_le`, which is stated with `|·|` rather than `‖·‖`.

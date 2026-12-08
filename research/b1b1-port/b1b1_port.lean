@@ -27712,4 +27712,77 @@ theorem modelMainTerm_dilatedPrimeModel_of_three_inputs
   modelMainTerm_dilatedPrimeModel_of_inputs hprime
     (unitSingularSeriesInput_of_principal_tail hprincipal htail)
 
+
+/-! ### Milestone 227: splitting the denominator-tail dyadic mass — coprime and exceptional
+
+M226 reduced `DenominatorTailInput` to the dyadic masses with the geometric `1/2^ℓ` factor retained.
+This milestone splits that mass along the coprime/exceptional partition and locks in the `1/φ(q)`
+saving on the coprime side.
+
+The mode split is exact (`dilatedModelJointMode_eq_coprime_add_exceptional`), but the **mass** is a
+sum of norms, so the mass split is an inequality, not an equality.  On the coprime side
+`dilatedModelCoprimeJointMode_mul_phase` turns the phase into the classical coefficient, whose norm is
+at most `1/φ(q)`. -/
+
+/-- The coprime part of the joint dyadic mass: the atom-coprime modes with their Ramanujan phase. -/
+def coprimeDyadicMass (n q ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+    ‖dilatedModelCoprimeJointMode n q m * ramanujanPhase q (-(n : ℝ))‖
+
+/-- The coprime unit dyadic mass: the Dirichlet-kernel convolution with no local factor. -/
+def coprimeUnitDyadicMass (n q ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖dilatedModelCoprimeUnitJointMode n q m‖
+
+/-- The exceptional part of the joint dyadic mass: the non-atom-coprime correction. -/
+def exceptionalDyadicMass (n q ℓ : ℕ) : ℝ :=
+  ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+    ‖dilatedModelExceptionalJointMode n q m * ramanujanPhase q (-(n : ℝ))‖
+
+/-- **Step 1 (corrected): the mass split is an inequality.**  The mode split is exact, but
+`‖(C+E)·ram‖ ≤ ‖C·ram‖ + ‖E·ram‖`, so the dyadic mass is bounded by the sum of its coprime and
+exceptional parts — not equal to it. -/
+theorem dilatedModelJointDyadicMass_le_coprime_add_exceptional (n q ℓ : ℕ) :
+    dilatedModelJointDyadicMass n q ℓ ≤ coprimeDyadicMass n q ℓ + exceptionalDyadicMass n q ℓ := by
+  unfold dilatedModelJointDyadicMass coprimeDyadicMass exceptionalDyadicMass
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro m _
+  rw [dilatedModelJointMode_eq_coprime_add_exceptional, add_mul]
+  exact norm_add_le _ _
+
+/-- **Step 2a: the coprime dyadic mass is the classical coefficient times the unit mass.**  This is
+`dilatedModelCoprimeJointMode_mul_phase` summed over the shell. -/
+theorem coprimeDyadicMass_eq_coeff_mul_unit (n q ℓ : ℕ) :
+    coprimeDyadicMass n q ℓ =
+      ‖GoldbachExplicitModeledMajor.coefficient q n‖ * coprimeUnitDyadicMass n q ℓ := by
+  unfold coprimeDyadicMass coprimeUnitDyadicMass
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro m _
+  rw [dilatedModelCoprimeJointMode_mul_phase, norm_mul]
+
+/-- **Step 2b: the `1/φ(q)` saving.**  The classical coefficient is the real cast of
+`BandTail.F n q / q`, whose absolute value is at most `1/φ(q)`. -/
+theorem coefficient_norm_le_inv_totient (n q : ℕ) (hq : 0 < q) :
+    ‖GoldbachExplicitModeledMajor.coefficient q n‖ ≤ 1 / (q.totient : ℝ) := by
+  rw [dilatedModelCoefficient_eq_harmonic n q hq, Complex.norm_real, Real.norm_eq_abs]
+  exact dilatedModelHarmonicCoeff_abs_le n q hq
+
+/-- **The practical next milestone**: the coprime dyadic mass carries the `1/φ(q)` factor. -/
+theorem coprimeDyadicMass_le_inv_totient_mul_unit (n q ℓ : ℕ) (hq : 0 < q) :
+    coprimeDyadicMass n q ℓ ≤ (1 / (q.totient : ℝ)) * coprimeUnitDyadicMass n q ℓ := by
+  rw [coprimeDyadicMass_eq_coeff_mul_unit]
+  exact mul_le_mul_of_nonneg_right (coefficient_norm_le_inv_totient n q hq)
+    (Finset.sum_nonneg fun _ _ => norm_nonneg _)
+
+/-- The coprime unit dyadic mass is nonnegative. -/
+theorem coprimeUnitDyadicMass_nonneg (n q ℓ : ℕ) : 0 ≤ coprimeUnitDyadicMass n q ℓ := by
+  unfold coprimeUnitDyadicMass
+  exact Finset.sum_nonneg fun _ _ => norm_nonneg _
+
+/-- The exceptional dyadic mass is nonnegative. -/
+theorem exceptionalDyadicMass_nonneg (n q ℓ : ℕ) : 0 ≤ exceptionalDyadicMass n q ℓ := by
+  unfold exceptionalDyadicMass
+  exact Finset.sum_nonneg fun _ _ => norm_nonneg _
+
 end B1B1Port
