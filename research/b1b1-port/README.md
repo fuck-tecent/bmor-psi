@@ -11979,3 +11979,103 @@ Landmine: in `dilatedModelJointMode_mul_phase_eq_exceptional_classical`,
 `rw [dilatedModelArithmeticPair_eq_exceptional_mul_classical n q a a' hq]` closes the goal outright,
 so a following `ring` errors "No goals to be solved" — the recurring landmine.  The statement is
 exactly the rewrite, so no rearrangement is needed.
+
+## Milestone 229: the dyadic `ℓ¹` sum collapses to an `ℓ²` norm
+
+M227–M228 put both tail masses in arithmetic-pair coordinates, but the tail bound
+`abs_dilatedModelDenominatorTail_le_dyadic` is a **dyadically weighted `ℓ¹` sum**
+
+```text
+Σ_ℓ (Σ_{m ∈ shell ℓ} ‖f m‖) / (π · 2^ℓ)
+```
+
+This milestone removes the `ℓ¹`/`ℓ²` mismatch.
+
+### 229.1 The reduction (proved)
+
+```lean
+theorem sum_shell_l1_div_pow_le_l2 (n : ℕ) (f : ℤ → ℂ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ) ≤
+      2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+        Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2)
+```
+
+Two ingredients:
+
+```lean
+theorem one_div_two_pow_le_two_div_abs {n ℓ : ℕ} {m : ℤ}
+    (hm : m ∈ dilatedModelFrequencyShell n ℓ) :
+    1 / (2 : ℝ) ^ ℓ ≤ 2 / |(m : ℝ)|
+
+theorem sum_shells_eq_sum_nonzero (n : ℕ) (g : ℤ → ℝ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        ∑ m ∈ dilatedModelFrequencyShell n ℓ, g m) =
+      ∑ m ∈ dilatedModelNonzeroFrequencySet n, g m
+```
+
+The first uses `mem_dilatedModelFrequencyShell` (`2^ℓ ≤ m.natAbs < 2^{ℓ+1}`): since
+`|m| < 2^{ℓ+1}`, we get `1/2^ℓ = 2/2^{ℓ+1} ≤ 2/|m|`.  The second is
+`Finset.sum_fiberwise_of_maps_to` — the shells are the fibres of `m ↦ Nat.log 2 m.natAbs`, and every
+`m` in the nonzero set has `m.natAbs ≤ 2·envelope`, so its logarithm lies in
+`range (Nat.log 2 (2·envelope) + 1)`.  Cauchy–Schwarz (`Finset.sum_mul_sq_le_sq_mul_sq`) then gives
+the stated bound.
+
+### 229.2 Why this matters
+
+With the `ℓ²` norm in hand, the **Parseval route becomes available**.  The port already has
+
+```lean
+theorem integral_poly_norm_sq_mul_nat_parseval (N a : ℕ) (b : ℕ → ℂ) (ha : 0 < a) :
+    (∫ t in (0 : ℝ)..1, ‖GoldbachWindow.poly N b ((a : ℝ) * t)‖ ^ 2) =
+      ∑ k ∈ Finset.range N, ‖b k‖ ^ 2
+```
+
+So an `ℓ²` bound on `m ↦ dilatedModelCoprimeJointMode n q m` — i.e. on
+`Σ_m ‖coprimeUnitJointMode n q m‖²`, which is the full-circle `L²` norm of the model's unit
+exponential polynomial squared — would control the whole dyadic `ℓ¹` sum.  Without this milestone the
+`ℓ¹` sum and the available `L²` machinery were talking past each other.
+
+Concretely, for the coprime part the tail contribution is now
+
+```text
+Σ_{q ≥ 2} (2/π) · (1/φ(q)) · 2 · ‖coprimeUnitJointMode n q ·‖_{ℓ²} · (Σ_{m ≠ 0} 1/m²)^{1/2}
+```
+
+### 229.3 What remains
+
+1. **The reciprocal-square factor.**  `Σ_{m ∈ nonzeroSet} 1/|m|² ≤ Σ_{m ≠ 0} 1/m² = π²/3`, so the
+   factor is `π/√3 ≈ 1.81` — an `O(1)` constant.  This is **not yet proved**; it needs either
+   `Real.hasSum_zeta_two` or the elementary telescoping bound
+   `Σ_{k=1}^{M} 1/k² ≤ 1 + Σ_{k=2}^{M} 1/(k(k−1)) = 2 − 1/M ≤ 2`.
+2. **The `ℓ²` bound on the modes.**  Nothing yet bounds
+   `Σ_m ‖dilatedModelCoprimeJointMode n q m‖²` or
+   `Σ_m ‖dilatedModelExceptionalJointMode n q m‖²`.  Via Parseval these are full-circle `L²` norms of
+   the corresponding exponential polynomials, so M121–M123's full-circle energy machinery
+   (`dilated_endpoint_fullCircle_energy_le`, `dilatedShortErrorFullCircleEnergy_le`,
+   `GoldbachGRHKernel.full_parseval`) is the natural source.
+
+So `DenominatorTailInput` is now reduced to two concrete estimates: a reciprocal-square constant, and
+an `L²` (Parseval) bound on the model's coprime and exceptional joint modes.
+
+### 229.4 Verification
+
+* `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0, 0 errors** (three iterations).
+* `b1b1_port.lean` 28 075 lines, **0 real `sorry`**; namespace balance 16 opens / 16 ends.
+* No new imports; community closure unchanged.
+* `#print axioms` on `sum_shell_l1_div_pow_le_l2`, `sum_shells_eq_sum_nonzero` and
+  `one_div_two_pow_le_two_div_abs`: each `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`,
+  no `Lean.ofReduceBool`, no `Lean.trustCompiler`.
+
+Landmines:
+
+* `Finset.sum_fiberwise_of_maps_to` has `f` **implicit**, inferred from the explicit
+  `s.filter (fun m => … = ℓ)` in the goal.  Writing `(f := fun m : ℤ => Nat.log 2 m.natAbs)` fails
+  with "Function expected", and leaving it to inference from a `?_` hypothesis fails with
+  "typeclass instance problem is stuck: `DecidableEq ?m`".  Use `trans` with an explicit filtered
+  intermediate, exactly as Mathlib does in `Mathlib/Data/Nat/Choose/Sum.lean`.
+* `Nat.log_le_log` does not exist in this Mathlib; the port's own idiom is
+  `Nat.log_mono_right h` (see lines 5611, 10940).
+* `rw [Int.abs_eq_natAbs, Int.cast_natCast]` on `(m.natAbs : ℤ) = |(m : ℤ)|` fails on the *second*
+  rewrite: the first already produces `↑m.natAbs = ↑m.natAbs`.  Use the lemma as a term instead,
+  `(Int.abs_eq_natAbs m).symm`.

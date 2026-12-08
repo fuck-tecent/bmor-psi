@@ -27941,4 +27941,135 @@ theorem exceptionalDyadicMass_eq_arithmeticPair_shell (n q ℓ : ℕ) :
   intro m _
   rw [dilatedModelExceptionalJointMode_mul_phase_eq_arithmeticPair_diff]
 
+
+/-! ### Milestone 229: the dyadic `ℓ¹` sum collapses to an `ℓ²` norm
+
+M227–M228 put both tail masses in arithmetic-pair coordinates, but the tail bound
+`abs_dilatedModelDenominatorTail_le_dyadic` is a **dyadically weighted `ℓ¹` sum**
+`Σ_ℓ (Σ_{m ∈ shell ℓ} ‖f m‖) / (π·2^ℓ)`.  This milestone removes the `ℓ¹`/`ℓ²` mismatch:
+
+```text
+Σ_ℓ (Σ_{m ∈ shell ℓ} ‖f m‖) / 2^ℓ   ≤   2 · ‖f‖_{ℓ²} · (Σ_{m ≠ 0} 1/|m|²)^{1/2}
+```
+
+The two ingredients are that shell `ℓ` has `|m| < 2^{ℓ+1}` — so `1/2^ℓ ≤ 2/|m|` — and that the shells
+partition the nonzero frequency set, so the double sum is a single sum over `m`.  Cauchy–Schwarz then
+finishes it.
+
+This is the reduction that makes the Parseval route available: with an `ℓ²` bound on
+`m ↦ dilatedModelCoprimeJointMode n q m`, the `ℓ¹` dyadic sum is controlled. -/
+
+/-- For `m` in shell `ℓ`, `1/2^ℓ ≤ 2/|m|`. -/
+theorem one_div_two_pow_le_two_div_abs {n ℓ : ℕ} {m : ℤ}
+    (hm : m ∈ dilatedModelFrequencyShell n ℓ) :
+    1 / (2 : ℝ) ^ ℓ ≤ 2 / |(m : ℝ)| := by
+  obtain ⟨_, _, hhigh⟩ := (mem_dilatedModelFrequencyShell).mp hm
+  have habs : |(m : ℝ)| = (m.natAbs : ℝ) := by
+    rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+  have hle : (m.natAbs : ℝ) ≤ (2 : ℝ) ^ (ℓ + 1) := by
+    have h : m.natAbs < 2 ^ (ℓ + 1) := hhigh
+    exact_mod_cast h.le
+  have hpos : (0 : ℝ) < (m.natAbs : ℝ) := by
+    have h0 : m ≠ 0 := (Finset.mem_filter.mp
+      ((mem_dilatedModelFrequencyShell).mp hm).1).2
+    exact_mod_cast (Int.natAbs_pos.mpr h0)
+  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ (ℓ + 1) := by positivity
+  have hinv : 1 / (2 : ℝ) ^ (ℓ + 1) ≤ 1 / (m.natAbs : ℝ) :=
+    one_div_le_one_div_of_le hpos hle
+  rw [habs]
+  calc
+    1 / (2 : ℝ) ^ ℓ = 2 * (1 / (2 : ℝ) ^ (ℓ + 1)) := by
+      rw [pow_succ]
+      field_simp
+    _ ≤ 2 * (1 / (m.natAbs : ℝ)) := by linarith
+    _ = 2 / (m.natAbs : ℝ) := by ring
+
+/-- The dyadic shells partition the nonzero frequency set. -/
+theorem sum_shells_eq_sum_nonzero (n : ℕ) (g : ℤ → ℝ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        ∑ m ∈ dilatedModelFrequencyShell n ℓ, g m) =
+      ∑ m ∈ dilatedModelNonzeroFrequencySet n, g m := by
+  trans ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+      ∑ m ∈ (dilatedModelNonzeroFrequencySet n).filter
+        (fun m => Nat.log 2 m.natAbs = ℓ), g m
+  · rfl
+  · refine Finset.sum_fiberwise_of_maps_to ?_ g
+    intro m hm
+    obtain ⟨hmIcc, _⟩ := Finset.mem_filter.mp hm
+    obtain ⟨hmlo, hmhi⟩ := Finset.mem_Icc.mp hmIcc
+    have henv : m.natAbs ≤ 2 * dilatedModelFrequencyEnvelope n := by
+      have hhi : (m : ℤ) ≤ ((2 * dilatedModelFrequencyEnvelope n : ℕ) : ℤ) := by
+        exact_mod_cast hmhi
+      have hlo : -((2 * dilatedModelFrequencyEnvelope n : ℕ) : ℤ) ≤ (m : ℤ) := by omega
+      have habs : |(m : ℤ)| ≤ ((2 * dilatedModelFrequencyEnvelope n : ℕ) : ℤ) :=
+        abs_le.mpr ⟨hlo, hhi⟩
+      have hnat : (m.natAbs : ℤ) = |(m : ℤ)| := (Int.abs_eq_natAbs m).symm
+      have hle : (m.natAbs : ℤ) ≤ ((2 * dilatedModelFrequencyEnvelope n : ℕ) : ℤ) := by
+        rw [hnat]; exact habs
+      omega
+    simp only [Finset.mem_range, dilatedModelFrequencyShellCount]
+    have hlog : Nat.log 2 m.natAbs ≤ Nat.log 2 (2 * dilatedModelFrequencyEnvelope n) :=
+      Nat.log_mono_right henv
+    omega
+
+/-- **The `ℓ¹`-to-`ℓ²` reduction.**  The dyadically weighted `ℓ¹` sum over the frequency shells is
+bounded by twice the `ℓ²` norm times the square root of the reciprocal-square sum. -/
+theorem sum_shell_l1_div_pow_le_l2 (n : ℕ) (f : ℤ → ℂ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ) ≤
+      2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+        Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) := by
+  have hstep1 :
+      (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ) ≤
+        ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          ∑ m ∈ dilatedModelFrequencyShell n ℓ, (2 / |(m : ℝ)|) * ‖f m‖ := by
+    apply Finset.sum_le_sum
+    intro ℓ _
+    rw [Finset.sum_div]
+    apply Finset.sum_le_sum
+    intro m hm
+    have h := one_div_two_pow_le_two_div_abs hm
+    have hnn : 0 ≤ ‖f m‖ := norm_nonneg _
+    calc
+      ‖f m‖ / (2 : ℝ) ^ ℓ = (1 / (2 : ℝ) ^ ℓ) * ‖f m‖ := by ring
+      _ ≤ (2 / |(m : ℝ)|) * ‖f m‖ := mul_le_mul_of_nonneg_right h hnn
+  have hstep2 :
+      (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          ∑ m ∈ dilatedModelFrequencyShell n ℓ, (2 / |(m : ℝ)|) * ‖f m‖) =
+        2 * ∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ * (1 / |(m : ℝ)|) := by
+    rw [sum_shells_eq_sum_nonzero n (fun m => (2 / |(m : ℝ)|) * ‖f m‖)]
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro m _
+    ring
+  have hcs :
+      (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ * (1 / |(m : ℝ)|)) ^ 2 ≤
+        (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+          (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) :=
+    Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  have hcs' :
+      (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ * (1 / |(m : ℝ)|)) ≤
+        Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+          Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) := by
+    have hnn1 : 0 ≤ ∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2 :=
+      Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hnn2 : 0 ≤ ∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2 :=
+      Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hnn3 : 0 ≤ ∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ * (1 / |(m : ℝ)|) :=
+      Finset.sum_nonneg fun _ _ => mul_nonneg (norm_nonneg _) (by positivity)
+    have hsqrt := Real.sqrt_le_sqrt hcs
+    rwa [Real.sqrt_mul hnn1, Real.sqrt_sq hnn3] at hsqrt
+  calc
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ)
+      ≤ ∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+          ∑ m ∈ dilatedModelFrequencyShell n ℓ, (2 / |(m : ℝ)|) * ‖f m‖ := hstep1
+    _ = 2 * ∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ * (1 / |(m : ℝ)|) := hstep2
+    _ ≤ 2 * (Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+          Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2)) := by
+      linarith
+    _ = 2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+          Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) := by ring
+
 end B1B1Port
