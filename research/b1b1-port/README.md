@@ -12345,3 +12345,101 @@ shows that absolute-value majorants lose essential cancellation, but **no common
 three `hmain` inputs — or between them and `hlarge` — has been proved.**  A quantitative
 truncated-Möbius estimate may well be useful, especially for the tail, but the binary correlation, the
 principal minor-arc integral, and the large-modulus dispersion remain distinct analytic obligations.
+
+## Milestone 233: audit of the three supported lemmas against the `hmain` inputs — no route closes
+
+Three trusted modules were offered as candidate tools for `hmain`:
+`Conjectures.Goldbach.SharpSingularSeriesRatios`, `Conjectures.Goldbach.SelbergSharpLargeSieve`,
+`Conjectures.Goldbach.ChowlaMajorArcBilinearForm`.  All three are in `verified-imports.json`.
+**None of them closes any of the three `hmain` inputs.**  README-only; `b1b1_port.lean` is unchanged
+(28 244 lines, 0 real `sorry`), so the M230 build and its axiom audit stand.
+
+### 233.1 `SharpSingularSeriesRatios` — different object, no bridge found
+
+The module's main theorem bundles sharp ratio constants for the **twisted** Goldbach singular series
+`S(α,β,m)` (an infinite series over `q`, twisted by primitive Dirichlet characters `α, β` of
+conductors `r, s`) against the untwisted `O(m) = S(1,1,m)`:
+
+```text
+(∀ K, (∀ r s α β, α.IsPrimitive → β.IsPrimitive → ∀ m, 0 < m → Even m → ¬X α β m →
+  ‖S α β m‖ ≤ K·‖O m‖) ↔ √5/3 ≤ K)
+∧ (∀ r χ ψ, χ.IsPrimitive → ψ.IsPrimitive → χ*ψ = 1 → ∀ m, … → 3·‖S χ ψ m‖ ≤ ‖O m‖)
+∧ (∀ p prime ≥ 3, ∃ χ quadratic mod p, ∀ m, … → (p−2)·‖S χ P m‖ = ‖O m‖ ∧ (p−2)·‖S χ χ m‖ = ‖O m‖)
+```
+
+plus a Pintz-type explicit-formula count bound.
+
+**What `hmain` needs** is a bound or normalisation on
+`GoldbachExplicitModeledMajor.coefficient q n = BandTail.F n q / q`, a **single-modulus real number**
+already bounded by `1/φ(q)` (`dilatedModelHarmonicCoeff_abs_le`), with `BandTail.F n q = q·(coefficient q n).re`.
+
+These are different objects: a global character-twisted series versus a per-modulus coefficient.  The
+sharp constants `√5/3`, `1/3`, `1/(p−2)` describe how much a *twist contracts the whole series*; they
+say nothing directly about one local factor.  A "principal-coefficient normalisation lemma" would need
+an identity relating `coefficient q n` to a local factor of `O(m)` — **no such identity was found.**
+The module's local structure (`coefficient_prime_product`, `coefficient_not_squarefree`, `F_mult`)
+exists, but nothing bridges it to `S`.
+
+### 233.2 `SelbergSharpLargeSieve` — right family, wrong order
+
+The statement is exactly the Selberg large sieve:
+
+```text
+∀ M N x δ a, 0 < δ →
+  (∀ i ≠ j, δ ≤ |x i − x j − round(x i − x j)|) →
+  (∑ i, ‖∑ k ∈ range (N+1), a k · e(k·x i)‖²) ≤ (N + max 1 (2/δ)) · ∑ k ∈ range (N+1), ‖a k‖²
+```
+
+It bounds the **discrete `L²` of an exponential sum at `δ`-separated points**.  Checked against each
+input:
+
+* **`DenominatorTailInput`** — M231/M232 showed the `ℓ²` route is lossy by `~√n/log n` there, and the
+  tail needs the `1/|m|`-weighted `ℓ¹` sum.  `ℓ²` energy machinery is not what it needs.
+* **`SignedPrimeCorrelationInput`** — a binary anti-diagonal correlation
+  `Σ_{a,a'} w_a w_{a'} Σ_{j,k} [a·j + a'·k = n]·(Λ(j)Λ(k) − 1)`, not an evaluation of an exponential
+  sum at separated points.  Same *family* (second moment), different object.
+* **`PrincipalArcDeviationInput`** — this is the closest, but the order is wrong.  The deviation is
+  `∫_{complement} G(t)²·e(−nt) dt` with `G(t) = Σ_a w_a Σ_{U<j≤n/a} e(a·j·t)`.  Its absolute-value
+  majorant is `∫|G|²`, and Parseval gives `∫_0^1|G|² = Σ_a w_a²·(n/a)`.  Measured (conditional
+  heuristic, real cutoffs):
+
+  | `n` | `U` | `L` | `Σ_a w_a²·(n/a)` | `/n` |
+  |---|---|---|---|---|
+  | 10⁴ | 1 | 10 | 19 289.68 | 1.9290 |
+  | 10⁶ | 2 | 31 | 1 368 130.70 | 1.3681 |
+  | 10⁹ | 3 | 177 | 1 992 225 845.06 | 1.9922 |
+  | 10¹² | 5 | 1 000 | 3 355 969 921 502.69 | 3.3560 |
+
+  So `∫|G|² ≈ n·log(L/U)`, already over the `o(n)` budget by `log n` — before any large sieve.  And
+  the large sieve *loses* relative to Parseval: with `δ ~ 1/B² = n^{−2/3}` and `N ~ n`, the factor is
+  `N + 2/δ ~ n`, so it is worse than the Parseval value by a factor `~n`.  The genuine need is
+  `∫|G|⁴`, or cancellation of `e(−nt)` against `G²` — a minor-arc problem the large sieve does not
+  address.
+
+### 233.3 `ChowlaMajorArcBilinearForm` — a template with different geometry
+
+The conclusion is `‖S_Y_maj‖ ≤ C·M·N₀·Y/L^{A_Q}` for a major-arc bilinear form with smooth weights
+`η, ψ`, over
+
+```text
+M_arc = {θ ∈ [0,1] | ∃ q ≤ ⌊L^{A₀}⌋₊, ∃ j ∈ Icc (−q) (2q), gcd j q = 1, |θ − j/q| ≤ 2·L^{A₀}/Y}
+```
+
+Its geometry (`q ≤ L^{A₀}`, radius `2L^{A₀}/Y`) and its objects (smoothed bilinear form with `β`-weights)
+differ from ours (`q ≤ cutoffB n = n^{1/3}`, radius `cutoffH n/(q·n)`).  It is a **methodological
+template**, not a usable lemma.
+
+### 233.4 Position
+
+`hmain` still has three open analytic inputs, unchanged and unreduced:
+
+| input | obstruction | does any of the three help? |
+|---|---|---|
+| `SignedPrimeCorrelationInput` | second-moment/dispersion for a binary anti-diagonal correlation | no — different object |
+| `DenominatorTailInput` | joint-mode estimate against sinc kernels; absolute-value majorants lose essential cancellation | no — `ℓ²` is lossy here (M231/M232) |
+| `PrincipalArcDeviationInput` | minor-arc integral of `G²e(−nt)`; `∫\|G\|²` alone is `n·log n` | no — right family, wrong order |
+
+`SharpSingularSeriesRatios` needs an identity to `coefficient q n` that was not found;
+`SelbergSharpLargeSieve` is a second-moment tool of the right kind but the wrong order for every
+input; `ChowlaMajorArcBilinearForm` is a template with different geometry.  `hlarge` remains
+separately open and was not reduced by any of them either.
