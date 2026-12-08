@@ -28072,4 +28072,173 @@ theorem sum_shell_l1_div_pow_le_l2 (n : ℕ) (f : ℤ → ℂ) :
     _ = 2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
           Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) := by ring
 
+
+/-! ### Milestone 230: the reciprocal-square constant is `π²/3`
+
+M229 reduced the dyadic `ℓ¹` sum to `2·‖f‖_{ℓ²}·(Σ_{m ≠ 0} 1/|m|²)^{1/2}`.  This milestone bounds the
+reciprocal-square factor by `π²/3`, so the whole factor is `π/√3 ≈ 1.81` — an `O(1)` constant.
+
+The one-sided input is `hasSum_zeta_two : HasSum (fun n => 1/n²) (π²/6)`
+(`Mathlib/NumberTheory/ZetaValues.lean`, root namespace); the two-sided frequency set contributes each
+`k` at most twice (`k` and `−k`), hence `2·π²/6 = π²/3`.
+
+Landmine: `Int.natAbs_of_nonneg : 0 ≤ a → ↑a.natAbs = a` is an equality in `ℤ`, and
+`Int.toNat_of_nonneg` is the same shape.  Neither is a `ℕ`-valued rewriting, and `(m : ℕ)` for
+`m : ℤ` *is* `m.toNat`, so a statement like `m.toNat = (m : ℕ)` is vacuous.  Use `natAbs` on both
+signs and cast to `ℤ` before rewriting. -/
+
+/-- One-sided reciprocal-square bound: `Σ_{k=1}^{M} 1/k² ≤ π²/6`. -/
+theorem sum_Icc_inv_sq_le_zeta_two (M : ℕ) :
+    (∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2) ≤ Real.pi ^ 2 / 6 := by
+  have htsum : (∑' k : ℕ, (1 : ℝ) / (k : ℝ) ^ 2) = Real.pi ^ 2 / 6 :=
+    (hasSum_zeta_two).tsum_eq
+  calc (∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2)
+      ≤ ∑' k : ℕ, (1 : ℝ) / (k : ℝ) ^ 2 :=
+        (hasSum_zeta_two).summable.sum_le_tsum (Finset.Icc 1 M) (fun k _ => by positivity)
+    _ = Real.pi ^ 2 / 6 := htsum
+
+/-- For a finset of **positive** integers with `m.natAbs ≤ M`, the reciprocal-square sum is at most
+`Σ_{k=1}^{M} 1/k²`. -/
+theorem sum_pos_inv_sq_le {S : Finset ℤ} {M : ℕ}
+    (hpos : ∀ m ∈ S, 0 < m) (habs : ∀ m ∈ S, m.natAbs ≤ M) :
+    (∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2) ≤ ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2 := by
+  have hinj : Set.InjOn (fun m : ℤ => m.natAbs) (S : Set ℤ) := by
+    intro m₁ hm₁ m₂ hm₂ h
+    simp only [Finset.mem_coe] at hm₁ hm₂
+    dsimp at h
+    have h' : (m₁.natAbs : ℤ) = (m₂.natAbs : ℤ) := by exact_mod_cast h
+    rw [Int.natAbs_of_nonneg (hpos m₁ hm₁).le, Int.natAbs_of_nonneg (hpos m₂ hm₂).le] at h'
+    exact h'
+  have hsub : S.image (fun m : ℤ => m.natAbs) ⊆ Finset.Icc 1 M := by
+    intro k hk
+    obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hk
+    simp only [Finset.mem_Icc]
+    refine ⟨Int.natAbs_pos.mpr ?_, habs m hm⟩
+    have := hpos m hm
+    omega
+  have hrew : (∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2) =
+      ∑ k ∈ S.image (fun m : ℤ => m.natAbs), (1 : ℝ) / (k : ℝ) ^ 2 := by
+    rw [Finset.sum_image hinj]
+    apply Finset.sum_congr rfl
+    intro m _
+    have hsq : (m : ℝ) ^ 2 = (m.natAbs : ℝ) ^ 2 := by
+      calc (m : ℝ) ^ 2 = |(m : ℝ)| ^ 2 := (sq_abs _).symm
+        _ = (m.natAbs : ℝ) ^ 2 := by
+          congr 1
+          rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+    rw [hsq]
+  rw [hrew]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun k _ _ => by positivity)
+
+/-- For a finset of **negative** integers with `m.natAbs ≤ M`, the reciprocal-square sum is at most
+`Σ_{k=1}^{M} 1/k²`. -/
+theorem sum_neg_inv_sq_le {S : Finset ℤ} {M : ℕ}
+    (hneg : ∀ m ∈ S, m < 0) (habs : ∀ m ∈ S, m.natAbs ≤ M) :
+    (∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2) ≤ ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2 := by
+  have hinj : Set.InjOn (fun m : ℤ => m.natAbs) (S : Set ℤ) := by
+    intro m₁ hm₁ m₂ hm₂ h
+    simp only [Finset.mem_coe] at hm₁ hm₂
+    dsimp at h
+    have h' : (m₁.natAbs : ℤ) = (m₂.natAbs : ℤ) := by exact_mod_cast h
+    have e₁ : (m₁.natAbs : ℤ) = -m₁ := by
+      rw [← Int.natAbs_neg]
+      exact Int.natAbs_of_nonneg (by have := hneg m₁ hm₁; omega)
+    have e₂ : (m₂.natAbs : ℤ) = -m₂ := by
+      rw [← Int.natAbs_neg]
+      exact Int.natAbs_of_nonneg (by have := hneg m₂ hm₂; omega)
+    rw [e₁, e₂] at h'
+    omega
+  have hsub : S.image (fun m : ℤ => m.natAbs) ⊆ Finset.Icc 1 M := by
+    intro k hk
+    obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hk
+    simp only [Finset.mem_Icc]
+    refine ⟨Int.natAbs_pos.mpr ?_, habs m hm⟩
+    have := hneg m hm
+    omega
+  have hrew : (∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2) =
+      ∑ k ∈ S.image (fun m : ℤ => m.natAbs), (1 : ℝ) / (k : ℝ) ^ 2 := by
+    rw [Finset.sum_image hinj]
+    apply Finset.sum_congr rfl
+    intro m _
+    have hsq : (m : ℝ) ^ 2 = (m.natAbs : ℝ) ^ 2 := by
+      calc (m : ℝ) ^ 2 = |(m : ℝ)| ^ 2 := (sq_abs _).symm
+        _ = (m.natAbs : ℝ) ^ 2 := by
+          congr 1
+          rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+    rw [hsq]
+  rw [hrew]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun k _ _ => by positivity)
+
+/-- **The reciprocal-square constant.**  Over the nonzero frequency set, the reciprocal-square sum is
+at most `π²/3`, so M229's factor `(Σ 1/|m|²)^{1/2}` is at most `π/√3`. -/
+theorem sum_nonzeroFrequencySet_inv_abs_sq_le (n : ℕ) :
+    (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) ≤ Real.pi ^ 2 / 3 := by
+  set S := dilatedModelNonzeroFrequencySet n
+  set E := dilatedModelFrequencyEnvelope n
+  have hrew : (∑ m ∈ S, (1 / |(m : ℝ)|) ^ 2) = ∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2 := by
+    apply Finset.sum_congr rfl
+    intro m _
+    rw [div_pow, one_pow, sq_abs]
+  rw [hrew]
+  have hsplit : S = S.filter (fun m => 0 < m) ∪ S.filter (fun m => m < 0) := by
+    ext m
+    simp only [Finset.mem_union, Finset.mem_filter]
+    constructor
+    · intro hm
+      have hm0 : m ≠ 0 := (Finset.mem_filter.mp hm).2
+      rcases lt_or_gt_of_ne hm0 with h | h
+      · exact Or.inr ⟨hm, h⟩
+      · exact Or.inl ⟨hm, h⟩
+    · rintro (⟨hm, _⟩ | ⟨hm, _⟩) <;> exact hm
+  have hdisj : Disjoint (S.filter (fun m => 0 < m)) (S.filter (fun m => m < 0)) := by
+    rw [Finset.disjoint_left]
+    intro m hm1 hm2
+    simp only [Finset.mem_filter] at hm1 hm2
+    omega
+  have hbounds : ∀ m ∈ S, m.natAbs ≤ 2 * E := by
+    intro m hm
+    have hIcc := (Finset.mem_filter.mp hm).1
+    obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.mp hIcc
+    have h1 : (m : ℤ) ≤ ((2 * E : ℕ) : ℤ) := by exact_mod_cast hhi
+    have h2 : (-(E : ℤ)) ≤ (m : ℤ) := hlo
+    have h3 : |(m : ℤ)| ≤ ((2 * E : ℕ) : ℤ) := abs_le.mpr ⟨by omega, h1⟩
+    have h4 : (m.natAbs : ℤ) = |(m : ℤ)| := (Int.abs_eq_natAbs m).symm
+    omega
+  have hpos : (∑ m ∈ S.filter (fun m => 0 < m), (1 : ℝ) / (m : ℝ) ^ 2) ≤
+      ∑ k ∈ Finset.Icc 1 (2 * E), (1 : ℝ) / (k : ℝ) ^ 2 :=
+    sum_pos_inv_sq_le (fun m hm => (Finset.mem_filter.mp hm).2)
+      (fun m hm => hbounds m (Finset.mem_filter.mp hm).1)
+  have hneg : (∑ m ∈ S.filter (fun m => m < 0), (1 : ℝ) / (m : ℝ) ^ 2) ≤
+      ∑ k ∈ Finset.Icc 1 (2 * E), (1 : ℝ) / (k : ℝ) ^ 2 :=
+    sum_neg_inv_sq_le (fun m hm => (Finset.mem_filter.mp hm).2)
+      (fun m hm => hbounds m (Finset.mem_filter.mp hm).1)
+  have hz : (∑ k ∈ Finset.Icc 1 (2 * E), (1 : ℝ) / (k : ℝ) ^ 2) ≤ Real.pi ^ 2 / 6 :=
+    sum_Icc_inv_sq_le_zeta_two (2 * E)
+  rw [hsplit, Finset.sum_union hdisj]
+  calc (∑ m ∈ S.filter (fun m => 0 < m), (1 : ℝ) / (m : ℝ) ^ 2) +
+        (∑ m ∈ S.filter (fun m => m < 0), (1 : ℝ) / (m : ℝ) ^ 2)
+      ≤ (∑ k ∈ Finset.Icc 1 (2 * E), (1 : ℝ) / (k : ℝ) ^ 2) +
+        (∑ k ∈ Finset.Icc 1 (2 * E), (1 : ℝ) / (k : ℝ) ^ 2) := add_le_add hpos hneg
+    _ = 2 * (∑ k ∈ Finset.Icc 1 (2 * E), (1 : ℝ) / (k : ℝ) ^ 2) := by ring
+    _ ≤ 2 * (Real.pi ^ 2 / 6) := by linarith
+    _ = Real.pi ^ 2 / 3 := by ring
+
+
+/-- **The usable form.**  Combining M229's `ℓ¹`-to-`ℓ²` reduction with the `π²/3` constant, the
+dyadic `ℓ¹` sum over the frequency shells is bounded by twice the `ℓ²` norm times `√(π²/3)`. -/
+theorem sum_shell_l1_div_pow_le_two_sqrt_pi_sq_div_three (n : ℕ) (f : ℤ → ℂ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ) ≤
+      2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+        Real.sqrt (Real.pi ^ 2 / 3) := by
+  calc (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ)
+      ≤ 2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+          Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) :=
+        sum_shell_l1_div_pow_le_l2 n f
+    _ ≤ 2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+          Real.sqrt (Real.pi ^ 2 / 3) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        exact Real.sqrt_le_sqrt (sum_nonzeroFrequencySet_inv_abs_sq_le n)
+
 end B1B1Port

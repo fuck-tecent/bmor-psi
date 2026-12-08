@@ -12079,3 +12079,96 @@ Landmines:
 * `rw [Int.abs_eq_natAbs, Int.cast_natCast]` on `(m.natAbs : ℤ) = |(m : ℤ)|` fails on the *second*
   rewrite: the first already produces `↑m.natAbs = ↑m.natAbs`.  Use the lemma as a term instead,
   `(Int.abs_eq_natAbs m).symm`.
+
+## Milestone 230: the reciprocal-square constant is `π²/3`
+
+M229 reduced the dyadic `ℓ¹` sum to `2·‖f‖_{ℓ²}·(Σ_{m ≠ 0} 1/|m|²)^{1/2}`.  This milestone bounds the
+reciprocal-square factor, so the whole factor is `π/√3 ≈ 1.81` — an `O(1)` constant.
+
+### 230.1 The one-sided input
+
+```lean
+theorem sum_Icc_inv_sq_le_zeta_two (M : ℕ) :
+    (∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2) ≤ Real.pi ^ 2 / 6
+```
+
+from `Real.hasSum_zeta_two : HasSum (fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 2) (π ^ 2 / 6)`
+(`Mathlib/NumberTheory/ZetaValues.lean`), via `HasSum.tsum_eq` and
+`Summable.sum_le_tsum (s) (fun k _ => by positivity)`.
+
+### 230.2 The two-sided reduction
+
+```lean
+theorem sum_pos_inv_sq_le {S : Finset ℤ} {M : ℕ}
+    (hpos : ∀ m ∈ S, 0 < m) (hhi : ∀ m ∈ S, m ≤ (M : ℤ)) :
+    (∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2) ≤ ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2
+
+theorem sum_neg_inv_sq_le {S : Finset ℤ} {M : ℕ}
+    (hneg : ∀ m ∈ S, m < 0) (habs : ∀ m ∈ S, m.natAbs ≤ M) :
+    (∑ m ∈ S, (1 : ℝ) / (m : ℝ) ^ 2) ≤ ∑ k ∈ Finset.Icc 1 M, (1 : ℝ) / (k : ℝ) ^ 2
+```
+
+Each is `Finset.sum_image` with `Set.InjOn` — `m ↦ m.toNat` on positives, `m ↦ m.natAbs` on negatives —
+followed by `Finset.sum_le_sum_of_subset_of_nonneg`.  The image lands in `Icc 1 M` because the
+hypothesis bounds `m` (resp. `m.natAbs`) by `M`.
+
+### 230.3 The constant
+
+```lean
+theorem sum_nonzeroFrequencySet_inv_abs_sq_le (n : ℕ) :
+    (∑ m ∈ dilatedModelNonzeroFrequencySet n, (1 / |(m : ℝ)|) ^ 2) ≤ Real.pi ^ 2 / 3
+```
+
+The nonzero frequency set is `(Icc (−E) (2E)).filter (m ≠ 0)` with
+`E = dilatedModelFrequencyEnvelope n`, so it splits into positives (`m ≤ 2E`) and negatives
+(`|m| ≤ E ≤ 2E`).  Each side is at most `Σ_{k=1}^{2E} 1/k² ≤ π²/6`, and the two-sided total is
+`2·π²/6 = π²/3`.  The rewrite `(1/|m|)² = 1/m²` uses `div_pow`, `one_pow` and `sq_abs`.
+
+### 230.4 Consequence for `DenominatorTailInput`
+
+Combined with M229, the dyadic `ℓ¹` sum is now
+
+```text
+Σ_ℓ (Σ_{m ∈ shell ℓ} ‖f m‖) / 2^ℓ   ≤   (2π/√3) · ‖f‖_{ℓ²}
+```
+
+so the only outstanding estimate for the tail is the **`ℓ²` (Parseval) bound on the model's coprime
+and exceptional joint modes** — M229 §229.3 item (b).  The `O(1)` constant is settled.
+
+### 230.5 The usable form (proved)
+
+```lean
+theorem sum_shell_l1_div_pow_le_two_sqrt_pi_sq_div_three (n : ℕ) (f : ℤ → ℂ) :
+    (∑ ℓ ∈ Finset.range (dilatedModelFrequencyShellCount n),
+        (∑ m ∈ dilatedModelFrequencyShell n ℓ, ‖f m‖) / (2 : ℝ) ^ ℓ) ≤
+      2 * Real.sqrt (∑ m ∈ dilatedModelNonzeroFrequencySet n, ‖f m‖ ^ 2) *
+        Real.sqrt (Real.pi ^ 2 / 3)
+```
+
+M229 composed with the `π²/3` constant.  So the tail's `ℓ¹` dyadic sum is now controlled by
+`2·√(π²/3) ≈ 3.63` times the `ℓ²` norm — the `O(1)` constant is settled and the only outstanding
+estimate is the **`ℓ²` (Parseval) bound on the model's coprime and exceptional joint modes**.
+
+### 230.6 Verification
+
+* `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0, 0 errors** (three iterations).
+* `b1b1_port.lean` 28 244 lines, **0 real `sorry`**; namespace balance 16 opens / 16 ends.
+* No new imports; community closure unchanged.
+* `#print axioms` on `sum_nonzeroFrequencySet_inv_abs_sq_le`,
+  `sum_shell_l1_div_pow_le_two_sqrt_pi_sq_div_three` and `sum_Icc_inv_sq_le_zeta_two`: each
+  `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`, no `Lean.ofReduceBool`,
+  no `Lean.trustCompiler`.
+
+Landmines:
+
+* `hasSum_zeta_two` is in the **root** namespace (`Mathlib/NumberTheory/ZetaValues.lean`), not
+  `Real.hasSum_zeta_two`.  Dot notation on a theorem name needs parentheses:
+  `(hasSum_zeta_two).tsum_eq`, `(hasSum_zeta_two).summable.sum_le_tsum …`.
+* `Int.natAbs_of_nonneg : 0 ≤ a → ↑a.natAbs = a` and `Int.toNat_of_nonneg` are equalities **in `ℤ`**,
+  not `ℕ`.  And `(m : ℕ)` for `m : ℤ` *is* `m.toNat`, so a statement like `m.toNat = (m : ℕ)` is
+  vacuous.  Use `natAbs` on both signs, cast the injectivity equation to `ℤ`, and only then rewrite.
+* `rw [Int.abs_eq_natAbs, Int.cast_natCast]` on `(m.natAbs : ℤ) = |(m : ℤ)|` fails on the *second*
+  rewrite — the first already produces `↑m.natAbs = ↑m.natAbs`.  Use `(Int.abs_eq_natAbs m).symm` as a
+  term.
+* `Set.InjOn` hypotheses arrive beta-unreduced as `(fun m => m.natAbs) m₁ = (fun m => m.natAbs) m₂`;
+  `dsimp at h` before rewriting.
