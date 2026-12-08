@@ -11873,3 +11873,109 @@ Landmine: `‖coefficient q n‖ ≤ 1/φ(q)` needs the coefficient to be a *rea
 `Complex.norm_real` applies; `dilatedModelCoefficient_eq_harmonic` supplies exactly that
 (`coefficient q n = ((BandTail.F n q / q : ℝ) : ℂ)`), and `Real.norm_eq_abs` finishes the bridge to
 `dilatedModelHarmonicCoeff_abs_le`, which is stated with `|·|` rather than `‖·‖`.
+
+## Milestone 228: lifting the exceptional/generic factorisation to the joint mode
+
+M227 isolated the coprime `1/φ(q)` factor.  The exceptional modes cannot reuse it, because their
+reduced modulus `dilatedModulus q a = q / gcd a q` is a proper divisor of `q` whenever `a` is not
+coprime to `q`.  M139 already had the gcd/reduced-modulus factorisation at the **arithmetic-pair**
+level; this milestone lifts it to the **joint mode**.
+
+### 228.1 The lift from atom scalars to arithmetic pairs
+
+```lean
+theorem dilatedModelJointMode_mul_phase_eq_arithmeticPair_sum (n q : ℕ) (m : ℤ) :
+    dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                dilatedModelArithmeticPair n q a a'
+            else 0
+
+theorem dilatedModelCoprimeJointMode_mul_phase_eq_arithmeticPair_sum (n q : ℕ) (m : ℤ) : …
+```
+
+The key step is `dilatedModelAtomScalar_eq_factor`
+(`atomScalar n q a j = w_a · localFactor q a · support n a j`) together with the definition
+`arithmeticPair n q a a' = (w_a · localFactor q a) · (w_{a'} · localFactor q a') · ram_q(−n)`.
+So the mode times its phase is a sum of **support factors times arithmetic pairs** — the object M139's
+multiplicativity and exceptional/generic machinery is stated on.
+
+### 228.2 The exceptional joint mode, without a `μ(q)/φ(q)` factor
+
+```lean
+theorem dilatedModelExceptionalJointMode_mul_phase_eq_arithmeticPair_diff (n q : ℕ) (m : ℤ) :
+    dilatedModelExceptionalJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      (all-atom arithmetic-pair sum) − (atom-coprime arithmetic-pair sum)
+```
+
+`dilatedModelExceptionalJointMode` is *defined* as `M − coprime`, so no finset splitting is needed —
+the two lifted identities subtract directly.  No common `μ(q)/φ(q)` factor is available on this side.
+
+### 228.3 The exceptional/generic lift, reduced modulus explicit
+
+```lean
+theorem dilatedModelJointMode_mul_phase_eq_exceptional_classical
+    (n q : ℕ) (hq : 0 < q) (m : ℤ) :
+    dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      ∑ a ∈ …, ∑ a' ∈ …, ∑ j, ∑ k,
+        if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+          dilatedModelSupport n a j * dilatedModelSupport n a' k *
+            ((lowMoebiusWeight U a : ℂ) * (lowMoebiusWeight U a' : ℂ) *
+              dilatedModelReducedPair n (dilatedModelExceptionalPart q a a') a a' *
+              GoldbachExplicitModeledMajor.coefficient (dilatedModelGenericPart q a a') n)
+        else 0
+```
+
+from `dilatedModelArithmeticPair_eq_exceptional_mul_classical`.  With
+`d = dilatedModelExceptionalPart q a a'` and `r = dilatedModelGenericPart q a a'`, `d · r = q`
+(`dilatedModelExceptionalPart_mul_genericPart`) and `d.Coprime r`.  On the coprime side `d = 1` and
+`r = q`, which is exactly why `dilatedModelCoprimeJointMode_mul_phase` collapses to
+`coefficient q n · coprimeUnitJointMode`; off the coprime side the reduced modulus `d` is explicit.
+
+### 228.4 The exceptional dyadic mass in those coordinates
+
+```lean
+theorem exceptionalDyadicMass_eq_arithmeticPair_shell (n q ℓ : ℕ) :
+    exceptionalDyadicMass n q ℓ =
+      ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+        ‖(all-atom arithmetic-pair sum at m) − (atom-coprime arithmetic-pair sum at m)‖
+```
+
+### 228.5 What remains, and an honest size caveat
+
+Both masses are now in coordinates where the singular-series machinery applies, but **no estimate
+follows yet**:
+
+1. **`coprimeUnitDyadicMass`** (M227) still has no bound — it is the Dirichlet-kernel convolution
+   `dilatedModelCoprimeUnitJointMode`.
+2. **`exceptionalDyadicMass`** now has the reduced modulus explicit, but the size comparison against
+   the coprime part is *not* obviously favourable.  For an atom `a` sharing a prime with `q`, the
+   coefficient becomes `coefficient r n` with `r = q / d`, and `1/φ(r) ≥ 1/φ(q)` — i.e. **larger**
+   per term, not smaller.  What is smaller is the number of such atoms: roughly
+   `lowCut n · (1 − φ(q)/q) ≈ lowCut n · Σ_{p ∣ q} 1/p`.  Whether the product still beats the coprime
+   contribution is an open question, not something this milestone establishes.
+
+So the plan's step 3 ("if the exceptional estimate is crude but smaller than the coprime main
+contribution, the tail may still close") is **not yet verified**.  The honest position is that the
+coordinates are right and the estimate is outstanding.
+
+### 228.6 Verification
+
+* `lake env lean ../research/b1b1-port/b1b1_port.lean` → **exit 0, 0 errors** (one iteration: a
+  redundant `ring` after a `rw` that had already closed the goal).
+* `b1b1_port.lean` 27 944 lines, **0 real `sorry`**; namespace balance 16 opens / 16 ends.
+* No new imports; community closure unchanged.
+* `#print axioms` on `dilatedModelJointMode_mul_phase_eq_exceptional_classical`,
+  `dilatedModelExceptionalJointMode_mul_phase_eq_arithmeticPair_diff`,
+  `dilatedModelJointMode_mul_phase_eq_arithmeticPair_sum` and
+  `exceptionalDyadicMass_eq_arithmeticPair_shell`: each
+  `[propext, Classical.choice, Quot.sound]`.  No `sorryAx`, no `Lean.ofReduceBool`,
+  no `Lean.trustCompiler`.
+
+Landmine: in `dilatedModelJointMode_mul_phase_eq_exceptional_classical`,
+`rw [dilatedModelArithmeticPair_eq_exceptional_mul_classical n q a a' hq]` closes the goal outright,
+so a following `ring` errors "No goals to be solved" — the recurring landmine.  The statement is
+exactly the rewrite, so no rearrangement is needed.

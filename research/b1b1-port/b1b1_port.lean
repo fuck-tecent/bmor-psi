@@ -27785,4 +27785,160 @@ theorem exceptionalDyadicMass_nonneg (n q ℓ : ℕ) : 0 ≤ exceptionalDyadicMa
   unfold exceptionalDyadicMass
   exact Finset.sum_nonneg fun _ _ => norm_nonneg _
 
+
+/-! ### Milestone 228: lifting the exceptional/generic factorisation to the joint mode
+
+M227 isolated the coprime `1/φ(q)` factor.  The exceptional modes cannot reuse it, because their
+reduced modulus `dilatedModulus q a = q / gcd a q` is a proper divisor of `q`.  M139 already has the
+gcd/reduced-modulus factorisation at the **arithmetic-pair** level:
+
+```text
+dilatedModelArithmeticPair n q a a'
+  = (lowMoebiusWeight U a · lowMoebiusWeight U a')
+    · dilatedModelReducedPair n (dilatedModelExceptionalPart q a a') a a'
+    · GoldbachExplicitModeledMajor.coefficient (dilatedModelGenericPart q a a') n
+```
+
+with `dilatedModelExceptionalPart_mul_genericPart : d · r = q`.  This milestone lifts that to the
+**joint mode**, so the exceptional dyadic mass can be tracked with the reduced modulus explicit. -/
+
+/-- The joint mode times its Ramanujan phase is a sum of support factors times arithmetic pairs.  This
+is the lift from `dilatedModelAtomScalar` to `dilatedModelArithmeticPair`. -/
+theorem dilatedModelJointMode_mul_phase_eq_arithmeticPair_sum (n q : ℕ) (m : ℤ) :
+    dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                dilatedModelArithmeticPair n q a a'
+            else 0 := by
+  unfold dilatedModelJointMode
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a' _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro k _
+  by_cases h : ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m
+  · simp only [h, ↓reduceIte]
+    rw [dilatedModelAtomScalar_eq_factor, dilatedModelAtomScalar_eq_factor]
+    unfold dilatedModelArithmeticPair
+    ring
+  · simp only [h, ↓reduceIte]
+    ring
+
+/-- The same lift on the atom-coprime part. -/
+theorem dilatedModelCoprimeJointMode_mul_phase_eq_arithmeticPair_sum (n q : ℕ) (m : ℤ) :
+    dilatedModelCoprimeJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      ∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => a.Coprime q),
+        ∑ a' ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a' => a'.Coprime q),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                dilatedModelArithmeticPair n q a a'
+            else 0 := by
+  unfold dilatedModelCoprimeJointMode
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a' _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro k _
+  by_cases h : ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m
+  · simp only [h, ↓reduceIte]
+    rw [dilatedModelAtomScalar_eq_factor, dilatedModelAtomScalar_eq_factor]
+    unfold dilatedModelArithmeticPair
+    ring
+  · simp only [h, ↓reduceIte]
+    ring
+
+/-- **The exceptional joint mode in arithmetic-pair coordinates**: the all-atom sum minus the
+atom-coprime sum.  No `μ(q)/φ(q)` factor is available here, because the reduced modulus
+`dilatedModulus q a` is a proper divisor of `q` whenever `a` is not coprime to `q`. -/
+theorem dilatedModelExceptionalJointMode_mul_phase_eq_arithmeticPair_diff (n q : ℕ) (m : ℤ) :
+    dilatedModelExceptionalJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      (∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                dilatedModelArithmeticPair n q a a'
+            else 0)
+      - (∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => a.Coprime q),
+        ∑ a' ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a' => a'.Coprime q),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                dilatedModelArithmeticPair n q a a'
+            else 0) := by
+  unfold dilatedModelExceptionalJointMode
+  rw [sub_mul, dilatedModelJointMode_mul_phase_eq_arithmeticPair_sum,
+    dilatedModelCoprimeJointMode_mul_phase_eq_arithmeticPair_sum]
+
+/-- **The exceptional/generic lift.**  With `d = dilatedModelExceptionalPart q a a'` and
+`r = dilatedModelGenericPart q a a'` (`d · r = q`), every arithmetic pair in the all-atom sum becomes
+`w_a·w_{a'}·reducedPair n d a a'·coefficient r n`, so the reduced modulus is explicit. -/
+theorem dilatedModelJointMode_mul_phase_eq_exceptional_classical (n q : ℕ) (hq : 0 < q) (m : ℤ) :
+    dilatedModelJointMode n q m * ramanujanPhase q (-(n : ℝ)) =
+      ∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+        ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+            if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+              dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                (((lowMoebiusWeight (cutoffU n) a : ℂ) *
+                  (lowMoebiusWeight (cutoffU n) a' : ℂ)) *
+                  dilatedModelReducedPair n (dilatedModelExceptionalPart q a a') a a' *
+                  GoldbachExplicitModeledMajor.coefficient
+                    (dilatedModelGenericPart q a a') n)
+            else 0 := by
+  rw [dilatedModelJointMode_mul_phase_eq_arithmeticPair_sum]
+  apply Finset.sum_congr rfl
+  intro a _
+  apply Finset.sum_congr rfl
+  intro a' _
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro k _
+  by_cases h : ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m
+  · simp only [h, ↓reduceIte]
+    rw [dilatedModelArithmeticPair_eq_exceptional_mul_classical n q a a' hq]
+  · simp only [h, ↓reduceIte]
+
+/-- The exceptional dyadic mass in arithmetic-pair coordinates. -/
+theorem exceptionalDyadicMass_eq_arithmeticPair_shell (n q ℓ : ℕ) :
+    exceptionalDyadicMass n q ℓ =
+      ∑ m ∈ dilatedModelFrequencyShell n ℓ,
+        ‖(∑ a ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+          ∑ a' ∈ Finset.Icc (cutoffU n + 1) (lowCut n),
+            ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+              if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+                dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                  dilatedModelArithmeticPair n q a a'
+              else 0)
+        - (∑ a ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a => a.Coprime q),
+          ∑ a' ∈ (Finset.Icc (cutoffU n + 1) (lowCut n)).filter (fun a' => a'.Coprime q),
+            ∑ j ∈ Finset.range (n + 1), ∑ k ∈ Finset.range (n + 1),
+              if ((a * j : ℕ) : ℤ) + ((a' * k : ℕ) : ℤ) - (n : ℤ) = m then
+                dilatedModelSupport n a j * dilatedModelSupport n a' k *
+                  dilatedModelArithmeticPair n q a a'
+              else 0)‖ := by
+  unfold exceptionalDyadicMass
+  apply Finset.sum_congr rfl
+  intro m _
+  rw [dilatedModelExceptionalJointMode_mul_phase_eq_arithmeticPair_diff]
+
 end B1B1Port
