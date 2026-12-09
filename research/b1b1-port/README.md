@@ -13119,3 +13119,148 @@ factor `a` from the rescaled arc width — or a bilinear treatment of the atom s
 Cauchy–Schwarz over `lowCut n` atoms — would close the major-arc side.  `sum_additive_window_error_sq_le`
 is the template: it keeps the signed structure inside the norm instead of losing it to a
 Cauchy–Schwarz over atoms.
+
+## Milestone 238: CORRECTION to M237 — the dilation rescaling was wrong, and the corrected scale is **below** budget
+
+M237's central quantitative claim is **wrong**, and correcting it inverts the conclusion.  The
+rescaling used `H' = a·H`; the correct value is `H' = H/gcd(a,q)`.  That single error inflated the
+per-atom cost by `a²g²`, turned a Cauchy–Schwarz factor `(Σ|w_a|)(Σ|w_a|/a)` into
+`(Σ|w_a|)(Σ|w_a|·a)`, and moved the total scale from `n^{11/12}` to `n^{17/12}`.  **The claimed
+`n^{5/12}` obstruction is withdrawn: the corrected scale is below the `o(n/log n)` budget with a
+power margin.**  README-only; `b1b1_port.lean` unchanged (28 367 lines, 0 real `sorry`).
+
+### 238.1 The rescaling error (critical)
+
+`per_denominator_energy (n q H)` has window `δ = H/(q·n)` and bound `C·H²/q·(log n)⁴`.
+
+For atom `a` with `g = gcd(a,q)`, `r = q/g`, `N = n/a`: the phase is
+`e(j·a·h/q) = e(j·(a/g)·h/r)`, so **the reduced modulus is `r`, not `q`** — this is exactly the
+port's `dilatedModulus q a = q / gcd a q` and `dilatedNumerator q a h = (a/gcd a q)·h`.  The
+rescaled window is `|s| = |aβ| ≤ a·H/(q·n)`, and matching it to `H'/(r·N)`:
+
+```latex
+\frac{H'}{rN} = \frac{aH}{qn}
+\quad\Longrightarrow\quad
+H' = \frac{H}{g}
+```
+
+**not `H' = a·H`.**  Checked numerically: with `H' = H/g` the windows agree exactly, while `H' = aH`
+over-sizes by a factor `a·g` — ratios `9, 49, 25, 4` at `(a,q) = (3,12), (7,49), (5,15), (4,9)`.
+Since the bound is quadratic in `H'`, that is a factor `a²g²` in the energy.
+
+### 238.2 The corrected per-atom cost, with the `g` cancellation
+
+```latex
+\text{per-atom, per-}q\text{ cost}
+\;=\;
+\frac{1}{a}\cdot\frac{\varphi(q)}{\varphi(r)}\cdot
+\frac{C\,(H/g)^2}{r}\,(\log N)^4
+\;\le\;
+\frac{1}{a}\cdot g\cdot\frac{C\,H^2}{g\,q}\,(\log N)^4
+\;=\;
+\frac{C\,H^2}{a\,q}\,(\log N)^4
+```
+
+The `1/a` is the change of variables `s = aβ`; the `φ(q)/φ(r)` is the fibre size of
+`h ∈ (ZMod q)ˣ ↦ h' = (a/g)·h mod r`; and `φ(q)/φ(r) ≤ g` (verified: the maximum of
+`[φ(q)/φ(r)]/g` over `q ≤ 2000`, `a ≤ q` is exactly `1.0`) cancels the `1/g` from `(H/g)²/r`.
+So the corrected pointwise scaling is `CH²/(a g q)` before the multiplicity, and `CH²/(a q)` after
+it — **M237's `C·a·H²/q` was wrong by a factor `a²g`.**
+
+There was also a literal false equality in M237's side-condition justification: it wrote
+`(n/a)·a·δ = H/q`, but generally `(n/a)·a ≠ n` for natural division.  The `N+1` form repairs the
+side condition, since `(n/a + 1)·a = n − n%a + a ≥ n`, so `(N+1)·aδ ≥ H/q ≥ 1`.  That fixes the side
+condition but not, by itself, the main estimate — which is what 238.1 corrects.
+
+### 238.3 The corrected total scale is below budget
+
+```latex
+E_{\mathrm{err}}
+\;\lesssim\;
+C\,H^2(\log n)^4
+\cdot\Big(\sum_a |w_a|\Big)
+\cdot\Big(\sum_a \frac{|w_a|}{a}\Big)
+\cdot\sum_{q\le B}\frac1q
+```
+
+With `H = width n = 256·n^{1/3}·(\log n)^2`, `Σ_{a ≤ L}|w_a| ≤ Σ_{a≤L} τ(a) ≈ L log L = n^{1/4} log n`,
+`Σ_{a≤L}|w_a|/a ≤ Σ_{a≤L} τ(a)/a ≈ ½(\log L)²` (consistent with M232's measured `log²L`), and
+`Σ_{q≤B} 1/q ≈ (1/3) log n`:
+
+```latex
+E_{\mathrm{err}} \;\approx\; n^{2/3}\,n^{1/4}\,(\log n)^{8}
+\;=\; n^{11/12}\,(\log n)^{8}
+```
+
+Against the budget `o(n/\log n)` set by the Young step, the ratio is
+`(\log n)^9/n^{1/12} → 0`.  **Below budget with a power margin `n^{1/12}`** — the opposite of M237's
+claim.  This remains a *heuristic scale computation*, not a proof: floor rounding in `N = n/a`, the
+lower truncation at `cutoffU n`, prime powers in `r`, and numerator transport are all still to be
+handled.
+
+### 238.4 The cells are not definitionally the port's skirt (major)
+
+M237's "definitionally identical" was right about the **cutoffs** and wrong about the **cell sets**.
+
+* Correct: `cutoff n = ⌊n^{1/3}⌋₊ = cutoffB n` and `width n = 256·cutoff n·narrow n = cutoffH n`.
+* Wrong: `cell n Q H i = (arc n H i \ (if i.1 ≤ Q then arc n Q i else ∅)) ∩ Set.Ioc 0 1` differs
+  from the port's skirt three ways — the narrow arc is removed **only when `q ≤ Q`**; cells are
+  clipped to `Ioc 0 1`; and `centers` uses numerators `a ≤ q` where the port uses `a ∈ range q`,
+  which duplicates the centre at `q = 1`.
+
+With `Q = narrow n`, `U = cutoffB n` the module's union is `cap n U H \ cap n Q Q`, while the port's
+`R = U`, `H₀ = Q` skirt is `cap n U H \ cap n U Q`.  **These differ on `Q < q ≤ U`.**  The module's
+`eventual_signed_model_error` includes a second "medium-core" integral
+`(cap n (cutoff n) (narrow n) \ cap n (narrow n) (narrow n))` precisely to cover that difference.  A
+transport theorem is needed; it is not a definitional identification.
+
+### 238.5 Dilation is not the sole remaining obstruction (major)
+
+M237 used the measured `≲ n·log n` model-energy law as though it were an available input and
+concluded that a dilation-invariant estimate "would close the major-arc side".  That is withdrawn.
+Still outstanding:
+
+* `FullRangeModelEnergy` — M236 left the full-range dilated model energy **unproved**; the
+  `≲ n·log n` law is a measurement, not a proved input.
+* short-atom and prime-power contributions;
+* the geometry translation of 238.4;
+* `hmain` (three inputs).
+
+### 238.6 Accessibility
+
+`eventual_cell_l2` is **private** and cannot be referenced after import.  The public
+`per_denominator_energy` is the appropriate starting point for a new dilated proof.
+`eventual_signed_model_error` is public but proves the module's own medium-zone statement, not the
+port's dilated skirt discrepancy.
+
+### 238.7 Revised conclusion and next step
+
+**Withdrawn:** "over budget by `≈ n^{5/12}`", "dilation is the unique, quantified obstruction", and
+"definitionally identical" for the cells.
+
+**Corrected conclusion.**  A useful undilated GRH estimate has been found, and a **promising dilated
+route remains to be formalised**.  The corrected scaling suggests `per_denominator_energy` may
+already be strong enough for the long-atom error energy.
+
+**Recommended next step.**  Prototype a reduced-modulus application of `per_denominator_energy` with
+
+```text
+g = gcd(a,q),   r = q/g,   N = n/a,   H' = H/g
+```
+
+handling explicitly: floor rounding in `N`; the numerator multiplicities `φ(q)/φ(r) ≤ g`; the lower
+truncation at `cutoffU n` (the `primeSum (cutoffU n) (a·t)` piece); and prime powers in `r`.  The
+import question should be **reopened** rather than rejected on the (now withdrawn) quantitative
+grounds — though it remains a maintainer decision (community closure 11 → 12 of 16) and the module's
+oleans are not currently built.
+
+### 238.8 Position
+
+| item | status after M238 |
+|---|---|
+| full-range skirt error energy, undilated | closed under `Goldbach.GRH`, which `Main` supplies unconditionally |
+| dilation bridge | **reopened** — corrected scale `n^{11/12}·polylog` is below the `o(n/log n)` budget; not yet formalised |
+| geometry transport (`cap n U H \ cap n Q Q` vs `cap n U H \ cap n U Q`) | open, identified |
+| `FullRangeModelEnergy` | open (M236); the `≲ n·log n` law is a measurement only |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open |
+| `hmain` | open — three inputs |
