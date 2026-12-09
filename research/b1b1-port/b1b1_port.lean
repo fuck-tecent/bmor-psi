@@ -28243,23 +28243,32 @@ theorem sum_shell_l1_div_pow_le_two_sqrt_pi_sq_div_three (n : ℕ) (f : ℤ → 
 
 /-! ### Milestone 235: the large-modulus segment is vacuous at the full cutoff
 
-`hlarge` is **not** an independent obligation.  `shiftedArcSumFilter` sums over
-`q ∈ Finset.Icc 1 (cutoffB n)`, so at the cutoff `R = cutoffB n` the filter `R < q` is empty and
-the entire large-modulus segment vanishes identically.  `majorArcDiscrepancy_of_small_large` is
-parametric in `R`, so pushing `hsmall` to the full cutoff discharges `hlarge` outright and leaves
-`hmain` as the only remaining obligation.
+`hlarge` is **not** an independent obligation *as a statement about `R`*.  `shiftedArcSumFilter`
+sums over `q ∈ Finset.Icc 1 (cutoffB n)`, so at the cutoff `R = cutoffB n` the filter `R < q` is
+empty and the large-modulus segment vanishes identically.  `majorArcDiscrepancy_of_small_large` is
+parametric in `R`, so the large segment can always be made trivial.
 
-The analytic content therefore sits entirely in the model-energy input.  At
-`R = longModulusCutoff n` the proved bound is `signedDensitySum_le_eleven_quarters`, whose
-`R ^ (11 / 4)` exponent comes from the per-modulus majorant
+**This is a reparametrisation, not an analytic reduction** — see M236.  At the same cutoff the
+small segment is the *whole* shifted-arc sum (`smallShiftedArcSum_cutoffB` below), so
+`SmallMajorArcDiscrepancy model (fun n => cutoffB n)` is exactly `MajorArcDiscrepancy model`
+(`smallMajorArcDiscrepancy_cutoffB_iff`).  The actual/model discrepancy on the former large-modulus
+range is carried by the new `hsmall` hypothesis, not removed.
+
+The relevant analytic quantity is the model-energy input.  At `R = longModulusCutoff n` the proved
+bound is `signedDensitySum_le_eleven_quarters`, whose `R ^ (11 / 4)` exponent comes from the
+per-modulus majorant
 
 ```text
 ‖dilatedModelLocalDensitySum n q 1‖ ≤ C · (q.divisors.card) ^ 2 · q ^ (1 / 8) / q.totient
 ```
 
-combined with `q.divisors.card ^ 4 ≤ C₀ · q ^ (1 / 2)`.  README §235.2 records the measurement
-that `q.totient · ‖dilatedModelLocalDensitySum n q 1‖` is in fact bounded uniformly in `q`, which
-would make the energy sum `≍ R` rather than `R ^ (11 / 4)` and hence `g n = O(1)`. -/
+combined with `q.divisors.card ^ 4 ≤ C₀ · q ^ (1 / 2)`.  README §235.2 records the measurement that
+`q.totient · ‖dilatedModelLocalDensitySum n q 1‖` is bounded uniformly **in `q`**, with a constant
+that grows slowly in `n`.  That alone gives only
+`E(R) ≤ C² · Σ_{q ≤ R} q / q.totient`, which needs a separate totient-average estimate to become
+`O(R)`; no lower bound follows, so no `≍` claim is justified here.  The measured law is
+`E(B) ≈ 0.33 · B · log B`, which yields `g n = O(log n)` — see README §235.3, which is the
+calculation to retain. -/
 
 /-- At `R = cutoffB n` the large-modulus filter is empty, so the large segment vanishes. -/
 theorem largeShiftedArcSum_cutoffB (n : ℕ) (F : ℕ → ℕ → ℝ → ℂ) :
@@ -28302,10 +28311,10 @@ theorem evenSmall_deepIntegral_of_fullRangeSmall_dilatedPrimeModel
   evenSmall_deepIntegral_of_fullRangeSmall dilatedPrimeModel hasShiftedArcDecomposition
     hsmall hmain
 
-/-- **The analytic target that would eliminate `hlarge` entirely.**  A model-energy bound at the
-full modulus cutoff `cutoffB n` in place of `longModulusCutoff n`.  Paired with the inner-arc
-discrepancy at the same cutoff it yields `hsmall` on the full range, after which
-`evenSmall_deepIntegral_of_fullRangeSmall` closes the problem with `hmain` alone. -/
+/-- **A named target, not a route by itself.**  A model-energy bound at the full modulus cutoff
+`cutoffB n` in place of `longModulusCutoff n`.  This controls only the *modelled* skirt energy; it
+does **not** supply the actual/model inner-arc discrepancy, the actual/model skirt error energy, or
+the three coherent-error estimates at that cutoff.  See README §236.2. -/
 def FullRangeModelEnergy : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
     (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
@@ -28313,12 +28322,46 @@ def FullRangeModelEnergy : Prop :=
     (∀ᶠ n : ℕ in Filter.atTop,
       skirtModelEnergy n (cutoffB n) (cutoffB n) (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n)
 
-/-- **The sharpest form of the energy target.**  A uniform per-modulus majorant with no divisor
-factor and no `q ^ (1 / 8)` loss.  Measured in README §235.2: `q.totient · ‖dilatedModelLocalDensitySum
-n q 1‖` is bounded uniformly in `q` for every `n` tested, whereas the proved majorant carries
-`(q.divisors.card) ^ 2 · q ^ (1 / 8)`. -/
+/-- **The sharpest per-modulus form of the energy target**, with no divisor factor and no
+`q ^ (1 / 8)` loss.  Measured in README §235.2: `q.totient · ‖dilatedModelLocalDensitySum n q 1‖` is
+bounded uniformly in `q`, whereas the proved majorant carries `(q.divisors.card) ^ 2 · q ^ (1 / 8)`.
+
+The measured supremum does grow with `n` (README §235.2, fixed-`B` table), so an `n`-independent `C`
+is **not** supported by the current data; this is recorded as the natural sharpening of the proved
+`hθ`, not as the recommended target.  The better-supported target is the energy form
+`E(cutoffB n) = o(cutoffB n · (log n)²)`, which is what the skirt bound actually consumes. -/
 def SharpLocalDensityBound : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop, ∀ q : ℕ, 1 ≤ q → q ≤ cutoffB n →
     ‖dilatedModelLocalDensitySum n q 1‖ ≤ C / (q.totient : ℝ)
+
+/-! ### Milestone 236: CORRECTION to M235 — the cutoff lemma is a reparametrisation, not an elimination
+
+M235's headline claimed that `hlarge` was "eliminated as an independent obligation".  That is wrong.
+`smallShiftedArcSum n R F = shiftedArcSumFilter n (fun q => q ≤ R) F` and `shiftedArcSum n F` sums
+over `Finset.Icc 1 (cutoffB n)`.  At `R = cutoffB n` the filter `q ≤ R` therefore selects **every**
+modulus, so the small segment is the whole shifted-arc sum and the "small" discrepancy at the full
+cutoff **is** the full major-arc discrepancy.  The actual/model discrepancy on the former
+large-modulus range is carried by the new `hsmall` hypothesis of
+`evenSmall_deepIntegral_of_fullRangeSmall`, not removed by it.
+
+The two theorems below make that precise and machine-checked. -/
+
+/-- At `R = cutoffB n` the small segment is the entire shifted-arc sum. -/
+theorem smallShiftedArcSum_cutoffB (n : ℕ) (F : ℕ → ℕ → ℝ → ℂ) :
+    smallShiftedArcSum n (cutoffB n) F = shiftedArcSum n F := by
+  unfold smallShiftedArcSum shiftedArcSumFilter shiftedArcSum
+  have hfilt : (Finset.Icc 1 (cutoffB n)).filter (fun q => q ≤ cutoffB n) =
+      Finset.Icc 1 (cutoffB n) :=
+    Finset.filter_eq_self.mpr fun _ hq => (Finset.mem_Icc.mp hq).2
+  rw [hfilt]
+
+/-- **The honest content of M235's cutoff lemma.**  Taking the small-modulus discrepancy at the full
+cutoff is *exactly* the full signed actual/model major-arc discrepancy: the large-modulus obligation
+is renamed, not discharged. -/
+theorem smallMajorArcDiscrepancy_cutoffB_iff (model : ℕ → ℕ → ℕ → ℝ → ℂ) :
+    SmallMajorArcDiscrepancy model (fun n => cutoffB n) ↔ MajorArcDiscrepancy model := by
+  unfold SmallMajorArcDiscrepancy MajorArcDiscrepancy EvenSmall
+  simp only [smallActualShiftedArcSum, smallModeledShiftedArcSum,
+    actualShiftedArcSum, modeledShiftedArcSum, smallShiftedArcSum_cutoffB]
 
 end B1B1Port

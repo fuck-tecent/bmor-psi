@@ -12859,3 +12859,126 @@ structural — unlike the analytic estimate, which is the genuine obstruction.
 The major-arc side has collapsed from two obligations to one, and the one remaining estimate is now
 quantified: the proved bound overshoots the measured size by `B^{7/4}/log B`, and the gap is
 entirely the `τ(q)²·q^{1/8}` factor in the per-modulus majorant `hθ`.
+
+## Milestone 236: CORRECTION to M235 — the cutoff lemma is a reparametrisation, not an elimination
+
+M235's headline claimed `hlarge` was "eliminated as an independent obligation".  **That is wrong.**
+The four new theorems are correct, but at the same cutoff the small segment is the *entire*
+shifted-arc sum, so the new `hsmall` hypothesis already contains the actual/model discrepancy on the
+former large-modulus range.  The obligation is renamed, not discharged.  This milestone records the
+correction, makes it machine-checked, and fixes three smaller overstatements.
+
+### 236.1 The headline claim was wrong
+
+`smallShiftedArcSum n R F = shiftedArcSumFilter n (fun q => q ≤ R) F`, while
+`shiftedArcSum n F = Σ q ∈ Finset.Icc 1 (cutoffB n), …`.  At `R = cutoffB n` the filter `q ≤ R`
+therefore selects **every** modulus in `Icc 1 (cutoffB n)`.  Two new theorems make this precise:
+
+```text
+smallShiftedArcSum_cutoffB (n) (F) : smallShiftedArcSum n (cutoffB n) F = shiftedArcSum n F
+smallMajorArcDiscrepancy_cutoffB_iff (model) :
+    SmallMajorArcDiscrepancy model (fun n => cutoffB n) ↔ MajorArcDiscrepancy model
+```
+
+So the `hsmall` hypothesis of `evenSmall_deepIntegral_of_fullRangeSmall` **is** the full signed
+actual/model major-arc discrepancy.  `evenSmall_deepIntegral_of_fullRangeSmall` is a valid
+alternative capstone, but it does not close or bypass any analytic obligation.  The M235 Lean
+docstrings have been corrected in place.
+
+### 236.2 Full-range `hsmall` is not blocked only by the model energy
+
+`FullRangeModelEnergy` controls only `skirtModelEnergy` — the *modelled* skirt energy.  The
+position table in §235.5 said full-range `hsmall` is "blocked on `E(cutoffB n) = o(cutoffB n·log² n)`"
+alone.  That is too strong.  Full-range `hsmall` also needs, at the same cutoff:
+
+* the actual/model **inner**-arc discrepancy (`InnerMajorArcDiscrepancy`);
+* the actual/model **skirt error** energy (`skirtErrorEnergy`);
+* the three coherent-error estimates (cotangent / coherent / cosine).
+
+Moreover, extending `innerMajorArcDiscrepancy_dilatedPrimeModel` is **not** merely structural Lean
+work.  Its input is `dilated_primeSum_long_model_error_uniform`
+(`b1b1_port.lean:5590`), whose statement hard-wires `q ≤ longModulusCutoff n`:
+
+```text
+theorem dilated_primeSum_long_model_error_uniform (K : ℕ) :
+    ∃ M > 0, ∀ᶠ n, ∀ q a h, 0 < q → q ≤ longModulusCutoff n → 0 < a → a ≤ lowCut n → ∀ β,
+      ‖primeSum (n / a) (a·(h/q + β)) − dilatedLocalMean q a h · kernel (n / a) (a·β)‖ ≤ …
+```
+
+That is a Siegel–Walfisz estimate at the long-atom length `n/a`.  Extending it to
+`q ≤ cutoffB n ≈ n^{1/3}` requires a **new analytic argument or a different arc decomposition**,
+not a re-instantiation.  §235.4's "bounded structural Lean work" was wrong.
+
+Finally, `smallMajorArcDiscrepancy_of_inner_skirt` takes `R` and `H₀` as **independent**
+parameters, so `R = H₀ = cutoffB n` is one proposed route, not a forced reduction.
+
+### 236.3 The Lean commentary overstated the sharp bound
+
+The M235 docstring said a uniform bound on `q.totient · ‖D_q‖` "would make the energy sum `≍ R`
+rather than `R ^ (11 / 4)` and hence `g n = O(1)`".  The direct consequence is only
+
+```text
+E(R) ≤ C² · Σ_{q ≤ R} q / φ(q)
+```
+
+Getting `O(R)` needs a **separate totient-average estimate** — `q/φ(q) = Σ_{d|q} μ²(d)/φ(d)`, so
+`Σ_{q ≤ R} q/φ(q) ≤ R · ∏_p (1 + 1/(p(p−1)))`, which converges — and **no lower bound follows**, so
+`≍ R` was unjustified.  It also conflicted with the README's own measured law
+`E(B) ≈ 0.33·B·log B`, which gives `g n = O(log n)`, not `O(1)`.  §235.3's calculation is the
+version to retain; the docstring is corrected.
+
+**The two measurements constrain each other, which is worth recording.**  An `n`-independent `C` in
+`SharpLocalDensityBound` would force `E(B)/B ≤ C²·C_φ` uniformly, whereas the measured `E(B)/B`
+tracks `0.11·log n` and grows.  So the data require `C` to grow with `n` — consistent with the
+fixed-`B` table's `max_q φ(q)‖D_q‖ ≈ L^{0.2}`.  The sharp uniform form and the measured `B·log B`
+law are not independent targets; the energy form is the one the data supports.
+
+### 236.4 Documentation corrections
+
+* **`R^{11/4}` is not an improvement over `R^{5/2}`.**  `11/4 = 2.75 > 5/2 = 2.5`, so for `R ≥ 1` it
+  is a larger exponent and a **weaker** bound.  The accurate description: the two lemmas differ in
+  their fibre hypothesis.
+  `signedDensitySum_le_five_halves` assumes the **stronger** `|dilatedModelTailFibre n d| ≤ C·τ(d)/d`
+  (so `hθ` carries no `q^{1/8}`) and concludes `R^{5/2}`;
+  `signedDensitySum_le_eleven_quarters` assumes the **weaker**
+  `|dilatedModelTailFibre n d| ≤ C·τ(d)·d^{1/8}/d` — which is what M214/M215 actually deliver — and
+  concludes `R^{11/4}`.  It is a **later alternative bound under a weaker hypothesis**, not an
+  improvement.
+* **The growth of the measured per-modulus maximum does not show `SharpLocalDensityBound` is false
+  or "too strong."**  It shows only that the current data do not support an `n`-independent
+  constant.  The energy form is better supported and should be prioritised.  §235.3's
+  "NOT supported / too strong" wording is corrected in the Lean docstring.
+* **The numerical script is now committed** as `research/b1b1-port/local_density_energy.py`.  It
+  reproduces all three §235.2 tables and self-verifies its Möbius sieve against direct
+  factorisation on `1..5000` (0 mismatches).  Run `python3 local_density_energy.py [--quick]`.
+
+### 236.5 Revised status
+
+**Proved.**
+
+* `LargeMajorArcDiscrepancy model (fun n => cutoffB n)` is trivial.
+* `smallMajorArcDiscrepancy_cutoffB_iff`: full-range `hsmall` is *equivalent to* `MajorArcDiscrepancy`.
+
+**Unchanged.**
+
+* The full signed actual/model major-arc discrepancy remains open.
+* `hmain` remains open — `SignedPrimeCorrelationInput`, `PrincipalArcDeviationInput`,
+  `DenominatorTailInput`.
+
+**New optional route (a formulation, not a reduction).**
+
+```text
+full-range model energy
+  + full-range actual/model inner and skirt controls
+  + hmain
+```
+
+**Heuristic only.**
+
+* `E(cutoffB n) = o(cutoffB n · (log n)²)`.
+
+**Verdict.**  M235 supplies a valid alternative formulation of the capstone and a useful,
+quantified numerical target — `E(B) ≈ 0.33·B·log B` against the proved `R^{11/4}`, with the entire
+gap being the `τ(q)²·q^{1/8}` factor in `hθ`.  It does **not** reduce the original analytic
+difficulty.  The honest summary of the major-arc side is: one open obligation (the full signed
+actual/model discrepancy), not two, but that obligation is exactly as hard as `hlarge` was.
