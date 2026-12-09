@@ -12982,3 +12982,140 @@ quantified numerical target — `E(B) ≈ 0.33·B·log B` against the proved `R^
 gap being the `τ(q)²·q^{1/8}` factor in `hθ`.  It does **not** reduce the original analytic
 difficulty.  The honest summary of the major-arc side is: one open obligation (the full signed
 actual/model discrepancy), not two, but that obligation is exactly as hard as `hlarge` was.
+
+## Milestone 237: `FrontierGrhMediumZones` closes the *undilated* full-range skirt discrepancy under GRH — the energy route is alive, and blocked precisely at the dilation
+
+M220 rejected the energy route.  That verdict was too broad.  A trusted module we have never
+examined, `Conjectures.Goldbach.FrontierGrhMediumZones`, proves a GRH-conditional actual/model error
+theorem on **the same arc geometry as this port, definitionally**, at the **full modulus range
+`q ≤ cutoffB n`**.  The route is not dead; it is blocked at exactly one place — the dilation bridge
+— and that block is now quantified.  README-only; `b1b1_port.lean` unchanged (28 367 lines, 0 real
+`sorry`), so the M236 build and audit stand.
+
+### 237.1 The geometry is identical, definitionally
+
+| port (`FrontierType2B1B4`) | `FrontierGrhMediumZones` |
+|---|---|
+| `cutoffB n = ⌊n^(1/3)⌋₊` (`:5790`) | `cutoff n = ⌊n^(1/3)⌋₊` (`:9038`) |
+| `cutoffH n = 256·cutoffB n·(log₂(n+2))²` (`:5793`) | `width n = 256·cutoff n·narrow n`, `narrow n = (log₂(n+2))²` (`:9037`–`:9040`) |
+| `Σ_{q ∈ Icc 1 (cutoffB n)} Σ_{a ∈ range q, (a,q)=1}` | `centers (cutoff n)` = `{(q,a) : 1 ≤ q ≤ cutoff n, a ≤ q, (a,q)=1}` (`:8089`) |
+| skirt `innerArcRadius n q H₀ ≤ \|β\| ≤ cutoffH n/(qn)` | `cell n (narrow n) (width n) i` = `arc n (width n) i \ arc n (narrow n) i` (`:8166`) |
+| `dilatedPrimeModel` | `model n i t = (μ(q)/φ(q))·kernel n (t − center i)` — the *undilated* local model |
+
+`cell n (narrow n) (width n) i` is exactly the port's skirt with `H₀ = narrow n`, because
+`innerArcRadius n q H₀ = min(H₀/(qn), cutoffH n/(qn))` and `narrow n ≤ cutoffH n`.  So this is the
+first external module whose arc geometry needs no translation at all.
+
+### 237.2 What it proves, conditional on `Goldbach.GRH`
+
+```text
+GoldbachGRHAnalytic.per_denominator_energy (hGRH : Goldbach.GRH) :            -- :8964, public
+  ∃ C > 0, ∀ (n q H : ℕ) [NeZero q], 2 ≤ n → q ≤ n →
+    let δ := H / (q·n)
+    0 < δ → δ ≤ 1/24 → 1 ≤ (n+1)·δ →
+    (∑ a : ZMod q, ∫ β in (-δ)..δ, ‖poly (n+1) (errorCoeff a) β‖^2) ≤ C·H^2/q·(log n)^4
+```
+
+This is a **per-denominator dispersion bound valid for every `q ≤ n`** — not merely `q ≤ n^(1/3)`.
+Here `errorCoeff a k = primeLog k · stdAddChar(a·k) − additiveModel q a`, and
+`shifted_error_eq` (`:8922`) identifies `poly (n+1) (errorCoeff a) β` with
+`primeSum n (a/q + β) − additiveModel q a · kernel n β` — exactly the port's
+`dilated_primeSum_long_model_error_uniform` shape, minus the dilation.
+
+Two consequences are packaged on top of it:
+
+```text
+GoldbachGRHApproximation.eventual_cell_l2 (hGRH) :                            -- :10288, private
+  ∀ᶠ n, (∑ i ∈ centers (cutoff n), ∫ t in cell n (narrow n) (width n) i,
+            ‖primeSum n t − model n i t‖^2) ≤ n^(5/6)
+
+GoldbachGRHApproximation.eventual_signed_model_error (hGRH) (ε > 0) :        -- :10384, public
+  ∀ᶠ n, ‖(∫ over the medium zones of primeSum n t ^ 2 · phase(−n t)) − signedModel n‖ ≤ ε·n
+```
+
+`eventual_cell_l2` **is** a full-range (`q ≤ cutoffB n`) skirt error-energy bound — the object M235
+and M236 identified as missing — and `eventual_signed_model_error` **is** the corresponding
+`o(n)` skirt discrepancy, for the undilated prime sum.
+
+The dispersion step itself is public:
+
+```text
+GoldbachGRHWindow.sum_additive_window_error_sq_le (I : Finset ℕ) (w : ℕ → ℂ) (B P : ℝ) :  -- :5673
+  (∀ χ : DirichletCharacter ℂ q, ‖(∑ k ∈ I, w k·χ k) − (if χ = 1 then I.card else 0)‖ ≤ B) →
+  (∑ k ∈ I.filter (¬IsUnit ·), ‖w k‖) ≤ P →
+  (∑ a : ZMod q, ‖∑ k ∈ I, (w k·stdAddChar (a·k) − additiveModel q a)‖^2) ≤ q·(B^2 + P^2)
+```
+
+This is precisely the "L² over the arc numerator from character-twisted bounds" step that M233 and
+M234 recorded as absent from the repository.
+
+### 237.3 The GRH hypothesis is dischargeable here, unconditionally
+
+```text
+FrontierGrhMediumZones:2759   abbrev GRH := ∀ q χ s, 0 < s.re → s.re < 1 → LFunction χ s = 0 → s.re = 1/2
+Statements.lean:10            def DirichletLZerosOnLine := ∀ N χ s, 0 < s.re → s.re < 1 →
+                                  DirichletCharacter.LFunction χ s = 0 → s.re = 1/2
+Main.lean:17                  theorem LFunction_eq_zero_re : DirichletLZerosOnLine
+```
+
+`Goldbach.GRH` and `DirichletLZerosOnLine` are the same statement, and `Main` — already imported by
+the port — supplies it.  So every theorem above is available **unconditionally** in this port, with
+no new axiom.  This is the same `Main` that M218 already uses.
+
+### 237.4 Where it blocks: the dilation bridge, quantified
+
+The port's actual side is not `primeSum n t` but
+
+```text
+S(t) = plainPolynomial n (tauCoeff n) t
+     = ∑ a ∈ (cutoffU n, lowCut n], lowMoebiusWeight (cutoffU n) a · [primeSum (n/a) (a·t) − primeSum (cutoffU n) (a·t)]
+```
+
+so `S − M = Σ_a w_a·E_a` with `E_a` a rescaled prime-sum error.  M220's two objections, checked:
+
+* **`tauCoeff` vanishes on every prime — confirmed.**  `lowBandCoefficient U B m` sums over
+  `a | m` with `U < a ≤ B` and `U < m/a`; for `m = p` prime the only divisors are `1` and `p`, and
+  neither satisfies both conditions.  So no prime-supported GRH estimate applies to `tauCoeff`
+  directly.
+* **The atom count — confirmed, and now with an exact cost.**  For atom `a`, the substitution
+  `t ↦ a·t` sends the arc half-width `δ = H/(q n)` to `a·δ`, so `per_denominator_energy` applies with
+  `H' = a·H` (its side conditions `δ' ≤ 1/24` and `1 ≤ (n/a + 1)·δ'` both hold, since
+  `(n/a)·a·δ = H/q ≥ 1`).  Converting the integral back to `β` costs `1/a`, so the per-atom energy is
+  `C·a·H^2/q·(log n)^4`.  A Cauchy–Schwarz over atoms then costs
+  `(Σ_a |w_a|)·(Σ_a |w_a|·a)`, and `Σ_a |w_a|·a ≈ lowCut^2·polylog = n^(1/2)·polylog`.
+
+Net effect: the dilation multiplies the error energy by `≈ n^(3/4)`, taking it from the undilated
+`6C·width^2·(log n)^5 ≈ n^(2/3)·polylog` to `≈ n^(17/12)·polylog`.  The budget is set by the Young
+step against the model energy `≲ n·log n` measured in M235/M236: the error energy must be
+`o(n/log n)`.  So the dilated bridge is **over budget by `≈ n^(5/12)`**.
+
+**So M220's conclusion was right, but for a sharper reason than it gave.**  The energy route is not
+blocked by the absence of a GRH prime estimate — that exists, and the module uses it to close the
+undilated full-range skirt discrepancy outright.  It is blocked by the `lowCut n = n^(1/4)` atom
+count interacting with the `a`-scaling of the rescaled arc width.
+
+### 237.5 Cost and recommendation
+
+* `Conjectures.Goldbach.FrontierGrhMediumZones` **is** in `verified-imports.json`.
+* Its oleans are **not built** — `.lake/build/lib/lean/Conjectures/Goldbach/` currently contains
+  only `ArcMajorFloor`.
+* Importing it would move the community-closure count from 11 to 12 of 16 — a maintainer decision.
+
+**Recommendation: do not import yet.**  The bridge fails quantitatively regardless, so the import
+would buy nothing for `MajorArcDiscrepancy`.  The deliverable of this milestone is the audit.
+
+### 237.6 Position
+
+| item | status |
+|---|---|
+| full-range skirt error energy, **undilated** `primeSum` | **closed** under `Goldbach.GRH`, which `Main` supplies unconditionally (`per_denominator_energy`, `eventual_cell_l2`) |
+| full-range skirt discrepancy, **undilated** | **closed**: `eventual_signed_model_error` gives `ε·n` |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open; blocked at the dilation bridge, over budget by `≈ n^(5/12)` |
+| `hmain` | unchanged — three inputs |
+
+The single most useful new fact: **the missing ingredient is not an analytic estimate but a
+*dilation-invariant* form of `per_denominator_energy`.**  A version whose bound does not pick up the
+factor `a` from the rescaled arc width — or a bilinear treatment of the atom sum that avoids the
+Cauchy–Schwarz over `lowCut n` atoms — would close the major-arc side.  `sum_additive_window_error_sq_le`
+is the template: it keeps the signed structure inside the norm instead of losing it to a
+Cauchy–Schwarz over atoms.
