@@ -12691,3 +12691,171 @@ moduli all lie inside the Bombieri–Vinogradov range, so the missing ingredient
 dispersion or level-of-distribution estimate over `q ≤ n^{1/3}` — it is a bridge from an
 arithmetic-progression estimate for `Λ` to the signed joint `(q,z)` shifted-arc discrepancy.  That
 is a sharper statement of what is missing than M223's "conditional on a dispersion estimate".
+
+## Milestone 235: `hlarge` is not an independent obligation — and the `R^{11/4}` energy exponent is a proof artefact
+
+Two results.  **First, a proved Lean reduction: `hlarge` disappears entirely once `hsmall` reaches the
+full modulus cutoff.**  Second, a measurement showing that the only estimate blocking that is loose
+by a factor `B^{7/4}/log B`.
+
+### 235.1 The structural reduction (proved)
+
+`shiftedArcSumFilter n p F` sums over `q ∈ Finset.Icc 1 (cutoffB n)`.  At `R = cutoffB n` the
+large-segment filter `R < q` is therefore **empty**, so the whole large-modulus segment vanishes
+identically.  Since `majorArcDiscrepancy_of_small_large` is parametric in `R`, pushing `hsmall` to
+the full cutoff discharges `hlarge` outright.  New declarations (80 lines, 0 `sorry`):
+
+```text
+largeShiftedArcSum_cutoffB (n) (F) : largeShiftedArcSum n (cutoffB n) F = 0
+largeMajorArcDiscrepancy_cutoffB (model) : LargeMajorArcDiscrepancy model (fun n => cutoffB n)
+evenSmall_deepIntegral_of_fullRangeSmall (model) (hdecomp) (hsmall) (hmain) : EvenSmall deepIntegral
+evenSmall_deepIntegral_of_fullRangeSmall_dilatedPrimeModel (hsmall) (hmain) : EvenSmall deepIntegral
+```
+
+`evenSmall_deepIntegral_of_fullRangeSmall` takes only
+
+```text
+hsmall : SmallMajorArcDiscrepancy model (fun n => cutoffB n)
+hmain  : ModelMainTerm model
+```
+
+**`hlarge` is gone from the capstone.**  Two named targets were added to record what is now needed:
+
+```text
+FullRangeModelEnergy   — the model-energy bound at cutoffB n instead of longModulusCutoff n
+SharpLocalDensityBound — ‖dilatedModelLocalDensitySum n q 1‖ ≤ C / φ(q)  for q ≤ cutoffB n
+```
+
+So the problem is no longer "two open obligations `hlarge` and `hmain`".  It is "`hmain`, plus one
+energy estimate at the full modulus range".
+
+### 235.2 Where `R^{11/4}` comes from — and what the sum actually is
+
+`skirtModelEnergy_dilatedPrimeModel_le_coherent` gives
+
+```text
+skirtModelEnergy n R R (dilatedPrimeModel n) ≤
+  (8 n / (π² R)) · Σ_{q ≤ R} q·φ(q)·‖dilatedModelLocalDensitySum n q 1‖²  +  4·(error energies)
+```
+
+so everything rests on `E(R) := Σ_{q ≤ R} q·φ(q)·‖D_q‖²`, `D_q = dilatedModelLocalDensitySum n q 1`.
+The proved bound is `signedDensitySum_le_eleven_quarters`:
+
+```text
+E(R) ≤ C²·C₀·R^(11/4)
+```
+
+and its exponent is forced by two hypotheses:
+
+```text
+‖D_q‖ ≤ C · τ(q)² · q^(1/8) / φ(q)            (hθ)
+τ(q)⁴ ≤ C₀ · q^(1/2)                           (hτ)
+```
+
+which give `q·φ(q)·‖D_q‖² ≤ C²·C₀·q^{7/4}` and then `Σ_{q ≤ R} q^{7/4} ≤ R^{11/4}`.  That the
+exponent is an artefact rather than the true size is already suggested by the file's own history:
+`signedDensitySum_le_five_halves` gives `R^{5/2}`, and `R^{11/4}` is the later improvement.
+
+**Measurement.**  `D_q` is an explicit finite Möbius/totient sum — using
+`dilatedLocalMean_eq_moebius`, `D_q = Σ_{a ∈ (U,L]} w_a·μ(q/gcd(a,q))/(φ(q/gcd(a,q))·a)` with
+`w_a = lowMoebiusWeight U a` — so this is a measurement of a *provable* object (like M230's
+`π²/3`), not a heuristic about an unknown quantity.  At fixed `U = 5`, `L = 1000`:
+
+| `B` | `E(B)` | `E(B)/B` | `E(B)/(B log B)` | `max_{q≤B} φ(q)‖D_q‖` |
+|---|---|---|---|---|
+| 200 | 302.41 | 1.5121 | **0.28538** | 3.9697 |
+| 500 | 920.66 | 1.8413 | **0.29629** | 3.9697 |
+| 1 000 | 2 123.26 | 2.1233 | **0.30737** | 3.9697 |
+| 2 000 | 4 425.83 | 2.2129 | **0.29114** | 3.9697 |
+| 5 000 | 15 197.04 | 3.0394 | **0.35686** | 3.9697 |
+| 10 000 | 33 698.27 | 3.3698 | **0.36587** | 3.9697 |
+| 20 000 | 68 897.71 | 3.4449 | **0.34785** | 3.9697 |
+| 40 000 | 138 040.44 | 3.4510 | **0.32567** | 3.9697 |
+
+`E(B)/(B log B)` is **flat at `0.29–0.37` over a 200× range of `B`**, and
+`max_{q ≤ B} φ(q)‖D_q‖` is **exactly constant** at `3.9697` — attained at a small `q` and never
+exceeded.  So `E(B) ≈ 0.33·B·log B` and `φ(q)‖D_q‖ = O(1)` uniformly **in `q`**.
+
+The growth is in `B`, not in `L`.  At fixed `B = 2000`:
+
+| `L` | `U` | `E(B)/B` | `E/(B log²L)` | `max φ‖D_q‖` |
+|---|---|---|---|---|
+| 10 | 1 | 1.9405 | 0.36601 | 2.6877 |
+| 31 | 2 | 1.4156 | 0.12005 | 2.4985 |
+| 100 | 3 | 1.7995 | 0.08485 | 2.3886 |
+| 177 | 3 | 2.0836 | 0.07777 | 2.6525 |
+| 316 | 4 | 2.2485 | 0.06787 | 3.0368 |
+| 1 000 | 5 | 2.2129 | 0.04638 | 3.9697 |
+| 3 162 | 7 | 1.7328 | 0.02668 | 4.9929 |
+| 10 000 | 10 | 1.0176 | 0.01200 | 6.1756 |
+
+`E(B)/B` is flat-to-decreasing over a 1000× range of `L`, and `E/(B log²L)` decreases
+monotonically.  **Note the caveat this exposes:** `max_q φ(q)‖D_q‖` *does* grow with `L`
+(`2.39 → 6.18` from `L = 100` to `L = 10⁴`, i.e. `≈ L^{0.2}`), even though the *average*
+`(q/φ(q))·(φ(q)‖D_q‖)²` does not.  So the per-modulus supremum is a poor proxy for the energy, and
+the uniform sharp form with an `n`-independent constant is **not** what the measurement supports.
+At the realistic `(U,L,B)` triples (`n = 10⁴, 10⁶, 10⁹, 10¹²`):
+
+| `n` | `U` | `L` | `B` | `E(B)` | `E(B)/B` | `E(B)/B^{11/4}` |
+|---|---|---|---|---|---|---|
+| 10⁴ | 1 | 10 | 21 | 41.80 | 1.99 | 0.00966 |
+| 10⁶ | 2 | 31 | 99 | 127.86 | 1.29 | 0.000416 |
+| 10⁹ | 3 | 177 | 999 | 1 939.00 | 1.94 | 0.000011 |
+| 10¹² | 5 | 1 000 | 9 999 | 33 695.77 | 3.37 | ~0 |
+
+`E(B)/B` stays in `1.29–3.37` while `B` grows 476×; `E(B)/B^{11/4}` collapses by five orders of
+magnitude.  The `E(B)/B` figures track `0.11·log n` closely (`log n = 13.8, 20.7, 27.6` predicts
+`1.52, 2.28, 3.04` against measured `1.29, 1.94, 3.37`), which is exactly the `B·log B` law
+`E(B) ≈ 0.33·B·log B` read at `B = n^{1/3}`.
+
+### 235.3 What `E(B) ≍ B log B` would buy
+
+With `R = B = cutoffB n` and `E(B) ≤ c·B·log B`:
+
+```text
+skirtModelEnergy n B B (dilatedPrimeModel n) ≤ (8/π²)·(n/B)·E(B) + errors
+                                              ≈ (8c/π²)·n·log B
+                                              =  (8c/(3π²))·n·log n
+```
+
+so `g n = O(log n)`, which is `o(log² n)` with room to spare — exactly the condition
+`evenSmall_deepIntegral_of_modelGrowth` requires.  `c ≈ 0.33` gives `g n ≈ 0.09·log n`.  Together
+with §235.1 this would make `hlarge` vacuous.
+
+**The precise target**, in decreasing order of strength:
+
+1. **The energy form (well supported):** `E(cutoffB n) = o(cutoffB n · (log n)²)`.  This is what
+   the measurements bear on, and it is exactly what the skirt bound consumes.
+2. **The sharp uniform form (NOT supported):** `SharpLocalDensityBound`,
+   `‖D_q‖ ≤ C/φ(q)` for `q ≤ cutoffB n` with `C` independent of `n`.  The measurement shows the
+   per-modulus supremum growing like `L^{0.2}`, so this form is too strong; it is recorded as a
+   named target because it is the natural sharpening of the proved `hθ`, not because the data
+   supports it.
+
+Neither is proved.  The measurements are evidence about a finite explicit sum; the extrapolation
+`E(B) ≍ B·log B` as `n → ∞` is a **heuristic, not a proof**.
+
+### 235.4 What remains in Lean
+
+`hsmall` at the full cutoff needs both halves of the inner/skirt split at `R = H₀ = cutoffB n`:
+
+* `innerMajorArcDiscrepancy_dilatedPrimeModel` — currently hard-wired to `longModulusCutoff`;
+* `skirtErrorEnergy_dilatedPrimeModel_le_log_rate` — likewise.
+
+Note the trade-off: `innerArcRadius n q H₀ = min(H₀/(q n), cutoffH n/(q n))`, so raising `H₀` from
+`longModulusCutoff n` to `cutoffB n` **widens** the inner window and **shrinks** the skirt.  The
+split has to be re-tuned, not merely re-instantiated.  This is real Lean work but it is bounded and
+structural — unlike the analytic estimate, which is the genuine obstruction.
+
+### 235.5 Position
+
+| obligation | status after M235 |
+|---|---|
+| `hlarge` | **eliminated as an independent obligation** — vacuous once `hsmall` reaches `R = cutoffB n` (§235.1, proved) |
+| `hsmall` at `R = longModulusCutoff n` | discharged (M218) |
+| `hsmall` at `R = cutoffB n` | open; blocked on `E(cutoffB n) = o(cutoffB n·log² n)` — measured as `≈ 0.33·B·log B`, i.e. the target is plausible |
+| `hmain` | unchanged — `SignedPrimeCorrelationInput`, `PrincipalArcDeviationInput`, `DenominatorTailInput` |
+
+The major-arc side has collapsed from two obligations to one, and the one remaining estimate is now
+quantified: the proved bound overshoots the measured size by `B^{7/4}/log B`, and the gap is
+entirely the `τ(q)²·q^{1/8}` factor in the per-modulus majorant `hθ`.

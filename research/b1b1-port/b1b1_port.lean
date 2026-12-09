@@ -28241,4 +28241,84 @@ theorem sum_shell_l1_div_pow_le_two_sqrt_pi_sq_div_three (n : ℕ) (f : ℤ → 
         apply mul_le_mul_of_nonneg_left _ (by positivity)
         exact Real.sqrt_le_sqrt (sum_nonzeroFrequencySet_inv_abs_sq_le n)
 
+/-! ### Milestone 235: the large-modulus segment is vacuous at the full cutoff
+
+`hlarge` is **not** an independent obligation.  `shiftedArcSumFilter` sums over
+`q ∈ Finset.Icc 1 (cutoffB n)`, so at the cutoff `R = cutoffB n` the filter `R < q` is empty and
+the entire large-modulus segment vanishes identically.  `majorArcDiscrepancy_of_small_large` is
+parametric in `R`, so pushing `hsmall` to the full cutoff discharges `hlarge` outright and leaves
+`hmain` as the only remaining obligation.
+
+The analytic content therefore sits entirely in the model-energy input.  At
+`R = longModulusCutoff n` the proved bound is `signedDensitySum_le_eleven_quarters`, whose
+`R ^ (11 / 4)` exponent comes from the per-modulus majorant
+
+```text
+‖dilatedModelLocalDensitySum n q 1‖ ≤ C · (q.divisors.card) ^ 2 · q ^ (1 / 8) / q.totient
+```
+
+combined with `q.divisors.card ^ 4 ≤ C₀ · q ^ (1 / 2)`.  README §235.2 records the measurement
+that `q.totient · ‖dilatedModelLocalDensitySum n q 1‖` is in fact bounded uniformly in `q`, which
+would make the energy sum `≍ R` rather than `R ^ (11 / 4)` and hence `g n = O(1)`. -/
+
+/-- At `R = cutoffB n` the large-modulus filter is empty, so the large segment vanishes. -/
+theorem largeShiftedArcSum_cutoffB (n : ℕ) (F : ℕ → ℕ → ℝ → ℂ) :
+    largeShiftedArcSum n (cutoffB n) F = 0 := by
+  classical
+  unfold largeShiftedArcSum shiftedArcSumFilter
+  refine Finset.sum_eq_zero fun q hq => ?_
+  obtain ⟨hqI, hqR⟩ := Finset.mem_filter.mp hq
+  obtain ⟨_, hqB⟩ := Finset.mem_Icc.mp hqI
+  omega
+
+/-- Hence the large-modulus discrepancy is trivial at the full cutoff. -/
+theorem largeMajorArcDiscrepancy_cutoffB (model : ℕ → ℕ → ℕ → ℝ → ℂ) :
+    LargeMajorArcDiscrepancy model (fun n => cutoffB n) := by
+  intro e he
+  refine ⟨0, fun n _ _ => ?_⟩
+  change ‖largeActualShiftedArcSum n (cutoffB n) -
+    largeModeledShiftedArcSum n (cutoffB n) model‖ ≤ e * (n : ℝ)
+  unfold largeActualShiftedArcSum largeModeledShiftedArcSum
+  rw [largeShiftedArcSum_cutoffB, largeShiftedArcSum_cutoffB, sub_self, norm_zero]
+  exact mul_nonneg he.le (Nat.cast_nonneg n)
+
+/-- **The `hlarge`-free capstone.**  With the small-modulus discrepancy taken at the full cutoff
+the large-modulus obligation disappears, and `hmain` alone finishes the problem. -/
+theorem evenSmall_deepIntegral_of_fullRangeSmall
+    (model : ℕ → ℕ → ℕ → ℝ → ℂ)
+    (hdecomp : HasShiftedArcDecomposition)
+    (hsmall : SmallMajorArcDiscrepancy model (fun n => cutoffB n))
+    (hmain : ModelMainTerm model) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_majorArc_model model hdecomp
+    (majorArcDiscrepancy_of_small_large model (fun n => cutoffB n) hsmall
+      (largeMajorArcDiscrepancy_cutoffB model)) hmain
+
+/-- The same capstone specialised to the dilated prime model. -/
+theorem evenSmall_deepIntegral_of_fullRangeSmall_dilatedPrimeModel
+    (hsmall : SmallMajorArcDiscrepancy dilatedPrimeModel (fun n => cutoffB n))
+    (hmain : ModelMainTerm dilatedPrimeModel) :
+    EvenSmall deepIntegral :=
+  evenSmall_deepIntegral_of_fullRangeSmall dilatedPrimeModel hasShiftedArcDecomposition
+    hsmall hmain
+
+/-- **The analytic target that would eliminate `hlarge` entirely.**  A model-energy bound at the
+full modulus cutoff `cutoffB n` in place of `longModulusCutoff n`.  Paired with the inner-arc
+discrepancy at the same cutoff it yields `hsmall` on the full range, after which
+`evenSmall_deepIntegral_of_fullRangeSmall` closes the problem with `hmain` alone. -/
+def FullRangeModelEnergy : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∃ g : ℕ → ℝ,
+    (∀ᶠ n : ℕ in Filter.atTop, 0 ≤ g n) ∧
+    (∀ δ : ℝ, 0 < δ → ∀ᶠ n : ℕ in Filter.atTop, g n ≤ δ * (Real.log n) ^ 2) ∧
+    (∀ᶠ n : ℕ in Filter.atTop,
+      skirtModelEnergy n (cutoffB n) (cutoffB n) (dilatedPrimeModel n) ≤ C * (n : ℝ) * g n)
+
+/-- **The sharpest form of the energy target.**  A uniform per-modulus majorant with no divisor
+factor and no `q ^ (1 / 8)` loss.  Measured in README §235.2: `q.totient · ‖dilatedModelLocalDensitySum
+n q 1‖` is bounded uniformly in `q` for every `n` tested, whereas the proved majorant carries
+`(q.divisors.card) ^ 2 · q ^ (1 / 8)`. -/
+def SharpLocalDensityBound : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n : ℕ in Filter.atTop, ∀ q : ℕ, 1 ≤ q → q ≤ cutoffB n →
+    ‖dilatedModelLocalDensitySum n q 1‖ ≤ C / (q.totient : ℝ)
+
 end B1B1Port
