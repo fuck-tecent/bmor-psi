@@ -12443,3 +12443,251 @@ template**, not a usable lemma.
 `SelbergSharpLargeSieve` is a second-moment tool of the right kind but the wrong order for every
 input; `ChowlaMajorArcBilinearForm` is a template with different geometry.  `hlarge` remains
 separately open and was not reduced by any of them either.
+
+## Milestone 234: audit of `~/github.com/openai/math` — nothing closes an obligation, but the modulus range is ruled out as the obstruction for `hlarge`
+
+Audited the OpenAI mathematics collection (736 manuscripts, 376 families, ~192 000 Lean files,
+249 formalization notes).  **No lemma there closes `SignedPrimeCorrelationInput`,
+`DenominatorTailInput`, `PrincipalArcDeviationInput`, or `hlarge`.**  It does, however, produce
+one precise *negative* result about `hlarge` and three portable tools.  README-only;
+`b1b1_port.lean` is unchanged (28 244 lines, 0 real `sorry`), so the M230 build and its
+`[propext, Classical.choice, Quot.sound]` audit stand.
+
+### 234.0 Why nothing can be imported directly
+
+* **Toolchain mismatch.**  `lean/lean-toolchain` there is `leanprover/lean4:v4.34.1`; ours is
+  `v4.36.0`.  No declaration can be imported.
+* **Not in the trusted index.**  `OAI.*` appears nowhere in `verified-imports.json`, so even at a
+  matching toolchain it would be a maintainer decision (and the community-closure budget is
+  11/16).
+* Therefore the value is **mathematical**: arguments to re-prove, and exact statements to port.
+
+The collection has 31 number-theory results.  Four matter here: **007** (two-point Chowla /
+corrected binary Elliott), **003** (quasi-Riemann hypothesis), **026** (large prime gaps), and
+**013** (Ostmann's inverse Goldbach).  `OAI/NumberTheory/PrimeGaps` (55 files) is by far the
+richest library.
+
+### 234.1 Family 007 — the wrong weight class *and* the wrong geometry
+
+The only correlation result in the collection.  Its three proved statements:
+
+```text
+liouville_log_saving :
+  ∃ c > 0, ∀ a₁ a₂ b₁ b₂, 0 < a₁ → 0 < a₂ → a₁·b₂ ≠ a₂·b₁ →
+    ∃ C > 0, ∀ X ≥ 3, ‖Σ_{n ≤ X} λ(a₁n+b₁)·λ(a₂n+b₂)‖ ≤ C·X/(log X)^c
+
+binary_corrected_elliott :
+  f₁ f₂ multiplicative, 1-bounded, one uniformly nonpretentious →
+    Σ_{n ≤ N} f₁(n+h₁)·f₂(n+h₂) / N → 0
+
+affine_corrected_elliott : the same for f₁(a₁n+b₁)·f₂(a₂n+b₂)
+```
+
+What `SignedPrimeCorrelationInput` needs is
+
+```text
+dilatedDiagonalPrimeErrorJointMode n 0
+  = Σ_{a,a' ∈ (U,L]} w_a·w_{a'} Σ_{j ∈ (U,n/a]} Σ_{k ∈ (U,n/a']}
+      [a·j + a'·k − n = 0]·(Λ(j)·Λ(k) − 1)
+```
+
+Two **independent** mismatches, either of which alone is fatal:
+
+1. **Weight class.**  Elliott/Halász/MRT are built on `‖f n‖ ≤ 1`.  `Λ` is unbounded.  The whole
+   machinery (`Halasz*` — 60 files; `MRT*` — 80 files; `PretentiousDistance`; `SieveModel`) is
+   unusable for a `Λ`-weighted sum.
+2. **Geometry.**  Elliott is a *single-variable* correlation, `f₁(n+h₁)f₂(n+h₂)` or
+   `f₁(a₁n+b₁)f₂(a₂n+b₂)`.  Ours is a *two-variable anti-diagonal* `a·j + a'·k = n`.  Substituting
+   `k = (n − a·j)/a'` leaves a non-integral second argument.  Even morally, the inner sum at
+   `a = a' = 1` is `Σ_{j+k=n} Λ(j)Λ(k) − n`, the binary Goldbach singular-series error — the
+   Hardy–Littlewood binary problem, not two-point Chowla.  Nothing in the collection touches it.
+
+### 234.2 `BombieriVinogradov` is proved there — and it rules out one explanation for `hlarge`
+
+`OAI/NumberTheory/PrimeGaps/MangoldtBounds.lean:101`:
+
+```text
+def BombieriVinogradov : Prop :=
+  ∀ A > 0, ∃ b > 0, ∃ M > 0, ∃ x₀ > 1, ∀ x ≥ x₀,
+    (∑ q ∈ Finset.Icc 1 ⌊x^(1/2)·(log x)^(-b)⌋₊, (endpointError x q : ℝ)) ≤ M·x·(log x)^(-A)
+
+endpointError x q = sup over c coprime to q of
+  |residuePrefix Λ ⌊x⌋₊ q c − x/φ(q)|
+```
+
+and it is **proved unconditionally**: `Main.lean:158`
+`theorem bombieriVinogradov : BombieriVinogradov := bombieriVinogradov_of_siegelWalfisz siegelWalfisz`
+— i.e. from their own zero-free half-plane (family 003).
+
+**The negative result.**  Our `hlarge` is
+`LargeMajorArcDiscrepancy dilatedPrimeModel longModulusCutoff`, and
+`largeShiftedArcSum n R F = shiftedArcSumFilter n (fun q => R < q) F`, so it concerns exactly
+
+```text
+q ∈ (longModulusCutoff n, cutoffB n] = (log₂(n / lowCut n), ⌊n^(1/3)⌋₊]
+```
+
+with `longModulusCutoff n ≤ 2·log n` (`longModulusCutoff_le_two_log`).  That range is **strictly
+inside** the Bombieri–Vinogradov range `q ≤ n^(1/2)·(log n)^(-b)`.  Consequently:
+
+* **The modulus range is not the obstruction for `hlarge`.**  A level-of-distribution statement
+  covering every modulus in `hlarge` is available — unconditionally in that library, and a
+  fortiori from the GRH we already import (M218).  This sharpens M223's verdict ("feasible only
+  conditional on a dispersion (square-root) estimate"): *dispersion over the modulus range is
+  precisely what is **not** missing.*
+* **What is missing is the bridge.**  BV is a pointwise-in-arithmetic-progression estimate for `Λ`.
+  `hlarge` is a *shifted-arc `β`-integral* discrepancy,
+  `Σ_q Σ_{a coprime q} e(−n·a/q)·∫_{−ρ}^{ρ} (actual − model)(a/q + β) dβ` with
+  `ρ = cutoffH n/(q·n)`, whose model side is a *dilated Möbius-weighted* prime model.  No lemma in
+  the collection converts an AP estimate into that joint `(q,z)` arc discrepancy.
+
+### 234.3 `rational_additive_large_sieve` — right family, better constant than M233, still short
+
+`OAI/NumberTheory/PrimeGaps/AdditiveSieve.lean`:
+
+```text
+additive_large_sieve (s : Finset ι) (θ : ι → ℝ) {D} (hD : 0 < D)
+    (hsep : ∀ i j ∈ s, i ≠ j → ∀ m : ℤ, 1/D ≤ |θ i − θ j − m|) (N) (a : Fin N → ℂ) :
+  (∑ i ∈ s, ‖∑ n : Fin N, a n·bvExp(n·θ i)‖^2) ≤ (N + D·harmonic D)·(∑ n, ‖a n‖^2)
+
+rational_additive_large_sieve (s : Finset ℚ) {Q} (hQ : 0 < Q)
+    (hs : ∀ r ∈ s, 0 ≤ r ∧ r < 1 ∧ r.den ≤ Q) (N) (a : Fin N → ℂ) :
+  (∑ r ∈ s, ‖∑ n : Fin N, a n·bvExp(n·r)‖^2) ≤ (N + Q^2·harmonic (Q^2))·(∑ n, ‖a n‖^2)
+
+rational_frequency_separation {r t : ℚ} {Q} (r,t ∈ [0,1)) (r ≠ t) (r.den ≤ Q) (t.den ≤ Q) (m : ℤ) :
+  1/Q^2 ≤ |r − t − m|
+```
+
+plus the abstract `gram_large_sieve` (Gram-matrix form over any `InnerProductSpace ℂ E`), the
+`bvExp` API, and `exponential_sum_bound` / `exponential_sum_centered` (geometric sums).
+
+This is the **major-arc `L²` bound over rational points** — the same family as the
+`SelbergSharpLargeSieve` audited in M233, but with the major-arc geometry built in and with
+`rational_frequency_separation` supplying exactly the separation lemma we would need.  At our
+`Q = cutoffB n = n^(1/3)` and `N ~ n` the factor is `n + n^(2/3)·Θ(log n) ≈ n`.
+
+It still does **not** close `PrincipalArcDeviationInput`.  M233 measured the Parseval majorant
+`∫_0^1|G|² = Σ_a w_a²·(n/a)`:
+
+| `n` | `U` | `L` | `Σ_a w_a²·(n/a)` | `/n` |
+|---|---|---|---|---|
+| 10⁴ | 1 | 10 | 19 289.68 | 1.9290 |
+| 10⁶ | 2 | 31 | 1 368 130.70 | 1.3681 |
+| 10⁹ | 3 | 177 | 1 992 225 845.06 | 1.9922 |
+| 10¹² | 5 | 1 000 | 3 355 969 921 502.69 | 3.3560 |
+
+so `∫|G|² ≈ n·log(L/U)` is already over the `o(n)` budget before any sieve, and the genuine need is
+`∫|G|⁴` or oscillation of `e(−nt)` against `G²` — a minor-arc problem the large sieve does not
+address.  **Same verdict as M233, with a better constant.**
+
+### 234.4 Three portable tools (the positive finding)
+
+**(a) Reciprocal sums — directly usable, zero new imports.**  `harmonic : ℕ → ℚ` is in our pinned
+Mathlib (`Mathlib/NumberTheory/Harmonic/Defs.lean:23`) and the port already uses it 184 times.
+
+```text
+sum_totient_reciprocal_le (Q : ℕ) :
+  (∑ q ∈ Finset.Icc 1 Q, (1:ℝ)/(q.totient:ℝ)) ≤ (harmonic Q : ℝ)^2
+
+reciprocal_totient_divisor_sum_le (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n) (Q : ℕ) :
+  (∑ q ∈ Finset.Icc 1 Q, (∑ d ∈ q.divisors, f d)/(q.totient : ℝ)) ≤
+    (∑ d ∈ Finset.Icc 1 Q, f d/(d.totient : ℝ))·(harmonic Q : ℝ)^2
+
+sum_reciprocal_sq_le {S : Finset ℕ} {y : ℕ} (hy : 0 < y) (hS : ∀ n ∈ S, y < n) :
+  (∑ n ∈ S, (1:ℝ)/(n:ℝ)^2) ≤ 1/(y:ℝ)
+
+prime_divisor_reciprocal_sum_le {D y : ℕ} (hD : 0 < D) (hy : 1 < y)
+    (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ y < p ∧ p ∣ D) :
+  (∑ p ∈ S, (1:ℝ)/(p:ℝ)) ≤ Real.log D / ((y:ℝ)·Real.log y)
+```
+
+The first two are exactly what `dilatedModelHarmonicCoeff_abs_le`
+(`|BandTail.F n q / q| ≤ 1/φ(q)`) needs when summing over `q ∈ Icc 2 (cutoffB n)` — they sit
+directly on top of M227's `coprimeDyadicMass_le_inv_totient_mul_unit` and M230's reciprocal-square
+work.  `sum_reciprocal_sq_le` is a *tail* form of M230's `π²/3` identity, and is cleaner than going
+through `hasSum_zeta_two`.
+
+**(b) A library-clean Vaughan decomposition** (`CharacterErrors.lean:389`):
+
+```text
+vaughan_identity (U V : ℕ) :
+  ArithmeticFunction.vonMangoldt =
+    arithmeticCutoff U Λ + arithmeticCutoff V μ * log
+      − arithmeticCutoff V μ * arithmeticCutoff U Λ * ζ
+      + (μ − arithmeticCutoff V μ) * (Λ − arithmeticCutoff U Λ) * ζ
+
+vaughanSecondCoefficient_eq (U n : ℕ) :
+  vaughanSecondCoefficient U n = ∑ d ∈ n.divisors, if U < d then Λ d else 0
+vaughanSecondCoefficient_nonneg (U n : ℕ) : 0 ≤ vaughanSecondCoefficient U n
+vaughanSecondCoefficient_le_log (U n : ℕ) : vaughanSecondCoefficient U n ≤ Real.log n
+vaughanSecondCoefficient_zero_of_le {U n : ℕ} (hn : n ≤ U) : vaughanSecondCoefficient U n = 0
+vaughan_character_identity : the same identity after twisting by a Dirichlet character χ
+```
+
+M219 found that B12's `F` is a genuine Vaughan decomposition but on the *complementary (minor)* arc
+set.  This is a clean `ArithmeticFunction`-level version with all three coefficient properties
+(non-negative, `≤ log n`, supported on `n > U`) spelled out — a better starting point than B12.
+
+**(c) Multiplicative large sieve for bilinear forms** (`VaughanIdentity.lean:167, 300`):
+
+```text
+bilinear_primitive_mean_le (Q M N : ℕ) (a : Fin M → ℂ) (b : Fin N → ℂ) :
+  primitiveCharacterMean Q (fun _ χ => ‖sequenceCharacterSum a χ * sequenceCharacterSum b χ‖)
+    ≤ √((M + Q²·harmonic(Q²))·(N + Q²·harmonic(Q²)))·sequenceSize a·sequenceSize b
+
+triangular_primitive_mean_le (Q M N k : ℕ) (hk : N ≤ 2^k) (a) (b) (t) :
+  … ≤ (k + 1)·√((M + Q²·harmonic(Q²))·(N + Q²·harmonic(Q²)))·sequenceSize a·sequenceSize b
+```
+
+This is the standard Type-II bilinear large-sieve constant.  Combined with (b) it is the classical
+toolkit for a dispersion estimate — but it is *unconditional in the coefficients*, so it cannot by
+itself produce the arithmetic cancellation `SignedPrimeCorrelationInput` needs.
+
+### 234.5 What is weaker than what we already have
+
+* **Family 003** (quasi-Riemann hypothesis: every Dirichlet `L`-function zero-free in `Re s > 7/8`,
+  ruling out Landau–Siegel zeros) is **weaker** than the GRH we already import via
+  `grh_show_term`'s `Main` (M218).  Their BV is derived from it through Siegel–Walfisz; ours is
+  available *a fortiori*.  **No new power.**
+* `TwoPointCorrelations/ModFive*` (explicit formula for a mod-5 character) and
+  `MRTRamareIdentity` / `MRTRamareWeights` duplicate, at lower strength, what M218 already supplies
+  (`ramareMoebius_of_finiteRH`, `abs_sum_moebius_div_coprime_le_log`).
+* `SingularSeries.lean` / `SingularTails.lean` give a complete truncation-plus-tail apparatus
+  (`singularLocal_log_bound`, `singularLocal_log_generic`, `singularTailBound`, `singularTail_error`,
+  `singularSeries_eq_truncation_mul_tail`, plus a CRT/collision toolkit `siftedCount`,
+  `normalizedSiftedCount`, `siftedCount_crt`, `siftedTuple_product`, `boxTuple_collision_count`) —
+  but for the **Maynard–Tao admissible-tuple** singular series
+  `∏_p (1 − ν_p/p)/(1 − 1/p)^{|H|}`, not our per-modulus `coefficient q n`.  **Same verdict as
+  M233's audit of `SharpSingularSeriesRatios`: different object.**  It is the cleanest available
+  *template* for a truncation/tail estimate.
+* Ostmann's inverse Goldbach (family 013) is a *structural* statement — no finite modification of
+  the primes is `A + B` with `|A|, |B| ≥ 2` — with a one-declaration `ExponentialSum.lean`.  Not a
+  quantitative arc estimate.  Families 011/012 (Dickman), 021 (Jacobsthal), 022 (Duffin–Schaeffer),
+  023 (Patterson cubic Gauss moments), 024 (totient asymptotic), 028 (Gaussian moat) concern
+  different objects.
+
+### 234.6 Position
+
+| open obligation | obstruction | does `~/github.com/openai/math` help? |
+|---|---|---|
+| `SignedPrimeCorrelationInput` | second-moment/dispersion for a binary anti-diagonal `Λ` correlation | **no** — wrong weight class (Λ unbounded vs `‖f‖ ≤ 1`) *and* wrong geometry (single-variable vs anti-diagonal) |
+| `DenominatorTailInput` | joint-mode estimate against sinc kernels; absolute-value majorants lose essential cancellation (M231/M232) | **no** — its tail apparatus is for a different singular series; but `sum_reciprocal_sq_le` / `prime_divisor_reciprocal_sum_le` / `sum_totient_reciprocal_le` are portable |
+| `PrincipalArcDeviationInput` | minor-arc integral of `G²e(−nt)`; `∫\|G\|²` alone is `n·log n` | **no** — `rational_additive_large_sieve` is the right family with a better constant than M233's, still the wrong order |
+| `hlarge` | signed joint `(q,z)` actual/model arc discrepancy | **no closure, but a sharp negative**: the modulus range `(log₂(n/lowCut n), n^{1/3}]` is strictly inside the Bombieri–Vinogradov range, so the *level of distribution* is not the obstruction — the *arc/β-integral bridge* is |
+
+### 234.7 Recommendation
+
+1. **Port `sum_totient_reciprocal_le` and `reciprocal_totient_divisor_sum_le`.**  Short,
+   Mathlib-level, no new imports (`harmonic` is already in our pin and already used 184 times), and
+   they serve M227's mass estimates and the `q`-sum inside `DenominatorTailInput`.
+2. **Port `vaughan_identity` with the three `vaughanSecondCoefficient` properties.**  It is a
+   cleaner starting point than the B12-derived decomposition M219 identified.
+3. **Do not** pursue family 007 or `rational_additive_large_sieve` as closure routes.  The first is
+   the wrong weight class and geometry; the second is the right family at the wrong order.
+
+**Bottom line.**  Nothing in the collection closes an obligation, and the toolchain and trusted-index
+gaps rule out import in any case.  The one genuinely new piece of information is 234.2: `hlarge`'s
+moduli all lie inside the Bombieri–Vinogradov range, so the missing ingredient there is *not* a
+dispersion or level-of-distribution estimate over `q ≤ n^{1/3}` — it is a bridge from an
+arithmetic-progression estimate for `Λ` to the signed joint `(q,z)` shifted-arc discrepancy.  That
+is a sharper statement of what is missing than M223's "conditional on a dispersion estimate".
