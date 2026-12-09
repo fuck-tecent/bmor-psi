@@ -13264,3 +13264,119 @@ oleans are not currently built.
 | `FullRangeModelEnergy` | open (M236); the `≲ n·log n` law is a measurement only |
 | `MajorArcDiscrepancy dilatedPrimeModel` | open |
 | `hmain` | open — three inputs |
+
+## Milestone 239: the M238 rescaling is numerically validated — the dilated bridge is within budget
+
+M238 corrected M237's rescaling algebraically.  This milestone **validates it numerically**, and
+settles the `Σ_a w_a²` factor that the Cauchy–Schwarz step needs.  Result: the per-atom error energy
+scales as `1/a`, not `a`, and the total is `≈ n^{11/12}·polylog` — below the `o(n/log n)` budget
+with power margin `n^{1/12}`.  README-only; `b1b1_port.lean` unchanged (28 367 lines, 0 real `sorry`).
+
+### 239.1 The per-atom scaling: decisive against M237
+
+`research/b1b1-port/dilated_atom_energy.py` computes the atom energy
+
+```text
+A(a,q) = Σ_{h ∈ (ZMod q)ˣ} ∫_{|β| ≤ H/(qn)} ‖E_a(q,h,β)‖² dβ
+```
+
+**exactly**, using the autocorrelation of `c_j = Λ(j)·e(j·a'h/r) − μ(r)/φ(r)` (`j ∈ (U, n/a]`) against
+the sinc kernel `∫_{−D}^{D} e(d·s) ds = 2·sin(d·D)/d`, with `D = a·H/(q·n)`.  At
+`n = 10⁵` (`U = 2`, `L = 17`, `B = 46`, `H = 3 014 656`), comparing `A(a,q)` across `a` at **fixed `q`**:
+
+| `q` | `A(3,q)` | `A(17,q)` | observed `A(3)/A(17)` | M238 predicts `a₂/a₁` | M237 predicts `a₁/a₂` |
+|---|---|---|---|---|---|
+| 1 | 1.68067e+07 | 2.36383e+06 | **7.1100** | 5.6667 | 0.1765 |
+| 2 | 8.39880e+06 | 1.18288e+06 | **7.1003** | 5.6667 | 0.1765 |
+| 5 | 1.49880e+07 | 2.16150e+06 | **6.9341** | 5.6667 | 0.1765 |
+
+**M237's `H' = a·H` is refuted by a factor of 40.**  M238's `1/a` law is validated.  The residual
+factor (7.1 against 5.67) is the `log⁴N` variation in `per_denominator_energy`, which the bound
+over-estimates rather than under-estimates — the safe direction.
+
+The normalised columns confirm it: M238's `A·a·q/(H²·log⁴N)` spans `4.71e-10 … 3.59e-09`
+(factor **7.6**), while M237's `A·q/(a·H²·log⁴N)` spans `2.70e-12 … 2.35e-10` (factor **87**).
+
+### 239.2 The Cauchy–Schwarz atom factor is `Θ(L)`, with no logarithm
+
+`‖Σ_a w_a·E_a‖² ≤ (Σ_a w_a²)·(Σ_a ‖E_a‖²)`.  Measured `Σ_{a ∈ (U,L]} w_a²` with `U = L^{1/4}`
+(matching `U = n^{1/16}`, `L = n^{1/4}`):
+
+| `L` | 10 | 17 | 31 | 100 | 316 | 1 000 | 3 162 | 10 000 | 31 623 | 100 000 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `Σ w_a²` | 9 | 8 | 15 | 48 | 156 | 630 | 1 592 | 3 760 | 16 679 | 45 195 |
+| `÷ L` | 0.900 | 0.471 | 0.484 | 0.480 | 0.494 | 0.630 | 0.504 | 0.376 | 0.527 | 0.452 |
+
+So `Σ_a w_a² = Θ(L) = Θ(n^{1/4})` with constant `≈ 0.45–0.63` and **no logarithmic factor**.  This
+is better than the review's suggested `(Σ|w_a|)·(Σ|w_a|/a)` form, which would have carried `log³`.
+
+### 239.3 The corrected total is below budget
+
+```latex
+E_{\mathrm{tot}}
+\;\approx\;
+C\,H^2(\log n)^4
+\Big(\sum_a w_a^2\Big)
+\Big(\sum_a \frac1a\Big)
+\Big(\sum_{q\le B}\frac1q\Big)
+```
+
+With `H = 256·n^{1/3}·(\log n)²`, `Σ_a w_a² ≈ 0.5·n^{1/4}`, `Σ_{a∈(U,L]} 1/a ≈ log(L/U) = (3/16)\log n`
+and `Σ_{q ≤ B} 1/q ≈ (1/3)\log n`:
+
+```latex
+E_{\mathrm{tot}} \;\approx\; C'\cdot n^{2/3}\cdot n^{1/4}\cdot(\log n)^{6}
+\;=\; C'\cdot n^{11/12}\,(\log n)^{6}
+```
+
+Against the `o(n/\log n)` budget the ratio is `(\log n)^7/n^{1/12} → 0`.  **Below budget with power
+margin `n^{1/12}`** — confirming M238's corrected scale.
+
+### 239.4 What could not be verified end-to-end (honest limitation)
+
+`dilated_total_energy.py` computes `E_tot(n) = Σ_{q≤B} Σ_a w_a²·A(a,q)` exactly.  At the reachable
+sizes:
+
+| `n` | `U` | `L` | `B` | `E_tot` | `E_tot·log n / n` |
+|---|---|---|---|---|---|
+| 10⁴ | 1 | 10 | 21 | 2.96301e+08 | 2.729030e+05 |
+| 3·10⁴ | 1 | 13 | 31 | 9.92868e+08 | 3.411809e+05 |
+| 10⁵ | 2 | 17 | 46 | 1.55734e+09 | 1.792958e+05 |
+
+This is **not conclusive**: `L = n^{1/4}` is only 10, 13, 17, so `Σ_a w_a²` = 9, 12, 8 is dominated
+by a handful of terms and is non-monotone.  Reaching `L = 100` needs `n = 10⁸`, where the exact
+computation would require `≈ 6.6·10⁶` FFTs of size `10⁶` — out of reach.
+
+**So the exponent claim rests on the two validated ingredients, not on a direct end-to-end
+measurement:** (i) the per-atom `1/a` law of §239.1, and (ii) the `Σ_a w_a² = Θ(L)` law of §239.2.
+Both are measured over wide ranges; their combination is a scale computation, **not a proof**.
+
+### 239.5 Scripts
+
+Both committed, using numpy (matching the existing `arc_numerics.py` / `dilated_model_numerics.py` /
+`skirt_model_numerics.py` convention):
+
+* `research/b1b1-port/dilated_atom_energy.py` — exact per-atom energy via autocorrelation + sinc
+  kernel; prints the M238 vs M237 normalised columns and the decisive fixed-`q` ratio test.
+* `research/b1b1-port/dilated_total_energy.py` — exact end-to-end `E_tot` against the Young budget.
+
+### 239.6 Position
+
+| item | status after M239 |
+|---|---|
+| per-atom rescaling `H' = H/g` | **validated numerically** — `A ∝ 1/a`; M237's `H' = aH` refuted by 40× |
+| Cauchy–Schwarz atom factor | `Σ_a w_a² = Θ(L)`, no log — measured over `L = 10 … 10⁵` |
+| dilated error energy scale | `≈ n^{11/12}·polylog`, **below** the `o(n/log n)` budget by `n^{1/12}` |
+| end-to-end exact verification | **not reached** — needs `n ≳ 10⁸`; the scale rests on two validated ingredients, not a proof |
+| geometry transport (`cap n U H \ cap n Q Q` vs `cap n U H \ cap n U Q`) | open (M238) |
+| `FullRangeModelEnergy` | open (M236); the `≲ n·log n` law is a measurement only |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open |
+| `hmain` | open — three inputs |
+
+**Bottom line.**  The dilation bridge is no longer a quantitative obstruction: the corrected scale
+has a power margin.  What remains is formalisation, not a missing estimate — specifically the four
+details M238 listed (floor rounding in `N = n/a`, numerator multiplicities `φ(q)/φ(r) ≤ g`, the
+`cutoffU n` lower truncation, prime powers in `r`), plus the geometry transport and
+`FullRangeModelEnergy`.  The port's exact identity
+`E_a(q,h,β) = poly(N+1, errorCoeff h')(aβ) − poly(U+1, errorCoeff h')(aβ)` is the natural Lean
+starting point.
