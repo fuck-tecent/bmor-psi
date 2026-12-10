@@ -13497,3 +13497,170 @@ is missing is the same statement in the other direction — an **upper** bound o
 discrepancy — and for the **dilated** band coefficient.  M238/M239's dilation bridge remains the
 route, and `MangoldtDenominatorDecay` is a second, pointwise ingredient alongside
 `per_denominator_energy`.
+
+## Milestone 241: the dilation bridge is fully specified — the port already has the weight split, and the atom error *is* `per_denominator_energy`'s object
+
+Following M240's suggestion, this milestone works out the adaptation of `FrontierSkirtMediumModuli`'s
+medium-modulus geometry and error-energy assembly around the **public** `per_denominator_energy`,
+with the M238/M239 reduced-modulus dilation inserted.  The final public theorem itself does not
+advance b1-b1 (it is a *lower* bound on `Re ∫S²e(−nt)` for the *undilated* weight); what follows is
+the dilated replacement.  README-only; `b1b1_port.lean` unchanged (28 367 lines, 0 real `sorry`).
+
+### 241.1 A weight mismatch — already bridged in the port
+
+`per_denominator_energy` is stated for `errorCoeff a k = primeLog k · stdAddChar(a·k) − additiveModel
+q a`, and
+
+```text
+primeLog k    = if k.Prime then Real.log k else 0     (FrontierGrhMediumZones:5784)
+primeWeight k = if k.Prime then Real.log k else 0     (FrontierGrhMediumZones:138, ArcMajorFloor:3908)
+```
+
+— **prime-restricted**, not von Mangoldt.  But the port's `tauCoeff` uses `Λ`
+(`lowBandCoefficient U B m = Σ … lowMoebiusWeight U a · Λ (m/a)`), i.e. **full von Mangoldt**.
+This looked like a blocker.  It is not: the port already splits it.
+
+```text
+atomWave_eq_primeWave_add_correction (a U N t) :        -- b1b1_port.lean:1452
+    atomWave a U N t = primeWave a U N t + primePowerCorrection a U N t
+
+primePowerCorrection_norm_le (a U N t) :                -- :1459
+    ‖primePowerCorrection a U N t‖ ≤ ∑ k ∈ Icc (U+1) N, if k.Prime then 0 else Λ k
+
+primeWave_eq_dilated (a U N t) (hU : U ≤ N) :           -- :1497
+    primeWave a U N t = primeSum N (a·t) − primeSum U (a·t)
+
+primeSum_eq_module (N θ) :                               -- :1556
+    primeSum N θ = ∑ k ∈ range (N+1), (if k.Prime then log k else 0) · phase (k·θ)
+    -- "the interface on which the verified major-arc modules are stated"
+```
+
+and the assembly is already there:
+
+```text
+plainPolynomial_tauCoeff_dilated (n t) (hUa) :          -- :1524
+    plainPolynomial n (tauCoeff n) t
+      = Σ_{a ∈ (U,L]} w_a · primeSum (n/a) (a·t)
+        − Σ_{a ∈ (U,L]} w_a · primeSum (cutoffU n) (a·t)
+        + Σ_{a ∈ (U,L]} w_a · primePowerCorrection a (cutoffU n) (n/a) t
+```
+
+So the actual polynomial is a `w_a`-weighted sum of **the module's own `primeSum`** plus a
+prime-power correction bounded by the composite `Λ`-mass (`≈ 2√N`).  The weight mismatch is closed.
+
+### 241.2 The atom error *is* `per_denominator_energy`'s object — exactly
+
+The module's object is `poly (N+1) (errorCoeff h') s = primeSum N (h'/r + s) − additiveModel r h' ·
+kernel N s`.  With `g = gcd(a,q)`, `r = q/g`, `a' = a/g`, `h' = a'·h mod r`, `N = n/a`, `s = a·β`:
+
+```latex
+a\left(\frac{h}{q}+\beta\right)
+=\frac{a'\,h}{r}+a\beta
+```
+
+**This is an exact identity in `ℝ`** — verified numerically over `a,q < 40`, all `h`, three `β`
+values, zero mismatches.  Because `a·h/q = (g·a')·h/(g·r) = a'·h/r`, there is **no floor or
+rounding argument anywhere in the bridge**; `N = n/a` enters only as the length of the sum, which is
+exact by `aj ≤ n ⟺ j ≤ n/a`.
+
+Hence, at `t = h/q + β`:
+
+```text
+primeSum (n/a) (a·(h/q + β)) − (μ(r)/φ(r)) · kernel (n/a) (a·β)  =  poly (N+1) (errorCoeff h') (a·β)
+```
+
+with `additiveModel r h' = μ(r)/φ(r)` when `(h',r) = 1` — which is exactly the port's
+`dilatedLocalMean q a h` (`dilatedLocalMean_eq_moebius`, `coprime_dilatedNumerator`).
+
+**So M239's identity is confirmed against the module's actual definitions, and it is an equality, not
+an approximation.**
+
+### 241.3 The dilated cell-`L²` bound
+
+Applying `per_denominator_energy` at `(n' = N, q' = r, H' = H/g)`:
+
+```text
+Σ_{c ∈ ZMod r} ∫_{|s| ≤ H'/(rN)} ‖poly (N+1) (errorCoeff c) s‖² ds  ≤  C·(H/g)²/r·(log N)⁴
+```
+
+Side conditions hold: `H'/(rN) = a·H/(q·n) ≤ 256·log²n/n^{5/12} ≤ 1/24`, and
+`(N+1)·H'/(rN) ≥ H/q ≥ 256·log²n ≥ 1` for `q ≤ cutoffB n`.  Then:
+
+* **numerator transport** — `h ∈ (ZMod q)ˣ ↦ h' = a'·h mod r` has fibres of size `φ(q)/φ(r) ≤ g`
+  (verified: `max [φ(q)/φ(r)]/g = 1.0` over `q ≤ 2000`);
+* **change of variables** `s = a·β` costs `1/a`.
+
+```latex
+\sum_{h}\int_{|\beta|\le H/(qn)}\bigl\|E_a^{\mathrm{prime}}\bigr\|^2\,d\beta
+\;\le\;
+\frac1a\cdot\frac{\varphi(q)}{\varphi(r)}\cdot\frac{C(H/g)^2}{r}\,(\log N)^4
+\;=\;
+\frac{C\,H^2}{a\,q}\,(\log N)^4
+```
+
+— the M238/M239 corrected scaling, now with the `g` cancellation explicit.
+
+**Prime-power piece.**  `Σ_{h}∫|PP_a|² dβ ≤ q·(Σ_{k ∈ pp ≤ N} log p)²·2δ/a ≈ 8H/a`, against
+`C·H²/(a q)·log⁴N` — smaller by `≈ log⁶n`, hence negligible.
+
+### 241.4 The Young budget must be re-tuned
+
+`FrontierSkirtMediumModuli` uses `η = n^{-1/12}` because its cell-`L²` is `n^{5/6}`.  Ours is
+`n^{11/12}·polylog` (M239), so the balance `E_err/η = η·E_model` gives
+
+```latex
+\eta \;=\; n^{-1/24}\,(\log n)^{(k-m)/2},
+\qquad
+\text{total}\;\approx\;2\sqrt{E_{\mathrm{err}}E_{\mathrm{model}}}
+\;=\;2\,n^{23/24}\,(\log n)^{(k+m)/2}
+```
+
+which is `o(n)` since `(\log n)^{(k+m)/2} ≤ ε·n^{1/24}` eventually.  **Using the module's
+`η = n^{-1/12}` would fail** — it would leave `n^{1/12}·n^{11/12} = n`.  This is the one place where
+the assembly cannot be copied verbatim.
+
+### 241.5 What the port already has, and what is missing
+
+Already in the port (no work needed): `plainPolynomial_tau1`, `atomWave_eq_primeWave_add_correction`,
+`primeWave_eq_dilated`, `plainPolynomial_tauCoeff_dilated`, `primeSum_eq_module`,
+`dilatedLocalMean_eq_moebius`, `coprime_dilatedNumerator`, `dilatedModulus_pos_dvd`.
+
+Missing, in dependency order:
+
+1. the identity of §241.2 as a Lean theorem — needs `errorCoeff`/`poly`/`additiveModel` in scope, i.e.
+   **importing `Conjectures.Goldbach.FrontierGrhMediumZones`**;
+2. the dilated cell-`L²` theorem of §241.3 (numerator transport `φ(q)/φ(r) ≤ g`, change of variables,
+   side conditions);
+3. the prime-power piece bound;
+4. Cauchy–Schwarz over atoms with `Σ_a w_a² = Θ(L)` (M239);
+5. the Young step with `η = n^{-1/24}`;
+6. `FullRangeModelEnergy` — **still unproved** (M236); the `≲ n·log n` law is a measurement;
+7. the geometry transport of M238 §238.4.
+
+### 241.6 Import recommendation
+
+M237 deferred the import because the bridge failed quantitatively.  **That reason is gone.**  The
+bridge is now specified, exact, and within budget, and it needs `per_denominator_energy` — which
+lives in `FrontierGrhMediumZones`.  The module is in `verified-imports.json`; importing moves
+community closure **11 → 12 of 16**, and its oleans are not currently built.  This is a maintainer
+decision, but the case for importing is now positive rather than neutral.
+
+### 241.7 Position
+
+| item | status after M241 |
+|---|---|
+| weight mismatch `primeLog` vs `Λ` | **already bridged in the port** (`plainPolynomial_tauCoeff_dilated`, `primeSum_eq_module`) |
+| atom error = `per_denominator_energy`'s object | **exact identity**, `a(h/q+β) = a'h/r + aβ` — no rounding |
+| dilated cell-`L²` | `C·H²/(a q)·log⁴N`, derived with the `φ(q)/φ(r) ≤ g` cancellation explicit |
+| prime-power piece | `≈ 8H/a` — smaller than the main term by `log⁶n` |
+| Young budget | must use `η = n^{-1/24}`, **not** the module's `n^{-1/12}`; total `≈ n^{23/24}·polylog = o(n)` |
+| `FullRangeModelEnergy` | open (M236) — measurement only |
+| geometry transport | open (M238 §238.4) |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open; route now fully specified |
+| `hmain` | open — three inputs |
+
+**Bottom line.**  The route is no longer a research question but a formalisation task with a
+specified dependency chain.  The single most useful fact is §241.2: the atom's prime error at a
+dilated rational point *is* `per_denominator_energy`'s `poly` object, exactly, because
+`a(h/q + β) = (a/g)h/r + aβ` — so the bridge needs no rounding argument, and the M238 rescaling
+correction is what makes the resulting bound fit the budget.
