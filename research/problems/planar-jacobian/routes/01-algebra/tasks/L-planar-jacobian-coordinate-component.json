@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-coordinate-component",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "一个坐标分量强制多项式逆",
+    "en": "A coordinate component forces a polynomial inverse"
+  },
+  "brief": {
+    "zh": "对应预研 02。若 P 能补成某个多项式坐标系，证明任意 Keller 伴随 Q 和 P 一起给出多项式自同构。在该坐标系中，第二分量关于 y 的导数为非零常数。",
+    "en": "If P extends to a polynomial coordinate system, show that every Keller companion Q gives a polynomial automorphism. In those coordinates the derivative of the second component in y is a nonzero constant."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ P Q T : A, Inv ![P, T] → IsUnit (J P Q) → Inv ![P, Q]"
+}

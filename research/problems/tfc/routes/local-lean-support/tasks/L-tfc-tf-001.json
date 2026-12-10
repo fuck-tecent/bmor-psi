@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-001",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α p q : ℝ),\n    let X := EuclideanSpace ℝ (Fin N);\n    let n : ℝ := N;\n    let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n    let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n      (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n    let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n    let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n    let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n    let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n    let E := fun u => A u/2 + B u/q - D u/(2*p);\n    let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n    let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n    let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n    let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n      (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n    let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n    let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n    let equiv := fun u v : X → ℝ => ∃ a : X, u =ᵐ[volume] (fun x => v (x-a));\n    let weak := fun u : X → ℝ => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ioi 0) ∧\n      (∀ r : ℝ, 0 < r → 0 ≤ f r) ∧ u =ᵐ[volume] (fun x => f ‖x‖);\n    let b := fun s : ℝ => s^(2-p)+s^(q-p);\n    let star : ℝ := ((p-2)/(q-p))^(1/(q-2));\n    let jump : ℝ := (q*(p-2)/(2*(q-p)))^(1/(q-2));\n    let trace := fun (S : ℝ → Set X) (f : X → ℝ) (a : ℝ) =>\n      ∀ eta > (0:ℝ), ∃ delta > (0:ℝ), ∀ eps, 0 < eps → eps < delta →\n        ∀ᵐ x ∂volume, x ∈ S eps → |f x-a| ≤ eta;\n    let edge := fun (v : X → ℝ) (R L : ℝ) =>\n      let ins := fun eps : ℝ => Metric.ball (0:X) R \\ Metric.ball 0 (R-eps);\n      let out := fun eps : ℝ => Metric.ball (0:X) (R+eps) \\ Metric.ball 0 R;\n      0 < R ∧ 0 < L ∧ (∀ᵐ x ∂volume, x ∉ Metric.ball (0:X) R → v x=0) ∧\n      trace ins v L ∧ trace ins (V v) (b L) ∧ trace out (V v) (b L) ∧\n      (∀ x:X, ‖x‖=R → V v x=b L) ∧ L^(q-2)=q*(p-2)/(2*(q-p)) ∧\n      L=jump ∧ L=(q/2)^(1/(q-2))*star ∧ star<L ∧ 0 < deriv b L;\n    (∀ u : X → ℝ, weak u → ground u → 2<p → ∃ R L, edge u R L) ∧\n    (∀ u : X → ℝ, ground u → 2<p → ∃ v, ground v ∧ equiv u v ∧ ∃ R L, edge v R L)",
+  "plain_statement": {
+    "zh": "【难度：研究级】真实支撑半径、内跳跃与双侧势迹",
+    "en": "[Difficulty: research-level] Physical support radius, inner jump and both potential traces"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-001。接入薄球壳删除与插入变分，同时恢复球面势和双侧势迹；下游同半径比较使用实际跳幅。 原证明入口为 TFC.OriginalGroundJump。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-001 statement. Recover both potential traces and the potential on the sphere from shell deletion and insertion. Later same-radius comparisons use the actual jump. Source modules: TFC.OriginalGroundJump. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf001",
+  "file": "lean/Conjectures/Tfc/Tf001.lean"
+}

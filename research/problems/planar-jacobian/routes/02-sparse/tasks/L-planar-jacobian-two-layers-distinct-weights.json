@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-two-layers-distinct-weights",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-homogeneous-common-power"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/1401.1784",
+  "plain_statement": {
+    "zh": "两个无次数重合齐次层的显式逆",
+    "en": "Explicit inverse for two layers with distinct degrees"
+  },
+  "brief": {
+    "zh": "对应预研 07。把散度、层内行列式和混合行列式按次数分开，证明两层沿同一剪切方向。允许某层为零。",
+    "en": "Separate the divergence, layer determinants and mixed determinant by degree. Prove that both nonlinear layers lie in a common shear direction. Either layer may vanish."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ (m n : ℕ) (U V : Fin 2 → A), 2 ≤ m → m < n → n ≠ 2 * m - 1 →\n    (∀ i, (U i).IsHomogeneous m ∧ (V i).IsHomogeneous n) →\n    let F : Fin 2 → A := fun i => X i + U i + V i\n    J (F 0) (F 1) = 1 →\n    let G : Fin 2 → A := fun i => X i - U i - V i\n    (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n    (fun i => MvPolynomial.bind₁ G (F i)) = X ∧\n      ∃ (v l : Fin 2 → k) (a b : k),\n        v ≠ 0 ∧ l ≠ 0 ∧ l 0 * v 0 + l 1 * v 1 = 0 ∧\n        let L := MvPolynomial.C (l 0) * X 0 + MvPolynomial.C (l 1) * X 1\n        ∀ i, U i + V i = MvPolynomial.C (v i) *\n          (MvPolynomial.C a * L ^ m + MvPolynomial.C b * L ^ n)"
+}

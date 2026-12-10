@@ -1,0 +1,23 @@
+{
+  "module": "Conjectures.Tfc.Remark11ExplicitStationary",
+  "file": "lean/Conjectures/Tfc/Remark11ExplicitStationary.lean",
+  "id": "L-tfc-remark11-explicit-stationary",
+  "track": "remark11",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-remark11.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n    let n : ℝ := N;\n    let X := EuclideanSpace ℝ (Fin N);\n    let p := (n + α + 2) / (n + 1);\n    let q := 2 * (n + 2) / (n + 1);\n    let θ := ((n + α)*q - 2*n*p) / (n*p*(q-2));\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma ((n-α)/2) / (Real.pi^(n/2) * (2:ℝ)^α * Real.Gamma (α/2))\n        * ‖z‖^(α-n);\n    let m := n-α\n    let c₀ := (2 : ℝ)^(-α) * Real.Gamma (m/2) / Real.Gamma ((n+α)/2)\n    let v : X → ℝ := fun x => (1+‖x‖^(2:ℕ))^(-(n+1)/2)\n    let I : (X → ℝ) → X → ℝ := fun u x => ∫ y : X, K (x-y)*|u y|^p\n    (∀ x : X, I v x = c₀/(n+α) * (1+‖x‖^(2:ℕ))^(-(m+2)/2) * (n+α*‖x‖^(2:ℕ))) ∧\n    ∃ a b : ℝ, 0 < a ∧ 0 < b ∧ a^(q-2) = m/α ∧\n      a^(2*p-2)*b^(-α) = (n+α)/(c₀*α) ∧\n      let u : X → ℝ := fun x => a*v (b • x)\n      let V := I u\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧ (∀ x, 0 < u x) ∧\n      Continuous V ∧ (∀ x, V x = u x^(2-p) + u x^(q-p)) ∧\n      (∀ x, u x + u x^(q-1) = V x * u x^(p-1)) ∧\n      (∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ x,\n        c₁*(1+‖x‖^(2:ℕ))^(-m/2) ≤ V x ∧\n        V x ≤ c₂*(1+‖x‖^(2:ℕ))^(-m/2))",
+  "plain_statement": {
+    "zh": "【难度：困难】计算显式泡的 Riesz 势并匹配正振幅、空间尺度，得到原驻点及两侧势尾。",
+    "en": "[Difficulty: hard] Compute the explicit Riesz potential and match the positive scales to obtain a stationary profile and two-sided potential tails."
+  },
+  "brief": {
+    "zh": "用立体投影的经典泡卷积，按尺度参数微分一次；在 b∈[1/2,2] 以局部可积核和无穷远衰减控制微分。保留 N=1。",
+    "en": "Use the classical bubble convolution in the sphere chart and differentiate once in the positive scale. Local kernel integrability and decay control differentiation, including N=1."
+  }
+}

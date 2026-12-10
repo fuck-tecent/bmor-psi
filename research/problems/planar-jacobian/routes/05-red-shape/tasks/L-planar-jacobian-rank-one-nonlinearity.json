@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-rank-one-nonlinearity",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "单一非线性输出方向给出显式逆",
+    "en": "A single nonlinear output direction gives an explicit inverse"
+  },
+  "brief": {
+    "zh": "红队。若非线性部分沿固定向量 v，Keller 条件使振幅 H 的方向导数为零。证明 H 沿 v 平移保持不变，给出双侧逆。",
+    "en": "For a nonlinear part in a fixed direction v, determinant one makes the directional derivative of the scalar amplitude H vanish. Prove translation invariance along v and construct the two-sided inverse."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ (v : Fin 2 → k) (H : A),\n    let F : Fin 2 → A := fun i => X i + MvPolynomial.C (v i) * H\n    let G : Fin 2 → A := fun i => X i - MvPolynomial.C (v i) * H\n    J (F 0) (F 1) = 1 →\n    (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n      (fun i => MvPolynomial.bind₁ G (F i)) = X"
+}

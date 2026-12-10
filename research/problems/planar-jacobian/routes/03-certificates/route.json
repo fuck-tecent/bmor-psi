@@ -1,0 +1,11 @@
+{
+  "id": "03-certificates",
+  "title": {
+    "zh": "蓝队 · 形式逆与单线判据",
+    "en": "Blue team · Formal inverses and the line criterion"
+  },
+  "description": {
+    "zh": "把逆的存在和给定直线的单射性化成有限多项式恒等式。",
+    "en": "Use finite polynomial identities to certify an inverse or injectivity on a given line."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-l1",
+  "module": "Conjectures.Tfc.V2L1",
+  "file": "lean/Conjectures/Tfc/V2L1.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/075-design.md",
+  "plain_statement": {
+    "zh": "【难度：困难】在三维，对非负非零密度先除以 L² 范数再作保 L² 的空间伸缩。给定有限两阶对数矩及谱项的幅度、伸缩律，求出单位质量、零熵、中心方差和完整目标的精确公式，以及归一化输入趋于目标时的极限。",
+    "en": "[Difficulty: hard] For a nonzero nonnegative three-dimensional profile with two finite log moments, normalize amplitude and then dilate at fixed L² mass. Using the supplied spectral covariances, determine the exact unit mass, zero entropy, centered variance, full objective, and its normalized-input limit."
+  },
+  "brief": {
+    "zh": "TF-082 的竞争者可以非径向。写 b=∫g²，把 g/√b 的熵算成 E/b−log(b)/2，再选 log l=−2(E/b−log(b)/2)/3。在平方对数矩中展开平方，常量平移在中心方差中相消。谱项 J 使用原证明在其有限积分域上的两条协变公式；最后对完整表达式取极限。",
+    "en": "TF-082 permits nonradial competitors. Put b=∫g²; the entropy of g/√b is E/b−log(b)/2. Choose log l=−2(E/b−log(b)/2)/3. Expanding the second log moment cancels the shift in the centered variance. The physical spectral term J enters through its two previously established covariances on its finite domain. Take the limit in the complete formula."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory Filter Topology in\n      let X := EuclideanSpace ℝ (Fin 3)\n      let B := fun f : X → ℝ => ∫ x, f x ^ 2\n      let E := fun f : X → ℝ => ∫ x, f x ^ 2 * Real.log (f x)\n      let M := fun f : X → ℝ => ∫ x, f x ^ 2 * (Real.log (f x))^2\n      ∀ (g : X → ℝ) (J : (X → ℝ) → ℝ) (τ : ℝ),\n        Measurable g → (∀ x, 0 ≤ g x) → 0 < B g →\n        Integrable (fun x => g x ^ 2) →\n        Integrable (fun x => g x ^ 2 * Real.log (g x)) →\n        Integrable (fun x => g x ^ 2 * (Real.log (g x))^2) →\n        let b := B g\n        let h := fun x => g x / Real.sqrt b\n        let scale := fun (l : ℝ) (x : X) => l ^ (3/2:ℝ) * h (l • x)\n        J h = J g / b → (∀ l : ℝ, 0 < l → J (scale l) = J h - B h * Real.log l) →\n        let l := Real.exp ((-2/3:ℝ) * (E g / b - Real.log b / 2))\n        let f := scale l\n        B f = 1 ∧ E f = 0 ∧ M f = M g / b - (E g / b)^2 ∧\n        J f = J g / b + (2/3:ℝ) * E g / b - Real.log b / 3 ∧\n        J f - τ/2 * M f = J g / b + (2/3:ℝ) * E g / b - Real.log b / 3 -\n          τ/2 * (M g/b - (E g/b)^2) ∧\n        (∀ (b' e' m' j' : ℕ → ℝ), Tendsto b' atTop (𝓝 1) → Tendsto e' atTop (𝓝 0) →\n          Tendsto m' atTop (𝓝 (M g)) → Tendsto j' atTop (𝓝 (J g)) →\n          Tendsto (fun k => j' k / b' k + (2/3:ℝ)*e' k/b' k - Real.log (b' k)/3 -\n            τ/2*(m' k/b' k - (e' k/b' k)^2)) atTop (𝓝 (J g - τ/2*M g)))"
+}

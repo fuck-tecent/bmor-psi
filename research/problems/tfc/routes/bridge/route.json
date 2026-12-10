@@ -1,0 +1,11 @@
+{
+  "id": "bridge",
+  "title": {
+    "zh": "证明接线",
+    "en": "Proof interfaces"
+  },
+  "description": {
+    "zh": "把各作用域的估计接回原问题。 见 research/notes/tfc-bridge.md。",
+    "en": "Connect the scoped estimates to the original problem. See research/notes/tfc-bridge.md."
+  }
+}

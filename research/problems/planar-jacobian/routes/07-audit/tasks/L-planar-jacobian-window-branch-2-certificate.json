@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-window-branch-2-certificate",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://zenodo.org/records/21503367",
+  "plain_statement": {
+    "zh": "独立复核次数窗口分支 2 的特征零证书",
+    "en": "Independently audit a characteristic-zero certificate for window branch 2"
+  },
+  "brief": {
+    "zh": "对应 Proposition 4.3 分支 2。每个凸包内的格点均有独立系数。顶点系数之积须可逆，雅可比差 J−x² 的所有系数均入理想。请在 ℚ 上给出可核验的单位理想证书。来源为待核查的 v0.38 排除声明。",
+    "en": "Audit branch 2 of Proposition 4.3. Include one variable per lattice point, invert the product of all vertex coefficients, and include every coefficient of J−x². Supply a verifiable unit-ideal certificate over ℚ for the claim in v0.38."
+  },
+  "statement": "by\n  classical\n  exact\n    let eOf : ℕ × ℕ → Fin 2 →₀ ℕ := fun e =>\n      Finsupp.single 0 e.1 + Finsupp.single 1 e.2\n    let Vp : List (ℕ × ℕ) := [(0, 0), (1, 0), (8, 14), (8, 16)]\n    let Vq : List (ℕ × ℕ) := [(0, 0), (2, 1), (12, 21), (12, 24)]\n    let point : ℕ × ℕ → ℚ × ℚ := fun e => ((e.1 : ℚ), (e.2 : ℚ))\n    let poly : List (ℕ × ℕ) → Set (ℚ × ℚ) := fun vertices =>\n      convexHull ℚ (point '' {e | e ∈ vertices})\n    let Ep := {e : Fin 9 × Fin 17 // point (e.1.val, e.2.val) ∈ poly Vp}\n    let Eq := {e : Fin 13 × Fin 25 // point (e.1.val, e.2.val) ∈ poly Vq}\n    let R := MvPolynomial ((Ep ⊕ Eq) ⊕ Unit) ℚ\n    let A := MvPolynomial (Fin 2) R\n    let P : A := Finset.univ.sum (fun e : Ep =>\n      MvPolynomial.monomial (eOf (e.val.1.val, e.val.2.val))\n        (MvPolynomial.X (Sum.inl (Sum.inl e)) : R))\n    let Q : A := Finset.univ.sum (fun e : Eq =>\n      MvPolynomial.monomial (eOf (e.val.1.val, e.val.2.val))\n        (MvPolynomial.X (Sum.inl (Sum.inr e)) : R))\n    let vprod := (Vp.map (fun e => P.coeff (eOf e))).prod *\n      (Vq.map (fun e => Q.coeff (eOf e))).prod\n    let z : R := MvPolynomial.X (Sum.inr ())\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let difference := J P Q - (MvPolynomial.X (0 : Fin 2) : A) ^ 2\n    let I : Ideal R := Ideal.span\n      (({z * vprod - 1} : Set R) ∪\n        Set.range (fun e : Fin 2 →₀ ℕ => difference.coeff e))\n    (1 : R) ∈ I"
+}

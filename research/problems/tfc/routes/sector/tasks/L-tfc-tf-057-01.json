@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-057-01",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-001",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (α : ℝ), 1 ≤ N → 0 < α → α < (N : ℝ) → ∃ e : ℝ, 0 < e ∧ e < min (1/4) (α/((N : ℝ)+α)) ∧ ∀ p q : ℝ, 0 < 2/p → 2/p < e → |q/p-2| < e → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】2/p 足够小且 q/p 足够接近 2 时，原基态唯一。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] Every fixed N>=1,0<alpha<N admits one epsilon(N,alpha)>0 before all finite p,q and ALL original nonnegative full-real-own-P ground states: 0<2/p<epsilon and abs(q/p-2)<epsilon imply translation-only uniqueness, at the exact Gamma kernel and original unit coefficients. Existence is inherited from the original existence theorem."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-057.01 的整项结论。支付原尺度入口和低指数归一化；全基态紧性进入正线性锚；带边条件的逆排除两真实态。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-057.01 条目（near-linear-endpoint-screen/root-proof-candidate-v2.md），未经同行评审。",
+    "en": "This is the TF-057.01 result on the sector route. Capture all normalized occupied profiles at the positive linear endpoint, then use the bordered inverse and undo the original amplitude and radius scalings. GHLM supplies the original problem. The opening note indexes the internal paper proof (near-linear-endpoint-screen/root-proof-candidate-v2.md) and its independent internal review under TF-057.01. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf057Part01",
+  "file": "lean/Conjectures/Tfc/Tf057Part01.lean"
+}

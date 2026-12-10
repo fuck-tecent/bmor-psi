@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-003",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N:ℕ) (p q:ℝ), 1≤N → 2<p → p<q →\n    let X := EuclideanSpace ℝ (Fin N);\n    let n:ℝ := N;\n    let G : ℝ → ℝ → ℝ → (X→ℝ) → Prop := fun α p q =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let n : ℝ := N;\n      let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n      let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n        (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n      let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n      let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n      let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n      let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n      let E := fun u => A u/2 + B u/q - D u/(2*p);\n      let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n      let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n      let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n      let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n        (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n      let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n      let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n      ground;\n    let wit := fun (u:X→ℝ) (f:ℝ→ℝ) => AntitoneOn f (Set.Ioi 0) ∧\n      (∀ r:ℝ,0<r → 0≤f r) ∧ u =ᵐ[volume] (fun x => f ‖x‖);\n    let rad := fun f:ℝ→ℝ => sSup {r:ℝ | 0<r ∧ 0<f r};\n    let L := (q*(p-2)/(2*(q-p)))^(1/(q-2));\n    let volB := (volume:Measure X).real (Metric.ball 0 1);\n    let ball := (Metric.ball (0:X) 1).indicator (fun _ => (1:ℝ));\n    let prof := fun (u:X→ℝ) (f:ℝ→ℝ) (x:X) => u (rad f • x)/L;\n    let riesz := fun α:ℝ => Real.Gamma ((n-α)/2)/(Real.pi^(n/2)*(2:ℝ)^α*Real.Gamma (α/2));\n    (∃ d > (0:ℝ), ∀ δ:ℝ, 0<δ → δ≤d → ∀ u v:X→ℝ,\n      G (n-δ) p q u → G (n-δ) p q v → ∃ a:X, u =ᵐ[volume] (fun x => v (x-a))) ∧\n    ∀ (ι:Type*) (l:Filter ι) (δ:ι→ℝ) (u:ι→X→ℝ) (f:ι→ℝ→ℝ),\n      (∀ i, wit (u i) (f i)) → Filter.Tendsto δ l (nhds 0) →\n      (∀ᶠ i in l, 0<δ i) → (∀ᶠ i in l, G (n-δ i) p q (u i)) →\n      (Filter.Tendsto (fun i => riesz (n-δ i)*(rad (f i))^(n-δ i)) l\n        (nhds ((L^(2-p)+L^(q-p))/(L^p*volB)))) ∧\n      Filter.Tendsto (fun i => rad (f i)) l (nhds 0) ∧\n      Filter.Tendsto (fun i => lpNorm (fun x => prof (u i) (f i) x-ball x) ⊤ volume) l (nhds 0) ∧\n      ((∀ᶠ i in l, 0<δ i ∧ δ i≤n*(q-p)/(2*q)) →\n        Filter.Tendsto (fun i => lpNorm (fun x => prof (u i) (f i) x-ball x) 2 volume) l (nhds 0) ∧\n        Filter.Tendsto (fun i => lpNorm (fun x => prof (u i) (f i) x-ball x) (ENNReal.ofReal q) volume) l (nhds 0))",
+  "plain_statement": {
+    "zh": "【难度：研究级】核阶趋维数时的原态唯一、半径幂与归一化轮廓三种强极限",
+    "en": "[Difficulty: research-level] Near-N ground uniqueness, radius-power limit and three strong normalized-profile limits"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-003。从每个原态取其真实弱径向见证，按物理半径和跳幅归一。分别接 Γ 归一化半径幂、半径趋零、L²/L^q 及一致轮廓极限和任意原态平移唯一。 原证明入口为 TFC.AllGroundNearN, TFC.EndpointRadiusLimits, TFC.EndpointProfileCapture。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-003 statement. Normalize each actual radial witness by its physical radius and jump. Keep the Gamma radius-power and vanishing-radius limits, normalized L²/L^q and uniform profiles, and original-ground translation uniqueness. Source modules: TFC.AllGroundNearN, TFC.EndpointRadiusLimits, TFC.EndpointProfileCapture. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf003",
+  "file": "lean/Conjectures/Tfc/Tf003.lean"
+}

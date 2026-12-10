@@ -1,0 +1,27 @@
+{
+  "id": "L-tfc-tf-032",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-005",
+    "L-tfc-v2-h1",
+    "L-tfc-v2-k1",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (α : ℝ), 3 ≤ N → 0 < α → α < 2 → ∃ d : ℝ, 0 < d ∧ ∀ p : ℝ, 2 < p → p < 2+d → target N α p 4",
+  "plain_statement": {
+    "zh": "【难度：研究级】N≥3、0<α<2、q=4 时，基态唯一性从 p=2 进入右侧邻域。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] For each fixed integer N>=3 and 0<alpha<2, there is a single positive delta0(N,alpha) such that every 2<p<2+delta0 at q exactly 4 admits original nonnegative ground states and all such states are unique almost everywhere modulo one translation, with exact Gamma kernel, unit coefficients and the full real nonzero L2-intersect-L4 own-P=0 class."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-032 的整项结论。建立 q=4 基态斜率及指标型径向零核；用积分导数替换错误 C¹ 极限；建立真实逆并覆盖全部近 p=2 正侧基态。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-032 条目（fractional-p2-right-q4/proof-v1.md），未经同行评审。",
+    "en": "This is the TF-032 result on the sector route. At exactly q=4 use the integrated difference quotient at the edge, then show the resulting local inverse captures all original ground states. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-p2-right-q4/proof-v1.md) and its independent internal review under TF-032. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf032",
+  "file": "lean/Conjectures/Tfc/Tf032.lean"
+}

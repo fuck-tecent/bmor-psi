@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-quadratic-component",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-coordinate-component"
+  ],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "次数至多二的一个分量足以推出可逆",
+    "en": "One component of degree at most two suffices"
+  },
+  "brief": {
+    "zh": "对应预研 02。只限制第一个分量的次数。Keller 条件保证该分量无临界点。按二次部分 Hessian 的秩证明该分量是多项式坐标。",
+    "en": "Only the first component has a degree bound. The Keller condition rules out critical points. Use the rank of the quadratic Hessian to show that the component is a polynomial coordinate."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ P Q : A, P.totalDegree ≤ 2 → IsUnit (J P Q) → Inv ![P, Q]"
+}

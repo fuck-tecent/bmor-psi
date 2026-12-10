@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-112",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "bridge",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let K := fun s : ℝ => if s = 1 then 2 else\n      s+s⁻¹-(s-s⁻¹)^2/2*Real.log ((s+1)/(s-1));\n    let F := fun s : ℝ => (1+s⁻¹^2)^(4/3 : ℝ) + s^(1/3 : ℝ)-s^(-8/3 : ℝ);\n    let G := fun s : ℝ => (1+s⁻¹^2)^(8/3 : ℝ) + s^(-7/3 : ℝ)-s^(-16/3 : ℝ);\n    let Φ := fun s : ℝ => (F s)^(7/2 : ℝ)*(G s)^(1/2 : ℝ)/(2+K s)^3;\n    let θ := fun s : ℝ => (2*(2+K s))^(-1/2 : ℝ);\n    let ω := 4*Real.pi/3;\n    let Λ := (9/16 : ℝ)*(6/7)^4*Real.sqrt (7/2);\n    let opt := fun (r s : ℝ) =>\n      let A := ω*(θ s)^(4/3 : ℝ)*r^(1/3 : ℝ)*F s;\n      let B := ω*(θ s)^(8/3 : ℝ)*r^(-7/3 : ℝ)*G s;\n      let D := 2*(θ s)^2*(2+K s);\n      Λ*A^(7/2 : ℝ)*B^(1/2 : ℝ)/D^3;\n    ∃ b : ℝ, 1 < b ∧ b < 4 ∧ Φ b = 1 ∧ (∀ s ∈ Set.Ioo 1 b, Φ s < 1) ∧\n      let r := (G b / (F b)^2)^(1/3 : ℝ);\n      let m := ((1+r^3)/2)^(1/3 : ℝ);\n      let n := ((1+b^3*r^3)/2)^(1/3 : ℝ);\n      0 < r ∧ 0 < m ∧ 1 < n/m ∧ n/m < b ∧\n      opt 1 1 = opt r b ∧ opt m (n/m) < opt 1 1 ∧ opt m (n/m) < opt r b",
+  "plain_statement": {
+    "zh": "【难度：困难】固定两层原子试探对的首次等能回返位于 (1,4)；真相互作用归一化后，体积仿射中点的完整优化能量严格低于两个端点。",
+    "en": "[Difficulty: hard] The specified two-layer atomic pair first returns to equal cost in (1,4); its cubic-affine midpoint has strictly smaller fully optimized energy than both endpoints."
+  },
+  "brief": {
+    "zh": "这道桥接题只比较规定的合法有限试探对。先由单球边界右导数和 Φ(4) 锁定首次回返，再在共同归一下插值两个半径的立方并重新平衡两个权重。 对应内部纸面证明 tf-112，已作独立内部复核，未经同行评审。",
+    "en": "For this finite competitor test, take the first return using the right derivative at the ball and the value at 4. Fix both endpoint gauges before averaging the cubed radii and rebalance the interaction at the midpoint. The internal paper proof for tf-112 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf112",
+  "file": "lean/Conjectures/Tfc/Tf112.lean"
+}

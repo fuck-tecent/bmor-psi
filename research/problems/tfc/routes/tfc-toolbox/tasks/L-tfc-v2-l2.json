@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-l2",
+  "module": "Conjectures.Tfc.V2L2",
+  "file": "lean/Conjectures/Tfc/V2L2.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/007-actual-coupled-entrance-t0.md",
+  "plain_statement": {
+    "zh": "【难度：困难】给定趋零的正阶 aⱼ、傅里叶模长的一致 Hausdorff–Young 输入和带符号离散能量的下界，证明单位球内及外部两项分别有统一上界。每个 R>1 的尾积分最终至多为 K/log R 加任意正误差，并由此得到全列一致频率紧性。",
+    "en": "[Difficulty: hard] For positive orders tending to zero, a uniform Hausdorff–Young bound on the Fourier magnitudes and a lower bound on the signed energy control the low and high pieces separately. For each R>1 the tail is eventually at most K/log R plus any positive error; the full sequence is frequency tight."
+  },
+  "brief": {
+    "zh": "TF-051 在 K2 抽取之前用本题取得频率尾。gⱼ 取实际傅里叶模长，题面显式给定其 L² 与 L^{m/(m−1)} 数据。低频由 |log r|r⁻ᵃ⁰ 和严格条件 a₀<N(2−m)/m 做 Hölder；高频由低减高的下界支付。再用 bₐ(R)→log R，最后对有限个先期 L² 尾单独加大 R。",
+    "en": "TF-051 needs this frequency tail before K2 extracts a strongly convergent subsequence. Instantiate gⱼ with the Fourier magnitude and supply its L² and uniform L^{m/(m−1)} data. At low frequencies use |log r|r^(-a₀), whose conjugate power is integrable by the strict exponent gap. Use the signed energy bound for the high piece and bₐ(R)→log R for each fixed R. Enlarge R for the finite prefix."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory Filter Topology in\n      ∀ (n : ℕ) (m a₀ : ℝ), 0 < n → 1 < m → m < 2 → 0 < a₀ → a₀ < n*(2-m)/m →\n        let X := EuclideanSpace ℝ (Fin n)\n        ∀ (a : ℕ → ℝ) (g : ℕ → X → ℝ) (B C : ℝ),\n          (∀ j, 0 < a j ∧ a j ≤ a₀) → Tendsto a atTop (𝓝 0) →\n          (∀ j, MemLp (g j) 2 volume ∧ MemLp (g j) (ENNReal.ofReal (m/(m-1))) volume ∧\n            (∫ ξ, |g j ξ| ^ (m/(m-1))) ≤ B) →\n          let low := fun j => ∫ ξ in Metric.ball (0:X) 1, ((‖ξ‖ ^ (-a j) - 1)/a j) * (g j ξ)^2\n          let high := fun j => ∫ ξ in {x : X | 1 < ‖x‖}, ((1 - ‖ξ‖ ^ (-a j))/a j) * (g j ξ)^2\n          (∀ j, -C ≤ low j - high j) →\n          (∃ K : ℝ, (∀ j, low j ≤ K ∧ high j ≤ K) ∧\n            ∀ R : ℝ, 1 < R → ∀ η : ℝ, 0 < η → ∀ᶠ j in atTop,\n              (∫ ξ in {x : X | R < ‖x‖}, (g j ξ)^2) ≤ K/Real.log R + η) ∧\n          (∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 1 < R ∧ ∀ j,\n            (∫ ξ in {x : X | R < ‖x‖}, (g j ξ)^2) < ε)"
+}

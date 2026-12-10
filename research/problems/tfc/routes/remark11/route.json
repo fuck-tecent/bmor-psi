@@ -1,0 +1,11 @@
+{
+  "id": "remark11",
+  "title": {
+    "zh": "Remark 1.1 显式极值",
+    "en": "Remark 1.1 explicit optimizer"
+  },
+  "description": {
+    "zh": "将已有纸面证明候选分为显式势、球面谱、指标一、驻点识别和牛顿端点五个接口。见 research/notes/tfc-open-remark11.md。",
+    "en": "Formalize the five interfaces of the paper candidate, from the explicit field through the Newton endpoint. See research/notes/tfc-open-remark11.md."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-033",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-027",
+    "L-tfc-tf-029",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ground;\n    ∀ N : ℕ, 1 ≤ N → let X := EuclideanSpace ℝ (Fin N);\n    let σ := (N : ℝ)*(volume (Metric.ball (0 : X) 1)).toReal;\n    let ψ := fun x : ℝ => deriv Real.Gamma x / Real.Gamma x;\n    let κ := -(ψ ((N : ℝ)/2)+ψ 1)/2-Real.log 2;\n    let M := fun (m : ℝ) (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      (∫ x : X, |f x|^m)=1 ∧ (∫ x : X, |f x|^2)=1;\n    let H := fun (f : X → ℝ) => ∫⁻ z : X, if 0<‖z‖ ∧ ‖z‖<1 then\n      ENNReal.ofReal (‖z‖^(-(N : ℝ))*(∫ x : X, |f (x-z)-f x|^2)) else 0;\n    let J := fun (f : X → ℝ) => κ*(∫ x : X, |f x|^2) - (H f).toReal/(2*σ) +\n      (∫ z : X, if 1 < ‖z‖ then ‖z‖^(-(N : ℝ))*(∫ x : X, f x*f (x-z)) else 0)/σ;\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let maxer := fun (m : ℝ) (f : X → ℝ) => M m f ∧ centered f ∧ H f ≠ ⊤ ∧\n      (∀ g, M m g → H g ≠ ⊤ → J g ≤ J f);\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let select := fun (m : ℝ) (f : X → ℝ) =>\n      let p := 2/m;\n      let bound := min (N : ℝ) ((N : ℝ)*(p-1));\n      (∀ α : ℝ, 0 < α → α < bound → (∃ u, target N α p (2*p) u) ∧\n        (∀ u, target N α p (2*p) u → ∃ z : X, centered (fun x => u (z+x)))) ∧\n      ∀ (α : ℕ → ℝ) (u : ℕ → X → ℝ) (y : ℕ → X), tend α 0 →\n      (∀ j, 0 < α j ∧ α j < bound ∧ target N (α j) p (2*p) (u j) ∧ centered (fun x => u j (y j+x))) →\n      let A := fun j => ∫ x : X, |u j x|^2;\n      let B := fun j => ∫ x : X, |u j x|^(2*p);\n      let c := fun j => (A j / B j)^(1/(2-m));\n      let d := fun j => (1/((c j)^2*B j))^(1/(N : ℝ));\n      let ρ := fun (j : ℕ) (x : X) => c j*|u j (y j+(d j)⁻¹ • x)|^p;\n      let w := fun (j : ℕ) (x : X) => (ρ j x)^(1/p);\n      strong m ρ f ∧ strong 2 ρ f ∧ strong 2 w (fun x => |f x|^(1/p)) ∧ strong (2*p) w (fun x => |f x|^(1/p));\n    let single := fun m => ∃ f, maxer m f ∧ (∀ g, maxer m g → g =ᵐ[volume] f) ∧ select m f;\n    ∀ p : ℝ, 2 < p → single (2/p)",
+  "plain_statement": {
+    "zh": "【难度：研究级】q=2p、p>2 即 0<m=2/p<1 时，全空间极大值中中心径向非增者唯一，原基态归一化后整列收敛。",
+    "en": "[Difficulty: research-level] Fix N≥1, p>2, m=2/p and q=2p. Among all nonnegative measurable densities with both prescribed moments equal to one, the finite-part functional has exactly one centered radial nonincreasing global maximizer up to almost-everywhere equality. Every original ground-state sequence at α→0, after the stated normalization, converges to that same profile in the four specified senses."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-033 的整项结论。建立临界极值的真实轮廓类；比较中心径向极大者；从子列捕获得到整列收敛。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-033 条目（critical-alpha-zero-height-rigidity/proof-v1.md），未经同行评审。",
+    "en": "This is the TF-033 result on the limit route. Control all maximizers of the finite-part form in the two-moment density gauge, compare the centered height profiles, and invoke the subsequence criterion for whole-family convergence. GHLM supplies the original problem. The opening note indexes the internal paper proof (critical-alpha-zero-height-rigidity/proof-v1.md) and its independent internal review under TF-033. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf033",
+  "file": "lean/Conjectures/Tfc/Tf033.lean"
+}

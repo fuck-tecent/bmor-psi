@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-fiber-unramified-tangent",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/0804.3172",
+  "plain_statement": {
+    "zh": "Keller 映射限制到分量纤维时的切向无分歧",
+    "en": "Unramified tangent direction on a component fiber"
+  },
+  "brief": {
+    "zh": "对应预研 14 的仿射部分。任何非零的 P 纤维切向量都被 dQ 送到非零值。这给出目标线逆像的光滑曲线在仿射部分的无分歧条件。",
+    "en": "Every nonzero tangent vector to a fiber of P has a nonzero image under dQ. This supplies the unramified condition along the affine part of the preimage of a target line."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ (P Q : A) (a v : Fin 2 → k), IsUnit (J P Q) → v ≠ 0 →\n    let D : A → k := fun H =>\n      MvPolynomial.eval a (MvPolynomial.pderiv 0 H) * v 0 +\n      MvPolynomial.eval a (MvPolynomial.pderiv 1 H) * v 1\n    D P = 0 → D Q ≠ 0"
+}

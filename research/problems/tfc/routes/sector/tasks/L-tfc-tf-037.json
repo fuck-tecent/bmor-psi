@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-037",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-035",
+    "L-tfc-tf-014",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (α : ℝ), 2 ≤ N → 1 < α → α < min 2 (N : ℝ) → ∃ d : ℝ, 0 < d ∧ d < 1 - α/(N : ℝ) ∧ ∀ p q : ℝ, 2 - d < p → p < 2 → (2 * (N : ℝ) * p / ((N : ℝ) + α)) < q → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N≥2、1<α<min(2,N)，在 p=2 左侧一个共同邻域上覆盖所有可容许有限 q。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] For every fixed integer N>=2 and 1<alpha<min(2,N), ONE 0<delta0(N,alpha)<1-alpha/N precedes ALL finite 2-delta0<p<2, q>2Np/(N+alpha), and all original nonnegative ground states. They exist and every pair agrees almost everywhere modulo one translation. Original fixed Gamma kernel/unit equation, full-real L2-intersect-Lq own-P minimum; no mass/H1/support/branch/closeness/radial hypothesis."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-037 的整项结论。跟踪共用底态的实际斜率、势和缩放矩；排除有限 q 处的线性化失效并连接高 q；取对任意有限 q 统一的 p 左邻域。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-037 条目（fractional-left-p2-uniform-q/proof-v1.md, fractional-left-p2-uniform-q/anchor-kernels-v1.md），未经同行评审。",
+    "en": "This is the TF-037 result on the sector route. Control the common p=2 base state and the dilation moments, exclude loss of local invertibility at a finite q, then attach the uniform high-q region. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-left-p2-uniform-q/proof-v1.md, fractional-left-p2-uniform-q/anchor-kernels-v1.md) and its independent internal review under TF-037. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf037",
+  "file": "lean/Conjectures/Tfc/Tf037.lean"
+}

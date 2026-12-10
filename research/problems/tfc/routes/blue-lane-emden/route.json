@@ -1,0 +1,11 @@
+{
+  "id": "blue-lane-emden",
+  "title": {
+    "zh": "蓝队 · 固定质量与变分接线",
+    "en": "Blue team · fixed mass and variational interface"
+  },
+  "description": {
+    "zh": "核对固定质量极值与原作用量的桥接。 见 research/notes/tfc-main-tf016.md。",
+    "en": "Connect fixed-mass optimization to the original action. See research/notes/tfc-main-tf016.md."
+  }
+}

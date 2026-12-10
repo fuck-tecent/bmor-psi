@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-v2",
+  "module": "Conjectures.Tfc.V2V2",
+  "file": "lean/Conjectures/Tfc/V2V2.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/092-four-hour-sharp-lattice-finite-pair-20260929.md",
+  "plain_statement": {
+    "zh": "【难度：简单】两个几乎处处严格正、确有不同、在 L² 和 L⁴ 都有相同矩的函数取逐点最大最小后仍在两空间中。每个矩的高低偏差分别为同一半绝对差积分的一正一负，且严格介于零与端点矩之间。",
+    "en": "[Difficulty: simple] Take the pointwise maximum and minimum of distinct, a.e. positive L² ∩ L⁴ profiles with matching second and fourth moments. Both sorted profiles stay in both spaces. Each upper and lower moment differs from its endpoint by plus or minus half its absolute-difference integral, strictly between zero and the endpoint moment in magnitude."
+  },
+  "brief": {
+    "zh": "TF-126 先用这两个局部矩才可分别约束后续非局部比较。对二次与四次幂分别用 max/min 的和与差，积分后代入等矩。严格正尾保证最小函数有正矩，两个端点在正测集不同保证偏差严格为正。",
+    "en": "TF-126 uses the two distinct local moment deviations before its nonlocal comparison. Sort each positive power, integrate its sum and absolute difference, then insert equal endpoint moments. The minimum remains positive on a set of positive measure, and distinctness on a set of positive measure makes both deviations strict."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory in\n      let X := EuclideanSpace ℝ (Fin 3)\n      let m := fun (k : ℕ) (u : X → ℝ) => ∫ x, u x ^ k\n      ∀ u v : X → ℝ, MemLp u 2 volume → MemLp v 2 volume →\n        MemLp u 4 volume → MemLp v 4 volume →\n        (∀ᵐ x, 0 < u x ∧ 0 < v x) → ¬(u =ᵐ[volume] v) →\n        m 2 u = m 2 v → m 4 u = m 4 v →\n        let hi := fun x => max (u x) (v x)\n        let lo := fun x => min (u x) (v x)\n        (MemLp hi 2 volume ∧ MemLp lo 2 volume ∧ MemLp hi 4 volume ∧ MemLp lo 4 volume) ∧\n        ∀ k : ℕ, k = 2 ∨ k = 4 →\n          let d := (∫ x, |u x ^ k - v x ^ k|) / 2\n          0 < d ∧ d < m k u ∧ m k hi = m k u + d ∧ m k lo = m k u - d"
+}

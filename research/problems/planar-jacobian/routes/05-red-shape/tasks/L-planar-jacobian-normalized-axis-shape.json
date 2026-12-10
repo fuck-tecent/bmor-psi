@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-normalized-axis-shape",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "归一碰撞轴上的因子与一阶行列式",
+    "en": "Factors and first-order determinant on the normalized collision axis"
+  },
+  "brief": {
+    "zh": "红队。原点和第一基向量同像为零时，轴上两个分量都含 x(1−x) 因子。写出限制并证明其导数与横向一次系数的二阶行列式恒为 1。",
+    "en": "When the origin and the first basis vector both map to zero, both restrictions to their axis have the factor x(1−x). Write those restrictions and prove that their derivative and the transverse first coefficient have determinant one."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let restrict : (Fin 2 → k) → (Fin 2 → k) → A → Polynomial k := fun a v P =>\n      MvPolynomial.eval₂ Polynomial.C\n        (fun i => Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) P\n    let Normal : (Fin 2 → A) → Prop := fun F =>\n      (∀ i, MvPolynomial.constantCoeff (F i) = 0) ∧\n      (∀ i j, MvPolynomial.constantCoeff (MvPolynomial.pderiv j (F i)) =\n        if i = j then 1 else 0)\n    let Eval : (Fin 2 → A) → (Fin 2 → k) → (Fin 2 → k) :=\n      fun F a i => MvPolynomial.eval a (F i)\n    ∀ F : Fin 2 → A, Normal F → J (F 0) (F 1) = 1 → Eval F ![1, 0] = 0 →\n    let ax := restrict (![0, 0] : Fin 2 → k) (![1, 0] : Fin 2 → k)\n    let B : Fin 2 → Polynomial k := fun i => ax (MvPolynomial.pderiv 1 (F i))\n    let t : Polynomial k := Polynomial.X\n    ∃ U : Fin 2 → Polynomial k,\n      (∀ i, ax (F i) = t * (1 - t) * U i) ∧\n      (fun i => (U i).eval 0) = (![1, 0] : Fin 2 → k) ∧\n      (fun i => (B i).eval 0) = (![0, 1] : Fin 2 → k) ∧\n      (ax (F 0)).derivative * B 1 - (ax (F 1)).derivative * B 0 = 1"
+}

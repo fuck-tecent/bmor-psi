@@ -1,0 +1,22 @@
+{
+  "id": "L-planar-jacobian-minimal-degree-pair",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-degree-lowering-shear",
+    "L-planar-jacobian-quadratic-component"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/1401.1784",
+  "plain_statement": {
+    "zh": "次数和最小的反例不能用整除关系降次",
+    "en": "A counterexample of minimal degree sum cannot have divisible degrees"
+  },
+  "brief": {
+    "zh": "红队。以低次分量定理和一次剪切降次为局部前提。从反例取次数和最小的代表，交换分量后满足 3≤m<n 且 m∤n。证明最小值确实取得。",
+    "en": "Assume the low-degree component theorem and the one-step shear lemma explicitly. Minimize the degree sum among counterexamples, then order the components to obtain 3≤m<n and m∤n."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let Bad : A → A → Prop := fun P Q => IsUnit (J P Q) ∧ ¬ Inv ![P, Q]\n    (∀ P Q : A, P.totalDegree ≤ 2 → IsUnit (J P Q) → Inv ![P, Q]) →\n    (∀ P Q : A, Bad P Q → P.totalDegree ≤ Q.totalDegree →\n      2 < P.totalDegree + Q.totalDegree → P.totalDegree ∣ Q.totalDegree →\n      ∃ Q' : A, Bad P Q' ∧ Q'.totalDegree < Q.totalDegree) →\n    (∃ P Q : A, Bad P Q) →\n    ∃ P Q : A, Bad P Q ∧ 3 ≤ P.totalDegree ∧ P.totalDegree < Q.totalDegree ∧\n      ¬ P.totalDegree ∣ Q.totalDegree ∧\n      (∀ U V : A, Bad U V → P.totalDegree + Q.totalDegree ≤ U.totalDegree + V.totalDegree)"
+}

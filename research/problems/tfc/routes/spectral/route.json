@@ -1,0 +1,11 @@
+{
+  "id": "spectral",
+  "title": {
+    "zh": "谱与非退化",
+    "en": "Spectral control and nondegeneracy"
+  },
+  "description": {
+    "zh": "控制径向线性化、零模与谱间隙。 见 research/notes/tfc-spectral.md。",
+    "en": "Control radial linearization, zero modes and spectral gaps. See research/notes/tfc-spectral.md."
+  }
+}

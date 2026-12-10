@@ -1,0 +1,9 @@
+import Conjectures.Goldbach.PostgrhRudnevIncidenceAndSumProduct.FordUpperWeightSupport
+import Conjectures.Goldbach.PostgrhRudnevIncidenceAndSumProduct.FordUpperSummation
+
+namespace Conjectures.Goldbach.Ford
+
+theorem squarefreeRectEstimate_of_sharpSupportMass : SharpSupportMass → SquarefreeRectEstimate :=
+  UpperWeight.squarefree_rectangle_of_primeSupportEstimate
+
+end Conjectures.Goldbach.Ford

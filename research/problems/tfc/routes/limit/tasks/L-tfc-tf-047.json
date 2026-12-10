@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-047",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-046"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ground;\n    ∀ N : ℕ, 2 ≤ N → let X := EuclideanSpace ℝ (Fin N);\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let ω := (volume (Metric.ball (0 : X) 1)).toReal;\n    let R₀ := ω^(-1/(N : ℝ));\n    let pin := fun t : ℝ => if t ≤ Real.log (4/3) then ((1+Real.sqrt (4*Real.exp (-t)-3))/2)^2 else 1/4;\n    let pout := fun t : ℝ => if t ≤ Real.log (4/3) then ((1-Real.sqrt (4*Real.exp (-t)-3))/2)^2 else 1/4;\n    ∀ (α : ℕ → ℝ) (u : ℕ → X → ℝ), tend α 0 →\n      (∀ j, 0 < α j ∧ α j < min 2 ((N : ℝ)/3) ∧ target N (α j) (4/3) 4 (u j)) →\n    ∃ (z : ℕ → X) (f : ℕ → ℝ → ℝ) (R : ℕ → ℝ),\n    (∀ j, AntitoneOn (f j) (Set.Ici 0) ∧ ContinuousOn (f j) (Set.Ici 0) ∧\n      ∀ᵐ x ∂volume, u j (x+z j)=f j ‖x‖) ∧\n    let A := fun j => ∫ x : X, |u j x|^2;\n    let B := fun j => ∫ x : X, |u j x|^4;\n    let c := fun j => (A j/B j)^((1:ℝ)/2);\n    let ℓ := fun j => ((c j)^2*A j)^(1/(N : ℝ));\n    let ρ := fun (j : ℕ) (r : ℝ) => (c j*f j (ℓ j*r))^((4:ℝ)/3);\n    (∀ᶠ j in Filter.atTop, 0 < R j ∧ ∀ r : ℝ, 0 ≤ r → (ρ j r=1/4 ↔ r=R j)) ∧ tend R R₀ ∧\n    ∀ K : Set ℝ, IsCompact K → K ⊆ Set.Ioi 0 →\n    (∀ᶠ j in Filter.atTop, ∀ t ∈ K, 0 < R j-Real.exp (-t/α j)) ∧\n    TendstoUniformlyOn (fun j t => ρ j (R j-Real.exp (-t/α j))) pin Filter.atTop K ∧\n    TendstoUniformlyOn (fun j t => ρ j (R j+Real.exp (-t/α j))) pout Filter.atTop K",
+  "plain_statement": {
+    "zh": "【难度：研究级】N≥2、p=4/3、q=4 时，在真实界面两侧以 exp(−τ/α) 取样，得到两支显式极限及 τ=log(4/3) 阈值。",
+    "en": "[Difficulty: research-level] Exact v2 Target II only: each fixed N>=2, p=4/3 and q=4, for every original full-real-own-P nonnegative ground-state choice. At the unique actual radius R_alpha with rho(R_alpha)=1/4, R_alpha tends to R_star, and rho(R_alpha minus/plus exp(-tau/alpha)) tends locally uniformly on every compact subset of (0,infinity) to a_in/a_out. For 0<tau<=log(4/3), these are [(1 plus/minus sqrt(4 exp(-tau)-3))/2]^2; for tau>=log(4/3), both equal 1/4. This is a whole-family, all-state-choice limit at the actual center, with no endpoint-uniform tau statement, derivative, rate, finite-alpha plateau or finer-scale conclusion."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-047 的整项结论。球面核的一致 O(α) 控制；从 Helly 紧性与原方程排除非稳定根；指数尺度上读取内外显式支和分界。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-047 条目（alpha-zero-high-q-interface-T0/actual-loglayer-T0.md, alpha-zero-high-q-interface-T0/actual-loglayer-selected-inputs.json），未经同行评审。",
+    "en": "This is the TF-047 result on the limit route. Locate the actual quarter-height radius in the two-moment density gauge, then derive the inner and outer square-root branches from the original spherical kernel. GHLM supplies the original problem. The opening note indexes the internal paper proof (alpha-zero-high-q-interface-T0/actual-loglayer-T0.md, alpha-zero-high-q-interface-T0/actual-loglayer-selected-inputs.json) and its independent internal review under TF-047. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf047",
+  "file": "lean/Conjectures/Tfc/Tf047.lean"
+}

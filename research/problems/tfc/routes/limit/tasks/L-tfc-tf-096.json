@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-096",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-095"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let ψ := fun x : ℝ => deriv Real.Gamma x / Real.Gamma x;\n    let κ := -(ψ (3/2)+ψ 1)/2-Real.log 2;\n    let W := fun x : X => 1+Real.log (2+‖x‖);\n    let H := fun (f : X → ℝ) => ∫⁻ z : X, if 0<‖z‖ ∧ ‖z‖<1 then\n      ENNReal.ofReal (‖z‖^(-(3:ℝ))*(∫ x : X, (f (x+z)-f x)^2)) else 0;\n    let area := fun (f : X → ℝ) => ∫ x : X, (f x)^2;\n    let Ent := fun (f : X → ℝ) => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun (f : X → ℝ) => ∫ x : X, (f x*Real.log (f x))^2;\n    let J := fun (f : X → ℝ) => κ*area f-(H f).toReal/(2*σ) +\n      (∫ z : X, if 1 < ‖z‖ then ‖z‖^(-(3:ℝ))*(∫ x : X, f x*f (x+z)) else 0)/σ;\n    let A := fun (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      H f≠⊤ ∧ Integrable (fun x => W x*(f x)^2) volume ∧ area f=1 ∧ Ent f=0 ∧\n      Integrable (fun x => (f x*Real.log (f x))^2) volume;\n    let F := fun (s : ℝ) (f : X → ℝ) => J f-s*M f/2;\n    let S := fun (s : ℝ) => sSup {a : ℝ | ∃ f, A f ∧ a=F s f};\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let G := fun (s : ℝ) (f : X → ℝ) => A f ∧ centered f ∧ (∀ g, A g → F s g ≤ F s f);\n    let R := ((volume (Metric.ball (0 : X) 1)).toReal)^(-(1:ℝ)/3);\n    let B := fun x : X => if ‖x‖<R then (1:ℝ) else 0;\n    let K := fun x : X => κ+Real.log (R^2-‖x‖^2)/2;\n    let Q := fun x : X => B x*(K x-J B);\n    let c := area Q;\n    let vol := fun (E : Set X) => (volume E).toReal;\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let μ := volume.withDensity (fun x => ENNReal.ofReal (W x));\n    let conclusions := fun (s : ℕ → ℝ) (f : ℕ → X → ℝ) (h : X → ℝ) =>\n      let level := fun j => {x : X | 1/2 < f j x};\n      let ind := fun (j : ℕ) (x : X) => if x ∈ level j then (1:ℝ) else 0;\n      let shell := fun (j : ℕ) (x : X) => s j*(ind j x-B x);\n      let raw := fun (j : ℕ) (x : X) => s j*(f j x-B x);\n      tend (fun j => (s j)^2*(vol (level j)-1)) (2*area h) ∧\n      strong 2 (fun j x => s j*(f j x-ind j x)) h ∧ tend (fun j => area (shell j)) (2*area h) ∧\n      (∀ g : X → ℝ, MemLp g 2 volume → tend (fun j => ∫ x : X, shell j x*g x) 0 ∧\n        tend (fun j => ∫ x : X, raw j x*g x) (∫ x : X, h x*g x)) ∧\n      tend (fun j => area (fun x => raw j x-h x)) (2*area h);\n    (∀ (s : ℕ → ℝ) (f : ℕ → X → ℝ) (h : X → ℝ), Filter.Tendsto s Filter.atTop Filter.atTop →\n      (∀ j, 0 < s j ∧ A (f j) ∧ centered (f j)) → MemLp h 2 volume →\n      (∀ᵐ x ∂volume, R ≤ ‖x‖ → h x=0) → (∫ x : X, B x*h x)=0 →\n      (∃ C : ℝ, ∀ᶠ j in Filter.atTop, (eLpNorm (fun x => f j x-B x) 2 μ).toReal ≤ C/s j ∧\n        M (f j) ≤ C/(s j)^2 ∧ |vol {x : X | 1/2 < f j x}-1| ≤ C/(s j)^2) →\n      strong 2 (fun j x => s j*f j x*Real.log (f j x)) h → conclusions s f h) ∧\n    0 < c ∧ ∀ (s : ℕ → ℝ) (f : ℕ → X → ℝ), Filter.Tendsto s Filter.atTop Filter.atTop →\n      (∀ j, 0 < s j ∧ G (s j) (f j)) → conclusions s f (fun x => 2*Q x)",
+  "plain_statement": {
+    "zh": "【难度：研究级】径向模型极大值的移动阈值给出强响应，固定球会留下来自收缩薄层的非零误差。",
+    "en": "[Difficulty: research-level] For a sequence obeying the two gauges and strong log-height response h, threshold-volume response tends to 2‖h‖₂². Subtracting the moving threshold ball gives strong L² convergence. Subtracting the fixed ball gives a weak limit with squared-norm defect 2‖h‖₂². For actual maximizers take h=2qᴮ."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-096 的整项结论。保持有界乘子收敛及异常高度尾部；由归一化矩确定移动阈值的体积响应；证明强移动响应和固定球的非零缺陷。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-096 条目（strong-penalty-coordinate-test/design.md），未经同行评审。",
+    "en": "This is the TF-096 result on the limit route. Use both exact gauges to compute the signed change of threshold volume. Bounded height quotients transfer strong log-height response; the shrinking shell contributes its own squared norm. GHLM supplies the original problem. The opening note indexes the internal paper proof (strong-penalty-coordinate-test/design.md) and its independent internal review under TF-096. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf096",
+  "file": "lean/Conjectures/Tfc/Tf096.lean"
+}

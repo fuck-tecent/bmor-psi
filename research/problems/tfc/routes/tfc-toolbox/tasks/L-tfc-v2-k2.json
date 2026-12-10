@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-k2",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-papers/blob/1f9698d635a985adb2b99fce567c82f6671734b1/PaperLib/Analysis/BochnerCompactness/KolmogorovRiesz.lean#L1109",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ), 0 < N →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let L := MeasureTheory.Lp ℂ 2 μ\n      let tail := fun (f : L) (R : ℝ) => MeasureTheory.integral\n        (μ.restrict {x : X | R < ‖x‖}) (fun x => ‖f x‖^2)\n      ∀ (f : ℕ → L), (∃ C : ℝ, ∀ j, ‖f j‖ ≤ C) →\n        (∀ ε : ℝ, 0 < ε → ∃ R : ℝ, 0 < R ∧ ∀ j, tail (f j) R < ε) →\n        (∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ j,\n          tail ((MeasureTheory.Lp.fourierTransformₗᵢ X ℂ) (f j)) M < ε) →\n        ∃ (l : ℕ → ℕ) (g : L), StrictMono l ∧ Filter.Tendsto (f ∘ l) Filter.atTop (nhds g)",
+  "plain_statement": {
+    "zh": "【难度：困难】在全空间 L² 上，由一致范数界、空间平方尾与 Plancherel Fourier 平方尾的一致消失推出强收敛子列。",
+    "en": "[Difficulty: hard] A bounded whole-space L² sequence with uniformly vanishing physical and Plancherel Fourier square tails admits a strongly convergent subsequence."
+  },
+  "brief": {
+    "zh": "TF-041、051 的实值密度或有符号差自然嵌入复 L²。分别截断空间与频率；截断复合算子有 Hilbert–Schmidt 核，再用双尾一致逼近。亦可用 Plancherel 将频率尾转为平移模量后接 Kolmogorov–Riesz。",
+    "en": "Embed the real signed differences of TF-041 and densities of TF-051 in complex L². The product of spatial and Fourier cutoffs has a Hilbert–Schmidt kernel and the two tails control its error uniformly. Alternatively derive a translation modulus by Plancherel and apply Kolmogorov–Riesz."
+  },
+  "module": "Conjectures.Tfc.V2K2",
+  "file": "lean/Conjectures/Tfc/V2K2.lean"
+}

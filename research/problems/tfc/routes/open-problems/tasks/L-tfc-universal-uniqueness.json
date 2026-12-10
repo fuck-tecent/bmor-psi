@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-universal-uniqueness",
+  "track": "open-problems",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α p q : ℝ),\n      0 < N → 0 < α → α < (N : ℝ) → 1 + α / (N : ℝ) < p →\n      2 * (N : ℝ) * p / ((N : ℝ) + α) < q →\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    ∀ u v : X → ℝ, ground u → ground v →\n      ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a)",
+  "plain_statement": {
+    "zh": "【开放题】固定每组许可参数，任意两个原非负基态是否只差平移？",
+    "en": "[Open problem] At every admissible tuple, do any two original nonnegative ground states differ only by translation?"
+  },
+  "brief": {
+    "zh": "全台最终问题。TF-000 使每个基态可居中；先检查现有参数区，再比较低阶核两片余域中的全部真实极小者。某一许可点有两个不只差平移的全局最低者，就构成反驳。单个点的肯定答案只覆盖该点。",
+    "en": "Desk endpoint. Center every ground using TF-000, combine the established parameter sectors, and compare all genuine minimizers on the two remaining low-order regions. Two inequivalent actual global minimizers at one admissible tuple refute this statement. A positive fixed-tuple result covers that tuple."
+  },
+  "reductions": true,
+  "module": "Conjectures.Tfc.UniversalUniqueness",
+  "file": "lean/Conjectures/Tfc/UniversalUniqueness.lean"
+}

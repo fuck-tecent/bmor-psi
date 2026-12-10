@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-086",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-086-part-02",
+    "L-tfc-tf-086-part-03"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let κ := deriv (fun a : ℝ => Real.Gamma ((3-a)/2) /\n      ((2:ℝ)^a * Real.Gamma (3/2) * Real.Gamma (1+a/2))) 0;\n    let near := fun (f g : X → ℝ) (z : X × X) =>\n      if ‖z.1-z.2‖ < 1 then\n        ((f z.1 - f z.2)*(g z.1 - g z.2))/‖z.1-z.2‖^3 else 0;\n    let far := fun (f g : X → ℝ) (z : X × X) =>\n      if 1 ≤ ‖z.1-z.2‖ then f z.1*g z.2/‖z.1-z.2‖^3 else 0;\n    let μ := (volume : Measure X).prod volume;\n    let space := fun f : X → ℝ => MemLp f 2 volume ∧ Integrable (near f f) μ ∧\n      Integrable (fun x => (f x)^2*(1+Real.log (2+‖x‖))) volume;\n    let J := fun f g : X → ℝ => κ * (∫ x : X, f x*g x) -\n      (∫ z, near f g z ∂μ)/(2*σ)+(∫ z, far f g z ∂μ)/σ;\n    let B := fun f : X → ℝ => ∫ x : X, (f x)^2;\n    let E := fun f : X → ℝ => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun f : X → ℝ => ∫ x : X, (f x)^2*(Real.log (f x))^2;\n    let adm := fun f : X → ℝ => space f ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      B f = 1 ∧ E f = 0 ∧ Integrable (fun x => (f x)^2*(Real.log (f x))^2) volume;\n    let radial := fun f : X → ℝ => ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x‖;\n    ∃ β : ℝ, 0 < β ∧ ∀ τ : ℝ, 0 < τ → τ < β →\n      let F := fun f : X → ℝ => J f f - τ*M f/2;\n      ∀ f : X → ℝ, adm f → (∀ j, adm j → F j ≤ F f) →\n        (∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x‖) →\n      let q := fun x => F f - (2/3)*(Real.log (f x)+1) +\n        (τ/2)*((Real.log (f x))^2 + 3*Real.log (f x)+1);\n      ∀ h : X → ℝ, space h → radial h →\n        (∀ φ : X → ℝ, radial φ → ContDiff ℝ ⊤ φ → HasCompactSupport φ →\n          (0 : X) ∉ tsupport φ → J h φ = ∫ x : X, q x*h x*φ x) →\n        (∫ x : X, f x*h x) = 0 → (∫ x : X, f x*(2*Real.log (f x)+1)*h x) = 0 →\n        h =ᵐ[volume] (fun _ => 0)",
+  "plain_statement": {
+    "zh": "【难度：研究级】对三维模型的每个中心径向全局极大者，充分小正参数下两个切向矩及环带弱方程排除完整物理形式域上的非零径向对角核。",
+    "en": "[Difficulty: research-level] For every centered radial global maximizer of the three-dimensional model, the annular weak equation and both tangent moments exclude all nonzero radial diagonal modes in the full physical form domain, uniformly at small positive penalty."
+  },
+  "brief": {
+    "zh": "在两条切向约束下从任意有限物理能量向量开始。用对数径向变量控制两端并恢复全空间自测；最后用极限球面的两个矩排除剩余模态。 对应内部纸面证明 tf-086，已作独立内部复核，未经同行评审。",
+    "en": "Start with the weakest physical energy domain and impose both tangencies. In logarithmic radial coordinates control both ends, recover the full self-test, then use both moments on the limiting sphere. The internal paper proof for tf-086 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf086",
+  "file": "lean/Conjectures/Tfc/Tf086.lean"
+}

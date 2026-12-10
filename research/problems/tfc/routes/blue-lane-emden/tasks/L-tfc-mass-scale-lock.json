@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-mass-scale-lock",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-mass-energy-equality"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/2410.20113v1#S1.SS2",
+  "track": "blue-lane-emden",
+  "statement": "by\n    classical\n    exact ∀ (n : ℕ) (γ c b : ℝ), 0 < n → 1 < γ → 0 < c → 0 < b → c * (b ^ n)⁻¹ = 1 → c^γ * (b ^ n)⁻¹ = 1 → c = 1 ∧ b = 1",
+  "plain_statement": {
+    "zh": "【难度：中等】本题是由双矩归一排除非平凡缩放的代数引理，服务 TF-016 的 p=2 接线的形式化。 共同质量和幂矩消去振幅与长度尺度",
+    "en": "[Difficulty: medium] This task formalizes the algebraic two-moment normalization lemma excluding nontrivial rescaling, used for p=2 in TF-016. Common mass and power moment fix amplitude and length scale"
+  },
+  "brief": {
+    "zh": "Carlen, Lewin, Lieb and Seiringer (2025), Calc. Var. PDE 64(7), Art. 226, §§1.1–1.2, (7)–(12). TFC 内部 TF-016 的 p=2 应用有纸面证明和内部独立复核，未经同行评审。 做完这题补上TF-016 的 p=2 结果接回流体固定质量极小者时的“共同质量和幂矩消去振幅与长度尺度”这一步。 可参考本地 TFC/P2MassOriginalEnergy.lean 和 TFC/P2MassOriginalUniqueness.lean 的接口。当前待补的是此题命题及其接到高阶核 TF-016 的原竞争类。",
+    "en": "Carlen, Lewin, Lieb and Seiringer (2025), Calc. Var. PDE 64(7), Art. 226, §§1.1–1.2, (7)–(12). Internal TFC TF-016 supplies the p=2 application and has independent internal review. This supplies the fixed-mass step needed to apply TF-016 at p=2. Local references: TFC/P2MassOriginalEnergy.lean and TFC/P2MassOriginalUniqueness.lean. Formalize the displayed head and later import the high-order TF-016 consumer."
+  },
+  "module": "Conjectures.Tfc.MassScaleLock",
+  "file": "lean/Conjectures/Tfc/MassScaleLock.lean"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "limit",
+  "title": {
+    "zh": "极限与参数接续",
+    "en": "Limits and continuation"
+  },
+  "description": {
+    "zh": "用端点和极限控制真实态分支。 见 research/notes/tfc-limit.md。",
+    "en": "Control genuine solution branches at limits and endpoints. See research/notes/tfc-limit.md."
+  }
+}

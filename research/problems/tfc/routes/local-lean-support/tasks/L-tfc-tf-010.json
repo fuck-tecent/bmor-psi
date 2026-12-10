@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-010",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-tf-001"
+  ],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N:ℕ) (p q:ℝ), 3≤N → 2<p → 2*(N:ℝ)*p/((N:ℝ)+2)<q →\n    let X := EuclideanSpace ℝ (Fin N);\n    let admiss := fun α:ℝ => 1≤N ∧ 0<α ∧ α<(N:ℝ) ∧ ((N:ℝ)+α)/(N:ℝ)<p ∧ 2*(N:ℝ)*p/((N:ℝ)+α)<q;\n    let G : ℝ → ℝ → ℝ → (X→ℝ) → Prop := fun α p q =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let n : ℝ := N;\n      let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n      let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n        (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n      let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n      let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n      let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n      let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n      let E := fun u => A u/2 + B u/q - D u/(2*p);\n      let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n      let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n      let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n      let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n        (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n      let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n      let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n      ground;\n    let witness := fun (u:X→ℝ) (f:ℝ→ℝ) => AntitoneOn f (Set.Ioi 0) ∧\n      (∀ r:ℝ, 0<r → 0≤f r) ∧ u =ᵐ[volume] (fun x => f ‖x‖);\n    let rad := fun f:ℝ→ℝ => sSup {r:ℝ | 0<r ∧ 0<f r};\n    (∃ δ:ℝ, 0<δ ∧ (∀ α:ℝ, |α-2|<δ → admiss α) ∧ ∀ α:ℝ, |α-2|<δ →\n      ∀ u v:X→ℝ, G α p q u → G α p q v → ∀ f g:ℝ→ℝ, witness u f → witness v g →\n      rad f=rad g ∧ u =ᵐ[volume] v) ∧\n    (∃ δ:ℝ, 0<δ ∧ (∀ α:ℝ, |α-2|<δ → admiss α) ∧ ∀ α:ℝ, |α-2|<δ →\n      ∀ u v:X→ℝ, G α p q u → G α p q v → ∃ a:X, u =ᵐ[volume] (fun x => v (x-a)))",
+  "plain_statement": {
+    "zh": "【难度：研究级】p>2 近牛顿窗口内的实际支撑半径及平移唯一",
+    "en": "[Difficulty: research-level] Physical support radii and translation uniqueness in the p>2 near-Newton window"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-010。用参数预先确定的双侧窗口比较所有原基态。保留实际弱径向代表的正集半径，另接任意原基态的平移唯一。 原证明入口为 TFC.Pgt2NearNewtonOriginalUniqueness。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-010 statement. Use the parameter-only two-sided window for every ground pair. Preserve the positivity radii of arbitrary legitimate radial witnesses and the translation conclusion for unrestricted pairs. Source modules: TFC.Pgt2NearNewtonOriginalUniqueness. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf010",
+  "file": "lean/Conjectures/Tfc/Tf010.lean"
+}

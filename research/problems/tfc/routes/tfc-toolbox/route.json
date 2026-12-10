@@ -1,0 +1,11 @@
+{
+  "id": "tfc-toolbox",
+  "title": {
+    "zh": "前提工具",
+    "en": "Prerequisite tools"
+  },
+  "description": {
+    "zh": "整理有实际下游消费者的经典分析工具。 见 research/notes/tfc-prerequisites.md。",
+    "en": "Formalize classical analysis tools with identified downstream consumers. See research/notes/tfc-prerequisites.md."
+  }
+}

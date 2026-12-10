@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-escape-to-infinity",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-single-line-theorem"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/0804.3172",
+  "plain_statement": {
+    "zh": "假想复反例必须有逃向无穷远的原像序列",
+    "en": "A complex counterexample has a sequence escaping to infinity"
+  },
+  "brief": {
+    "zh": "红队。一个 proper 的复 Keller 映射是复平面的有限无分歧覆叠，进而可用单线定理得到逆。证明不可逆时有一列源点的范数趋向无穷且像收敛。",
+    "en": "A proper complex Keller map is a finite unramified covering of the complex plane squared. The one-line theorem then supplies an inverse. Show that a noninvertible map has source points whose norms tend to infinity while their images converge."
+  },
+  "statement": "by\n  classical\n  exact\n    let k := ℂ\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let Eval : (Fin 2 → A) → (Fin 2 → k) → (Fin 2 → k) :=\n      fun F a i => MvPolynomial.eval a (F i)\n    let Along : (Fin 2 → A) → (Fin 2 → k) → (Fin 2 → k) → k → Fin 2 → k :=\n      fun F a v t i => MvPolynomial.eval (fun j => a j + t * v j) (F i)\n    let LineCriterion : Prop := ∀ (F : Fin 2 → A) (a v : Fin 2 → k),\n      v ≠ 0 → IsUnit (J (F 0) (F 1)) → Function.Injective (Along F a v) → Inv F\n    LineCriterion → ∀ F : Fin 2 → A, IsUnit (J (F 0) (F 1)) → ¬ Inv F →\n    ∃ (w : Fin 2 → k) (z : ℕ → Fin 2 → k),\n      Filter.Tendsto (fun n => ‖z n‖) Filter.atTop Filter.atTop ∧\n      Filter.Tendsto (fun n => Eval F (z n)) Filter.atTop (nhds w)"
+}

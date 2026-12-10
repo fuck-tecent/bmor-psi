@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-030",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-009",
+    "L-tfc-tf-028",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ q a₀ a₁ : ℝ, 4 < q → 0 < a₀ → a₀ ≤ a₁ → a₁ < 1/2 → ∃ b : ℝ, 0 < b ∧ ∀ a e : ℝ, a₀ ≤ a → a ≤ a₁ → 0 < e → e < b → let α := 2-e; let p := 2-a*e; 0 < α ∧ α < 2 ∧ 1+α/2 < p ∧ 4*p/(2+α) < q ∧ target 2 α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N=2，在 α=2−ε、p=2−aε 的联动极限、固定 q>4 及记录的 a 紧区间上，基态存在且唯一。",
+    "en": "[Difficulty: research-level] For each fixed finite q>4 and compact 0<a0<=a1<1/2, uniformly for all a in that interval and sufficiently small epsilon>0, N=2 alpha=2-epsilon p=2-a epsilon original nonnegative full-real-own-P ground states exist and are unique modulo translation. All original Gamma and unit coefficients retained; no added radial, H1, support, tail, mass, moment, branch or closeness hypothesis."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-030 的整项结论。二维真实尾部与两个尺度的控制；对相关参数完整紧性并用输运证明实际极限刚性；排约束核并传回实际有限 ε。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-030 条目（coupled-log-entropy-wedge/proof-v1.md），未经同行评审。",
+    "en": "This is the TF-030 result on the sector route. Keep both original scales in the planar log-entropy limit. Use tail compactness and rigidity of the limiting transport, then exclude the constrained kernel. GHLM supplies the original problem. The opening note indexes the internal paper proof (coupled-log-entropy-wedge/proof-v1.md) and its independent internal review under TF-030. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf030",
+  "file": "lean/Conjectures/Tfc/Tf030.lean"
+}

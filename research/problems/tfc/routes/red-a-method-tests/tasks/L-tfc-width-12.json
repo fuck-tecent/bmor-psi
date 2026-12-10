@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-width-12",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-width-10"
+  ],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "red-a-method-tests",
+  "statement": "by\n    classical\n    exact let K := Set.Icc (1 : ℝ) 2; let A := fun x : ℝ => 1 + (x - 1)^2; (∀ x : ℝ, (x ∈ K ∧ A x = 1) ↔ x = 1) ∧ (∀ t : ℝ, 0 < t → t ≤ 2 → IsLeast (Set.image (fun x => A x + t*x) K) (1+t) ∧ IsLeast (Set.image (fun x => A x - t*x) K) (1-t-t^2/4))",
+  "plain_statement": {
+    "zh": "【难度：困难】本题是TFC 内部 Route 256 中显式二次例子的形式化，用于反驳由有限正差直接推出非唯一的判据。 有限正差可以与唯一极小点共存的显式例子",
+    "en": "[Difficulty: hard] This task formalizes the explicit quadratic example in internal TFC Route 256 refuting the inference from a positive finite-tilt gap to nonuniqueness. An explicit finite-tilt gap with a unique minimizer"
+  },
+  "brief": {
+    "zh": "TFC 内部 Route 256，Five one-sided slopes and the finite-tilt test。该部分有纸面论证与内部独立复核，未经同行评审。 做完补上反例方向中的方法检验。有限步长差分为正，仍与唯一极小点相容。本题检验的是抽象紧集判据。可参考 Mathlib 的实区间、二次式与 IsLeast；待形式化的是所给显式一维例子的准确最小值。",
+    "en": "Internal TFC Route 256, Five one-sided slopes and the finite-tilt test. Its paper argument received independent internal review and has not been peer reviewed. Shows why a positive finite-tilt gap cannot certify two ground states. Formalize the minimum values for the explicit compact-interval example."
+  },
+  "module": "Conjectures.Tfc.Width12",
+  "file": "lean/Conjectures/Tfc/Width12.lean"
+}

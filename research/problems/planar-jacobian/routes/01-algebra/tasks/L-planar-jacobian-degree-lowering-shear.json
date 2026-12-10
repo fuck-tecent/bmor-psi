@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-degree-lowering-shear",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-homogeneous-common-power"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/1401.1784",
+  "plain_statement": {
+    "zh": "次数整除时作一次目标剪切降低次数",
+    "en": "Lower the degree by a target shear when the degrees divide"
+  },
+  "brief": {
+    "zh": "对应预研 04。根据最高项选取非零比例常数。证明一次剪切保持行列式和双侧可逆性。每次再次降次都要检验新的次数对。",
+    "en": "Choose the nonzero scalar from the top forms. Prove exact preservation of the determinant and equivalence of invertibility after one shear. Each further reduction requires the new degrees to divide."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ P Q : A,\n    let m := P.totalDegree\n    let n := Q.totalDegree\n    0 < m → m ≤ n → 2 < m + n → m ∣ n → IsUnit (J P Q) →\n    ∃ c : k, c ≠ 0 ∧\n      let Q' := Q - MvPolynomial.C c * P ^ (n / m)\n      Q'.totalDegree < n ∧ J P Q' = J P Q ∧ (Inv ![P, Q'] ↔ Inv ![P, Q])"
+}

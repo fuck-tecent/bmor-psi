@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-126",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "track": "q4",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3)\n    let K : X → ℝ := fun x =>\n      if x = 0 then 0 else (2 * Real.pi^2 * ‖x‖^2)⁻¹\n    let rho : (X → ℝ) → X → ℝ := fun u x => |u x|^((3 : ℝ)/2)\n    let I : (X → ℝ) → X → ℝ := fun f x => ∫ y : X, K (x-y) * f y\n    let D : (X → ℝ) → (X → ℝ) → ℝ := fun f g =>\n      ∫ x : X, (I g x) * f x\n    let C : ℝ → (X → ℝ) → ℝ := fun q u =>\n      (∫ x : X, |u x|^2)/2 + (∫ x : X, |u x|^q)/q\n    let E : ℝ → (X → ℝ) → ℝ := fun q u => C q u - D (rho u) (rho u)/3\n    let P : ℝ → (X → ℝ) → ℝ := fun q u => 3*C q u - 4*D (rho u) (rho u)/3\n    let admissible : ℝ → (X → ℝ) → Prop := fun q u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] fun _ => 0) ∧ P q u = 0\n    let stationary : ℝ → (X → ℝ) → Prop := fun q u =>\n      admissible q u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = I (rho u) x * (u x)^((1 : ℝ)/2))\n    let centered : (X → ℝ) → Prop := fun u =>\n      ∃ w : NNReal → ℝ, Antitone w ∧ u =ᵐ[volume] fun x => w ‖x‖₊\n    let ground : ℝ → (X → ℝ) → Prop := fun q u =>\n      stationary q u ∧ centered u ∧ ∀ w, admissible q w → E q u ≤ E q w\n    ∀ (u v : X → ℝ), ground 4 u → ground 4 v → ¬ (u =ᵐ[volume] v) →\n    let a₀ : ℝ := ∫ x : X, (u x)^2\n    let b₀ : ℝ := ∫ x : X, (u x)^4\n    let d₀ := D (rho u) (rho u)\n    let a := (∫ x : X, |(u x)^2-(v x)^2|)/(2*a₀)\n    let b := (∫ x : X, |(u x)^4-(v x)^4|)/(2*b₀)\n    let t := (7*a+b)/8\n    let dd : X → ℝ := fun x => rho u x-rho v x\n    let XX := D (fun x => max (dd x) 0) (fun x => max (-dd x) 0)\n    let H : ℝ → ℝ := fun s => 3/4*s^((4 : ℝ)/3) + 3/8*s^((8 : ℝ)/3)\n    let T : ℝ := ∫ x : X,\n      if dd x = 0 then 0 else |dd x| * (I (rho u) x+I (rho v) x-\n        2*(H (rho u x)-H (rho v x))/dd x)\n    let pp := (1+a)^((7 : ℝ)/6)*(1+b)^((1 : ℝ)/6)\n    let pm := (1-a)^((7 : ℝ)/6)*(1-b)^((1 : ℝ)/6)\n    let up := pp-1-(4/3)*t\n    let um := pm-1+(4/3)*t\n    let rp : X → ℝ := fun x => max (rho u x) (rho v x)\n    let rm : X → ℝ := fun x => min (rho u x) (rho v x)\n    0 < XX ∧ a ∈ Set.Ioo 0 1 ∧ b ∈ Set.Ioo 0 1 ∧ t ∈ Set.Ioo 0 1 ∧\n      D rp rp ≤ d₀*pp ∧ D rm rm ≤ d₀*pm ∧\n      XX+T/2 ≤ d₀*up ∧ XX-T/2 ≤ d₀*um ∧ 2*XX ≤ d₀*(pp+pm-2) ∧\n      2 < pp+pm ∧\n      pp ≤ (1+t)^((4 : ℝ)/3) ∧ pm ≤ (1-t)^((4 : ℝ)/3) ∧\n      (pp = (1+t)^((4 : ℝ)/3) ↔ a=b) ∧ (pm = (1-t)^((4 : ℝ)/3) ↔ a=b)",
+  "depends_on": [
+    "L-tfc-tf-076",
+    "L-tfc-v2-v2"
+  ],
+  "imports": [],
+  "assumptions": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "plain_statement": {
+    "zh": "【难度：研究级】四次点上两个真实基态若不同，逐项截取的两个 Riesz 界和带符号交互量限制其偏差。",
+    "en": "[Difficulty: research-level] Two distinct genuine q=4 grounds must satisfy the separate sorted-source Riesz caps and the signed interaction constraints."
+  },
+  "brief": {
+    "zh": "此题限制单点路线的潜在并列者。证明 max/min 原竞争者矩恒等式，同一对 Euler 方程给有符号交叉项，再把尖锐商分别用到两个排序函数。保留 T 正负两行；以等偏差面和 (1/5,4/5) 做核验。 TF-126 原论证见开台稿成果索引；有内审，未经同行评审。",
+    "en": "Restricts a hypothetical tie in the fixed-tuple route. Use the moments of the sorted competitors, the two Euler equations for the signed row, and the sharp quotient separately on each sorted source. Verify the equal-deviation face and the exclusion at (1/5,4/5). Find the TF-126 written proof and review scope in the opening note's evidence index. Internally reviewed, not peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf126",
+  "file": "lean/Conjectures/Tfc/Tf126.lean"
+}

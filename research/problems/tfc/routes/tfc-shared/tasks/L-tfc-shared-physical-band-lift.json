@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-shared-physical-band-lift",
+  "module": "Conjectures.Tfc.SharedPhysicalBandLift",
+  "file": "lean/Conjectures/Tfc/SharedPhysicalBandLift.lean",
+  "track": "tfc-shared",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/070-reference-five-chart-isolation.md",
+  "statement": "by\n    classical\n    exact ∀ (v y : ℝ), 0 ≤ v → v ≤ 1 →\n      let G := fun a : ℝ => a + v^4*a^5\n      let z := v*G y\n      let b := if v = 1 then (3 : ℝ) else min 3 ((12/25)*v/(1-v))\n      let c := max (-b) (min b z)\n      let w := Function.invFun (fun s : ℝ => s+s^5) c\n      |z| ≤ 3 → |(1-v)*G y| ≤ 12/25 →\n      c = z ∧ Function.invFun G (G y) = y ∧ w = v*y ∧\n        (if v = 0 then 0 else 5/v^2*(w^3+3*w^2/(1+5*w^4)*(z-c))) = 5*v*y^3",
+  "plain_statement": {
+    "zh": "【难度：中等】在 R=10 球面坐标中，设 W=y+v⁴y⁵ 满足物理带的两个闭不等式。证明裁剪保留 vW、两种标量逆恢复相应变量，且切线延拓源恰为 5vy³，含球极点与物理中心。",
+    "en": "[Difficulty: medium] In the R=10 sphere chart put W=y+v⁴y⁵ and impose the two closed physical-band bounds. Show that clipping leaves vW fixed, both scalar inverses recover their arguments and the tangent-extended source is exactly 5vy³, including the pole and the physical centre."
+  },
+  "brief": {
+    "zh": "先分 v=1 与 v<1。后一情形将第二个闭带界乘以 v/(1−v) 得 |vW| 的另一上界。于是裁剪等于原值。五次幂严格递增，两个逆在各自像上可用 Function.leftInverse_invFun；代入 vW=vy+(vy)⁵。最后分 v=0 与 v≠0 化简。Route 253 用闭带，Route 255 的严格带蕴含闭带，Route 254/256 的非负物理解也满足两边绝对值条件。能量和驻点的验证由各消费题承担。",
+    "en": "At v=1 use the centre cap. For v<1 multiply the second bound by v/(1−v) to obtain the tail cap on |vW|. Clipping is the identity. Strict growth gives injectivity of both scalar maps, so Function.leftInverse_invFun applies at their attained values, with vW=vy+(vy)⁵. Split off v=0 before dividing. Route 253 uses the closed band, Route 255 supplies a strict band, and Routes 254/256 use nonnegative physical candidates. The consumer verifies its stationary and variational conditions."
+  }
+}

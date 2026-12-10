@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-000",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N:ℕ) (α p q:ℝ),\n    let X := EuclideanSpace ℝ (Fin N);\n    let n : ℝ := N;\n    let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n    let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n      (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n    let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n    let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n    let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n    let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n    let E := fun u => A u/2 + B u/q - D u/(2*p);\n    let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n    let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n    let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n    let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n      (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n    let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n    let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n    let equiv := fun u v : X → ℝ => ∃ a : X, u =ᵐ[volume] (fun x => v (x-a));\n    let rearrRel := fun (u v:X→ℝ) => AEMeasurable u volume ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ t:ℝ, 0<t → volume {x | t<u x} < ⊤) ∧ AEMeasurable v volume ∧\n      (∀ x,0≤v x) ∧ (∃ f:ℝ→ℝ, AntitoneOn f (Set.Ioi 0) ∧ (∀ r:ℝ,0<r → 0≤f r) ∧\n        ∀ x:X, x≠0 → v x=f ‖x‖) ∧\n      (∀ t:ℝ,0<t → volume {x | t<v x}=volume {x | t<u x});\n    let rearr := fun u:X→ℝ =>\n      if h : ∃ v:X→ℝ, rearrRel u v then Classical.choose h else 0;\n    let minim := fun u:X→ℝ => adm ∧ (∀ᵐ x ∂volume, 0≤u x) ∧ feasible u ∧\n      ∀ v, feasible v → E u ≤ E v;\n    ∀ u:X→ℝ, minim u → ∃ a:X, u =ᵐ[volume] (fun x => rearr u (x-a)) ∧\n      rearrRel u (rearr u) ∧ minim (rearr u)",
+  "plain_statement": {
+    "zh": "【难度：研究级】整个实 Pohozaev 类非负极小者的规范重排列",
+    "en": "[Difficulty: research-level] Canonical rearrangement of nonnegative full-real Pohozaev minimizers"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-000。从不假设方程的全实约束极小者出发，通过等分布正超水平集及球对称单调性识别规范重排列，再证原态是它的平移。 原证明入口为 TFC.OriginalRearrangement。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-000 statement. Start from a full-real constrained minimizer with no equation assumption. Identify its canonical rearrangement from superlevel measures and radial order, then recover translation. Source modules: TFC.OriginalRearrangement. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf000",
+  "file": "lean/Conjectures/Tfc/Tf000.lean"
+}

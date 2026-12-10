@@ -1,0 +1,27 @@
+{
+  "id": "L-tfc-tf-034",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-031",
+    "L-tfc-tf-032",
+    "L-tfc-tf-019-01",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (α : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) → ∃ d : ℝ, 0 < d ∧ ∀ p q : ℝ, 2 < p → p < 2+d → (2 * (N : ℝ) * p / ((N : ℝ) + α)) < q → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】低阶核，p=2 右侧可用一个共同的邻域覆盖所有可容许有限 q。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] For every fixed integer N>=1 and 0<alpha<min(2,N), one delta0(N,alpha)>0 gives original nonnegative existence and a.e. uniqueness modulo ONE translation for EVERY finite 2<p<2+delta0 and q>2Np/(N+alpha). Exact Gamma/unit/no-Laplacian equation and ALL real nonzero L2-intersect-Lq own-P competitors; no added original-state hypotheses or amplitude/dilation equivalence."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-034 的整项结论。核对近临界和有限 q 中区的共同紧性；闭合 q=4 两侧并接已知高 q 区；取各窗口最小值形成统一 p 邻域。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-034 条目（fractional-p2-right-uniform-q/proof-v1.md, joint-critical/complete-component.md），未经同行评审。",
+    "en": "This is the TF-034 result on the sector route. Join the critical and compact middle regimes, then cover the corner q=4 and the previously established high-q range with one p width. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-p2-right-uniform-q/proof-v1.md, joint-critical/complete-component.md) and its independent internal review under TF-034. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf034",
+  "file": "lean/Conjectures/Tfc/Tf034.lean"
+}

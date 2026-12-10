@@ -1,0 +1,25 @@
+{
+  "module": "Conjectures.Tfc.Remark11RadialIndex",
+  "file": "lean/Conjectures/Tfc/Remark11RadialIndex.lean",
+  "id": "L-tfc-remark11-radial-index",
+  "track": "remark11",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-remark11-sphere-transport"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-remark11.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]\n      (t : Ω → ℝ) (Q : (Ω → ℝ) → ℝ) (k₁ k₂ : ℝ) (n : ℕ),\n      0 < n → 0 < k₂ → k₂ < k₁ → k₁ < 1 →\n      let h : Ω → ℝ := fun x => 1+t x\n      let wt : Ω → ℝ := fun x => k₂+(k₁-k₂)/h x\n      let Y₀ : Ω → ℝ := fun x => h x * Real.sqrt (wt x)\n      (∀ᵐ x ∂μ, 0 < h x ∧ h x ≤ 2) →\n      (∫ x, t x ∂μ) = 0 → (∫ x, (t x)^(2:ℕ) ∂μ) = 1/((n:ℝ)+1) →\n      Integrable h μ → Integrable (fun x => (h x)^(2:ℕ)) μ →\n      Q h = 1+k₁/((n:ℝ)+1) →\n      (∀ g : Ω → ℝ, (∫ x, g x ∂μ) = 0 →\n        Integrable (fun x => (g x)^(2:ℕ)) μ →\n        Integrable (fun x => (g x)^(2:ℕ)/h x) μ →\n        ∃ z : Ω → ℝ,\n          Integrable (fun x => h x*(z x)^(2:ℕ)) μ ∧\n          Integrable (fun x => g x*z x) μ ∧\n          Integrable (fun x => (z x)^(2:ℕ)) μ ∧\n          (∫ x, g x*z x ∂μ) = (∫ x, (z x)^(2:ℕ) ∂μ) ∧\n          (∫ x, h x*(z x)^(2:ℕ) ∂μ) = (∫ x, (z x)^(2:ℕ) ∂μ) ∧\n          Q g ≤ k₂*(∫ x, (g x)^(2:ℕ) ∂μ) + (k₁-k₂)*(∫ x, (z x)^(2:ℕ) ∂μ)) →\n      (∀ g : Ω → ℝ, (∫ x, g x ∂μ) = 0 →\n        Integrable (fun x => (g x)^(2:ℕ)) μ →\n        Integrable (fun x => (g x)^(2:ℕ)/h x) μ →\n        Q g ≤ (∫ x, wt x*(g x)^(2:ℕ) ∂μ)) ∧\n      Integrable (fun x => (Y₀ x)^(2:ℕ)) μ ∧\n      (∫ x, (Y₀ x)^(2:ℕ) ∂μ) < Q h",
+  "plain_statement": {
+    "zh": "【难度：中等】给定球面分解的闭式输入，在零均值超平面上排除负方向，并给出严格负的轴对称试探方向。",
+    "en": "[Difficulty: medium] Given the stated spherical spectral inputs, bound the quadratic form on the zero-mean hyperplane and exhibit an axial strict direction."
+  },
+  "brief": {
+    "zh": "对一次投影 z 用反足对称和带权 Cauchy 得 ‖z‖²≤∫|g|²/h。令 g=h 做严格测试；在紧自伴径向空间上由极小极大原理得指标一。",
+    "en": "Use antipodal symmetry and weighted Cauchy for the first-mode projection. Test g=h for strictness. In the compact self-adjoint radial space min–max yields index one."
+  }
+}

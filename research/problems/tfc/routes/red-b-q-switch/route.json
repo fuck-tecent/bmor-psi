@@ -1,0 +1,11 @@
+{
+  "id": "red-b-q-switch",
+  "title": {
+    "zh": "红队 B · 半径分支",
+    "en": "Red team B · radius branches"
+  },
+  "description": {
+    "zh": "区分真实并列全局最低态与辅助模型。 见 research/notes/tfc-red-b.md。",
+    "en": "Distinguish genuine tied global minimizers from auxiliary models. See research/notes/tfc-red-b.md."
+  }
+}

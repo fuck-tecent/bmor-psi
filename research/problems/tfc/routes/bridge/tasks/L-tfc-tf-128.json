@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-128",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "bridge",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let N : ℕ := 3; let α : ℝ := 1;\n    ∀ (p q : ℝ), ((p = 3/2 ∧ q = 4) ∨ (p = 6 ∧ q = 10)) →\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    ∀ u : X → ℝ, ground u →\n      ¬ ∃ (f : ℝ → ℝ) (C a b : ℝ),\n        Continuous f ∧ StrictAntiOn f (Set.Iio 0) ∧ (∀ e < 0, 0 < f e) ∧\n        (∀ e, 0 ≤ e → f e = 0) ∧ 0 < C ∧ 0 < a ∧\n        (∀ᵐ x ∂volume, (u x)^p = C*(∫ v : X, f (‖v‖^2/2 - (a*potential u x-b))))",
+  "plain_statement": {
+    "zh": "【难度：研究级】在两个指定原参数组上，没有任何允许正比例缩放与能量平移的连续单调各向同性微观分布，能由速度积分还原该基态的真实源。",
+    "en": "[Difficulty: research-level] At either diagnostic tuple no continuous admissible isotropic microscopic law reproduces the ground's true source by velocity integration, even with positive rescalings and any energy offset."
+  },
+  "brief": {
+    "zh": "对照 Lemou–Méhats–Rigault 的微观能量符号；速度积分给出一个连续凸源。第一组的已达到核心区间上源严格凹，第二组在连续势的 Maxwell 边界有正跃度。 对应内部纸面证明 tf-128，已作独立内部复核，未经同行评审。",
+    "en": "Use the kinetic sign in Lemou–Méhats–Rigault. Velocity integration gives a convex continuous spatial source. Compare with strict concavity on an attained core interval at the first tuple and a positive Maxwell jump at the second. The internal paper proof for tf-128 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf128",
+  "file": "lean/Conjectures/Tfc/Tf128.lean"
+}

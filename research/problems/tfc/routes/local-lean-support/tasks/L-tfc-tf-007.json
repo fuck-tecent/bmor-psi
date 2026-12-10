@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-007",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α p q : ℝ),\n    let X := EuclideanSpace ℝ (Fin N);\n    let n : ℝ := N;\n    let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n    let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n      (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n    let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n    let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n    let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n    let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n    let E := fun u => A u/2 + B u/q - D u/(2*p);\n    let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n    let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n    let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n    let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n      (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n    let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n    let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n    let equiv := fun u v : X → ℝ => ∃ a : X, u =ᵐ[volume] (fun x => v (x-a));\n    let weak := fun u : X → ℝ => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ioi 0) ∧\n      (∀ r : ℝ, 0 < r → 0 ≤ f r) ∧ u =ᵐ[volume] (fun x => f ‖x‖);\n    let b := fun s : ℝ => s^(2-p)+s^(q-p);\n    let jump : ℝ := (q*(p-2)/(2*(q-p)))^(1/(q-2));\n    let density := fun (l t : ℝ) => (Function.invFunOn b (Set.Ici l) t)^p;\n    let reaction := fun t : ℝ => if p<2 then density 0 t else if p=2\n      then ((max (t-1) 0)^(q-2)⁻¹)^(2:ℕ) else density jump t;\n    let decay := fun (Z : ℝ → ℝ) =>\n      let z := fun r => Z |r|;\n      let m := n-2;\n      ContDiff ℝ 2 (fun x:X => Z ‖x‖) ∧ deriv z 0=0 ∧\n        ∃ C:ℝ, 0≤C ∧ ∀ r≥0, (1+r)^m*|Z r| ≤ C ∧\n          (1+r)^(m+1)*|deriv z r| ≤ C ∧ (1+r)^(m+2)*|deriv (deriv z) r| ≤ C;\n    let zero := fun Z : ℝ → ℝ =>\n      (∀ r≥0, Z r=0) ∧ (fun x:X => Z ‖x‖)=(fun _ => 0);\n    ∀ u : X → ℝ, ground u → 3≤N → α=2 → weak u → p<2 →\n    (∀ (theta : Metric.sphere (0:X) 1) (Z : ℝ → ℝ), decay Z →\n      (∀ r > (0:ℝ), let z := fun s => Z |s|;\n        deriv (deriv z) r + (n-1)*deriv z r/r +\n        deriv reaction (V u (r • theta.val))*z r=0) → zero Z) ∧\n    (∀ (sigma : ℝ) (Z : ℝ → ℝ), 0<sigma → sigma<n-2 →\n      n < sigma+(n-2)*(p/(2-p)-1) → ContinuousOn Z (Set.Ici 0) →\n      (∃ C:ℝ, 0≤C ∧ ∀ r≥0, (1+r)^sigma*|Z r| ≤ C) →\n      (∀ x:X, Z ‖x‖ = ∫ y:X, (if x-y=0 then 0 else\n        Real.Gamma ((n-2)/2)/(Real.pi^(n/2)*(2:ℝ)^(2:ℝ)*Real.Gamma ((2:ℝ)/2))*\n        ‖x-y‖^((2:ℝ)-n)) * (deriv reaction (V u y)*Z ‖y‖)) → zero Z)",
+  "plain_statement": {
+    "zh": "【难度：研究级】牛顿径向 Jacobi 与弱积分零核",
+    "en": "[Difficulty: research-level] Trivial radial Jacobi and weak integral kernels for the Newtonian ground state"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-007。微分分支需要二阶光滑性、原点斜率和三阶次权重；积分分支只给连续性与零阶权。分别调用两个原零核消费者。 原证明入口为 TFC.NewtonKernelIntegral。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-007 statement. Keep the C², origin slope and three weighted bounds on the differential side, and only continuity and zeroth-order weight on the integral side. Use both original kernel consumers. Source modules: TFC.NewtonKernelIntegral. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf007",
+  "file": "lean/Conjectures/Tfc/Tf007.lean"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "02-sparse",
+  "title": {
+    "zh": "蓝队 · 稀疏齐次层",
+    "en": "Blue team · Sparse homogeneous degrees"
+  },
+  "description": {
+    "zh": "证明两层的显式逆，再分离三层可逆性所需的六个方程。",
+    "en": "Construct explicit inverses for two layers and isolate the six equations for the three-layer family."
+  }
+}

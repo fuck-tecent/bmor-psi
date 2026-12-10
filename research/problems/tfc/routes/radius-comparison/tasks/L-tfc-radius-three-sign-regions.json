@@ -1,0 +1,26 @@
+{
+  "module": "Conjectures.Tfc.RadiusThreeSignRegions",
+  "file": "lean/Conjectures/Tfc/RadiusThreeSignRegions.lean",
+  "id": "L-tfc-radius-three-sign-regions",
+  "track": "radius-comparison",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-tf-000",
+    "L-tfc-tf-001"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-radius.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let N : ℕ := 3;\n    let α : ℝ := 1;\n    let p : ℝ := 6;\n    let q : ℝ := 10;\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    let occupies : (X → ℝ) → X → ℝ → Prop := fun u c R =>\n      0 < R ∧ (∀ᵐ x ∂volume, (0 < u x) ↔ ‖x-c‖ < R);\n    let centered : (X → ℝ) → Prop := fun u =>\n      ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x = f ‖x‖)\n    ∀ (u v : X → ℝ) (R S : ℝ), ground u → ground v →\n      centered u → centered v → occupies u 0 R → occupies v 0 S → R < S →\n      ∃ r : ℝ, 0 < r ∧ r < R ∧\n        0 < volume {x : X | ‖x‖ < r ∧ (u x)^(2:ℕ) < (v x)^(2:ℕ)} ∧\n        0 < volume {x : X | r < ‖x‖ ∧ ‖x‖ < R ∧ (v x)^(2:ℕ) < (u x)^(2:ℕ)} ∧\n        0 < volume {x : X | R < ‖x‖ ∧ ‖x‖ < S ∧ (u x)^(2:ℕ) < (v x)^(2:ℕ)}",
+  "plain_statement": {
+    "zh": "【难度：中等】两个真正的居中最低态若半径 R<S，则小球态减大球态的平方差有依次负、正、负的正测度号区。",
+    "en": "[Difficulty: medium] Two genuine centered minimizers with R<S have positive-measure negative, positive and negative regions in the small-minus-large squared profile."
+  },
+  "brief": {
+    "zh": "利用原 Euler、own-P 和等能给两项零矩。若正号全在负号之前，比较五次差商在两号集的双积分会在真外壳严格，造成矛盾。取分割半径 r 只要求正测度号区。",
+    "en": "The original equations and equal minima give two zero moments. If all positive radii precede all negative radii, comparing the fifth-power divided differences strictly on the exterior shell contradicts the weighted zero moment."
+  }
+}

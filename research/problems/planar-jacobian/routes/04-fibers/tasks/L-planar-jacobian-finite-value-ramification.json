@@ -1,0 +1,22 @@
+{
+  "id": "L-planar-jacobian-finite-value-ramification",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-generic-degree-at-least-three",
+    "L-planar-jacobian-fiber-unramified-tangent"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/0804.3172",
+  "plain_statement": {
+    "zh": "反例的一般纤维在有限目标值上必须有无穷远分歧",
+    "en": "A general fiber must ramify at infinity over a finite value"
+  },
+  "brief": {
+    "zh": "红队。给定函数域次数 d≥3、完备曲线的属 g、极点与有限值缺点的分歧指数。以 Riemann–Hurwitz 和极点重数之和为显式前提，求有限值分歧的总贡献，并得到至少一个 eᵢ>1。",
+    "en": "Given degree d≥3, genus g, and the ramification indices at poles and missing points with finite values, use the explicit Riemann–Hurwitz and pole multiplicity identities to compute the finite-value contribution and find an index greater than one."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (d p q g : ℕ) (pole : Fin p → ℤ) (finite : Fin q → ℤ),\n      3 ≤ d → 1 ≤ p → (∀ i, 1 ≤ pole i) → (∀ i, 1 ≤ finite i) →\n      Finset.univ.sum pole = (d : ℤ) →\n      Finset.univ.sum (fun i => pole i - 1) + Finset.univ.sum (fun i => finite i - 1) =\n        2 * (d : ℤ) + 2 * (g : ℤ) - 2 →\n      Finset.univ.sum (fun i => finite i - 1) = (d : ℤ) + (p : ℤ) + 2 * (g : ℤ) - 2 ∧\n        ∃ i, 1 < finite i"
+}

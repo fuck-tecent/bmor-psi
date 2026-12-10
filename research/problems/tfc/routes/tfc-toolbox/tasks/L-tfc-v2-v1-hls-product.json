@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-v1-hls-product",
+  "module": "Conjectures.Tfc.V2V1HlsProduct",
+  "file": "lean/Conjectures/Tfc/V2V1HlsProduct.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/061-compactness-proof.md",
+  "plain_statement": {
+    "zh": "【难度：中等】假设对称 HLS 指数下的核乘积可积，证明带帽 Pohozaev 竞争者的有限 q 恢复、能量收敛及最低能量比较。",
+    "en": "[Difficulty: medium] Assume product integrability at the symmetric HLS exponent. Prove finite-q recovery, energy convergence, and minimum comparison for capped Pohozaev competitors."
+  },
+  "brief": {
+    "zh": "V2-V1 的条件接线。hHLS 只给 Gamma 归一核的乘积可积性。先由 L² 条件和点态上界把幂密度放入对称 HLS 空间，再用题面给定的相互作用缩放律恢复有限 q 约束并传递能量比较。一般 HLS 输入由 L-tfc-v2-h1 单独证明。",
+    "en": "This is the conditional recovery step of V2-V1. The hypothesis hHLS gives product integrability for the Gamma-normalized kernel. Use the L² bound and the pointwise cap to place the power density in the symmetric HLS space. Then use the given interaction scaling to restore each finite-q constraint and pass the energy comparison to the limit. L-tfc-v2-h1 asks for the general HLS input."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory Filter Topology in\n      ∀ (n : ℕ) (α p : ℝ), 2 ≤ n → 0 < α → α < min 2 (n:ℝ) →\n        1 + α/n < p → p < 2 →\n        let X := EuclideanSpace ℝ (Fin n)\n        let c := Real.Gamma (((n:ℝ)-α)/2) /\n          (2^α * Real.pi^((n:ℝ)/2) * Real.Gamma (α/2))\n        let A := fun f : X → ℝ => ∫ x, |f x| ^ 2\n        let B := fun (q : ℝ) (f : X → ℝ) => ∫ x, |f x| ^ q\n        let D := fun f : X → ℝ => ∫ x, ∫ y, c * ‖x-y‖ ^ (α-(n:ℝ)) * |f x| ^ p * |f y| ^ p\n        let finiteEnergy := fun f : X → ℝ => Integrable\n          (fun xy : X × X => c * ‖xy.1-xy.2‖ ^ (α-(n:ℝ)) * |f xy.1| ^ p * |f xy.2| ^ p)\n          ((volume : Measure X).prod volume)\n        let C := fun q f => A f / 2 + B q f / q\n        let P := fun q f => n * C q f - (n + α) * D f / (2*p)\n        let E := fun q f => C q f - D f / (2*p)\n        let t := ENNReal.ofReal (2 * (n : ℝ) / ((n : ℝ) + α))\n        ∀ (hHLS : ∀ f g : X → ℝ, MemLp f t volume → MemLp g t volume →\n          Integrable (fun xy : X × X => c * ‖xy.1-xy.2‖ ^ (α-(n:ℝ)) * (f xy.1 * g xy.2))\n            ((volume : Measure X).prod volume)),\n        ∀ (q : ℕ → ℝ) (z : X → ℝ), (∀ j, 2 ≤ q j) → Tendsto q atTop atTop →\n          MemLp z 2 volume → (∀ᵐ x, |z x| ≤ 1) → 0 < A z →\n          ((n:ℝ)/2) * A z = (n + α) * D z / (2*p) →\n          (∀ s : ℝ, 0 < s → D (fun x => z (s⁻¹ • x)) = s ^ ((n:ℝ)+α) * D z) →\n          let s := fun j => (1 + 2 * B (q j) z / (q j * A z)) ^ (1/α)\n          let w := fun j (x : X) => z ((s j)⁻¹ • x)\n          finiteEnergy z ∧ (∀ j, 0 < s j ∧ 0 < A (w j) ∧ (∀ᵐ x, |w j x| ≤ 1) ∧\n            MemLp (w j) 2 volume ∧ MemLp (w j) (ENNReal.ofReal (q j)) volume ∧\n            finiteEnergy (w j) ∧ P (q j) (w j) = 0) ∧\n          Tendsto s atTop (𝓝 1) ∧\n          Tendsto (fun j => E (q j) (w j)) atTop (𝓝 (A z / 2 - D z / (2*p))) ∧\n          (∀ (e : ℕ → ℝ) (e₀ : ℝ), (∀ j, e j ≤ E (q j) (w j)) →\n            Tendsto e atTop (𝓝 e₀) → e₀ ≤ A z / 2 - D z / (2*p))"
+}

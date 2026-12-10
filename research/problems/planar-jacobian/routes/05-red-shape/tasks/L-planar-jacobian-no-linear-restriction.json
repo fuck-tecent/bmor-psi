@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-no-linear-restriction",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-single-line-theorem"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/alg-geom/9305008",
+  "plain_statement": {
+    "zh": "假想反例的每条直线限制都避开一次输出",
+    "en": "Every line of a counterexample avoids linear output restrictions"
+  },
+  "brief": {
+    "zh": "红队。以单线定理为局部前提，证明不可逆 Keller 映射在每条直线上都碰撞，而且任一非零输出组合在该线上次数至少二。常数情形需用独立分量的导数。",
+    "en": "Assume the one-line theorem locally. Show that a noninvertible Keller map has a collision on every line and every nonzero output combination has degree at least two along the line. For a constant restriction, use the derivative of an independent component."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k] [IsAlgClosed k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let restrict : (Fin 2 → k) → (Fin 2 → k) → A → Polynomial k := fun a v P =>\n      MvPolynomial.eval₂ Polynomial.C\n        (fun i => Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) P\n    let Along : (Fin 2 → A) → (Fin 2 → k) → (Fin 2 → k) → k → Fin 2 → k :=\n      fun F a v t i => MvPolynomial.eval (fun j => a j + t * v j) (F i)\n    let LineCriterion : Prop := ∀ (F : Fin 2 → A) (a v : Fin 2 → k),\n      v ≠ 0 → IsUnit (J (F 0) (F 1)) → Function.Injective (Along F a v) → Inv F\n    LineCriterion → ∀ (F : Fin 2 → A) (a v : Fin 2 → k), v ≠ 0 →\n      IsUnit (J (F 0) (F 1)) → ¬ Inv F →\n      (∃ s t : k, s ≠ t ∧ Along F a v s = Along F a v t) ∧\n      (∀ a₀ a₁ : k, a₀ ≠ 0 ∨ a₁ ≠ 0 →\n        2 ≤ (restrict a v (MvPolynomial.C a₀ * F 0 + MvPolynomial.C a₁ * F 1)).natDegree)"
+}

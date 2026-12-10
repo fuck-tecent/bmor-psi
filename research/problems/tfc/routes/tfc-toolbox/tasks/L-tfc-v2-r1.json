@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-r1",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let A : ℝ := Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ) ^ α * Real.Gamma (α / 2))\n      let k := fun z : X => if z = 0 then (0 : ℝ) else A * ‖z‖ ^ (α - (N : ℝ))\n      let pair := fun (f g : X → ℝ) => MeasureTheory.integral μ (fun x =>\n        f x * MeasureTheory.integral μ (fun y => k (x-y) * g y))\n      ∀ R B : ℝ, 0 < R → 0 ≤ B →\n        let bound := fun f : X → ℝ => Measurable f ∧ ∀ x, |f x| ≤ B ∧ (R < ‖x‖ → f x = 0)\n        let J := MeasureTheory.integral (μ.restrict (Metric.closedBall (0 : X) (2*R))) k\n        ∀ f g : X → ℝ, bound f → bound g →\n        (∀ x : X, ‖x‖ ≤ R →\n          |MeasureTheory.integral μ (fun y => k (x-y) * f y)| ≤ B*J) ∧\n        |pair f f - pair g g| ≤ 2*B*J * MeasureTheory.integral μ (fun y => |f y-g y|)",
+  "plain_statement": {
+    "zh": "【难度：中等】共同支撑在半径 R 球、绝对值至多 B 的密度满足统一势界 B J，二次势能差至多 2B J‖f−g‖₁，其中 J 为 2R 球上的归一化核质量。",
+    "en": "[Difficulty: medium] On common support in the R-ball with amplitudes at most B, bound each occupied potential by BJ and the energy difference by 2BJ‖f−g‖₁, with J the kernel mass of the 2R-ball."
+  },
+  "brief": {
+    "zh": "TF-019-01 式 (3.2) 用它把高度路径的 L¹ 连续性传给真实能量。将平移后的球含于 B₂ᴿ，用 α>0 得核局部可积，再由 Fubini 对称及二次型作差。",
+    "en": "TF-019-01 (3.2) transfers L¹ continuity of the height path to its energy. Translate the support into the 2R-ball, use α>0 for local integrability, and expand the symmetric double integral by Fubini."
+  },
+  "module": "Conjectures.Tfc.V2R1",
+  "file": "lean/Conjectures/Tfc/V2R1.lean"
+}

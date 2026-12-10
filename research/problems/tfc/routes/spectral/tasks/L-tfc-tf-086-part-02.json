@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-086-part-02",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let κ := deriv (fun a : ℝ => Real.Gamma ((3-a)/2) /\n      ((2:ℝ)^a * Real.Gamma (3/2) * Real.Gamma (1+a/2))) 0;\n    let near := fun (f g : X → ℝ) (z : X × X) =>\n      if ‖z.1-z.2‖ < 1 then\n        ((f z.1 - f z.2)*(g z.1 - g z.2))/‖z.1-z.2‖^3 else 0;\n    let far := fun (f g : X → ℝ) (z : X × X) =>\n      if 1 ≤ ‖z.1-z.2‖ then f z.1*g z.2/‖z.1-z.2‖^3 else 0;\n    let μ := (volume : Measure X).prod volume;\n    let space := fun f : X → ℝ => MemLp f 2 volume ∧ Integrable (near f f) μ ∧\n      Integrable (fun x => (f x)^2*(1+Real.log (2+‖x‖))) volume;\n    let J := fun f g : X → ℝ => κ * (∫ x : X, f x*g x) -\n      (∫ z, near f g z ∂μ)/(2*σ)+(∫ z, far f g z ∂μ)/σ;\n    let B := fun f : X → ℝ => ∫ x : X, (f x)^2;\n    let E := fun f : X → ℝ => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun f : X → ℝ => ∫ x : X, (f x)^2*(Real.log (f x))^2;\n    let adm := fun f : X → ℝ => space f ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      B f = 1 ∧ E f = 0 ∧ Integrable (fun x => (f x)^2*(Real.log (f x))^2) volume;\n    let radial := fun f : X → ℝ => ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x‖;\n    ∃ β : ℝ, 0 < β ∧ ∀ τ : ℝ, 0 < τ → τ < β →\n      let F := fun f : X → ℝ => J f f - τ*M f/2;\n      ∀ f : X → ℝ, adm f → (∀ j, adm j → F j ≤ F f) →\n        (∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x‖) →\n      let q := fun x => F f - (2/3)*(Real.log (f x)+1) +\n        (τ/2)*((Real.log (f x))^2 + 3*Real.log (f x)+1);\n      ∀ h : X → ℝ, space h → radial h →\n        (∀ φ : X → ℝ, radial φ → ContDiff ℝ ⊤ φ → HasCompactSupport φ →\n          (0 : X) ∉ tsupport φ → J h φ = ∫ x : X, q x*h x*φ x) →\n\n        Integrable (fun x => |q x| * (h x)^2) volume ∧ J h h = ∫ x : X, q x*(h x)^2",
+  "plain_statement": {
+    "zh": "【难度：研究级】不预设两条切向矩时，任意物理有限能量的径向环带弱解已自动具有有限绝对反应能量，并允许全空间自测。",
+    "en": "[Difficulty: research-level] Without either tangent condition, every finite-physical-energy radial annular weak solution automatically gains finite absolute reaction energy and its global self-test."
+  },
+  "brief": {
+    "zh": "在排除对角核之前，用远端与原点两个方向的截断为弱解支付测试函数的合法性。这里不要求 h/f 比值，也不预设 h 的平方对数矩。 对应内部纸面证明 tf-086，已作独立内部复核，未经同行评审。",
+    "en": "Before excluding the diagonal kernel, use cutoffs at both the origin and infinity to justify the test by the solution itself. The entrance does not assume a ratio to f or a squared-log moment of h. The internal paper proof for tf-086 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf086Part02",
+  "file": "lean/Conjectures/Tfc/Tf086Part02.lean"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-mass-energy-scale",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/2410.20113v1#S1.SS2",
+  "track": "blue-lane-emden",
+  "statement": "by\n    classical\n    exact ∀ a b β : ℝ, 0 < a → 0 < b → 0 < β → β < 1 → let y := (b * β / a) ^ ((1 - β)⁻¹); 0 < y ∧ ∀ z : ℝ, 0 < z → z ≠ y → a*y - b*y^β < a*z - b*z^β",
+  "plain_statement": {
+    "zh": "【难度：困难】本题是固定质量幂函数能量的唯一标量极小值引理，服务 TF-016 的 p=2 接线的形式化。 固定质量能量的一变量模型有唯一极小值",
+    "en": "[Difficulty: hard] This task formalizes the unique scalar minimum lemma for a fixed-mass power energy, used in the p=2 application of TF-016. The scalar fixed-mass energy has a unique minimizer"
+  },
+  "brief": {
+    "zh": "Carlen, Lewin, Lieb and Seiringer (2025), Calc. Var. PDE 64(7), Art. 226, §§1.1–1.2, (7)–(12). TFC 内部 TF-016 的 p=2 应用有纸面证明和内部独立复核，未经同行评审。 做完这题补上TF-016 的 p=2 结果接回流体固定质量极小者时的“固定质量能量的一变量模型有唯一极小值”这一步。 可参考本地 TFC/P2MassOriginalEnergy.lean 和 TFC/P2MassOriginalUniqueness.lean 的接口。当前待补的是此题命题及其接到高阶核 TF-016 的原竞争类。",
+    "en": "Carlen, Lewin, Lieb and Seiringer (2025), Calc. Var. PDE 64(7), Art. 226, §§1.1–1.2, (7)–(12). Internal TFC TF-016 supplies the p=2 application and has independent internal review. This supplies the fixed-mass step needed to apply TF-016 at p=2. Local references: TFC/P2MassOriginalEnergy.lean and TFC/P2MassOriginalUniqueness.lean. Formalize the displayed head and later import the high-order TF-016 consumer."
+  },
+  "module": "Conjectures.Tfc.MassEnergyScale",
+  "file": "lean/Conjectures/Tfc/MassEnergyScale.lean"
+}

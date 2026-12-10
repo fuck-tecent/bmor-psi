@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-route-252-part-02",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "q4",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-v2-f2",
+    "L-tfc-shared-physical-band-lift"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let I := Set.Icc (-1 : ℝ) 1;\n    let Field := ContinuousMap I ℝ;\n    let μ := ((volume : Measure ℝ).comap (Subtype.val : I → ℝ)).withDensity\n      (fun t => ENNReal.ofReal ((2/Real.pi)*Real.sqrt (1-(t.val)^2)));\n    let v := fun t : I => (1+t.val)/2;\n    let U := fun (l : ℕ) (t : I) => (Polynomial.Chebyshev.U ℝ (l : ℤ)).eval t.val;\n    let cf := fun (W : I → ℝ) (l : ℕ) => ∫ t, W t*U l t ∂μ;\n    let w := Function.invFun (fun s : ℝ => s+s^5);\n    let src := fun (t : I) (s : ℝ) =>\n      let z := v t*s;\n      let b := if v t = 1 then 3 else min 3 ((12/25)*v t/(1-v t));\n      let c := max (-b) (min b z);\n      let y := w c;\n      if v t = 0 then 0 else 5/(v t)^2*(y^3+3*y^2/(1+5*y^4)*(z-c));\n    let ns := fun (W : Field) t => src t (W t);\n    let graph := fun (k : ℕ) (c : Fin k → ℝ) (W : Field) =>\n      (∀ i : Fin k, cf W i = c i) ∧ (∀ j : ℕ, k ≤ j → ((j:ℝ)+1)*cf W j = cf (ns W) j);\n    let field := fun (k : ℕ) (c : Fin k → ℝ) => Classical.epsilon (graph k c);\n    let residual := fun (k : ℕ) (c : Fin k → ℝ) (i : Fin k) =>\n      cf (ns (field k c)) i/((i:ℝ)+1)-c i;\n    let c : Fin 7 → ℝ := fun i => if i = 0 then 1/8 else 0;\n    let x := cf (field 7 c);\n    let S := fun l : ℕ => ((l : ℝ)+1)*(x l)^2;\n    graph 7 c (field 7 c) ∧ Summable S ∧\n      Summable (fun l : ℕ => ((l : ℝ)+1)^2*(x l)^2) ∧\n      (∑' l : ℕ, S l) ≤ 537/32768 ∧\n      (∑' l : ℕ, ((l : ℝ)+1-467/128)*S l) ≤ -289/8192 ∧ residual 7 c 0 ≠ 0",
+  "plain_statement": {
+    "zh": "【难度：研究级】归一化坐标 (1/8,0,…,0) 的真实七低模高频恢复通过两个完整谱条件，但零模残差不消失。",
+    "en": "[Difficulty: research-level] The exact seven-low completion of (1/8,0,…,0) passes both full spectral filters while its degree-zero residual is nonzero."
+  },
+  "brief": {
+    "zh": "这是上一道作用量必要条件的反向测试。估计常数低输入的真实高频响应，再把其零频非线性系数和 1/8 比较。 对应内部纸面证明 route-252，已作独立内部复核，未经同行评审。",
+    "en": "Test sufficiency of the spectral filters by estimating the exact high response of the constant low input and comparing its nonlinear zero coefficient with 1/8. The internal paper proof for route-252 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Route252Part02",
+  "file": "lean/Conjectures/Tfc/Route252Part02.lean"
+}

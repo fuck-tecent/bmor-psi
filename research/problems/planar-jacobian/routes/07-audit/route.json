@@ -1,0 +1,11 @@
+{
+  "id": "07-audit",
+  "title": {
+    "zh": "独立核查 · Newton 多边形与次数窗口",
+    "en": "Independent audit · Newton polygons and the degree window"
+  },
+  "description": {
+    "zh": "逐项核查角点枚举、次数对归约及两个不同支撑的特征零方程组。",
+    "en": "Audit the corner enumeration, the reduction for the degree pair, and both characteristic-zero coefficient systems."
+  }
+}

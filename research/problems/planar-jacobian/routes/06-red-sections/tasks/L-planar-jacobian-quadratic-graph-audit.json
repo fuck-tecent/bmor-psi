@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-quadratic-graph-audit",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "核查三维反例的全部过指定两点二次图面",
+    "en": "Audit all quadratic graph sections through the specified pair"
+  },
+  "brief": {
+    "zh": "对应预研 16。令 z=φ(x,y)，deg φ≤2，φ(1,0)=1 且 φ(0,3)=−71。证明任意目标仿射投影在此截面上不能给出非零常数雅可比。预研中的 11 点单位理想可导出有理乘子。",
+    "en": "Set z=φ(x,y), with degree at most two and values 1 and −71 at (1,0) and (0,3). Prove that no affine target projection gives a nonzero constant Jacobian on the graph. The eleven evaluation points supply a rational unit ideal to certify."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let A3 := MvPolynomial (Fin 3) k\n    let X3 : Fin 3 → A3 := MvPolynomial.X\n    let x := X3 0\n    let y := X3 1\n    let z := X3 2\n    let h := 1 + 2 * x * y\n    let G : Fin 3 → A3 := ![\n      h ^ 3 * z + 4 * y ^ 2 * h * (2 + 3 * x * y),\n      y + 3 * x * h ^ 2 * z + 12 * x * y ^ 2 * (2 + 3 * x * y),\n      -x + 3 * x ^ 2 * y + x ^ 3 * z]\n    let pull : (Fin 3 → A) → A3 → A := fun S P =>\n      MvPolynomial.bind₁ (fun i => MvPolynomial.bind₁ S (G i)) P\n    ∀ (φ : A) (U V : A3), φ.totalDegree ≤ 2 →\n      MvPolynomial.eval (![1, 0] : Fin 2 → k) φ = 1 →\n      MvPolynomial.eval (![0, 3] : Fin 2 → k) φ = -71 →\n      U.totalDegree ≤ 1 → V.totalDegree ≤ 1 →\n      ∀ c : k, c ≠ 0 → J (pull ![X 0, X 1, φ] U) (pull ![X 0, X 1, φ] V) ≠\n        MvPolynomial.C c"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-inverse-descent",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "多项式逆沿任意域扩张下降",
+    "en": "Descend a polynomial inverse along any field embedding"
+  },
+  "brief": {
+    "zh": "对应预研 01。用扩域逆的实际次数，把单侧逆写为原域上的有限线性方程。消元后再用扩域逆的唯一性取回另一侧恒等式。",
+    "en": "Use the degree of an inverse over the larger field to write a one-sided identity as a finite linear system over the base field. Descend its solution and use uniqueness over the larger field to obtain the other identity."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k K : Type*) [Field k] [Field K] (f : k →+* K),\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let B := MvPolynomial (Fin 2) K\n    let Y : Fin 2 → B := MvPolynomial.X\n    let InvK : (Fin 2 → B) → Prop := fun F =>\n      ∃ G : Fin 2 → B,\n        (fun i => MvPolynomial.bind₁ F (G i)) = Y ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = Y\n    ∀ F : Fin 2 → A, Inv F ↔ InvK (fun i => MvPolynomial.map f (F i))"
+}

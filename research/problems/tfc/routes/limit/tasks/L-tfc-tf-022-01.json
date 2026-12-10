@@ -1,0 +1,27 @@
+{
+  "id": "L-tfc-tf-022-01",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-001",
+    "L-tfc-v2-h1",
+    "L-tfc-v2-h2",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ground;\n    ∀ (N : ℕ) (α p : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) → 2 < p → let X := EuclideanSpace ℝ (Fin N);\n    let r := (2 * (N : ℝ) * p / ((N : ℝ) + α));\n    let m := (N : ℝ)-α;\n    let t := 2*(N : ℝ)/((N : ℝ)+α);\n    let c := Real.Gamma (m/2)/(Real.pi^((N : ℝ)/2)*(2 : ℝ)^α*Real.Gamma (α/2));\n    let c₀ := Real.Gamma (m/2)/((2 : ℝ)^α*Real.Gamma (((N : ℝ)+α)/2));\n    let a₀ := c₀^(-1/α);\n    let w₀ : X → ℝ := fun x => (1+‖x‖^2/a₀^2)^(-((N : ℝ)+α)/(2*p));\n    let v₀ : X → ℝ := fun x => (1+‖x‖^2/a₀^2)^(-m/2);\n    let ker : X → ℝ := fun z => if z=0 then 0 else c*‖z‖^(-m);\n    let L := (r*(p-2)/(2*(r-p)))^(1/(r-2));\n    let Vb := L^(2-p)+L^(r-p);\n    let CR := a₀*Vb^(-1/m);\n    let tend := fun (v : ℕ → ℝ) (b : ℝ) => Filter.Tendsto v Filter.atTop (nhds b);\n    let strong := fun (k : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x - b x) (ENNReal.ofReal k) volume) Filter.atTop (nhds 0);\n    ∀ (q : ℕ → ℝ) (u : ℕ → X → ℝ), Antitone q → (∀ j, r < q j) → tend q r →\n    (∀ j, target N α p (q j) (u j)) →\n    let M := fun j => essSup (u j) volume;\n    let μ := fun j => (M j)^(2-q j);\n    let ℓ := fun j => (M j)^((q j-2*p)/α);\n    let δ := fun j => q j-r;\n    ∃ (z : ℕ → X) (u₀ : ℕ → X → ℝ) (R : ℕ → ℝ),\n    (∀ j, (∀ᵐ x ∂volume, u₀ j x = u j (x+z j)) ∧\n      (∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ ∀ x, u₀ j x = f ‖x‖) ∧\n      u₀ j 0 = M j ∧ 0 < R j ∧ (∀ x, ‖x‖ < R j → 0 < u₀ j x) ∧ (∀ x, R j ≤ ‖x‖ → u₀ j x=0)) ∧\n    let w := fun (j : ℕ) (x : X) => u₀ j (ℓ j • x) / M j;\n    let ρ := fun (j : ℕ) (x : X) => (w j x)^p;\n    let v := fun (j : ℕ) (x : X) => ∫ y : X, ker (x-y) * ρ j y;\n    Filter.Tendsto M Filter.atTop Filter.atTop ∧ tend ℓ 0 ∧ tend μ 0 ∧\n    Filter.Tendsto (fun j => R j/ℓ j) Filter.atTop Filter.atTop ∧\n    TendstoLocallyUniformly w w₀ Filter.atTop ∧ TendstoLocallyUniformly v v₀ Filter.atTop ∧\n    strong t ρ (fun x => (w₀ x)^p) ∧ strong r w w₀ ∧ tend (fun j => δ j*Real.log (M j)) 0",
+  "plain_statement": {
+    "zh": "【难度：研究级】q 从上方趋于临界值 2Np/(N+α) 时的内区缩放极限和显式轮廓。",
+    "en": "[Difficulty: research-level] Fix N≥1, 0<α<min(2,N) and p>2. As q decreases to r=2Np/(N+α), every original ground-state sequence has the displayed Gamma-normalized inner profile. The peak tends to infinity, both scaling parameters tend to zero, and the normalized support radius tends to infinity. The fields converge locally uniformly and the normalized densities and roots converge in the stated powers."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-022.01 的整项结论。原最低者送到尖锐商最大者；峰值重标并识别实际间断分支的非零极限；排除残余质量并确定临界轮廓。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-022.01 条目（critical-q-profile/profile-proof.md），未经同行评审。",
+    "en": "This is the TF-022.01 result on the limit route. Peak-normalize every actual centered ground, pass to the sharp HLS optimizer, fix its scale by the Gamma factor, and exclude residual mass. GHLM supplies the original problem. The opening note indexes the internal paper proof (critical-q-profile/profile-proof.md) and its independent internal review under TF-022.01. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf022Part01",
+  "file": "lean/Conjectures/Tfc/Tf022Part01.lean"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-053",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-051",
+    "L-tfc-tf-052"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (p : ℝ), 2 ≤ N → 1 < p → p < 2 → ∃ b T : ℝ, 0 < b ∧ b < min 2 (min (N : ℝ) ((N : ℝ)*(p-1))) ∧ 0 < T ∧ ∀ α q : ℝ, 0 < α → α < b → 2*p ≤ q → q < 2*p+p*T*α → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】充分小 α 下，2p≤q<2p+pτα 的下侧斜率区间上，原基态唯一。",
+    "en": "[Difficulty: research-level] Fixed integer N>=2 and finite 1<p<2. Some alpha_L in (0,min(2,N,N(p-1))) and tau_L>0 are chosen before every 0<alpha<alpha_L, every finite 2p<=q<2p+p tau_L alpha and every original nonnegative ground-state pair. Such states differ only by translation a.e. Exact Gamma-normalized unit equation, all-real original L2 intersect Lq own-P minimization and original coefficients are retained, with no H1/mass/branch/regularity/peak/support premise. Existence is retained original source content. The lower edge is included, upper edge strict."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-053 的整项结论。比较两个原状态的乘子和两个真实矩；吸收非零差的低频并在完整加权空间取极限；接小斜率模型零核返回原唯一性。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-053 条目（positive-alpha-pair/pair-screen-T0.md），未经同行评审。",
+    "en": "This is the TF-053 result on the sector route. Compare the actual positive-order pair at small coupled ratio and use the critical finite-part model to rule out a nonzero limiting difference. GHLM supplies the original problem. The opening note indexes the internal paper proof (positive-alpha-pair/pair-screen-T0.md) and its independent internal review under TF-053. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf053",
+  "file": "lean/Conjectures/Tfc/Tf053.lean"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-011",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-shared-two-moment-crossing"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α p q : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) →\n    1 + α/(N : ℝ) < p → p < 2 → 2*(N : ℝ)*p/((N : ℝ)+α) < q → q ≤ 2*p →\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    let rad := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let dec := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let Y := Lp ℝ 2 (volume : Measure X);\n    ∀ u : X → ℝ, ground u → dec 0 u →\n    let W := fun x => p*(u x)^(2*p-2)/(2-p+(q-p)*(u x)^(q-2));\n    ∃ H : Submodule ℝ Y, IsClosed (H : Set Y) ∧\n      (∀ f : Y, f ∈ H ↔ rad 0 (fun x => f x)) ∧\n      ∃ T : H →L[ℝ] H, T.toLinearMap.IsSymmetric ∧ IsCompactOperator T ∧\n        (∀ (φ : X → ℝ) (f : H), ContDiff ℝ ⊤ φ → HasCompactSupport φ →\n          (∀ᵐ x ∂volume, (f.val : Y) x = φ x) →\n          ∀ᵐ x ∂volume, ((T f).val : Y) x =\n            Real.sqrt (W x) * ∫ y : X, K (x-y)*Real.sqrt (W y)*φ y) ∧\n        (∀ f : H, T f = f → f = 0)",
+  "plain_statement": {
+    "zh": "【难度：研究级】低阶核的真实径向加权 Riesz 算子在实径向 L² 上有紧自伴延拓，特征值一处的核为零。",
+    "en": "[Difficulty: research-level] The ground-state weighted Riesz sandwich extends compactly and selfadjointly to real radial L² and has no fixed vector other than zero."
+  },
+  "brief": {
+    "zh": "谱路线从全实竞争类的径向递减基态出发。先把两侧平滑变分恢复到各自的 P=0，再用两个独立矩和径向变号排除特征向量。 对应内部纸面证明 tf-011，已作独立内部复核，未经同行评审。",
+    "en": "Begin the spectral route at a centered decreasing minimizer over all real competitors. Restore each trial to its own constraint and use the two moments and radial sign change to exclude a fixed vector. The internal paper proof for tf-011 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf011",
+  "file": "lean/Conjectures/Tfc/Tf011.lean"
+}

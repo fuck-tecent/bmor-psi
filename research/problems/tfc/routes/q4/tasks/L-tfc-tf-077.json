@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-077",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "track": "q4",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3)\n    let K : X → ℝ := fun x =>\n      if x = 0 then 0 else (2 * Real.pi^2 * ‖x‖^2)⁻¹\n    let rho : (X → ℝ) → X → ℝ := fun u x => |u x|^((3 : ℝ)/2)\n    let I : (X → ℝ) → X → ℝ := fun f x => ∫ y : X, K (x-y) * f y\n    let D : (X → ℝ) → (X → ℝ) → ℝ := fun f g =>\n      ∫ x : X, (I g x) * f x\n    let C : ℝ → (X → ℝ) → ℝ := fun q u =>\n      (∫ x : X, |u x|^2)/2 + (∫ x : X, |u x|^q)/q\n    let E : ℝ → (X → ℝ) → ℝ := fun q u => C q u - D (rho u) (rho u)/3\n    let P : ℝ → (X → ℝ) → ℝ := fun q u => 3*C q u - 4*D (rho u) (rho u)/3\n    let admissible : ℝ → (X → ℝ) → Prop := fun q u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] fun _ => 0) ∧ P q u = 0\n    let stationary : ℝ → (X → ℝ) → Prop := fun q u =>\n      admissible q u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = I (rho u) x * (u x)^((1 : ℝ)/2))\n    let centered : (X → ℝ) → Prop := fun u =>\n      ∃ w : NNReal → ℝ, Antitone w ∧ u =ᵐ[volume] fun x => w ‖x‖₊\n    let ground : ℝ → (X → ℝ) → Prop := fun q u =>\n      stationary q u ∧ centered u ∧ ∀ w, admissible q w → E q u ≤ E q w\n    let radial : (X → ℝ) → Prop := fun u =>\n      ∃ w : NNReal → ℝ, u =ᵐ[volume] fun x => w ‖x‖₊\n    ∃ (k M : ℕ) (δ : ℝ) (U : Fin k → ℝ → X → ℝ) (g : ℝ → ℝ),\n      0 < k ∧ Odd M ∧ 0 < δ ∧ δ < 1 ∧\n      let J : Set ℝ := Set.Ioo (4-δ) (4+δ)\n      let e : Fin k → ℝ → ℝ := fun i q => E q (U i q)\n      let winners : ℝ → Set (Fin k) := fun q => {i | e i q = g q}\n      let ℓ : Fin k → ℝ := fun i => (∫ x : X, (U i 4 x)^4 * Real.log (U i 4 x))/4 -\n        (∫ x : X, (U i 4 x)^4)/16\n      (∀ q ∈ J, (∀ i, stationary q (U i q) ∧ radial (U i q) ∧\n          (∀ᵐ x ∂volume, 0 < U i q x)) ∧\n        IsLeast (E q '' {u | admissible q u}) (g q) ∧\n        IsLeast (Set.range fun i => e i q) (g q) ∧\n        (∀ u, ground q u ↔ ∃ i ∈ winners q, u =ᵐ[volume] U i q)) ∧\n      (∀ q₁ ∈ Set.Ioo (4-δ) (4 : ℝ), ∀ q₂ ∈ Set.Ioo (4-δ) (4 : ℝ), winners q₁ = winners q₂) ∧\n      (∀ q₁ ∈ Set.Ioo (4 : ℝ) (4+δ), ∀ q₂ ∈ Set.Ioo (4 : ℝ) (4+δ), winners q₁ = winners q₂) ∧\n      (∀ i, AnalyticAt ℝ (fun t : ℝ => e i (4+t^M)) 0 ∧\n        ContDiffOn ℝ 1 (e i) J ∧ HasDerivAt (e i) (ℓ i) 4) ∧\n      (∃ lo hi, IsLeast (Set.range ℓ) lo ∧ IsGreatest (Set.range ℓ) hi ∧\n        HasDerivWithinAt g lo (Set.Ici 4) 4 ∧ HasDerivWithinAt g hi (Set.Iic 4) 4)",
+  "depends_on": [
+    "L-tfc-tf-076"
+  ],
+  "imports": [],
+  "assumptions": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "plain_statement": {
+    "zh": "【难度：研究级】四次点附近，原全局最低能量是有限条物理分支能量的下包络，并有双侧斜率公式。",
+    "en": "[Difficulty: research-level] Near q=4 the original global minimum is a finite envelope of physical branch energies, with one-sided slope formulas."
+  },
+  "brief": {
+    "zh": "此题将分支有限性接到能量比较。用真实余项的奇次根参数并取有限共同奇倍数，把能值差写成解析函数；随后用全部真实基态捕获和有限活动集的一侧导数，核对熵项的 1/4、1/16 系数。 TF-077 原论证见开台稿成果索引；有内审，未经同行评审。",
+    "en": "Connects finite branch capture to energy comparison. Use a common odd exponent to make the energy germs analytic, capture all physical minimizers, and apply a one-sided derivative rule for a finite active set. Check the entropy coefficients 1/4 and 1/16. Find the TF-077 written proof and review scope in the opening note's evidence index. Internally reviewed, not peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf077",
+  "file": "lean/Conjectures/Tfc/Tf077.lean"
+}

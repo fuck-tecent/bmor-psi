@@ -1,0 +1,25 @@
+{
+  "module": "Conjectures.Tfc.Remark11SphereTransport",
+  "file": "lean/Conjectures/Tfc/Remark11SphereTransport.lean",
+  "id": "L-tfc-remark11-sphere-transport",
+  "track": "remark11",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-remark11-explicit-stationary"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-remark11.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n    let n : ℝ := N\n    let X := EuclideanSpace ℝ (Fin N)\n    let Z := EuclideanSpace ℝ (Fin (N+1))\n    let ω : X → Z := fun x => WithLp.toLp 2\n      (Fin.lastCases ((1-‖x‖^(2:ℕ))/(1+‖x‖^(2:ℕ)))\n        (fun i : Fin N => 2*x i/(1+‖x‖^(2:ℕ))))\n    let Ω : X → ℝ := fun x => 2/(1+‖x‖^(2:ℕ))\n    let S := Metric.sphere (0 : Z) 1\n    let σ := (volume : Measure Z).toSphere\n    let μ : Measure S := (σ Set.univ)⁻¹ • σ\n    let m := n-α\n    let β := m/2\n    let p := (n+α+2)/(n+1)\n    let q := 2*(n+2)/(n+1)\n    let d := 2-p\n    let c := p*(n+α)/d\n    let k : ℕ → ℝ := fun l => ∏ j ∈ Finset.range l, ((j:ℝ)+β)/((j:ℝ)+n-β)\n    let chord := fun (x y : S) => if x=y then 0 else ‖(x:Z)-(y:Z)‖^(-m)\n    (∀ x : X, ‖ω x‖ = 1) ∧\n    (∀ x y : X, ‖ω x-ω y‖^(2:ℕ) = Ω x*Ω y*‖x-y‖^(2:ℕ)) ∧\n    (∀ hω : ∀ x : X, ω x ∈ S,\n      Measure.map (fun x : X => (⟨ω x,hω x⟩ : S))\n        ((volume : Measure X).withDensity (fun x => ENNReal.ofReal ((Ω x)^N))) = σ) ∧\n    (∀ l, 0 < k l ∧ k (l+1) < k l) ∧\n    (∀ pole : S,\n      let L := ∫ y : S, chord pole y ∂μ\n      let op := fun (F : S → ℝ) x => (∫ y : S, chord x y * F y ∂μ)/L\n      0 < L ∧\n      ∀ (l : ℕ) (f : MvPolynomial (Fin (N+1)) ℝ), f.IsHomogeneous l →\n        (∑ i : Fin (N+1), MvPolynomial.pderiv i (MvPolynomial.pderiv i f)) = 0 →\n        ∀ x : S, op (fun y : S => MvPolynomial.eval (fun i => (y:Z) i) f) x =\n          k l * MvPolynomial.eval (fun i => (x:Z) i) f) ∧\n    (∀ x : X,\n      let s := ‖x‖^(2:ℕ)\n      let h := 1+ω x (Fin.last N)\n      0 < h ∧\n      p*(n+α)/α / (d*(1+s)+(q-p)*m/α) = c/(n+2+α*s) ∧\n      (c/(n+2+α*s))⁻¹ = k 2+(k 1-k 2)/h)",
+  "plain_statement": {
+    "zh": "【难度：困难】核对立体投影弦长、球谐谱的归一化比和显式轮廓的乘权换算。",
+    "en": "[Difficulty: hard] Check the stereographic chord, the normalized harmonic eigenvalue ratios and the multiplier for the explicit profile."
+  },
+  "brief": {
+    "zh": "依 Frank–Lieb §4.2 的经典球谐谱证明逐个齐次调和模的特征值，归一到常数模。用立体投影雅可比换测度，另按路线把本特征值结果接到径向 L² 完备分解。",
+    "en": "Use the classical harmonic formula of Frank–Lieb §4.2 on each homogeneous harmonic mode, normalized by the constant mode. Use the stereographic Jacobian for the measure. The route also needs the radial L² completeness interface."
+  }
+}

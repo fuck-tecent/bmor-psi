@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-r2",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let A : ℝ := Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ) ^ α * Real.Gamma (α / 2))\n      let k := fun z : X => if z = 0 then (0 : ℝ) else A * ‖z‖ ^ (α - (N : ℝ))\n      ∀ (β B : ℝ) (f : ℕ → X → ℝ) (j₀ : ℕ), (N : ℝ) < β → 0 < B →\n        (∀ j ≥ j₀, Measurable (f j) ∧ ∀ y, 0 ≤ f j y ∧ f j y ≤ B * (1+‖y‖)^(-β)) →\n        let err := fun j (x : X) =>\n          |‖x‖^((N : ℝ)-α) * MeasureTheory.integral μ (fun y => k (x-y) * f j y)\n            - A * MeasureTheory.integral μ (f j)|\n        (∃ C : ℝ, 0 < C ∧ ∀ (j : ℕ), j₀ ≤ j → ∀ K : ℝ, 1 ≤ K → ∀ x : X, 2*K < ‖x‖ →\n          err j x ≤ C * (K/‖x‖ + K^((N : ℝ)-β) + ‖x‖^((N : ℝ)-β))) ∧\n        (∀ ε : ℝ, 0 < ε → ∃ T : ℝ, ∀ (j : ℕ), j₀ ≤ j → ∀ x : X, T ≤ ‖x‖ → err j x < ε)",
+  "plain_statement": {
+    "zh": "【难度：困难】在共同可积包络 β>N 下，给出起点 j₀ 后、任意方向上一致的四区 Riesz 远场误差界以及绝对距离趋于无穷时的一致极限。",
+    "en": "[Difficulty: hard] Derive the four-region error bound and uniform far-field mass law in every direction for all j≥j₀ under the common envelope with β>N."
+  },
+  "brief": {
+    "zh": "TF-022-02/04 在运动边界和穿孔内区使用该一致量词。区分 |y|≤K、K<|y|<z/2、z/2≤|y|≤2z、|y|>2z，z=|x|。第三段保留奇性并作球积分。先增大 K，再增大 z，避免额外的一阶矩假设。",
+    "en": "TF-022-02/04 evaluate the uniform estimate at moving radii. Split at K, z/2 and 2z for z=|x|. Integrate the local singularity in the third region. Choose K large before the minimum absolute radius, without assuming a finite first moment."
+  },
+  "module": "Conjectures.Tfc.V2R2",
+  "file": "lean/Conjectures/Tfc/V2R2.lean"
+}

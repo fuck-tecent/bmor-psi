@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-generic-degree-at-least-three",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-galois-case"
+  ],
+  "imports": [],
+  "source": "https://doi.org/10.1007/BF01349234",
+  "plain_statement": {
+    "zh": "Campbell 判据排除函数域次数一和二",
+    "en": "Campbell's criterion excludes function field degrees one and two"
+  },
+  "brief": {
+    "zh": "红队。以 Campbell 定理为局部前提。对有限函数域扩张，假想反例必须非 Galois，且扩张次数至少三。此处次数指一般纤维的覆盖次数。",
+    "en": "Assume Campbell's theorem locally. A counterexample with a finite function field extension must have a non-Galois extension of degree at least three."
+  },
+  "statement": "by\n  classical\n  exact\n    let k := ℂ\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let L := FractionRing A\n    let imageField : (Fin 2 → A) → IntermediateField k L := fun F =>\n      IntermediateField.adjoin k (Set.range (fun i : Fin 2 => algebraMap A L (F i)))\n    (∀ F : Fin 2 → A, IsUnit (J (F 0) (F 1)) →\n      IsGalois (imageField F) L → Inv F) →\n    ∀ F : Fin 2 → A, IsUnit (J (F 0) (F 1)) → ¬ Inv F →\n      ∀ [FiniteDimensional (imageField F) L],\n        ¬ IsGalois (imageField F) L ∧ 3 ≤ Module.finrank (imageField F) L"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-022-04",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-022-02",
+    "L-tfc-v2-r2",
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ground;\n    ∀ (N : ℕ) (α p : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) → 2 < p → 2*((N : ℝ)+α)/(N : ℝ) < p → let X := EuclideanSpace ℝ (Fin N);\n    let r := (2 * (N : ℝ) * p / ((N : ℝ) + α));\n    let m := (N : ℝ)-α;\n    let t := 2*(N : ℝ)/((N : ℝ)+α);\n    let c := Real.Gamma (m/2)/(Real.pi^((N : ℝ)/2)*(2 : ℝ)^α*Real.Gamma (α/2));\n    let c₀ := Real.Gamma (m/2)/((2 : ℝ)^α*Real.Gamma (((N : ℝ)+α)/2));\n    let a₀ := c₀^(-1/α);\n    let w₀ : X → ℝ := fun x => (1+‖x‖^2/a₀^2)^(-((N : ℝ)+α)/(2*p));\n    let v₀ : X → ℝ := fun x => (1+‖x‖^2/a₀^2)^(-m/2);\n    let ker : X → ℝ := fun z => if z=0 then 0 else c*‖z‖^(-m);\n    let L := (r*(p-2)/(2*(r-p)))^(1/(r-2));\n    let Vb := L^(2-p)+L^(r-p);\n    let CR := a₀*Vb^(-1/m);\n    let tend := fun (v : ℕ → ℝ) (b : ℝ) => Filter.Tendsto v Filter.atTop (nhds b);\n    let strong := fun (k : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x - b x) (ENNReal.ofReal k) volume) Filter.atTop (nhds 0);\n    ∀ (q : ℕ → ℝ) (u : ℕ → X → ℝ), Antitone q → (∀ j, r < q j) → tend q r →\n    (∀ j, target N α p (q j) (u j)) →\n    let M := fun j => essSup (u j) volume;\n    let μ := fun j => (M j)^(2-q j);\n    let ℓ := fun j => (M j)^((q j-2*p)/α);\n    let δ := fun j => q j-r;\n    ∃ (z : ℕ → X) (u₀ : ℕ → X → ℝ) (R : ℕ → ℝ),\n    (∀ j, (∀ᵐ x ∂volume, u₀ j x = u j (x+z j)) ∧\n      (∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ ∀ x, u₀ j x = f ‖x‖) ∧\n      u₀ j 0 = M j ∧ 0 < R j ∧ (∀ x, ‖x‖ < R j → 0 < u₀ j x) ∧ (∀ x, R j ≤ ‖x‖ → u₀ j x=0)) ∧\n    let w := fun (j : ℕ) (x : X) => u₀ j (ℓ j • x) / M j;\n    let ρ := fun (j : ℕ) (x : X) => (w j x)^p;\n    let v := fun (j : ℕ) (x : X) => ∫ y : X, ker (x-y) * ρ j y;\n    let C := Real.Gamma (m/2)/((2 : ℝ)^α*Real.pi^(α/2)*Real.Gamma (((N : ℝ)+α)/2)) *\n      (Real.Gamma (N : ℝ)/Real.Gamma ((N : ℝ)/2))^(α/(N : ℝ));\n    let d := C^(-(N : ℝ)/α);\n    let θ := ((N : ℝ)+α)/((N : ℝ)*p*(r-2));\n    let U := fun (j : ℕ) (x : X) => u₀ j (R j • x);\n    ∃ U₀ : X → ℝ, (∀ x : X, 0 < ‖x‖ → ‖x‖ < 1 →\n      ∀ s : ℝ, (L ≤ s ∧ s^(2-p)+s^(r-p)=Vb*‖x‖^(-m)) ↔ s=U₀ x) ∧\n    (∀ x : X, 1 ≤ ‖x‖ → U₀ x=0) ∧\n    strong 2 U U₀ ∧ TendstoLocallyUniformlyOn U U₀ Filter.atTop {x : X | 0 < ‖x‖ ∧ ‖x‖ < 1} ∧\n    let A := ∫ x : X, (U₀ x)^2;\n    0 < A ∧ tend (fun j => (R j)^N/δ j) (θ*d/A) ∧\n    tend (fun j => M j*(δ j)^(((N : ℝ)+α)/((N : ℝ)*p))) ((CR^N*A/(θ*d))^(((N : ℝ)+α)/((N : ℝ)*p)))",
+  "plain_statement": {
+    "zh": "【难度：研究级】p>2(N+α)/N 时，外区轮廓、原坐标半径和峰值的渐近速率。",
+    "en": "[Difficulty: research-level] For p>2(N+α)/N, rescaling by each actual support radius gives strong outer L² convergence and local uniform convergence away from the origin and boundary. The outer L² mass fixes the first-order radius and peak."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-022.04 的整项结论。建立高幂区远场势与外区轮廓；证明完整外区强 L² 并封住尾部；还原物理半径和峰值速率。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-022.04 条目（R-20260910-tfc-newton-boundary/working_result_index.json），未经同行评审。",
+    "en": "This is the TF-022.04 result on the limit route. Scale by the actual physical support radius. Invert the high branch above the Maxwell trace and use strong outer L² convergence in the original moment identities. GHLM supplies the original problem. The opening note indexes the internal paper proof (R-20260910-tfc-newton-boundary/working_result_index.json) and its independent internal review under TF-022.04. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf022Part04",
+  "file": "lean/Conjectures/Tfc/Tf022Part04.lean"
+}

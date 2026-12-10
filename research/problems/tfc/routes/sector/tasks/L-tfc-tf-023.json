@@ -1,0 +1,30 @@
+{
+  "id": "L-tfc-tf-023",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-022-01",
+    "L-tfc-tf-022-02",
+    "L-tfc-tf-022-03",
+    "L-tfc-tf-022-04",
+    "L-tfc-tf-022-05",
+    "L-tfc-tf-000",
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (α p : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) → 2 < p → ∃ d : ℝ, 0 < d ∧ ∀ q : ℝ, (2 * (N : ℝ) * p / ((N : ℝ) + α)) < q → q < (2 * (N : ℝ) * p / ((N : ℝ) + α))+d → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】低阶核、p>2，q 略高于可容许下端点时的原基态唯一性。",
+    "en": "[Difficulty: research-level] For every fixed integer N>=1, 0<alpha<min(2,N), p>2, there exists epsilon(N,alpha,p)>0 such that every two original ground states at every common q in (r,r+epsilon), r=2Np/(N+alpha), agree almost everywhere after one translation. Includes p=2(N+alpha)/N and all allowed alpha<=1; excludes q=r. Original amplitudes and spatial scales are not quotiented out."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-023 的整项结论。统一所有真实基态的峰值；将真实支撑、系数和径向算子送入固定空间；用非退化和原矩阻止残余自由度。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-023 条目（critical-q-aligned-support/uniqueness-proof.md），未经同行评审。",
+    "en": "This is the TF-023 result on the sector route. Align the actual support balls, compare the limits in the weighted potential space, and use the equal original L² moments to recover both scales. GHLM supplies the original problem. The opening note indexes the internal paper proof (critical-q-aligned-support/uniqueness-proof.md) and its independent internal review under TF-023. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf023",
+  "file": "lean/Conjectures/Tfc/Tf023.lean"
+}

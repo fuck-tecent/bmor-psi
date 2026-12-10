@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-093",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-082"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let ψ := fun x : ℝ => deriv Real.Gamma x / Real.Gamma x;\n    let κ := -(ψ (3/2)+ψ 1)/2-Real.log 2;\n    let W := fun x : X => 1+Real.log (2+‖x‖);\n    let H := fun (f : X → ℝ) => ∫⁻ z : X, if 0<‖z‖ ∧ ‖z‖<1 then\n      ENNReal.ofReal (‖z‖^(-(3:ℝ))*(∫ x : X, (f (x+z)-f x)^2)) else 0;\n    let area := fun (f : X → ℝ) => ∫ x : X, (f x)^2;\n    let Ent := fun (f : X → ℝ) => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun (f : X → ℝ) => ∫ x : X, (f x*Real.log (f x))^2;\n    let J := fun (f : X → ℝ) => κ*area f-(H f).toReal/(2*σ) +\n      (∫ z : X, if 1 < ‖z‖ then ‖z‖^(-(3:ℝ))*(∫ x : X, f x*f (x+z)) else 0)/σ;\n    let A := fun (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      H f≠⊤ ∧ Integrable (fun x => W x*(f x)^2) volume ∧ area f=1 ∧ Ent f=0 ∧\n      Integrable (fun x => (f x*Real.log (f x))^2) volume;\n    let F := fun (s : ℝ) (f : X → ℝ) => J f-s*M f/2;\n    let S := fun (s : ℝ) => sSup {a : ℝ | ∃ f, A f ∧ a=F s f};\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let G := fun (s : ℝ) (f : X → ℝ) => A f ∧ centered f ∧ (∀ g, A g → F s g ≤ F s f);\n    let R := ((volume (Metric.ball (0 : X) 1)).toReal)^(-(1:ℝ)/3);\n    let B := fun x : X => if ‖x‖<R then (1:ℝ) else 0;\n    let K := fun x : X => κ+Real.log (R^2-‖x‖^2)/2;\n    let Q := fun x : X => B x*(K x-J B);\n    let c := area Q;\n    let vol := fun (E : Set X) => (volume E).toReal;\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let H₀ := fun x : X => if R ≤ ‖x‖ ∧ ‖x‖ < (2:ℝ)^((1:ℝ)/3)*R then (1:ℝ) else 0;\n    let C := (J (fun x => B x+H₀ x)-J B-J H₀)/2;\n    let restore := fun (g : X → ℝ) (x : X) => let b := area g;\n      let d := Real.exp ((-2/3)*(Ent g/b-Real.log b/2)); d^((3:ℝ)/2)*g (d • x)/Real.sqrt b;\n    0 < C ∧ 0 < c ∧\n    (∀ h : X → ℝ, ContDiff ℝ ⊤ h → HasCompactSupport h → tsupport h ⊆ {x : X | 0 < ‖x‖ ∧ ‖x‖ < R} →\n      (∫ x : X, h x)=0 → 0 < area h →\n      let L := (J (fun x => B x+h x)-J B-J h)/2;\n      0 < L →\n      let trial := fun (s : ℝ) => restore (fun x => B x+(2*L/(area h*s))*h x+(2*C/(s*(Real.log s)^2))*H₀ x);\n      (∀ᶠ s in Filter.atTop, A (trial s)) ∧\n      Filter.Tendsto (fun s => s*(Real.log s)^2 * (F s (trial s)-J B-2*L^2/(area h*s))-2*C^2)\n        Filter.atTop (nhds 0)) ∧\n    ∀ e : ℝ, 0 < e → ∀ᶠ s in Filter.atTop, 2*c-e < s*(S s-J B)",
+  "plain_statement": {
+    "zh": "【难度：研究级】用内部和外层同时参与的归一化试探函数，得到强惩罚模型最佳值的一阶系数下界。",
+    "en": "[Difficulty: research-level] In the three-dimensional logarithmic-variance model, the entropy-restored interior and touching-halo trial has the displayed two-term improvement. Consequently the lower limit of s(Sₛ−Jᴮ) is at least 2cᴮ."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-093 的整项结论。建立内外同时参与的合法归一化试探；计算实际球势与外壳的一阶及统一余项；代入算出尖锐值重标下界。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-093 条目（large-penalty-design/design.md），未经同行评审。",
+    "en": "This is the TF-093 result on the limit route. Perturb the ball by an interior mean-zero height and a touching positive annulus. Restore norm and entropy exactly, retain both jumps, then approximate the ball potential in the interior. GHLM supplies the original problem. The opening note indexes the internal paper proof (large-penalty-design/design.md) and its independent internal review under TF-093. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf093",
+  "file": "lean/Conjectures/Tfc/Tf093.lean"
+}

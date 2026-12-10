@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-095",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-093"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let ψ := fun x : ℝ => deriv Real.Gamma x / Real.Gamma x;\n    let κ := -(ψ (3/2)+ψ 1)/2-Real.log 2;\n    let W := fun x : X => 1+Real.log (2+‖x‖);\n    let H := fun (f : X → ℝ) => ∫⁻ z : X, if 0<‖z‖ ∧ ‖z‖<1 then\n      ENNReal.ofReal (‖z‖^(-(3:ℝ))*(∫ x : X, (f (x+z)-f x)^2)) else 0;\n    let area := fun (f : X → ℝ) => ∫ x : X, (f x)^2;\n    let Ent := fun (f : X → ℝ) => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun (f : X → ℝ) => ∫ x : X, (f x*Real.log (f x))^2;\n    let J := fun (f : X → ℝ) => κ*area f-(H f).toReal/(2*σ) +\n      (∫ z : X, if 1 < ‖z‖ then ‖z‖^(-(3:ℝ))*(∫ x : X, f x*f (x+z)) else 0)/σ;\n    let A := fun (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      H f≠⊤ ∧ Integrable (fun x => W x*(f x)^2) volume ∧ area f=1 ∧ Ent f=0 ∧\n      Integrable (fun x => (f x*Real.log (f x))^2) volume;\n    let F := fun (s : ℝ) (f : X → ℝ) => J f-s*M f/2;\n    let S := fun (s : ℝ) => sSup {a : ℝ | ∃ f, A f ∧ a=F s f};\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let G := fun (s : ℝ) (f : X → ℝ) => A f ∧ centered f ∧ (∀ g, A g → F s g ≤ F s f);\n    let R := ((volume (Metric.ball (0 : X) 1)).toReal)^(-(1:ℝ)/3);\n    let B := fun x : X => if ‖x‖<R then (1:ℝ) else 0;\n    let K := fun x : X => κ+Real.log (R^2-‖x‖^2)/2;\n    let Q := fun x : X => B x*(K x-J B);\n    let c := area Q;\n    let vol := fun (E : Set X) => (volume E).toReal;\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let μ := volume.withDensity (fun x => ENNReal.ofReal (W x));\n    0 < c ∧ (∀ s : ℝ, 0 < s → ∃ f, G s f) ∧\n    Filter.Tendsto (fun s => s*(S s-J B)) Filter.atTop (nhds (2*c)) ∧\n    (∃ C s₀ : ℝ, 0 < C ∧ 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ f, G s f →\n      (eLpNorm (fun x => f x-B x) 2 μ).toReal ≤ C/s) ∧\n    ∀ (s : ℕ → ℝ) (f : ℕ → X → ℝ), Filter.Tendsto s Filter.atTop Filter.atTop →\n      (∀ j, 0 < s j ∧ G (s j) (f j)) →\n      strong 2 (fun j x => s j*f j x*Real.log (f j x)) (fun x => 2*Q x) ∧\n      tend (fun j => (s j)^2*M (f j)) (4*c) ∧\n      tend (fun j => s j*(H (fun x => f j x - B x)).toReal) 0 ∧\n      ∀ g : X → ℝ, MemLp g 2 μ → tend (fun j => ∫ x : X, s j*(f j x-B x)*g x ∂μ) (∫ x : X, 2*Q x*g x ∂μ)",
+  "plain_statement": {
+    "zh": "【难度：研究级】三维强惩罚模型给出 s(Sₛ−Jᴮ)→2cᴮ 的尖锐首阶系数和任意径向极大值选择的一阶响应。",
+    "en": "[Difficulty: research-level] In the three-dimensional physical logarithmic-variance model, s(Sₛ−Jᴮ) tends to 2cᴮ. Every centered radial choice of global maximizers has the stated strong log-height, variance, near-form and weighted weak responses, with a uniform weighted L² rate."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-095 的整项结论。复现首阶系数的匹配估计；拼合真实上界与合法试探下界；得所有径向极大值的一阶响应。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-095 条目（strong-penalty-response/proof.md），未经同行评审。",
+    "en": "This is the TF-095 result on the limit route. Match the normalized lower trial to the actual global upper estimate, then use equality in the response bound to identify the weighted weak and unweighted strong limits. GHLM supplies the original problem. The opening note indexes the internal paper proof (strong-penalty-response/proof.md) and its independent internal review under TF-095. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf095",
+  "file": "lean/Conjectures/Tfc/Tf095.lean"
+}

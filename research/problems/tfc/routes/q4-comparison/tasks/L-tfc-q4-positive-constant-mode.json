@@ -1,0 +1,26 @@
+{
+  "module": "Conjectures.Tfc.Q4PositiveConstantMode",
+  "file": "lean/Conjectures/Tfc/Q4PositiveConstantMode.lean",
+  "id": "L-tfc-q4-positive-constant-mode",
+  "track": "q4-comparison",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-route-251",
+    "L-tfc-shared-physical-band-lift"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-q4.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let I := Set.Icc (-1 : ℝ) 1;\n    let Field := ContinuousMap I ℝ;\n    let μ := ((volume : Measure ℝ).comap (Subtype.val : I → ℝ)).withDensity\n      (fun t => ENNReal.ofReal ((2/Real.pi)*Real.sqrt (1-(t.val)^2)));\n    let v := fun t : I => (1+t.val)/2;\n    let U := fun (l : ℕ) (t : I) => (Polynomial.Chebyshev.U ℝ (l : ℤ)).eval t.val;\n    let cf := fun (W : I → ℝ) (l : ℕ) => ∫ t, W t*U l t ∂μ;\n    let w := Function.invFun (fun s : ℝ => s+s^5);\n    let src := fun (t : I) (s : ℝ) =>\n      let z := v t*s;\n      let b := if v t = 1 then 3 else min 3 ((12/25)*v t/(1-v t));\n      let c := max (-b) (min b z);\n      let y := w c;\n      if v t = 0 then 0 else 5/(v t)^2*(y^3+3*y^2/(1+5*y^4)*(z-c));\n    let ns := fun (W : Field) t => src t (W t);\n    let graph := fun (k : ℕ) (c : Fin k → ℝ) (W : Field) =>\n      (∀ i : Fin k, cf W i = c i) ∧ (∀ j : ℕ, k ≤ j → ((j:ℝ)+1)*cf W j = cf (ns W) j);\n    let field := fun (k : ℕ) (c : Fin k → ℝ) => Classical.epsilon (graph k c);\n    let residual := fun (k : ℕ) (c : Fin k → ℝ) (i : Fin k) =>\n      cf (ns (field k c)) i/((i:ℝ)+1)-c i;\n    ∀ W : Field, W ≠ 0 →\n      (∀ t : I, 0 ≤ W t ∧ v t*W t ≤ 3 ∧ (1-v t)*W t ≤ 12/25) →\n      (∀ l : ℕ, ((l:ℝ)+1)*cf W l = cf (ns W) l) →\n      7/1000 < cf W 0",
+  "plain_statement": {
+    "zh": "【难度：中等】R=10 图的非负非零完整物理驻点，常数模严格超过 7/1000。",
+    "en": "[Difficulty: medium] Every nonnegative nonzero full physical stationary field in the R=10 chart has zero mode above 7/1000."
+  },
+  "brief": {
+    "zh": "小模场落于未截断带。Chebyshev 界、17/3 Lipschitz 估计和 1/6 高频算子范数给出因子 3969/4000，迫使零场。完整模方程保留所有高频项。",
+    "en": "The small low field lies in the unclipped band. The Chebyshev bound, 17/3 Lipschitz bound and 1/6 high-mode norm give the factor 3969/4000. The hypotheses retain every spectral mode."
+  }
+}

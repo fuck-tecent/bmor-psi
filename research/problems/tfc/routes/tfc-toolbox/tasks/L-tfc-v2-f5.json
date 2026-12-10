@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-f5",
+  "module": "Conjectures.Tfc.V2F5",
+  "file": "lean/Conjectures/Tfc/V2F5.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/068-lifted-polynomial-cell.md",
+  "plain_statement": {
+    "zh": "【难度：中等】从二项式相邻 Laurent 系数之差求 vᵏ 的全部第二类 Chebyshev 系数，并应用到给定有理试探 y=(1+8v)/12。证明七低模以外仅第 7、8、9 模有可能非零，高模范数小于 1/8000，而试探源 5vy³ 次数至多四。",
+    "en": "[Difficulty: medium] Recover every second-kind Chebyshev coefficient of vᵏ from adjacent Laurent coefficients. For the rational trial y=(1+8v)/12, only modes 7–9 can contribute beyond the seven low modes, the high norm is below 1/8000, and the source 5vy³ has degree at most four."
+  },
+  "brief": {
+    "zh": "Route 253 先核实该试探在物理带内，因而整个源确为 5vy³。代入 t=(z+z⁻¹)/2 后，Uₗ 的 Laurent 展开令相差两次幂的系数相减；越界二项式一律为零。对 v⁴y⁵ 逐项精确相加给高模缺陷。真实高响应仍用 F2 的 7/8 收缩控制。",
+    "en": "Route 253 first puts this trial in the physical band, where its source is exactly 5vy³. Substitute t=(z+z⁻¹)/2; the Laurent expansion of Uₗ extracts coefficients two powers apart by subtraction. Use zero for out-of-range binomials. Sum the coefficients of v⁴y⁵ in rational arithmetic. F2 handles the complete true high response with factor 7/8."
+  },
+  "statement": "by\n    classical\n    exact\n      open scoped BigOperators in\n      let c : ℕ → ℕ → ℚ := fun k l => if l ≤ k then ((2*k).choose (k-l) : ℚ) else 0\n      let b : ℕ → ℕ → ℚ := fun k l => (c k l - c k (l+2)) / 4^k\n      let B : ℕ → ℚ := fun l => (∑ j ∈ Finset.range 6, (Nat.choose 5 j : ℚ) * 8^j * b (4+j) l)/12^5\n      let v : Polynomial ℚ := (1 + Polynomial.X) * Polynomial.C (1/2 : ℚ)\n      let y : Polynomial ℚ := (1+Polynomial.C (8 : ℚ)*v)*Polynomial.C (1/12 : ℚ)\n      (∀ k : ℕ, v^k = ∑ l ∈ Finset.range (k+1), Polynomial.C (b k l) * Polynomial.Chebyshev.U ℚ (l:ℤ)) ∧\n      v^4*y^5 = ∑ l ∈ Finset.range 10, Polynomial.C (B l) * Polynomial.Chebyshev.U ℚ (l:ℤ) ∧\n      (Polynomial.C 5*v*y^3).natDegree ≤ 4 ∧ y.natDegree ≤ 1 ∧\n      (∀ l, 10 ≤ l → B l = 0) ∧ (∀ l, 0 ≤ B l) ∧\n      B 7 + B 8 + B 9 = 7077888 / (248832*262144) ∧\n      Real.sqrt ((B 7:ℝ)^2+(B 8:ℝ)^2+(B 9:ℝ)^2) < 1/8000"
+}

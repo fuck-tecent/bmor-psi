@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-single-line-theorem",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/alg-geom/9305008",
+  "plain_statement": {
+    "zh": "Gwoździewicz 单线定理",
+    "en": "Gwoździewicz's one-line theorem"
+  },
+  "brief": {
+    "zh": "对应预研 12。在代数闭特征零域上，证明一个 Keller 映射只要在某条仿射直线上单射便有双侧多项式逆。此题是外部定理的独立 Lean 移植。",
+    "en": "Over an algebraically closed field of characteristic zero, prove that injectivity on one affine line forces a two-sided polynomial inverse. This task formalizes the literature theorem."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k] [IsAlgClosed k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let Along : (Fin 2 → A) → (Fin 2 → k) → (Fin 2 → k) → k → Fin 2 → k :=\n      fun F a v t i => MvPolynomial.eval (fun j => a j + t * v j) (F i)\n    let LineCriterion : Prop := ∀ (F : Fin 2 → A) (a v : Fin 2 → k),\n      v ≠ 0 → IsUnit (J (F 0) (F 1)) → Function.Injective (Along F a v) → Inv F\n    LineCriterion"
+}

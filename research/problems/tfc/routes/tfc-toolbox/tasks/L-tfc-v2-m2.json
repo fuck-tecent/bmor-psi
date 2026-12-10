@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-m2",
+  "module": "Conjectures.Tfc.V2M2",
+  "file": "lean/Conjectures/Tfc/V2M2.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/070-reference-five-chart-isolation.md",
+  "plain_statement": {
+    "zh": "【难度：困难】设系数空间在 C([-1,1]) 中有稠密像，两端的线性算子与该映射可交换。若系数侧满射，连续侧算子为一个可逆因子乘恒等减紧算子，并给出后者的闭值域和指标零定理，则连续侧有有界双侧逆。",
+    "en": "[Difficulty: hard] Transfer surjectivity from a dense coefficient space to C([-1,1]) along compatible operators. For an invertible factor times identity minus compact, the supplied closed-range, index-zero theorem yields a bounded two-sided inverse."
+  },
+  "brief": {
+    "zh": "Route 255 将径向连续函数识别为 C([-1,1])。已审截断估计给紧性，正乘子给可逆因子，系数近似逆给系数侧满射。先说明连续侧的值域包含稠密像，再通过可逆因子传递闭值域。满射使余核维数为零，指标零消去核，最后用有界逆定理。",
+    "en": "Route 255 identifies radial continuous functions with C([-1,1]). Kernel truncation supplies compactness, the positive multiplier supplies the invertible factor, and the coefficient inverse supplies surjectivity. Show the range contains the dense image and use the factor to transfer closedness. Surjectivity kills the cokernel, index zero kills the kernel, and the bounded inverse theorem supplies norm continuity."
+  },
+  "statement": "by\n    classical\n    exact\n      let C := ContinuousMap (Set.Icc (-1 : ℝ) 1) ℝ\n      ∀ (A : Type) [NormedAddCommGroup A] [NormedSpace ℝ A]\n        (i : A →L[ℝ] C) (T : A →L[ℝ] A) (D : C ≃L[ℝ] C) (K : C →L[ℝ] C),\n        let S : C →L[ℝ] C := ContinuousLinearMap.id ℝ C - K\n        let L : C →L[ℝ] C := D.toContinuousLinearMap.comp S\n        IsCompactOperator K → DenseRange i → Function.Surjective T →\n        (∀ a, L (i a) = i (T a)) →\n        (∀ k : C →L[ℝ] C, IsCompactOperator k →\n          let s := (ContinuousLinearMap.id ℝ C - k).toLinearMap\n          IsClosed (Set.range s) ∧ FiniteDimensional ℝ s.ker ∧\n            FiniteDimensional ℝ (C ⧸ s.range) ∧\n            Module.finrank ℝ s.ker = Module.finrank ℝ (C ⧸ s.range)) →\n        ∃ U : C ≃L[ℝ] C, ∀ x, U x = L x"
+}

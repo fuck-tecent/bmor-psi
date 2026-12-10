@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-k1",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let t := ENNReal.ofReal (2 * (N : ℝ) / ((N : ℝ) + α))\n      let normT := fun f : X → ℝ => (MeasureTheory.eLpNorm f t μ).toReal\n      let s := 2*(N : ℝ)/((N : ℝ)+α)\n      ∀ (p : ℕ → ℝ) (v : ℕ → ℝ → ℝ) (δ C : ℝ), 0 < δ → 0 < C →\n        Filter.Tendsto p Filter.atTop (nhds 2) →\n        (∀ j, 2+δ ≤ p j * s ∧ p j * s ≤ 4-δ) →\n        (∀ j, AntitoneOn (v j) (Set.Ioi 0) ∧ Measurable (v j) ∧\n          ∀ r : ℝ, 0 < r → 0 ≤ v j r ∧ v j r ≤\n            min (C*r^(-(N : ℝ)/2)) (C*r^(-(N : ℝ)/4))) →\n        ∃ (l : ℕ → ℕ) (w : X → ℝ), StrictMono l ∧ Measurable w ∧\n          Filter.Eventually (fun x => 0 ≤ w x) (MeasureTheory.ae μ) ∧\n          (Filter.Eventually (fun x => Filter.Tendsto (fun j => v (l j) ‖x‖)\n            Filter.atTop (nhds (w x))) (MeasureTheory.ae μ)) ∧\n          MeasureTheory.MemLp (fun x => (w x)^2) t μ ∧\n          (∀ j, MeasureTheory.MemLp (fun x : X => (v (l j) ‖x‖)^(p (l j))) t μ) ∧\n          Filter.Tendsto (fun j => normT (fun x => (v (l j) ‖x‖)^(p (l j))-(w x)^2))\n            Filter.atTop (nhds 0)",
+  "plain_statement": {
+    "zh": "【难度：中等】在径向单调、两端统一幂包络及 2+δ≤pⱼs≤4−δ 下，对 pⱼ→2 的真实幂密度抽子列并在 Lˢ 中强收敛。",
+    "en": "[Difficulty: medium] Extract an a.e. convergent radial subsequence and strong Lˢ convergence of its changing powers when pⱼ→2, 2+δ≤pⱼs≤4−δ and both radial envelopes hold."
+  },
+  "brief": {
+    "zh": "TF-032 §7 的这一步先恢复密度强收敛，再由 H1 传给相互作用。用 Helly 对角抽取，从半径跳点的可数性传到几乎处处收敛；近零用 r⁻ᴺᐟ⁴，远处用 r⁻ᴺᐟ²，带 δ 严格余量后支配收敛。",
+    "en": "TF-032 §7 needs strong density convergence before H1 can pass interaction energies to a limit. Extract a radial Helly subsequence, discard countably many jump spheres, then use r⁻ᴺᐟ⁴ at zero and r⁻ᴺᐟ² at infinity with the fixed δ margins in dominated convergence."
+  },
+  "module": "Conjectures.Tfc.V2K1",
+  "file": "lean/Conjectures/Tfc/V2K1.lean"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-008",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N:ℕ) (p q:ℝ), 3≤N → 1+2/(N:ℝ)<p → p<2 → 2*(N:ℝ)*p/((N:ℝ)+2)<q → ∃ ε > (0:ℝ), ∀ α : ℝ, |α-2|<ε →\n    let X := EuclideanSpace ℝ (Fin N);\n    let n : ℝ := N;\n    let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n    let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n      (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n    let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n    let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n    let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n    let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n    let E := fun u => A u/2 + B u/q - D u/(2*p);\n    let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n    let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n    let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n    let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n      (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n    let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n    let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n    let equiv := fun u v : X → ℝ => ∃ a : X, u =ᵐ[volume] (fun x => v (x-a));\n    let unique := ∀ u v : X → ℝ, ground u → ground v → equiv u v;\n    let rad := fun u : X → ℝ => ∃ f : NNReal → ℝ, Antitone f ∧ u =ᵐ[volume] (fun x => f ‖x‖₊);\n    let cen := ∀ u v : X → ℝ, ground u → ground v → rad u → rad v → u =ᵐ[volume] v;\n    adm ∧ unique ∧ cen",
+  "plain_statement": {
+    "zh": "【难度：研究级】p<2 时 α=2 双侧的统一参数窗口",
+    "en": "[Difficulty: research-level] Uniform two-sided near-Newton window for p<2"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-008。复用牛顿锚点与全部竞争支捕获。先选统一正窗口，后量化 α 和原基态，结论同时给出参数许可性。 原证明入口为 TFC.NearNewtonUniqueness。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-008 statement. Use Newtonian anchoring and capture of all competing branches. Choose the positive window before the order and every pair, including the admissibility conclusion. Source modules: TFC.NearNewtonUniqueness. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf008",
+  "file": "lean/Conjectures/Tfc/Tf008.lean"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-degree-window-classification",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/2204.14178",
+  "plain_statement": {
+    "zh": "独立复核最大次数小于 125 时的候选次数对",
+    "en": "Independently audit the candidate degree pair below 125"
+  },
+  "brief": {
+    "zh": "逐项复核原文 Theorem 2.1。从特征零的 Keller 对及 `max(deg P,deg Q)<125` 出发，证明可逆或次数对为 (72,108) 及其交换。近期针对该窗口的排除声明无需作为输入。",
+    "en": "Audit Theorem 2.1 case by case. Starting from a Keller pair with maximum degree below 125, prove invertibility or the listed degree pair up to order."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k] [IsAlgClosed k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ P Q : A, IsUnit (J P Q) → max P.totalDegree Q.totalDegree < 125 → ¬ Inv ![P, Q] →\n      (P.totalDegree, Q.totalDegree) = (72, 108) ∨\n      (P.totalDegree, Q.totalDegree) = (108, 72)"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "L-tfc-route-254",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "q4",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-route-251",
+    "L-tfc-v2-f4",
+    "L-tfc-v2-f2",
+    "L-tfc-shared-physical-band-lift"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let N : ℕ := 3; let α : ℝ := 1; let p : ℝ := 3/2; let q : ℝ := 4;\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    let rad := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let dec := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let I := Set.Icc (-1 : ℝ) 1;\n    let Field := ContinuousMap I ℝ;\n    let μ := ((volume : Measure ℝ).comap (Subtype.val : I → ℝ)).withDensity\n      (fun t => ENNReal.ofReal ((2/Real.pi)*Real.sqrt (1-(t.val)^2)));\n    let v := fun t : I => (1+t.val)/2;\n    let U := fun (l : ℕ) (t : I) => (Polynomial.Chebyshev.U ℝ (l : ℤ)).eval t.val;\n    let cf := fun (W : I → ℝ) (l : ℕ) => ∫ t, W t*U l t ∂μ;\n    let w := Function.invFun (fun s : ℝ => s+s^5);\n    let src := fun (t : I) (s : ℝ) =>\n      let z := v t*s;\n      let b := if v t = 1 then 3 else min 3 ((12/25)*v t/(1-v t));\n      let c := max (-b) (min b z);\n      let y := w c;\n      if v t = 0 then 0 else 5/(v t)^2*(y^3+3*y^2/(1+5*y^4)*(z-c));\n    let ns := fun (W : Field) t => src t (W t);\n    let graph := fun (k : ℕ) (c : Fin k → ℝ) (W : Field) =>\n      (∀ i : Fin k, cf W i = c i) ∧ (∀ j : ℕ, k ≤ j → ((j:ℝ)+1)*cf W j = cf (ns W) j);\n    let field := fun (k : ℕ) (c : Fin k → ℝ) => Classical.epsilon (graph k c);\n    let residual := fun (k : ℕ) (c : Fin k → ℝ) (i : Fin k) =>\n      cf (ns (field k c)) i/((i:ℝ)+1)-c i;\n    let vf := fun x : X => (1+‖x‖^2/100)⁻¹;\n    let tp := fun x : X => (⟨max (-1) (min 1 (2*vf x-1)), by\n      exact ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩⟩ : I);\n    let embed := fun (u : X → ℝ) (W : Field) =>\n      ∀ᵐ x ∂volume, potential u x = vf x * W (tp x);\n    let cap : ℝ := 277719101830822407068413473217364339758390514616179200088 / (2:ℝ)^192;\n    (∀ u : X → ℝ, ground u → dec 0 u → ∃ W : Field, embed u W ∧ 0 < cf W 0 ∧ cf W 0 < 41/100 ∧\n       ∀ (m : ℕ) (p : Fin m → ℝ), let P := fun t : I => ∑ i : Fin m, p i*U i t;\n         (∑ i : Fin m, p i*((i:ℝ)+1)*cf W i) ≤\n           5*((∫ x : X, (u x)^2)/(250*Real.pi^2))^(3/4 : ℝ)*\n               (∫ t, v t*(max (P t) 0)^4 ∂μ)^(1/4 : ℝ)) ∧\n    (∀ e : ℝ, 1/5 ≤ e → e ≤ 1/4 →\n      let x := fun i : ℕ => if i = 0 then (5/2)*e^3 else if i = 1 then (5/8)*e^3 else 0;\n      (∀ (m : ℕ) (p : Fin m → ℝ), let P := fun t : I => ∑ i : Fin m, p i*U i t;\n        (∑ i : Fin m, p i*((i:ℝ)+1)*x i) ≤ 5*cap^(3/4 : ℝ)*(∫ t, v t*(max (P t) 0)^4 ∂μ)^(1/4 : ℝ)) ∧\n      residual 7 (fun i => x i) 0 < 0 ∧ residual 5 (fun i => x i) 0 < 0)",
+  "plain_statement": {
+    "zh": "【难度：研究级】所有中心原基态的首坐标严格介于 0 和 41/100，并满足每个有限多项式的单侧矩界。整个试探区间通过这些矩界却不能通过真实残差。",
+    "en": "[Difficulty: research-level] Every centered ground has first coordinate in (0,41/100) and obeys every signed-polynomial moment bound. A continuum passes every such bound while failing the actual residual."
+  },
+  "brief": {
+    "zh": "用完整源的 Hölder 界而非残差盒的投影排除整条宽带。常数源的逆谱矩给出被放松条件保留的连续反例族。 对应内部纸面证明 route-254，已作独立内部复核，未经同行评审。",
+    "en": "Use a Hölder cut on the full true source to remove the entire slab. Inverse moments of constant relaxed sources supply a continuum that the complete polynomial family still admits. The internal paper proof for route-254 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Route254",
+  "file": "lean/Conjectures/Tfc/Route254.lean"
+}

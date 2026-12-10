@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-h2",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/pdf/1010.5821v3#page=1",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let A : ℝ := Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ) ^ α * Real.Gamma (α / 2))\n      let t := ENNReal.ofReal (2 * (N : ℝ) / ((N : ℝ) + α))\n      let normT := fun f : X → ℝ => (MeasureTheory.eLpNorm f t μ).toReal\n      let lam := (N : ℝ) - α\n      let raw := fun f : X → ℝ => MeasureTheory.integral μ (fun x =>\n        f x * MeasureTheory.integral μ (fun y => ‖x-y‖ ^ (-lam) * f y))\n      let D := fun f : X → ℝ => MeasureTheory.integral μ (fun x =>\n        f x * MeasureTheory.integral μ (fun y =>\n          (if x = y then 0 else A * ‖x-y‖ ^ (α - (N : ℝ))) * f y))\n      let B := fun f : X → ℝ => ∃ a : X, ∃ b c : ℝ, 0 < b ∧ 0 < c ∧\n        Filter.Eventually (fun x => f x = c * (1 + ‖x-a‖ ^ (2 : ℕ) / b^2) ^\n          (-((N : ℝ) + α) / 2)) (MeasureTheory.ae μ)\n      let L := Real.pi ^ (lam/2) * Real.Gamma (((N : ℝ)-lam)/2) /\n        Real.Gamma ((N : ℝ)-lam/2) * (Real.Gamma (N : ℝ) / Real.Gamma ((N : ℝ)/2)) ^\n          (1-lam/(N : ℝ))\n      let C := Real.Gamma (((N : ℝ)-α)/2) /\n        ((2 : ℝ)^α * Real.pi^(α/2) * Real.Gamma (((N : ℝ)+α)/2)) *\n        (Real.Gamma (N : ℝ)/Real.Gamma ((N : ℝ)/2))^(α/(N : ℝ))\n      ∀ f : X → ℝ, MeasureTheory.MemLp f t μ →\n        Filter.Eventually (fun x => 0 ≤ f x) (MeasureTheory.ae μ) →\n        ¬ Filter.Eventually (fun x => f x = 0) (MeasureTheory.ae μ) →\n        raw f ≤ L * (normT f)^2 → ((raw f = L * (normT f)^2) ↔ B f) →\n        D f ≤ C * (normT f)^2 ∧ ((D f = C * (normT f)^2) ↔ B f)",
+  "plain_statement": {
+    "zh": "【难度：困难】从未归一化的尖锐 HLS 及非零非负密度的等号分类，导出 Gamma 归一化常数与同一个几乎处处的平移尺度泡形取等类。",
+    "en": "[Difficulty: hard] Convert the raw sharp diagonal HLS bound and equality classification for nonzero nonnegative densities to the normalized Riesz constant and the same a.e. bubble family."
+  },
+  "brief": {
+    "zh": "TF-022-01、153 要求精确常数与取等。将 Lieb 定理 3.1 或 Frank–Lieb v3 的原定理作为题面显式输入。置 λ=N−α，消去正 Gamma 因子，核零点在零测对角线上。TF-153 排除泡形还需要原成果自己的尾部比较。",
+    "en": "TF-022-01 and TF-153 require the exact constant and equality class. Start with Lieb Thm 3.1 or corrected Frank–Lieb v3 as explicit input, put λ=N−α, simplify positive Gamma factors, and discard the null diagonal. TF-153 separately compares the two tails to exclude equality."
+  },
+  "module": "Conjectures.Tfc.V2H2",
+  "file": "lean/Conjectures/Tfc/V2H2.lean"
+}

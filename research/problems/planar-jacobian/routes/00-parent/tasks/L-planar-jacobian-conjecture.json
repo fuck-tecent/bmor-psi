@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-conjecture",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://google-deepmind.github.io/formal-conjectures/theorem/?name=JacobianConjecture.jacobian_conjecture_two_variables",
+  "plain_statement": {
+    "zh": "平面雅可比猜想",
+    "en": "The planar Jacobian conjecture"
+  },
+  "brief": {
+    "zh": "任意特征零域上，若二元多项式映射的雅可比行列式为单位，则它有双侧多项式逆。两条等式使用多项式代入。题面对应 Formal Conjectures 的二元目标。",
+    "en": "For every field of characteristic zero, prove that a bivariate polynomial map with a unit Jacobian determinant has a polynomial inverse on both sides. Both equalities use polynomial substitution. The proposition matches the two-variable goal in Formal Conjectures."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ {k : Type} [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ F : Fin 2 → A, IsUnit (J (F 0) (F 1)) → Inv F"
+}

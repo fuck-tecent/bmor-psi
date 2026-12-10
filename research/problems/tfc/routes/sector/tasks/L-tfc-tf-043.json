@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-043",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-021",
+    "L-tfc-tf-000",
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (α p : ℝ), (N=1 ∨ N=2) → 0 < α → α < (N : ℝ) → 2 < p → let t := p*(2-α/(N : ℝ)); ∃ d : ℝ, 0 < d ∧ d < t-(2 * (N : ℝ) * p / ((N : ℝ) + α)) ∧ ∀ q : ℝ, t-d < q → q ≤ t → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N=1,2、p>2，基态唯一性延至压力阈值左侧的一个邻域。",
+    "en": "[Difficulty: research-level] Fixed N in {1,2}, 0<alpha<N, p>2: there exists ONE epsilon(N,alpha,p)>0 before all q and states, epsilon<q_mass-q_min, such that every q_mass-epsilon<q<=q_mass has uniqueness modulo translations for any existing original nonnegative nonzero full-real own-P ground states in L2 intersect Lq. q_min=2Np/(N+alpha), q_mass=p(2-alpha/N); exact Gamma kernel and unit coefficients; no existence assertion."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-043 的整项结论。验证真实剖面的正规化并排除临界有界峰；在低维高度区间做严格压力比较；用真实界面和原核去除变换尺度。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-043 条目（fractional-pressure-left-neighborhood/proof-v1.md），未经同行评审。",
+    "en": "This is the TF-043 result on the sector route. First rule out unbounded normalized peaks, then make the pressure comparison strict on the full height interval and recover the physical scales. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-pressure-left-neighborhood/proof-v1.md) and its independent internal review under TF-043. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf043",
+  "file": "lean/Conjectures/Tfc/Tf043.lean"
+}

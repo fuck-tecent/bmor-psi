@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-079-part-02",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-079-part-01",
+    "L-tfc-v2-k3",
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α p q : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) →\n    2 < p → 2*(N : ℝ)*p/((N : ℝ)+α) < q → q ≤ 2*p-2 →\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    let rad := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let dec := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n\n    let B := Metric.closedBall (0:X) 1;\n    let Y := ContinuousMap B ℝ;\n    let μ := (volume : Measure X).comap (Subtype.val : B → X);\n    let m := 2/p; let n := q/p;\n    let Lb := (q*(p-2)/(2*(q-p)))^(1/(q-2));\n    let sb := Lb^p; let b := Lb^(2-p)+Lb^(q-p);\n    let turn := (2/q)^(p/(q-2));\n    let F := fun h : ℝ => ((sb*h)^(m-1)+(sb*h)^(n-1))/b;\n    let ell := fun ρ : ℝ => (m-1)*ρ^(m-2)+(n-1)*ρ^(n-2);\n    let op := fun (z : Y) (x : B) => ∫ t, K (x.val-t.val)*z t ∂μ;\n    let radial := fun z : Y => ∀ a d : B, ‖a.val‖ = ‖d.val‖ → z a = z d;\n    let contact := fun (Λ : ℝ) (z : Y) => radial z ∧ 0 < Λ ∧\n      (∀ x : B, turn < z x ∧ F (z x) = Λ*op z x) ∧\n      (∀ x : B, ‖x.val‖ = 1 → z x = 1);\n    ∀ u : X → ℝ, ground u → dec 0 u →\n      ∃ (R : ℝ) (h : Y), 0 < R ∧ (∀ᵐ x ∂volume, 0 < u x ↔ ‖x‖ < R) ∧\n      (∀ᵐ x ∂μ, (u (R • x.val))^p = sb*h x) ∧\n      let Λ := R^α*sb/b;\n      contact Λ h ∧ (∃ H : Submodule ℝ Y, (∀ z : Y, z ∈ H ↔ radial z) ∧\n        ∃ T : H ≃L[ℝ] H, ∀ (z : H) (x : B), (T z).val x =\n          (sb/b)*ell (sb*h x)*z.val x - Λ*op z.val x) ∧\n      ∃ δ : ℝ, 0 < δ ∧ ∀ (c : ℝ) (z : Y), |c-Λ| < δ → dist z h < δ →\n        contact c z → c = Λ ∧ z = h",
+  "plain_statement": {
+    "zh": "【难度：研究级】在原基态自己的 Maxwell 球归一化后，连续径向核心为有界同构，给定基态在邻近严格上分支的欧拉与接触方程零点中孤立。",
+    "en": "[Difficulty: research-level] On the normalized Maxwell ball the continuous radial core is a bounded isomorphism, and the given ground is isolated among nearby strict-upper-branch radial Euler/contact zeros."
+  },
+  "brief": {
+    "zh": "从前题的径向 L² 单射性进入闭单位球的连续函数空间，再用 Fredholm 和解析隐函数定理构造完整局部接触图。平接触会产生一段极小者，与真实半径紧集冲突。 对应内部纸面证明 tf-079，已作独立内部复核，未经同行评审。",
+    "en": "Transfer the preceding radial L² injectivity to continuous functions on the closed unit ball, then use Fredholm theory and the analytic implicit function theorem for the complete contact graph. A flat contact would create an interval of minimizers. The internal paper proof for tf-079 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf079Part02",
+  "file": "lean/Conjectures/Tfc/Tf079Part02.lean"
+}

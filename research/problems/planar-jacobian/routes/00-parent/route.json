@@ -1,0 +1,11 @@
+{
+  "id": "00-parent",
+  "title": {
+    "zh": "父题",
+    "en": "Parent conjecture"
+  },
+  "description": {
+    "zh": "以任意特征零域上的双侧多项式逆为目标。",
+    "en": "Prove the existence of a two-sided polynomial inverse over every field of characteristic zero."
+  }
+}

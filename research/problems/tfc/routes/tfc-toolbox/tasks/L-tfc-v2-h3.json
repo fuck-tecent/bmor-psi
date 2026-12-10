@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-h3",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://dlmf.nist.gov/5.12.E3",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (a γ : ℝ), 0 < N → 0 < a → (N : ℝ)/2 < γ →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let f := fun x : X => (1 + ‖x‖^2 / a^2) ^ (-γ)\n      MeasureTheory.Integrable f μ ∧\n        MeasureTheory.integral μ f = a ^ N * Real.pi ^ ((N : ℝ)/2) *\n          Real.Gamma (γ-(N : ℝ)/2) / Real.Gamma γ",
+  "plain_statement": {
+    "zh": "【难度：中等】在 N 维和 a>0、γ>N/2 下，计算 (1+|x|²/a²)⁻ᵞ 的全空间积分并证明可积。",
+    "en": "[Difficulty: medium] Prove integrability and evaluate the whole-space moment of (1+|x|²/a²)⁻ᵞ for a>0 and γ>N/2."
+  },
+  "brief": {
+    "zh": "TF-022-03 用 γ=(N+α)/p 和 γ=N 分别计算实际泡的 L²、Lʳ 矩，尺度 aᴺ 在比值中消去。极坐标后设 t=(r/a)²，DLMF 5.12.1、5.12.3 给出 Beta–Gamma 比；边界 γ=N/2 不可取。",
+    "en": "TF-022-03 uses γ=(N+α)/p and γ=N for the L² and Lʳ moments of its bubble. The common aᴺ cancels in their ratio. Change to polar coordinates and t=(r/a)², then apply DLMF 5.12.1 and 5.12.3 with positive parameters."
+  },
+  "module": "Conjectures.Tfc.V2H3",
+  "file": "lean/Conjectures/Tfc/V2H3.lean"
+}

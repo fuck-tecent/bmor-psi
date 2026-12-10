@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-l3",
+  "module": "Conjectures.Tfc.V2L3",
+  "file": "lean/Conjectures/Tfc/V2L3.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/025-uniqueness-proof.md",
+  "plain_statement": {
+    "zh": "【难度：中等】若两列正数 μ、δ 趋零，且 μ log(1/μ)/δ→K>0，证明对数比趋一、μ∼Kδ/|log δ|，并证明变量指数峰值 μ^(−2/(2+δ)) 与 1/μ 等价。",
+    "en": "[Difficulty: medium] If μ and δ are positive null sequences and μ log(1/μ)/δ→K>0, recover their logarithmic ratio, μ∼Kδ/|log δ|, and the equivalent μ^(−2/(2+δ))∼1/μ for the variable-exponent peak."
+  },
+  "brief": {
+    "zh": "TF-022-05 将内外区已得到的正系数代入此反演。对乘积取对数，log log(1/μ) 相对 log(1/μ) 消失，从而替换分母。再由 δ log(1/μ)→0 控制峰值指数中的 δ；这一项对比较同参数的两个峰值是必要的。",
+    "en": "TF-022-05 supplies the positive leading coefficient by matching the inner and outer regions. Take logs; log log(1/μ) is lower order than log(1/μ). This identifies the denominator in the inverse scale. The remaining exponential correction tends to one since δ log(1/μ)→0, giving the peak equivalent used to compare two states at the same parameter."
+  },
+  "statement": "by\n    classical\n    exact\n      open Filter Topology in\n      ∀ (u d : ℕ → ℝ) (K : ℝ), 0 < K →\n        (∀ n, 0 < u n ∧ 0 < d n) → Tendsto u atTop (𝓝 0) → Tendsto d atTop (𝓝 0) →\n        Tendsto (fun n => u n * Real.log (1/u n) / d n) atTop (𝓝 K) →\n        Tendsto (fun n => Real.log (1/u n) / |Real.log (d n)|) atTop (𝓝 1) ∧\n        Tendsto (fun n => u n * |Real.log (d n)| / d n) atTop (𝓝 K) ∧\n        Tendsto (fun n => (u n) ^ (-2 / (2 + d n)) * u n) atTop (𝓝 1)"
+}

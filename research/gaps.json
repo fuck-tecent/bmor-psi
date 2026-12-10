@@ -151,8 +151,8 @@
       "imports": [],
       "program": "correlation",
       "brief": {
-        "zh": "开放终点，等价于强哥德巴赫猜想。主弧与次弧分割、筛法或新的相关估计均可尝试。逐点严格正性是尚缺的输入。",
-        "en": "Open endpoint equivalent to strong Goldbach. A major/minor-arc argument, a sieve, or a new correlation estimate would have to deliver strict positivity at each input."
+        "zh": "开放终点，等价于强哥德巴赫猜想。主弧与次弧分割、筛法或新的相关估计均可尝试。逐点严格正性是尚缺的输入。\n\n莱文特方法提交入口。其完整 Lean 证明公开后，可从中提取定理或证明方法，也可提交任何独立路线。请记录引用的版本或提交、文件与声明及其用途。若已证明每个不小于 4 的偶数是两个素数之和，请把该结果转换为本题冻结的素数对数权卷积逐点严格正性。最终证明要覆盖全部偶数、消去未证前提、通过固定版 Lean/Mathlib 编译与 #print axioms 传递检查。仅证明条件蕴含、计算有限区间或给出充分大偶数结论时，请提交对应子题。",
+        "en": "Open endpoint equivalent to strong Goldbach. A major/minor-arc argument, a sieve, or a new correlation estimate would have to deliver strict positivity at each input.\n\nAlpöge proof-reuse submission entry. When the complete Lean proof is public, any verified theorem or method may be reused, and independent approaches remain welcome. Record the upstream version or commit, files and exact declarations. Convert an all-even two-prime representation proof to strict positivity of the frozen prime-log convolution. Cover every even N ≥ 4, discharge all unproved assumptions and pass the pinned Lean/Mathlib build and transitive axiom audit. Submit merely conditional or range-limited results to the corresponding subtask."
       },
       "source": "https://arxiv.org/abs/2607.27282v2",
       "parallel": true,

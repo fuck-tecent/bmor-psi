@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-width-09",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-width-02"
+  ],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "blue-five-widths",
+  "statement": "by\n    classical\n    exact ∀ (S : Set (Fin 5 → ℝ)), S.Nonempty → (∀ j : Fin 5, ∃ a : ℝ, ∀ x ∈ S, x j = a) → ∃ z : Fin 5 → ℝ, S = {z}",
+  "plain_statement": {
+    "zh": "【难度：中等】本题是五个同值坐标识别同一点的通用引理的形式化。 五个坐标的极值范围都为零就只剩一个极小点",
+    "en": "[Difficulty: medium] This task formalizes the coordinatewise identification lemma for a five-coordinate singleton. Zero widths in all five coordinates force a singleton"
+  },
+  "brief": {
+    "zh": "TFC 内部 Route 256，Five one-sided slopes and the finite-tilt test。该部分有纸面论证与内部独立复核，未经同行评审。 做完这题补上路线 256 中从全局最低能量集合到坐标宽度的“五个坐标的极值范围都为零就只剩一个极小点”这一步。 可参考 Mathlib 的 Topology.Order.Compact 与 Analysis.Calculus.Deriv.Slope。对照路线 256 §Five one-sided slopes；首个待形式化结论就是此题完整声明。旧仓未核到该声明的同范围 Lean。",
+    "en": "Internal TFC Route 256, Five one-sided slopes and the finite-tilt test. Its paper argument received independent internal review and has not been peer reviewed. This supplies the Route 256 step from the minimizing set to the coordinate widths. Reuse Mathlib Topology.Order.Compact and Analysis.Calculus.Deriv.Slope. The exact displayed conclusion of Route 256 is the first unformalized step assigned here."
+  },
+  "module": "Conjectures.Tfc.Width09",
+  "file": "lean/Conjectures/Tfc/Width09.lean"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-021",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-001",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (α p q : ℝ), (N=1 ∨ N=2) → 0 < α → α < (N : ℝ) → 2 < p → p*(2-α/(N : ℝ)) ≤ q → q ≤ 2*p → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N=1,2、p>2、p(2−α/N)≤q≤2p 的基态唯一性。",
+    "en": "[Difficulty: research-level] For N in {1,2}, 0<alpha<N, p>2 and p(2-alpha/N)<=q<=2p, every two original nonnegative nonzero ground states agree almost everywhere after one translation. Each solves the original unit-coefficient equation with the Gamma-normalized Riesz kernel and attains the minimum of E over ALL real nonzero L2 intersect Lq functions satisfying their OWN original P=0. Both q endpoints are included."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-021 的整项结论。真实内部与压强凸化；合法输运与成对弱恒等式，分别验证一维 Jensen 与二维几何界；加严格等号条件并返回原问题。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-021 条目（fractional-pressure-transport/n12-uniqueness-proof.md），未经同行评审。",
+    "en": "This is the TF-021 result on the sector route. Use displacement of the occupied densities, the one-dimensional Jensen or planar geometric inequality and the strict equality case. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-pressure-transport/n12-uniqueness-proof.md) and its independent internal review under TF-021. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf021",
+  "file": "lean/Conjectures/Tfc/Tf021.lean"
+}

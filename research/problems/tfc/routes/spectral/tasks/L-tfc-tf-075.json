@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-075",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-074"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u : X → ℝ, ground u → ∃ z : X,\n      (∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ ∀ᵐ x ∂volume, u (x+z)=f ‖x‖) ∧\n      ∀ W : X → ℝ, Continuous W → (∃ C : ℝ, ∀ x, |W x| ≤ C) →\n      (∀ x y : X, ‖x‖=‖y‖ → W x=W y) →\n      (∀ x, W x=∫ y : X, K (x-y) * (p*|u (y+z)|^(2*p-2) / ((2-p)+(q-p)*|u (y+z)|^(q-2))) * W y) →\n      ∀ x, W x=0;\n    ∃ d Q : ℝ, 0 < d ∧ ∀ α p q : ℝ, |α-1| < d → |p-3/2| < d → 0 < α → α < 3 → 1+α/3 < p → 6*p/(3+α) < q → Q ≤ q → target 3 α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N=3 时，在 (α,p)=(1,3/2) 的一个共同邻域及所有充分大的可容许有限 q 上，每个原基态中心化后的有界连续径向物理势 Jacobi 场恒为零。",
+    "en": "[Difficulty: research-level] For all sufficiently large admissible finite q and all (α,p) in one common neighborhood of (1,3/2) at N=3, each centered ground state's bounded continuous radial physical-potential Jacobi fields vanish."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-075 的整项结论。高 q 真态的径向 Jacobi 向量进入有界物理域；控制失效向量和接触处并取得极限；接到限幅模型的核排除。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-075 条目（route-radius-jacobi-sol/near-anchor-eventual-original-radial-physical-kernel-sol-v1.md），未经同行评审。",
+    "en": "This is the TF-075 result on the spectral route. Center each ground, bootstrap every bounded radial Jacobi field into the weighted space using its full signed integral equation, and pass a normalized failing field to the fixed cap kernel. GHLM supplies the original problem. The opening note indexes the internal paper proof (route-radius-jacobi-sol/near-anchor-eventual-original-radial-physical-kernel-sol-v1.md) and its independent internal review under TF-075. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf075",
+  "file": "lean/Conjectures/Tfc/Tf075.lean"
+}

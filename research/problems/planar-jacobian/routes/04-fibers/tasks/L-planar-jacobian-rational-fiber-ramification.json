@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-rational-fiber-ramification",
+  "program": "foundation",
+  "role": "conditional",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/0804.3172",
+  "plain_statement": {
+    "zh": "一般有理纤维的无穷远分歧计数",
+    "en": "Ramification count at infinity for a rational general fiber"
+  },
+  "brief": {
+    "zh": "对应预研 14 的 Riemann–Hurwitz 推论。给定光滑完备化上的分歧总和、极点的重数总和及缺去有限值点的重数，证明 d=2−r+Σe。若没有有限值缺点，推出 r=d=1。",
+    "en": "Use the explicit inputs from Riemann–Hurwitz, the sum of indices over poles, and the missing points with finite values. Derive d=2−r+Σe. If there are no missing points with finite values, show r=d=1."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (d p q : ℕ) (pole : Fin p → ℤ) (finite : Fin q → ℤ),\n      1 ≤ d → 1 ≤ p → (∀ i, 1 ≤ pole i) → (∀ i, 1 ≤ finite i) →\n      Finset.univ.sum pole = (d : ℤ) →\n      Finset.univ.sum (fun i => pole i - 1) + Finset.univ.sum (fun i => finite i - 1) = 2 * (d : ℤ) - 2 →\n      (d : ℤ) = 2 - ((p + q : ℕ) : ℤ) + Finset.univ.sum finite ∧\n        (q = 0 → d = 1 ∧ p = 1)"
+}

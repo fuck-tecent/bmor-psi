@@ -1,0 +1,11 @@
+{
+  "id": "04-fibers",
+  "title": {
+    "zh": "蓝队 · 一般纤维",
+    "en": "Blue team · General fibers"
+  },
+  "description": {
+    "zh": "从 Keller 条件取得纤维上的无分歧条件，计算无穷远处分歧的贡献。",
+    "en": "Derive the unramified condition on a fiber and account for ramification at infinity."
+  }
+}

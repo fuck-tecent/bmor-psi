@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-m1",
+  "module": "Conjectures.Tfc.V2M1",
+  "file": "lean/Conjectures/Tfc/V2M1.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/072-uniqueness-proof.md",
+  "plain_statement": {
+    "zh": "【难度：中等】有限维子空间 W 上严格负的实 Hilbert 空间算子二次型有统一负余量。算子范数足够小的扰动保留这个余量减去扰动范数后的负界。",
+    "en": "[Difficulty: medium] A strictly negative quadratic form induced by a bounded operator on a finite-dimensional subspace has a uniform negative margin there. An operator perturbation costs at most its norm in this margin."
+  },
+  "brief": {
+    "zh": "这是 TF-014 排除极限新增负平面、TF-012 保住一条既有负方向的共同一步。先在 W 的单位球面取二次型的最大值，再用 Cauchy–Schwarz 估计扰动并齐次延拓。W 为零空间时单独处理。原算子的正补空间与可逆性要由原题支付。",
+    "en": "TF-014 uses this step to exclude a new negative plane in a norm limit, and TF-012 to retain a given negative direction. Maximize the quadratic form on the compact unit sphere in W, bound the perturbation by Cauchy–Schwarz, and rescale. Treat the zero subspace separately. A complementary positive gap requires further input."
+  },
+  "statement": "by\n    classical\n    exact\n      ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℝ H]\n        (T : H →L[ℝ] H) (W : Submodule ℝ H) [FiniteDimensional ℝ W],\n        (∀ x ∈ W, x ≠ 0 → inner ℝ (T x) x < 0) →\n        ∃ δ : ℝ, 0 < δ ∧ ∀ B : H →L[ℝ] H, ‖B - T‖ < δ →\n          ∀ x ∈ W, inner ℝ (B x) x ≤ -(δ - ‖B - T‖) * ‖x‖ ^ 2"
+}

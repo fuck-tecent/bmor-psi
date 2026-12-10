@@ -1,0 +1,11 @@
+{
+  "id": "radius-comparison",
+  "title": {
+    "zh": "异半径比较的入口",
+    "en": "Inputs to unequal-radius comparison"
+  },
+  "description": {
+    "zh": "把可能并列的两态限制到交替号区结构。见 research/notes/tfc-open-radius.md。",
+    "en": "Constrain a possible pair of global minimizers by the alternating-sign structure. See research/notes/tfc-open-radius.md."
+  }
+}

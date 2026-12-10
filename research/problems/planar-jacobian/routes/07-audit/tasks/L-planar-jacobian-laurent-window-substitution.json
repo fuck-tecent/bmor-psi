@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-laurent-window-substitution",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/2204.14178",
+  "plain_statement": {
+    "zh": "核查 Laurent 代换 (x⁻¹,x⁴y) 的支撑和雅可比",
+    "en": "Audit the support and Jacobian of the Laurent substitution (x⁻¹,x⁴y)"
+  },
+  "brief": {
+    "zh": "对应 Proposition 4.3 的最后一步。指数 (i,j) 被双射地送到 (4j−i,j)，复合两次回到原式。逐系数验证雅可比链式法则。",
+    "en": "Audit the last step of Proposition 4.3. Exponents (i,j) map bijectively to (4j−i,j) and applying the rule twice is the identity. Check the chain rule coefficientwise."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let L := AddMonoidAlgebra k (ℤ × ℕ)\n    let dx : L → L := fun F => (F.coeff).sum (fun e c =>\n      AddMonoidAlgebra.single (e.1 - 1, e.2) ((e.1 : k) * c))\n    let dy : L → L := fun F => (F.coeff).sum (fun e c =>\n      AddMonoidAlgebra.single (e.1, e.2 - 1) ((e.2 : k) * c))\n    let J : L → L → L := fun F G => dx F * dy G - dy F * dx G\n    let φ : L → L := fun F => (F.coeff).sum (fun e c =>\n      AddMonoidAlgebra.single (-e.1 + 4 * (e.2 : ℤ), e.2) c)\n    (∀ (F : L) (i : ℤ) (j : ℕ),\n      (φ F).coeff (4 * (j : ℤ) - i, j) = F.coeff (i, j)) ∧\n    (∀ F : L, φ (φ F) = F) ∧\n    (∀ F G : L, J (φ F) (φ G) =\n      -(AddMonoidAlgebra.single (2, 0) (1 : k)) * φ (J F G))"
+}

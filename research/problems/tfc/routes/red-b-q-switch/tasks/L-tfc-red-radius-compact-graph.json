@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-red-radius-compact-graph",
+  "track": "red-b-q-switch",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "depends_on": [],
+  "imports": [],
+  "assumptions": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3)\n    let data : ℝ → ((X → ℝ) → Prop) × ((X → ℝ) → ℝ) × ((X → ℝ) → Prop) := fun q =>\n      let N : ℕ := 3\n      let α : ℝ := 1\n      let p : ℝ := 6\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (admissible, E, ground)\n    let V : (X → ℝ) → ℝ := fun u => ∫ x : X, min (1 : ℝ) ((u x)^2)\n    let I : Set ℝ := Set.Icc (19/2) (21/2)\n    (∀ q ∈ I, ∃ u, (data q).2.2 u) ∧\n      ∀ B : Set ℝ, IsClosed B →\n        IsClosed {q | q ∈ I ∧ ∃ u, (data q).2.2 u ∧ V u ∈ B}",
+  "plain_statement": {
+    "zh": "【难度：研究级】原基态的形状观测量在参数区间上具有闭投影。",
+    "en": "[Difficulty: research-level] Closed projections of the original ground states' observable along the parameter interval."
+  },
+  "brief": {
+    "zh": "对每个 q 证明原基态存在；对每个闭观测值集，证明具有该集内真实基态的参数集合闭合。尝试可变指数的原极小化列模平移紧性。",
+    "en": "Prove existence in each fiber and closed parameter projections for every closed observable set. Try compactness modulo translations for the original minimizers with varying exponents."
+  },
+  "module": "Conjectures.Tfc.RedRadiusCompactGraph",
+  "file": "lean/Conjectures/Tfc/RedRadiusCompactGraph.lean"
+}

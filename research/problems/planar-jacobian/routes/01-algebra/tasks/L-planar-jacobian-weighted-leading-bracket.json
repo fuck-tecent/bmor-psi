@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-weighted-leading-bracket",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/1605.09430",
+  "plain_statement": {
+    "zh": "Keller 映射的正权最高形式具有零括号",
+    "en": "The positive-weight leading forms of a Keller map have zero bracket"
+  },
+  "brief": {
+    "zh": "对应预研 05。保留最高权重面上的全部项，再取指定权重的雅可比系数。若两个首形式都是单项式，指数向量行列式为零。",
+    "en": "Keep all terms of maximal weight and compare the specified weight in the Jacobian. For two monomial leading forms this forces the exponent determinant to vanish."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ (P Q : A) (w : Fin 2 → ℕ), (∀ i, 0 < w i) → IsUnit (J P Q) →\n    let m := MvPolynomial.weightedTotalDegree w P\n    let n := MvPolynomial.weightedTotalDegree w Q\n    w 0 + w 1 < m + n →\n      J (MvPolynomial.weightedHomogeneousComponent w m P)\n        (MvPolynomial.weightedHomogeneousComponent w n Q) = 0"
+}

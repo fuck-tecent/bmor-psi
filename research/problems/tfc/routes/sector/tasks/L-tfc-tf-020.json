@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-020",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-014",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ α p q : ℝ, 0 < α → α < 1 → 1+α < p → p < 2 → 2*p/(1+α) < q → target 1 α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N=1、0<α<1、1+α<p<2 时，对所有可容许 q 得到基态唯一性。",
+    "en": "[Difficulty: research-level] For N=1, 0<alpha<1, 1+alpha<p<2 and every q>2p/(1+alpha), every pair of original nonnegative ground states agrees almost everywhere after one translation. Each state uses the original Gamma-normalized Riesz kernel and unit equation coefficients and minimizes E over ALL real nonzero L2 intersect Lq competitors satisfying their OWN original P=0."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-020 的整项结论。明确一维加权积分算子的比较类；严格节点估计排除一维径向核；利用所有基态的紧性覆盖全 q 区。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-020 条目（one-dimensional-weighted-nodal/uniqueness-proof.md），未经同行评审。",
+    "en": "This is the TF-020 result on the sector route. Use the even one-dimensional weighted kernel to exclude a radial zero mode; compactness then carries the original class through all admissible q. GHLM supplies the original problem. The opening note indexes the internal paper proof (one-dimensional-weighted-nodal/uniqueness-proof.md) and its independent internal review under TF-020. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf020",
+  "file": "lean/Conjectures/Tfc/Tf020.lean"
+}

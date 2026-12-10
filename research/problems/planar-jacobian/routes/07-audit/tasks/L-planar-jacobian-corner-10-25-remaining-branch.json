@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-corner-10-25-remaining-branch",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-corner-10-25-arithmetic"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/1605.09430",
+  "plain_statement": {
+    "zh": "独立核查 Remark 3.31 中的 (4,1) 分支",
+    "en": "Independently audit the (4,1) branch of Remark 3.31"
+  },
+  "brief": {
+    "zh": "预研 06 的核心核查。m,n>1 互素。标准对的最高 x 次面在主对角线上方，总次数和 x 次数按 m:n 对应。检验法向量 (4,−1) 的起始边能否从 (4,1) 连到 (10,25)。应追踪该边变换后的后续角点，或直接排除给定边。关键信息是两个支撑、Keller 条件和论文的标准对假设。",
+    "en": "This audits the remaining start-edge candidate. For coprime m,n>1, the standard pair has the indicated degree ratios and its maximal-x face for P is above the diagonal. Check the edge with normal (4,−1) and scaled endpoints (4,1), (10,25), by tracing its successor corners or excluding it directly."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k] [IsAlgClosed k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let eOf : ℕ × ℕ → Fin 2 →₀ ℕ := fun e =>\n      Finsupp.single 0 e.1 + Finsupp.single 1 e.2\n    let wt : (Fin 2 → ℤ) → (Fin 2 →₀ ℕ) → ℤ := fun w e =>\n      w 0 * (e 0 : ℤ) + w 1 * (e 1 : ℤ)\n    let edge : A → (Fin 2 → ℤ) → ℤ → (ℕ × ℕ) → (ℕ × ℕ) → Prop :=\n      fun P w d a b =>\n        eOf a ∈ P.support ∧ eOf b ∈ P.support ∧\n        wt w (eOf a) = d ∧ wt w (eOf b) = d ∧\n        ∀ e ∈ P.support, wt w e ≤ d ∧ (wt w e = d → a.2 ≤ e 1 ∧ e 1 ≤ b.2)\n    ∀ (P Q : A) (m n : ℕ), 1 < m → 1 < n → Nat.Coprime m n →\n      IsUnit (J P Q) → ¬ Inv ![P, Q] → P.totalDegree * n = Q.totalDegree * m →\n      MvPolynomial.weightedTotalDegree ![1, 0] P * n =\n        MvPolynomial.weightedTotalDegree ![1, 0] Q * m →\n      (∀ e ∈ P.support, e 0 = MvPolynomial.weightedTotalDegree ![1, 0] P → e 0 < e 1) →\n      edge P ![4, -1] (15 * (m : ℤ)) (4*m, m) (10*m, 25*m) →\n      edge Q ![4, -1] (15 * (n : ℤ)) (4*n, n) (10*n, 25*n) → False"
+}

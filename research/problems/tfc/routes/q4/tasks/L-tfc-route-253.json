@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-route-253",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "q4",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-v2-f2",
+    "L-tfc-v2-f5",
+    "L-tfc-shared-physical-band-lift"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let I := Set.Icc (-1 : ℝ) 1;\n    let Field := ContinuousMap I ℝ;\n    let μ := ((volume : Measure ℝ).comap (Subtype.val : I → ℝ)).withDensity\n      (fun t => ENNReal.ofReal ((2/Real.pi)*Real.sqrt (1-(t.val)^2)));\n    let v := fun t : I => (1+t.val)/2;\n    let U := fun (l : ℕ) (t : I) => (Polynomial.Chebyshev.U ℝ (l : ℤ)).eval t.val;\n    let cf := fun (W : I → ℝ) (l : ℕ) => ∫ t, W t*U l t ∂μ;\n    let w := Function.invFun (fun s : ℝ => s+s^5);\n    let src := fun (t : I) (s : ℝ) =>\n      let z := v t*s;\n      let b := if v t = 1 then 3 else min 3 ((12/25)*v t/(1-v t));\n      let c := max (-b) (min b z);\n      let y := w c;\n      if v t = 0 then 0 else 5/(v t)^2*(y^3+3*y^2/(1+5*y^4)*(z-c));\n    let ns := fun (W : Field) t => src t (W t);\n    let graph := fun (k : ℕ) (c : Fin k → ℝ) (W : Field) =>\n      (∀ i : Fin k, cf W i = c i) ∧ (∀ j : ℕ, k ≤ j → ((j:ℝ)+1)*cf W j = cf (ns W) j);\n    let field := fun (k : ℕ) (c : Fin k → ℝ) => Classical.epsilon (graph k c);\n    let residual := fun (k : ℕ) (c : Fin k → ℝ) (i : Fin k) =>\n      cf (ns (field k c)) i/((i:ℝ)+1)-c i;\n    let y := fun t : I => (1+8*v t)/12;\n    let W := fun t : I => y t+(v t)^4*(y t)^5;\n    ∀ c : Fin 7 → ℝ, (∀ i : Fin 7, |c i-cf W i| ≤ 1/10000) →\n      graph 7 c (field 7 c) ∧ residual 7 c 0 < -1/250 ∧\n      (∑ i : Fin 7, ((i:ℝ)+1)*(c i)^2) < 7/25 ∧ 2/5 < c 0",
+  "plain_statement": {
+    "zh": "【难度：研究级】全部闭七维盒上的真实零模残差小于 −1/250；该盒的低模作用量小于 7/25，第一坐标大于 2/5。",
+    "en": "[Difficulty: research-level] On the specified closed seven-coordinate box the exact degree-zero residual is below −1/250 although the projected action is below 7/25 and the first coordinate exceeds 2/5."
+  },
+  "brief": {
+    "zh": "给试探多项式全部高阶系数做精确界，再用七低模收缩把小缺陷传播到闭盒内每个真实高频响应。结论针对七维盒。 对应内部纸面证明 route-253，已作独立内部复核，未经同行评审。",
+    "en": "Bound the complete high defect of the exact trial polynomial and propagate it by the seven-low contraction throughout the closed box. The exclusion is seven-dimensional. The internal paper proof for route-253 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Route253",
+  "file": "lean/Conjectures/Tfc/Route253.lean"
+}

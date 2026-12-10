@@ -1,0 +1,872 @@
+import Mathlib
+import Conjectures.Cuts.Task526c9b49614d44d25300ea64.EngineB
+import Conjectures.Cuts.Task526c9b49614d44d25300ea64.C1A
+import Conjectures.Cuts.Task526c9b49614d44d25300ea64.BpAll
+import Conjectures.Cuts.Task526c9b49614d44d25300ea64.Scalar4
+
+noncomputable section
+namespace Ap2PowK2T0s1
+open Finset Ap2PowWords Ap2PowHistBank Ap2PowScalarChain Ap2PowCoordEngine Ap2PowMomentEngine Ap2PowBanksAll Ap2PowC1A Ap2PowBpAll Ap2PowScalar4 Ap2PowSignedOps
+
+private theorem isEmpty_false_of_len_pos {α : Type*} {xs : List α} (h : 0 < xs.length) :
+    xs.isEmpty = false := by
+  cases xs with
+  | nil => simp at h
+  | cons _ _ => rfl
+
+private theorem cond_false_eq {α : Type*} (a b : α) : cond false a b = b := rfl
+
+private theorem getD_cons_zero {α : Type*} (a : α) (xs : List α) (d : α) : (a :: xs).getD 0 d = a := rfl
+private theorem getD_cons_succ {α : Type*} (a : α) (xs : List α) (n : ℕ) (d : α) : (a :: xs).getD (n + 1) d = xs.getD n d := rfl
+private theorem getD_singleton_zero {α : Type*} (x d : α) : ([x] : List α).getD 0 d = x := rfl
+private theorem getD_pair_zero {α : Type*} (a b d : α) : ([a, b] : List α).getD 0 d = a := rfl
+private theorem getD_pair_one {α : Type*} (a b d : α) : ([a, b] : List α).getD 1 d = b := rfl
+private theorem getD_triple_0 {α : Type*} (a b c d : α) : ([a, b, c] : List α).getD 0 d = a := rfl
+private theorem getD_triple_1 {α : Type*} (a b c d : α) : ([a, b, c] : List α).getD 1 d = b := rfl
+private theorem getD_triple_2 {α : Type*} (a b c d : α) : ([a, b, c] : List α).getD 2 d = c := rfl
+private theorem getD_quad_0 {α : Type*} (a b c e d : α) : ([a, b, c, e] : List α).getD 0 d = a := rfl
+private theorem getD_quad_1 {α : Type*} (a b c e d : α) : ([a, b, c, e] : List α).getD 1 d = b := rfl
+private theorem getD_quad_2 {α : Type*} (a b c e d : α) : ([a, b, c, e] : List α).getD 2 d = c := rfl
+private theorem getD_quad_3 {α : Type*} (a b c e d : α) : ([a, b, c, e] : List α).getD 3 d = e := rfl
+private theorem getD_pent_0 {α : Type*} (a b c e f d : α) : ([a, b, c, e, f] : List α).getD 0 d = a := rfl
+private theorem getD_pent_1 {α : Type*} (a b c e f d : α) : ([a, b, c, e, f] : List α).getD 1 d = b := rfl
+private theorem getD_pent_2 {α : Type*} (a b c e f d : α) : ([a, b, c, e, f] : List α).getD 2 d = c := rfl
+private theorem getD_pent_3 {α : Type*} (a b c e f d : α) : ([a, b, c, e, f] : List α).getD 3 d = e := rfl
+private theorem getD_pent_4 {α : Type*} (a b c e f d : α) : ([a, b, c, e, f] : List α).getD 4 d = f := rfl
+private theorem sum_map_range_one (f : ℕ → ℕ) : ((List.range 1).map f).sum = f 0 := by simp
+private theorem sum_map_range_two (f : ℕ → ℕ) : ((List.range 2).map f).sum = f 0 + f 1 := by simp [List.range_succ]
+
+section
+open Ap2PowMomentLaw Ap2PowIntPoly Ap2PowGroupFFT Ap2PowCoordTransform
+
+private theorem coarsenTruncChunkZ_comp2 {r1 Kout2 lim1 lim2 c : ℕ}
+    (hr1 : 1 ≤ r1) (hK28 : 2 ^ (r1 + 1) * Kout2 < 2 ^ 28)
+    (hlim : 4 * lim2 ≤ lim1)
+    {f : ℕ → ℤ} {B : ℤ} (hB : 0 ≤ B) (hSB : ((2 ^ (r1 + 2) : ℕ) : ℤ) * B < (2 ^ 43 : ℤ))
+    (hf : ∀ j < 2 ^ (r1 + 2) * Kout2, |f j| ≤ B) :
+    Ap2PowCoordEngine.coarsenTruncChunkZ 2 44 Kout2 lim2 c
+      (Ap2PowCoordEngine.coarsenTruncChunkZ r1 44 (4 * Kout2) lim1 c (encZ 44 (2 ^ (r1 + 2) * Kout2) f)) =
+    Ap2PowCoordEngine.coarsenTruncChunkZ (r1 + 2) 44 Kout2 lim2 c (encZ 44 (2 ^ (r1 + 2) * Kout2) f) := by
+  unfold Ap2PowCoordEngine.coarsenTruncChunkZ
+  dsimp only
+  rw [Ap2PowSignedOps.applyCoarsenPlan_eq, Ap2PowSignedOps.applyCoarsenPlan_eq, Ap2PowSignedOps.applyCoarsenPlan_eq]
+  have hr1_pow : 2 ^ (r1 + 2) * Kout2 = 2 ^ r1 * (4 * Kout2) := by rw [pow_add]; ring
+  have hK28_1 : 2 ^ (r1 - 1) * (4 * Kout2) < 2 ^ 28 := by
+    have heq : 2 ^ (r1 - 1) * (4 * Kout2) = 2 ^ (r1 + 1) * Kout2 := by
+      rw [show r1 + 1 = (r1 - 1) + 2 by omega, pow_add]; ring
+    omega
+  have hSB1 : ((2 ^ r1 : ℕ) : ℤ) * B < (2 ^ 43 : ℤ) := by
+    have hle : ((2 ^ r1 : ℕ) : ℤ) ≤ ((2 ^ (r1 + 2) : ℕ) : ℤ) := by
+      exact_mod_cast Nat.pow_le_pow_right (by decide) (by omega)
+    exact lt_of_le_of_lt (Int.mul_le_mul_of_nonneg_right hle hB) hSB
+  have hf1 : ∀ j < 2 ^ r1 * (4 * Kout2), |f j| ≤ B := fun j hj => hf j (hr1_pow ▸ hj)
+  have h1 := Ap2PowSignedOps.coarsenTruncChunkZ_eq (r := r1) (W := 44) (Kout := 4 * Kout2)
+    (M := min (4 * Kout2) (lim1 - c * (4 * Kout2))) hr1 (by decide) (Nat.min_le_left _ _) hK28_1 hB hSB1 hf1
+  rw [← hr1_pow] at h1
+  rw [h1]
+  let M1 := min (4 * Kout2) (lim1 - c * (4 * Kout2))
+  let M2 := min Kout2 (lim2 - c * Kout2)
+  let g : ℕ → ℤ := fun i => if i < M1 then ∑ t ∈ range (2 ^ r1), f (2 ^ r1 * i + t) else 0
+  have hB2_nn : (0 : ℤ) ≤ ((2 ^ r1 : ℕ) : ℤ) * B := mul_nonneg (Int.natCast_nonneg _) hB
+  have hSB2 : ((2 ^ 2 : ℕ) : ℤ) * (((2 ^ r1 : ℕ) : ℤ) * B) < (2 ^ 43 : ℤ) := by
+    have heq : ((2 ^ 2 : ℕ) : ℤ) * (((2 ^ r1 : ℕ) : ℤ) * B) = ((2 ^ (r1 + 2) : ℕ) : ℤ) * B := by
+      push_cast; rw [pow_add]; ring
+    rw [heq]; exact hSB
+  have hg_le : ∀ i < 2 ^ 2 * Kout2, |g i| ≤ ((2 ^ r1 : ℕ) : ℤ) * B := by
+    intro i hi
+    dsimp only [g]
+    split_ifs with him
+    · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      have hterm : ∀ t ∈ range (2 ^ r1), |f (2 ^ r1 * i + t)| ≤ B := by
+        intro t ht
+        have ht' := Finset.mem_range.mp ht
+        refine hf _ ?_
+        rw [hr1_pow]
+        have : 2 ^ r1 * i + t < 2 ^ r1 * (i + 1) := by rw [Nat.mul_succ]; omega
+        have hi4 : i + 1 ≤ 4 * Kout2 := by change i < 4 * Kout2 at hi; omega
+        exact lt_of_lt_of_le this (Nat.mul_le_mul_left _ hi4)
+      calc ∑ t ∈ range (2 ^ r1), |f (2 ^ r1 * i + t)|
+          ≤ ∑ _ ∈ range (2 ^ r1), B := Finset.sum_le_sum hterm
+        _ = ((2 ^ r1 : ℕ) : ℤ) * B := by simp [mul_comm]
+    · rw [abs_zero]; exact hB2_nn
+  have hK28_2 : 2 ^ (2 - 1) * Kout2 < 2 ^ 28 := by
+    have hle : 2 ^ (2 - 1) * Kout2 ≤ 2 ^ (r1 + 1) * Kout2 :=
+      Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) (by omega))
+    omega
+  have h2 := Ap2PowSignedOps.coarsenTruncChunkZ_eq (r := 2) (W := 44) (Kout := Kout2)
+    (M := M2) (by decide) (by decide) (Nat.min_le_left _ _) hK28_2 hB2_nn hSB2 hg_le
+  rw [show (2 ^ 2 : ℕ) = 4 from rfl] at h2
+  rw [show Ap2PowSignedOps.coarsenTruncChunkZ 2 44 Kout2 (min Kout2 (lim2 - c * Kout2))
+        (encZ 44 (4 * Kout2) fun i => if i < min (4 * Kout2) (lim1 - c * (4 * Kout2)) then ∑ k ∈ range (2 ^ r1), f (2 ^ r1 * i + k) else 0) =
+      encZ 44 Kout2 fun i => if i < M2 then ∑ k ∈ range (2 ^ 2), g (2 ^ 2 * i + k) else 0 from h2]
+  have hK28_3 : 2 ^ ((r1 + 2) - 1) * Kout2 < 2 ^ 28 := by
+    simpa [Nat.add_sub_cancel] using hK28
+  have h3 := Ap2PowSignedOps.coarsenTruncChunkZ_eq (r := r1 + 2) (W := 44) (Kout := Kout2)
+    (M := M2) (by omega) (by decide) (Nat.min_le_left _ _) hK28_3 hB hSB hf
+  rw [h3]
+  unfold encZ
+  refine pack_congr 44 Kout2 fun j hj => ?_
+  dsimp only
+  congr 2
+  by_cases hjM : j < M2
+  · simp only [hjM, ↓reduceIte]
+    have hj_lim : j < lim2 - c * Kout2 := lt_of_lt_of_le hjM (Nat.min_le_right _ _)
+    have hsplit : ∀ m : ℕ, (∑ v ∈ range m, ∑ t ∈ range (2 ^ r1), f (2 ^ (r1 + 2) * j + (2 ^ r1 * v + t))) =
+        ∑ u ∈ range (2 ^ r1 * m), f (2 ^ (r1 + 2) * j + u) := by
+      intro m
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih, Nat.mul_succ, Finset.sum_range_add]
+    have hs4 : 2 ^ r1 * 4 = 2 ^ (r1 + 2) := by rw [pow_add]; ring
+    have hc4 : c * (4 * Kout2) = 4 * (c * Kout2) := by ring
+    have hsum_eq : (∑ v ∈ range (2 ^ 2), g (2 ^ 2 * j + v)) =
+        ∑ v ∈ range 4, ∑ t ∈ range (2 ^ r1), f (2 ^ (r1 + 2) * j + (2 ^ r1 * v + t)) := by
+      rw [show (2 ^ 2 : ℕ) = 4 from rfl]
+      apply Finset.sum_congr rfl
+      intro v hv
+      have hv4 : v < 4 := Finset.mem_range.mp hv
+      have hv_M1 : 4 * j + v < M1 := by
+        dsimp only [M1]
+        refine lt_min (by omega) ?_
+        omega
+      dsimp only [g]
+      simp only [hv_M1, ↓reduceIte]
+      apply Finset.sum_congr rfl
+      intro t _
+      have ha : 2 ^ r1 * (4 * j + v) + t = 2 ^ (r1 + 2) * j + (2 ^ r1 * v + t) := by
+        rw [pow_add]; ring
+      rw [ha]
+    rw [hsum_eq, hsplit 4, hs4]
+  · simp only [hjM, ↓reduceIte]
+
+private theorem coarsenTruncVecChunkZ_comp2 {r1 Kout2 lim1 lim2 c d : ℕ}
+    (hr1 : 1 ≤ r1) (hK28 : 2 ^ (r1 + 1) * Kout2 < 2 ^ 28)
+    (hlim : 4 * lim2 ≤ lim1)
+    {row : List ℕ} {F : ℕ → ℕ → ℤ} {B : ℤ} (hB : 0 ≤ B)
+    (hSB : ((2 ^ (r1 + 2) : ℕ) : ℤ) * B < (2 ^ 43 : ℤ))
+    (hrow : EncList 44 (2 ^ (r1 + 2) * Kout2) d row F)
+    (hF : ∀ u < d, ∀ j < 2 ^ (r1 + 2) * Kout2, |F u j| ≤ B) :
+    coarsenTruncVecChunkZ 2 44 Kout2 lim2 c (coarsenTruncVecChunkZ r1 44 (4 * Kout2) lim1 c row) =
+    coarsenTruncVecChunkZ (r1 + 2) 44 Kout2 lim2 c row := by
+  unfold coarsenTruncVecChunkZ
+  dsimp only
+  simp only [map_range_getD_eq_map 0]
+  rw [List.map_map]
+  refine List.ext_getElem (by simp) fun u hu1 hu2 => ?_
+  simp only [List.getElem_map, Function.comp_apply]
+  have hlen : u < row.length := by simp only [List.length_map] at hu2; exact hu2
+  have hud : u < d := hrow.1 ▸ hlen
+  have hu_get : row[u] = row.getD u 0 := by
+    simp [List.getD_eq_getElem?_getD, hlen]
+  rw [hu_get, (hrow.2 u hud).2]
+  exact coarsenTruncChunkZ_comp2 hr1 hK28 hlim hB hSB (hF u hud)
+
+private theorem b4_chunk_co16_of_co4_0 {k σ c : ℕ} (hk : k ≤ 4)
+    (hc : c < nChunks (Kchunk k / 16) (limStage k 6))
+    (hS4 : ∀ m < limS k 4, stageFn k 4 m < 2 ^ 28)
+    {b4 : List ℕ} (hb4 : BlockStage0 k σ 4 b4) :
+    Ap2PowCoordEngine.coarsenTruncChunkZ 2 44 (Kchunk k / 16) (limStage k 6) c
+      (Ap2PowCoordEngine.coarsenTruncChunkZ 2 44 (Kchunk k / 4) (limStage k 5) c (b4.getD c 0)) =
+    Ap2PowCoordEngine.coarsenTruncChunkZ 4 44 (Kchunk k / 16) (limStage k 6) c (b4.getD c 0) := by
+  have hp : 2 ^ (2 + 1) * (Kchunk k / 16) < 2 ^ 28 ∧ 4 * limStage k 6 ≤ limStage k 5 ∧
+      nChunks (Kchunk k / 16) (limStage k 6) ≤ nOutStage k 4 ∧
+      4 * (Kchunk k / 16) = Kchunk k / 4 ∧ 2 ^ 4 * (Kchunk k / 16) = KStage k 4 ∧
+      ((2 ^ 4 : ℕ) : ℤ) * (2 ^ 28 : ℤ) < (2 ^ 43 : ℤ) := by
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 by omega) with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases hp with ⟨hK28, hlim, hn46, h4K, h16K, hSB⟩
+  let F : ℕ → ℤ := fun i => truncFnZ (limS k 4) (fwdBlock k σ 0 (resStageFn k 4) 0) (c * (2 ^ 4 * (Kchunk k / 16)) + i)
+  have hb : b4.getD c 0 = encZ 44 (2 ^ 4 * (Kchunk k / 16)) F := by
+    have hc4 : c < nOutStage k 4 := lt_of_lt_of_le hc hn46
+    simpa only [F, h16K] using hb4.2 c hc4
+  have hF : ∀ j < 2 ^ 4 * (Kchunk k / 16), |F j| ≤ (2 ^ 28 : ℤ) := fun j _ =>
+    (stage_entry_lt28 hk (by decide) (by decide) (Nat.zero_le k) hS4 0 (by decide) (limS k 4) _ le_rfl).le
+  rw [hb]
+  have hc' := coarsenTruncChunkZ_comp2 (r1 := 2) (Kout2 := Kchunk k / 16) (lim1 := limStage k 5) (lim2 := limStage k 6) (c := c)
+    (by decide) hK28 hlim (by norm_num) hSB hF
+  rw [h4K] at hc'; exact hc'
+
+private theorem b4_chunk_co64_of_co16_0 {k σ c : ℕ} (hk : k ≤ 4)
+    (hc : c < nChunks (Kchunk k / 64) (limStage k 7))
+    (hS4 : ∀ m < limS k 4, stageFn k 4 m < 2 ^ 28)
+    {b4 : List ℕ} (hb4 : BlockStage0 k σ 4 b4) :
+    Ap2PowCoordEngine.coarsenTruncChunkZ 2 44 (Kchunk k / 64) (limStage k 7) c
+      (Ap2PowCoordEngine.coarsenTruncChunkZ 4 44 (Kchunk k / 16) (limStage k 6) c (b4.getD c 0)) =
+    Ap2PowCoordEngine.coarsenTruncChunkZ 6 44 (Kchunk k / 64) (limStage k 7) c (b4.getD c 0) := by
+  have hp : 2 ^ (4 + 1) * (Kchunk k / 64) < 2 ^ 28 ∧ 4 * limStage k 7 ≤ limStage k 6 ∧
+      nChunks (Kchunk k / 64) (limStage k 7) ≤ nOutStage k 4 ∧
+      4 * (Kchunk k / 64) = Kchunk k / 16 ∧ 2 ^ 6 * (Kchunk k / 64) = KStage k 4 ∧
+      ((2 ^ 6 : ℕ) : ℤ) * (2 ^ 28 : ℤ) < (2 ^ 43 : ℤ) := by
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 by omega) with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases hp with ⟨hK28, hlim, hn47, h4K, h64K, hSB⟩
+  let F : ℕ → ℤ := fun i => truncFnZ (limS k 4) (fwdBlock k σ 0 (resStageFn k 4) 0) (c * (2 ^ 6 * (Kchunk k / 64)) + i)
+  have hb : b4.getD c 0 = encZ 44 (2 ^ 6 * (Kchunk k / 64)) F := by
+    have hc4 : c < nOutStage k 4 := lt_of_lt_of_le hc hn47
+    simpa only [F, h64K] using hb4.2 c hc4
+  have hF : ∀ j < 2 ^ 6 * (Kchunk k / 64), |F j| ≤ (2 ^ 28 : ℤ) := fun j _ =>
+    (stage_entry_lt28 hk (by decide) (by decide) (Nat.zero_le k) hS4 0 (by decide) (limS k 4) _ le_rfl).le
+  rw [hb]
+  have hc' := coarsenTruncChunkZ_comp2 (r1 := 4) (Kout2 := Kchunk k / 64) (lim1 := limStage k 6) (lim2 := limStage k 7) (c := c)
+    (by decide) hK28 hlim (by norm_num) hSB hF
+  rw [h4K] at hc'; exact hc'
+
+private theorem b4_co256_of_co64_0 {k : ℕ} (hk : k ≤ 4)
+    (hS4 : ∀ m < limS k 4, stageFn k 4 m < 2 ^ 28)
+    {b4 : List ℕ} (hb4 : BlockStage0 k 0 4 b4) :
+    Ap2PowCoordEngine.coarsenTruncChunkZ 2 44 (Kchunk k / 256) (limStage k 8) 0
+      (Ap2PowCoordEngine.coarsenTruncChunkZ 6 44 (Kchunk k / 64) (limStage k 7) 0 (b4.getD 0 0)) =
+    Ap2PowCoordEngine.coarsenTruncChunkZ 8 44 (Kchunk k / 256) (limStage k 8) 0 (b4.getD 0 0) := by
+  have hp : 2 ^ (6 + 1) * (Kchunk k / 256) < 2 ^ 28 ∧ 4 * limStage k 8 ≤ limStage k 7 ∧
+      0 < nOutStage k 4 ∧
+      4 * (Kchunk k / 256) = Kchunk k / 64 ∧ 2 ^ 8 * (Kchunk k / 256) = KStage k 4 ∧
+      ((2 ^ 8 : ℕ) : ℤ) * (2 ^ 28 : ℤ) < (2 ^ 43 : ℤ) := by
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 by omega) with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases hp with ⟨hK28, hlim, h0, h4K, h256K, hSB⟩
+  let F : ℕ → ℤ := fun i => truncFnZ (limS k 4) (fwdBlock k 0 0 (resStageFn k 4) 0) (0 * (2 ^ 8 * (Kchunk k / 256)) + i)
+  have hb0 : b4.getD 0 0 = encZ 44 (2 ^ 8 * (Kchunk k / 256)) F := by
+    simpa only [F, h256K] using hb4.2 0 h0
+  have hF : ∀ j < 2 ^ 8 * (Kchunk k / 256), |F j| ≤ (2 ^ 28 : ℤ) := fun j _ =>
+    (stage_entry_lt28 hk (by decide) (by decide) (Nat.zero_le k) hS4 0 (by decide) (limS k 4) _ le_rfl).le
+  rw [hb0]
+  have hc' := coarsenTruncChunkZ_comp2 (r1 := 6) (Kout2 := Kchunk k / 256) (lim1 := limStage k 7) (lim2 := limStage k 8) (c := 0)
+    (by decide) hK28 hlim (by norm_num) hSB hF
+  rw [h4K] at hc'; exact hc'
+
+private theorem b4_chunk_co16_of_co4_pos {k σ t c : ℕ} (hk : k ≤ 4) (ht : t ≤ k)
+    (hc : c < nChunks (Kchunk k / 16) (limStage k 6)) (hdim_eq : coordDim t = 2 ^ (t - 1))
+    (hS4 : ∀ m < limS k 4, stageFn k 4 m < 2 ^ 28)
+    {b4 : List (List ℕ)} (hb4 : BlockStagePos k σ t 4 b4) :
+    coarsenTruncVecChunkZ 2 44 (Kchunk k / 16) (limStage k 6) c
+      (coarsenTruncVecChunkZ 2 44 (Kchunk k / 4) (limStage k 5) c (b4.getD c [])) =
+    coarsenTruncVecChunkZ 4 44 (Kchunk k / 16) (limStage k 6) c (b4.getD c []) := by
+  have hp : 2 ^ (2 + 1) * (Kchunk k / 16) < 2 ^ 28 ∧ 4 * limStage k 6 ≤ limStage k 5 ∧
+      nChunks (Kchunk k / 16) (limStage k 6) ≤ nOutStage k 4 ∧
+      4 * (Kchunk k / 16) = Kchunk k / 4 ∧ 2 ^ 4 * (Kchunk k / 16) = KStage k 4 ∧
+      ((2 ^ 4 : ℕ) : ℤ) * (2 ^ 28 : ℤ) < (2 ^ 43 : ℤ) := by
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 by omega) with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases hp with ⟨hK28, hlim, hn46, h4K, h16K, hSB⟩
+  let F : ℕ → ℕ → ℤ := fun u i => truncFnZ (limS k 4) (fwdBlock k σ t (resStageFn k 4) u) (c * (2 ^ 4 * (Kchunk k / 16)) + i)
+  have hrow : EncList 44 (2 ^ 4 * (Kchunk k / 16)) (2 ^ (t - 1)) (b4.getD c []) F := by
+    have hc4 : c < nOutStage k 4 := lt_of_lt_of_le hc hn46
+    simpa only [F, h16K, hdim_eq] using hb4.2 c hc4
+  have hF : ∀ u < 2 ^ (t - 1), ∀ j < 2 ^ 4 * (Kchunk k / 16), |F u j| ≤ (2 ^ 28 : ℤ) := fun u hu j _ =>
+    (stage_entry_lt28 hk (by decide) (by decide) ht hS4 u (hdim_eq ▸ hu) (limS k 4) _ le_rfl).le
+  have hc' := coarsenTruncVecChunkZ_comp2 (r1 := 2) (Kout2 := Kchunk k / 16) (lim1 := limStage k 5) (lim2 := limStage k 6) (c := c) (d := 2 ^ (t - 1))
+    (by decide) hK28 hlim (by norm_num) hSB hrow hF
+  rw [h4K] at hc'; exact hc'
+
+private theorem b4_chunk_co64_of_co16_pos {k σ t c : ℕ} (hk : k ≤ 4) (ht : t ≤ k)
+    (hc : c < nChunks (Kchunk k / 64) (limStage k 7)) (hdim_eq : coordDim t = 2 ^ (t - 1))
+    (hS4 : ∀ m < limS k 4, stageFn k 4 m < 2 ^ 28)
+    {b4 : List (List ℕ)} (hb4 : BlockStagePos k σ t 4 b4) :
+    coarsenTruncVecChunkZ 2 44 (Kchunk k / 64) (limStage k 7) c
+      (coarsenTruncVecChunkZ 4 44 (Kchunk k / 16) (limStage k 6) c (b4.getD c [])) =
+    coarsenTruncVecChunkZ 6 44 (Kchunk k / 64) (limStage k 7) c (b4.getD c []) := by
+  have hp : 2 ^ (4 + 1) * (Kchunk k / 64) < 2 ^ 28 ∧ 4 * limStage k 7 ≤ limStage k 6 ∧
+      nChunks (Kchunk k / 64) (limStage k 7) ≤ nOutStage k 4 ∧
+      4 * (Kchunk k / 64) = Kchunk k / 16 ∧ 2 ^ 6 * (Kchunk k / 64) = KStage k 4 ∧
+      ((2 ^ 6 : ℕ) : ℤ) * (2 ^ 28 : ℤ) < (2 ^ 43 : ℤ) := by
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 by omega) with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases hp with ⟨hK28, hlim, hn47, h4K, h64K, hSB⟩
+  let F : ℕ → ℕ → ℤ := fun u i => truncFnZ (limS k 4) (fwdBlock k σ t (resStageFn k 4) u) (c * (2 ^ 6 * (Kchunk k / 64)) + i)
+  have hrow : EncList 44 (2 ^ 6 * (Kchunk k / 64)) (2 ^ (t - 1)) (b4.getD c []) F := by
+    have hc4 : c < nOutStage k 4 := lt_of_lt_of_le hc hn47
+    simpa only [F, h64K, hdim_eq] using hb4.2 c hc4
+  have hF : ∀ u < 2 ^ (t - 1), ∀ j < 2 ^ 6 * (Kchunk k / 64), |F u j| ≤ (2 ^ 28 : ℤ) := fun u hu j _ =>
+    (stage_entry_lt28 hk (by decide) (by decide) ht hS4 u (hdim_eq ▸ hu) (limS k 4) _ le_rfl).le
+  have hc' := coarsenTruncVecChunkZ_comp2 (r1 := 4) (Kout2 := Kchunk k / 64) (lim1 := limStage k 6) (lim2 := limStage k 7) (c := c) (d := 2 ^ (t - 1))
+    (by decide) hK28 hlim (by norm_num) hSB hrow hF
+  rw [h4K] at hc'; exact hc'
+end
+
+private def streamChunkMomLit (K W0 len c x : ℕ) : List ℕ :=
+  let s := if c < W0 / K then lowSumsChunk44 K x else (0, 0)
+  let r := if c = W0 / K then lowSumsRem44 K W0 x else (0, 0)
+  let seg := extractWinSeg44to30 K W0 len c x
+  [s.1, s.2, r.1, r.2, seg]
+
+private theorem streamChunkMomLit_get0 (K W0 len c x : ℕ) (h : c < W0 / K) :
+    (streamChunkMomLit K W0 len c x).getD 0 0 = (lowSumsChunk44 K x).1 := by
+  unfold streamChunkMomLit
+  simp only [h, ite_true, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, Option.getD_some]
+
+private theorem streamChunkMomLit_get1 (K W0 len c x : ℕ) (h : c < W0 / K) :
+    (streamChunkMomLit K W0 len c x).getD 1 0 = (lowSumsChunk44 K x).2 := by
+  unfold streamChunkMomLit
+  simp only [h, ite_true, List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.getD_some]
+
+private theorem streamChunkMomLit_get2 (K W0 len c x : ℕ) (h : c = W0 / K) :
+    (streamChunkMomLit K W0 len c x).getD 2 0 = (lowSumsRem44 K W0 x).1 := by
+  unfold streamChunkMomLit
+  simp only [h, ite_true, List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.getD_some]
+
+private theorem streamChunkMomLit_get3 (K W0 len c x : ℕ) (h : c = W0 / K) :
+    (streamChunkMomLit K W0 len c x).getD 3 0 = (lowSumsRem44 K W0 x).2 := by
+  unfold streamChunkMomLit
+  simp only [h, ite_true, List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.getD_some]
+
+private theorem streamChunkMomLit_get4 (K W0 len c x : ℕ) :
+    (streamChunkMomLit K W0 len c x).getD 4 0 = extractWinSeg44to30 K W0 len c x := by
+  unfold streamChunkMomLit
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.getD_some]
+
+private def streamChunk3Mom (k c x : ℕ) : List ℕ :=
+  streamChunkMomLit (KStage k 3) (stageW0 k 3 false) (evalStageMom44PairSplitLen k 3) c x
+
+private def streamChunk4Mom (k c x : ℕ) : List ℕ :=
+  streamChunkMomLit (KStage k 4) (stageW0 k 4 false) (evalStageMom44PairSplitLen k 4) c x
+
+private theorem hlt28_2 :
+    ∀ p ∈ ({1, 2, 3, 4, 5, 6, 7} : Finset ℕ), ∀ m < limS 2 p, stageFn 2 p m < 2 ^ 28 :=
+  fun p hp m hm => (scalar_bounds_all 2 (by decide)).stage_lt p (by clear hm; revert p hp; decide) m hm
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_b1_raw : {xs : List ℕ // xs = mkB1_0 2 1 c1_2.1} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_b1 : List ℕ := k2_s1_t0_b1_raw.1
+
+private theorem k2_s1_t0_b1_eq : k2_s1_t0_b1 = mkB1_0 2 1 c1_2.1 := by
+  exact k2_s1_t0_b1_raw.2
+
+private theorem k2_s1_t0_b1_emp : k2_s1_t0_b1.isEmpty = false := by
+  obtain ⟨_, hrow, hfit, hget⟩ := c1_2_spec
+  have h := (mkB1_0_sound (k := 2) (σ := 1) (by decide) (atom_logBin_supp 2 (by decide)) hrow hfit hget).1
+  refine isEmpty_false_of_len_pos ?_
+  rw [k2_s1_t0_b1_eq, h]; decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_b2_raw : {xs : List ℕ // xs = cond k2_s1_t0_b1.isEmpty [] (runStage2_0 2 k2_s1_t0_b1)} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_b2 : List ℕ := k2_s1_t0_b2_raw.1
+
+private theorem k2_s1_t0_b2_eq : k2_s1_t0_b2 = runStage2_0 2 k2_s1_t0_b1 := by
+  refine k2_s1_t0_b2_raw.2.trans ?_
+  rw [k2_s1_t0_b1_emp]; rfl
+
+private theorem k2_s1_t0_b2_emp : k2_s1_t0_b2.isEmpty = false := by
+  obtain ⟨_, hrow, hfit, hget⟩ := c1_2_spec
+  have hb1 : BlockStage0 2 1 1 k2_s1_t0_b1 := by
+    rw [k2_s1_t0_b1_eq]; exact mkB1_0_sound (by decide) (atom_logBin_supp 2 (by decide)) hrow hfit hget
+  have hb2 := (stage2_1D_sound (by decide) (atom_logBin_supp 2 (by decide)) (scalar_bounds_all 2 (by decide)) hb1).1
+  refine isEmpty_false_of_len_pos ?_
+  rw [k2_s1_t0_b2_eq, hb2]; decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_s4_bun_0_raw : {xs : List (List ℕ) // xs = cond k2_s1_t0_b2.isEmpty [] ((let row := truncChunkZ 44 (Kchunk 2) (limStage 2 4) 0 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 0)
+ let c4 := coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 0 row
+ let c16 := coarsenTruncChunkZ 2 44 (Kchunk 2 / 16) (limStage 2 6) 0 c4
+ let c64 := coarsenTruncChunkZ 2 44 (Kchunk 2 / 64) (limStage 2 7) 0 c16
+ [streamChunkMomLit 10485760 13830301 2622964 0 row, [c4], [c16], [c64]]))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_s4_bun_0 : List (List ℕ) := k2_s1_t0_s4_bun_0_raw.1
+
+private theorem k2_s1_t0_s4_bun_0_eq : k2_s1_t0_s4_bun_0 = (let row := truncChunkZ 44 (Kchunk 2) (limStage 2 4) 0 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 0)
+ let c4 := coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 0 row
+ let c16 := coarsenTruncChunkZ 2 44 (Kchunk 2 / 16) (limStage 2 6) 0 c4
+ let c64 := coarsenTruncChunkZ 2 44 (Kchunk 2 / 64) (limStage 2 7) 0 c16
+ [streamChunk4Mom 2 0 row, [c4], [c16], [c64]]) := by
+  refine k2_s1_t0_s4_bun_0_raw.2.trans ?_
+  rw [k2_s1_t0_b2_emp, cond_false_eq]
+  unfold streamChunk4Mom
+  rw [show KStage 2 4 = 10485760 by decide, show stageW0 2 4 false = 13830301 by decide, show evalStageMom44PairSplitLen 2 4 = 2622964 by decide]
+
+private theorem k2_s1_t0_s4_bun_0_emp : k2_s1_t0_s4_bun_0.isEmpty = false := by
+  rw [show k2_s1_t0_s4_bun_0 = k2_s1_t0_s4_bun_0_raw.1 from rfl, k2_s1_t0_s4_bun_0_raw.2, k2_s1_t0_b2_emp, cond_false_eq]; dsimp only; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_s4_bun_1_raw : {xs : List (List ℕ) // xs = cond k2_s1_t0_s4_bun_0.isEmpty [] ((let row := truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1); [streamChunkMomLit 10485760 13830301 2622964 1 row, [coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 1 row]]))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_s4_bun_1 : List (List ℕ) := k2_s1_t0_s4_bun_1_raw.1
+
+private theorem k2_s1_t0_s4_bun_1_eq : k2_s1_t0_s4_bun_1 = (let row := truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1); [streamChunk4Mom 2 1 row, [coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 1 row]]) := by
+  refine k2_s1_t0_s4_bun_1_raw.2.trans ?_
+  rw [k2_s1_t0_s4_bun_0_emp, cond_false_eq]
+  unfold streamChunk4Mom
+  rw [show KStage 2 4 = 10485760 by decide, show stageW0 2 4 false = 13830301 by decide, show evalStageMom44PairSplitLen 2 4 = 2622964 by decide]
+
+private theorem k2_s1_t0_s4_bun_1_emp : k2_s1_t0_s4_bun_1.isEmpty = false := by
+  rw [show k2_s1_t0_s4_bun_1 = k2_s1_t0_s4_bun_1_raw.1 from rfl, k2_s1_t0_s4_bun_1_raw.2, k2_s1_t0_s4_bun_0_emp, cond_false_eq]; dsimp only; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_s3_bun_0_raw : {xs : List (List ℕ) // xs = cond k2_s1_t0_s4_bun_1.isEmpty [] ((let row := truncChunkZ 44 (Kchunk 2) (limStage 2 3) 0 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 0); [streamChunkMomLit 10485760 17616030 2622963 0 row, [coarsenTruncChunkZ 6 44 (Kchunk 2 / 64) (limStage 2 7) 0 row]]))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_s3_bun_0 : List (List ℕ) := k2_s1_t0_s3_bun_0_raw.1
+
+private theorem k2_s1_t0_s3_bun_0_eq : k2_s1_t0_s3_bun_0 = (let row := truncChunkZ 44 (Kchunk 2) (limStage 2 3) 0 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 0); [streamChunk3Mom 2 0 row, [coarsenTruncChunkZ 6 44 (Kchunk 2 / 64) (limStage 2 7) 0 row]]) := by
+  refine k2_s1_t0_s3_bun_0_raw.2.trans ?_
+  rw [k2_s1_t0_s4_bun_1_emp, cond_false_eq]
+  unfold streamChunk3Mom
+  rw [show KStage 2 3 = 10485760 by decide, show stageW0 2 3 false = 17616030 by decide, show evalStageMom44PairSplitLen 2 3 = 2622963 by decide]
+
+private theorem k2_s1_t0_s3_bun_0_emp : k2_s1_t0_s3_bun_0.isEmpty = false := by
+  rw [show k2_s1_t0_s3_bun_0 = k2_s1_t0_s3_bun_0_raw.1 from rfl, k2_s1_t0_s3_bun_0_raw.2, k2_s1_t0_s4_bun_1_emp, cond_false_eq]; dsimp only; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_s3_mom_1_raw : {xs : List ℕ // xs = cond k2_s1_t0_s3_bun_0.isEmpty [] (streamChunkMomLit 10485760 17616030 2622963 1 (truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1)))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_s3_mom_1 : List ℕ := k2_s1_t0_s3_mom_1_raw.1
+
+private theorem k2_s1_t0_s3_mom_1_eq : k2_s1_t0_s3_mom_1 = streamChunk3Mom 2 1 (truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1)) := by
+  refine k2_s1_t0_s3_mom_1_raw.2.trans ?_
+  rw [k2_s1_t0_s3_bun_0_emp, cond_false_eq]
+  unfold streamChunk3Mom
+  rw [show KStage 2 3 = 10485760 by decide, show stageW0 2 3 false = 17616030 by decide, show evalStageMom44PairSplitLen 2 3 = 2622963 by decide]
+
+private theorem k2_s1_t0_s3_mom_1_emp : k2_s1_t0_s3_mom_1.isEmpty = false := by
+  rw [show k2_s1_t0_s3_mom_1 = k2_s1_t0_s3_mom_1_raw.1 from rfl, k2_s1_t0_s3_mom_1_raw.2, k2_s1_t0_s3_bun_0_emp, cond_false_eq]; unfold streamChunkMomLit; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m1_raw : {xs : List ℕ // xs = cond k2_s1_t0_s3_mom_1.isEmpty [] (bindF (stageMom0 2 1 k2_s1_t0_b1) fun pr => [pr.1, pr.2])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m1 : List ℕ := k2_s1_t0_m1_raw.1
+
+private theorem k2_s1_t0_m1_eq : k2_s1_t0_m1 = bindF (stageMom0 2 1 k2_s1_t0_b1) fun pr => [pr.1, pr.2] := by
+  refine k2_s1_t0_m1_raw.2.trans ?_
+  rw [k2_s1_t0_s3_mom_1_emp]; rfl
+
+private theorem k2_s1_t0_m1_emp : k2_s1_t0_m1.isEmpty = false := by
+  rw [k2_s1_t0_m1_eq]; unfold bindF; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m2_raw : {xs : List ℕ // xs = cond k2_s1_t0_m1.isEmpty [] (bindF (stageMom0 2 2 k2_s1_t0_b2) fun pr => [pr.1, pr.2])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m2 : List ℕ := k2_s1_t0_m2_raw.1
+
+private theorem k2_s1_t0_m2_eq : k2_s1_t0_m2 = bindF (stageMom0 2 2 k2_s1_t0_b2) fun pr => [pr.1, pr.2] := by
+  refine k2_s1_t0_m2_raw.2.trans ?_
+  rw [k2_s1_t0_m1_emp]; rfl
+
+private theorem k2_s1_t0_m2_emp : k2_s1_t0_m2.isEmpty = false := by
+  rw [k2_s1_t0_m2_eq]; unfold bindF; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_b1_4_0_raw : {xs : List ℕ // xs = cond k2_s1_t0_m2.isEmpty [] ([coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 0 (k2_s1_t0_b1.getD 0 0)])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_b1_4_0 : List ℕ := k2_s1_t0_b1_4_0_raw.1
+
+private theorem k2_s1_t0_b1_4_0_eq : k2_s1_t0_b1_4_0 = [coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 0 (k2_s1_t0_b1.getD 0 0)] := by
+  refine k2_s1_t0_b1_4_0_raw.2.trans ?_
+  rw [k2_s1_t0_m2_emp]; rfl
+
+private theorem k2_s1_t0_b1_4_0_emp : k2_s1_t0_b1_4_0.isEmpty = false := by
+  rw [k2_s1_t0_b1_4_0_eq]; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m3_raw : {xs : List ℕ // xs = cond k2_s1_t0_b1_4_0.isEmpty [] ((let low := lowSumsRange44to30FromPre (10485760) (17616030) [k2_s1_t0_s3_bun_0.getD 0 []] ((k2_s1_t0_s3_mom_1).getD 2 0) ((k2_s1_t0_s3_mom_1).getD 3 0)
+ let winU := (k2_s1_t0_s3_mom_1).getD 4 0
+ [evalStageMom44SideSplit 2 3 false low.1 low.2 winU, evalStageMom44SideSplit 2 3 true low.1 low.2 winU]))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m3 : List ℕ := k2_s1_t0_m3_raw.1
+
+private theorem k2_s1_t0_m3_eq : k2_s1_t0_m3 = (let low := lowSumsRange44to30FromPre (KStage 2 3) (stageW0 2 3 false) [k2_s1_t0_s3_bun_0.getD 0 []] ((k2_s1_t0_s3_mom_1).getD 2 0) ((k2_s1_t0_s3_mom_1).getD 3 0)
+ let winU := (k2_s1_t0_s3_mom_1).getD 4 0
+ [evalStageMom44SideSplit 2 3 false low.1 low.2 winU, evalStageMom44SideSplit 2 3 true low.1 low.2 winU]) := by
+  refine k2_s1_t0_m3_raw.2.trans ?_
+  rw [k2_s1_t0_b1_4_0_emp, cond_false_eq]
+  rw [show KStage 2 3 = 10485760 by decide, show stageW0 2 3 false = 17616030 by decide]
+
+private theorem k2_s1_t0_m3_emp : k2_s1_t0_m3.isEmpty = false := by
+  rw [show k2_s1_t0_m3 = k2_s1_t0_m3_raw.1 from rfl, k2_s1_t0_m3_raw.2, k2_s1_t0_b1_4_0_emp, cond_false_eq]; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_b1_4_1_raw : {xs : List ℕ // xs = cond k2_s1_t0_m3.isEmpty [] ([coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 1 (k2_s1_t0_b1.getD 1 0)])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_b1_4_1 : List ℕ := k2_s1_t0_b1_4_1_raw.1
+
+private theorem k2_s1_t0_b1_4_1_eq : k2_s1_t0_b1_4_1 = [coarsenTruncChunkZ 2 44 (Kchunk 2 / 4) (limStage 2 5) 1 (k2_s1_t0_b1.getD 1 0)] := by
+  refine k2_s1_t0_b1_4_1_raw.2.trans ?_
+  rw [k2_s1_t0_m3_emp]; rfl
+
+private theorem k2_s1_t0_b1_4_1_emp : k2_s1_t0_b1_4_1.isEmpty = false := by
+  rw [k2_s1_t0_b1_4_1_eq]; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m4_raw : {xs : List ℕ // xs = cond k2_s1_t0_b1_4_1.isEmpty [] ((let low := lowSumsRange44to30FromPre (10485760) (13830301) [k2_s1_t0_s4_bun_0.getD 0 []] ((k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0) ((k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0)
+ let winU := (k2_s1_t0_s4_bun_1.getD 0 []).getD 4 0
+ [evalStageMom44SideSplit 2 4 false low.1 low.2 winU, evalStageMom44SideSplit 2 4 true low.1 low.2 winU]))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m4 : List ℕ := k2_s1_t0_m4_raw.1
+
+private theorem k2_s1_t0_m4_eq : k2_s1_t0_m4 = (let low := lowSumsRange44to30FromPre (KStage 2 4) (stageW0 2 4 false) [k2_s1_t0_s4_bun_0.getD 0 []] ((k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0) ((k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0)
+ let winU := (k2_s1_t0_s4_bun_1.getD 0 []).getD 4 0
+ [evalStageMom44SideSplit 2 4 false low.1 low.2 winU, evalStageMom44SideSplit 2 4 true low.1 low.2 winU]) := by
+  refine k2_s1_t0_m4_raw.2.trans ?_
+  rw [k2_s1_t0_b1_4_1_emp, cond_false_eq]
+  rw [show KStage 2 4 = 10485760 by decide, show stageW0 2 4 false = 13830301 by decide]
+
+private theorem k2_s1_t0_m4_emp : k2_s1_t0_m4.isEmpty = false := by
+  rw [show k2_s1_t0_m4 = k2_s1_t0_m4_raw.1 from rfl, k2_s1_t0_m4_raw.2, k2_s1_t0_b1_4_1_emp, cond_false_eq]; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_b2_16_0_raw : {xs : List ℕ // xs = cond k2_s1_t0_m4.isEmpty [] ([coarsenTruncChunkZ 4 44 (Kchunk 2 / 16) (limStage 2 6) 0 (k2_s1_t0_b2.getD 0 0)])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_b2_16_0 : List ℕ := k2_s1_t0_b2_16_0_raw.1
+
+private theorem k2_s1_t0_b2_16_0_eq : k2_s1_t0_b2_16_0 = [coarsenTruncChunkZ 4 44 (Kchunk 2 / 16) (limStage 2 6) 0 (k2_s1_t0_b2.getD 0 0)] := by
+  refine k2_s1_t0_b2_16_0_raw.2.trans ?_
+  rw [k2_s1_t0_m4_emp]; rfl
+
+private theorem k2_s1_t0_b2_16_0_emp : k2_s1_t0_b2_16_0.isEmpty = false := by
+  rw [k2_s1_t0_b2_16_0_eq]; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m5_raw : {xs : List ℕ // xs = cond k2_s1_t0_b2_16_0.isEmpty [] ((let b5 := runStage5_0_of_co 2 [k2_s1_t0_b1_4_0.getD 0 0, k2_s1_t0_b1_4_1.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 1 []).getD 0 0, (k2_s1_t0_s4_bun_1.getD 1 []).getD 0 0]
+ let K5 := 2621440; let W05 := 2511142; let len5 := 655743
+ let rem := lowSumsRem44 K5 W05 (b5.getD 0 0)
+ let low := lowSumsRange44to30FromPre K5 W05 [] rem.1 rem.2
+ let winU := extractWinSeg44to30 K5 W05 len5 0 (b5.getD 0 0) + extractWinSeg44to30 K5 W05 len5 1 (b5.getD 1 0)
+ [evalStageMom44SideSplit 2 5 false low.1 low.2 winU, evalStageMom44SideSplit 2 5 true low.1 low.2 winU]))} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m5 : List ℕ := k2_s1_t0_m5_raw.1
+
+private theorem k2_s1_t0_m5_eq : k2_s1_t0_m5 = (let b5 := runStage5_0_of_co 2 [k2_s1_t0_b1_4_0.getD 0 0, k2_s1_t0_b1_4_1.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 1 []).getD 0 0, (k2_s1_t0_s4_bun_1.getD 1 []).getD 0 0]
+ let K5 := KStage 2 5; let W05 := stageW0 2 5 false; let len5 := evalStageMom44PairSplitLen 2 5
+ let rem := lowSumsRem44 K5 W05 (b5.getD 0 0)
+ let low := lowSumsRange44to30FromPre K5 W05 [] rem.1 rem.2
+ let winU := extractWinSeg44to30 K5 W05 len5 0 (b5.getD 0 0) + extractWinSeg44to30 K5 W05 len5 1 (b5.getD 1 0)
+ [evalStageMom44SideSplit 2 5 false low.1 low.2 winU, evalStageMom44SideSplit 2 5 true low.1 low.2 winU]) := by
+  refine k2_s1_t0_m5_raw.2.trans ?_
+  rw [k2_s1_t0_b2_16_0_emp, cond_false_eq]
+  rw [show KStage 2 5 = 2621440 by decide, show stageW0 2 5 false = 2511142 by decide, show evalStageMom44PairSplitLen 2 5 = 655743 by decide]
+
+private theorem k2_s1_t0_m5_emp : k2_s1_t0_m5.isEmpty = false := by
+  rw [show k2_s1_t0_m5 = k2_s1_t0_m5_raw.1 from rfl, k2_s1_t0_m5_raw.2, k2_s1_t0_b2_16_0_emp, cond_false_eq]; dsimp only; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m6_raw : {xs : List ℕ // xs = cond k2_s1_t0_m5.isEmpty [] (bindF (stageMom0 2 6 (runStage6_0_of_co 2 [k2_s1_t0_b2_16_0.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 2 []).getD 0 0])) fun pr => [pr.1, pr.2])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m6 : List ℕ := k2_s1_t0_m6_raw.1
+
+private theorem k2_s1_t0_m6_eq : k2_s1_t0_m6 = bindF (stageMom0 2 6 (runStage6_0_of_co 2 [k2_s1_t0_b2_16_0.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 2 []).getD 0 0])) fun pr => [pr.1, pr.2] := by
+  refine k2_s1_t0_m6_raw.2.trans ?_
+  rw [k2_s1_t0_m5_emp]; rfl
+
+private theorem k2_s1_t0_m6_emp : k2_s1_t0_m6.isEmpty = false := by
+  rw [k2_s1_t0_m6_eq]; unfold bindF; rfl
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+private noncomputable def k2_s1_t0_m7_raw : {xs : List ℕ // xs = cond k2_s1_t0_m6.isEmpty [] (bindF (stageMom0 2 7 (runStage7_0_of_co 2 [(k2_s1_t0_s3_bun_0.getD 1 []).getD 0 0] [(k2_s1_t0_s4_bun_0.getD 3 []).getD 0 0])) fun pr => [pr.1, pr.2])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+private noncomputable def k2_s1_t0_m7 : List ℕ := k2_s1_t0_m7_raw.1
+
+private theorem k2_s1_t0_m7_eq : k2_s1_t0_m7 = bindF (stageMom0 2 7 (runStage7_0_of_co 2 [(k2_s1_t0_s3_bun_0.getD 1 []).getD 0 0] [(k2_s1_t0_s4_bun_0.getD 3 []).getD 0 0])) fun pr => [pr.1, pr.2] := by
+  refine k2_s1_t0_m7_raw.2.trans ?_
+  rw [k2_s1_t0_m6_emp]; rfl
+
+private theorem k2_s1_t0_m7_emp : k2_s1_t0_m7.isEmpty = false := by
+  rw [k2_s1_t0_m7_eq]; unfold bindF; rfl
+
+private noncomputable def k2_s1_t0_b3_full : List ℕ :=
+  [truncChunkZ 44 (Kchunk 2) (limStage 2 3) 0 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 0), truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1)]
+
+private noncomputable def k2_s1_t0_b4_full : List ℕ :=
+  [truncChunkZ 44 (Kchunk 2) (limStage 2 4) 0 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 0), truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1)]
+
+private theorem k2_s1_t0_b3_sound : BlockStage0 2 1 3 k2_s1_t0_b3_full := by
+  have hsupp := atom_logBin_supp 2 (by decide)
+  have hbd := scalar_bounds_all 2 (by decide)
+  have hb1 : BlockStage0 2 1 1 k2_s1_t0_b1 := by
+    obtain ⟨_, hrow, hfit, hget⟩ := c1_2_spec
+    rw [k2_s1_t0_b1_eq]; exact mkB1_0_sound (by decide) hsupp hrow hfit hget
+  have hb2 : BlockStage0 2 1 2 k2_s1_t0_b2 := by
+    rw [k2_s1_t0_b2_eq]; exact stage2_1D_sound (by decide) hsupp hbd hb1
+  refine stage3_1D_chunks_sound (by decide) hsupp hbd hb1 hb2 rfl fun c hc => ?_
+  have hn3 : nOutStage 2 3 = 2 := by decide
+  rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+  · unfold k2_s1_t0_b3_full; exact getD_pair_zero _ _ _
+  · unfold k2_s1_t0_b3_full; exact getD_pair_one _ _ _
+
+private theorem k2_s1_t0_b4_sound : BlockStage0 2 1 4 k2_s1_t0_b4_full := by
+  have hsupp := atom_logBin_supp 2 (by decide)
+  have hbd := scalar_bounds_all 2 (by decide)
+  have hb1 : BlockStage0 2 1 1 k2_s1_t0_b1 := by
+    obtain ⟨_, hrow, hfit, hget⟩ := c1_2_spec
+    rw [k2_s1_t0_b1_eq]; exact mkB1_0_sound (by decide) hsupp hrow hfit hget
+  have hb2 : BlockStage0 2 1 2 k2_s1_t0_b2 := by
+    rw [k2_s1_t0_b2_eq]; exact stage2_1D_sound (by decide) hsupp hbd hb1
+  refine stage4_1D_chunks_sound (by decide) hsupp hbd hb2 rfl fun c hc => ?_
+  have hn4 : nOutStage 2 4 = 2 := by decide
+  rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+  · unfold k2_s1_t0_b4_full; exact getD_pair_zero _ _ _
+  · unfold k2_s1_t0_b4_full; exact getD_pair_one _ _ _
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 0 in
+noncomputable def p10_val_raw : {xs : List (ℕ × ℕ) // xs = cond k2_s1_t0_m7.isEmpty []
+    ([combineStageMoms0 bp2.1 (k2_s1_t0_m1.getD 0 0, k2_s1_t0_m1.getD 1 0) (k2_s1_t0_m2.getD 0 0, k2_s1_t0_m2.getD 1 0) (k2_s1_t0_m3.getD 0 0, k2_s1_t0_m3.getD 1 0) (k2_s1_t0_m4.getD 0 0, k2_s1_t0_m4.getD 1 0) (k2_s1_t0_m5.getD 0 0, k2_s1_t0_m5.getD 1 0) (k2_s1_t0_m6.getD 0 0, k2_s1_t0_m6.getD 1 0) (k2_s1_t0_m7.getD 0 0, k2_s1_t0_m7.getD 1 0)])} := by
+  refine ⟨?v, ?h⟩; case h => reduce; rfl
+
+noncomputable def p10_val : List (ℕ × ℕ) := p10_val_raw.1
+
+theorem p10_val_emp : p10_val.isEmpty = false := by
+  rw [show p10_val = p10_val_raw.1 from rfl, p10_val_raw.2, k2_s1_t0_m7_emp, cond_false_eq]; rfl
+
+theorem p10_sound : PairSoundAt 2 1 0 p10_val := by
+  have hsupp := atom_logBin_supp 2 (by decide)
+  have hbd := scalar_bounds_all 2 (by decide)
+  have hb1 : BlockStage0 2 1 1 k2_s1_t0_b1 := by
+    obtain ⟨_, hrow, hfit, hget⟩ := c1_2_spec
+    rw [k2_s1_t0_b1_eq]; exact mkB1_0_sound (by decide) hsupp hrow hfit hget
+  have hb2 : BlockStage0 2 1 2 k2_s1_t0_b2 := by
+    rw [k2_s1_t0_b2_eq]; exact stage2_1D_sound (by decide) hsupp hbd hb1
+  have hb3 := k2_s1_t0_b3_sound
+  have hb4 := k2_s1_t0_b4_sound
+  have hb1_4_eq : [k2_s1_t0_b1_4_0.getD 0 0, k2_s1_t0_b1_4_1.getD 0 0] = coarsenTruncListZ 2 44 (Kchunk 2 / 4) (limStage 2 5) k2_s1_t0_b1 := by
+    refine coarsenTruncListZ_eq_of_chunks (by rw [hb1.1]; decide) (by simp; decide) fun c hc => ?_
+    have hn : nChunks (Kchunk 2 / 4) (limStage 2 5) = 2 := by decide
+    rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+    · rw [getD_cons_zero, k2_s1_t0_b1_4_0_eq]
+      exact getD_singleton_zero _ _
+    · rw [getD_cons_succ, getD_cons_zero, k2_s1_t0_b1_4_1_eq]
+      exact getD_singleton_zero _ _
+  have hb2_16_eq : [k2_s1_t0_b2_16_0.getD 0 0] = coarsenTruncListZ 4 44 (Kchunk 2 / 16) (limStage 2 6) k2_s1_t0_b2 := by
+    refine coarsenTruncListZ_eq_of_chunks (by rw [hb2.1]; decide) (by simp; decide) fun c hc => ?_
+    have hc0 : c = 0 := by (have : nChunks (Kchunk 2 / 16) (limStage 2 6) = 1 := by decide); omega
+    subst hc0
+    rw [getD_cons_zero, k2_s1_t0_b2_16_0_eq]
+    exact getD_singleton_zero _ _
+  have hb4_c0 : k2_s1_t0_b4_full.getD 0 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 4) 0 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 0) := by unfold k2_s1_t0_b4_full; exact getD_pair_zero _ _ _
+  have hb4_c1 : k2_s1_t0_b4_full.getD 1 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1) := by unfold k2_s1_t0_b4_full; exact getD_pair_one _ _ _
+  have hb3_c0 : k2_s1_t0_b3_full.getD 0 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 3) 0 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 0) := by unfold k2_s1_t0_b3_full; exact getD_pair_zero _ _ _
+  have hb4_4_eq : [(k2_s1_t0_s4_bun_0.getD 1 []).getD 0 0, (k2_s1_t0_s4_bun_1.getD 1 []).getD 0 0] = coarsenTruncListZ 2 44 (Kchunk 2 / 4) (limStage 2 5) k2_s1_t0_b4_full := by
+    refine coarsenTruncListZ_eq_of_chunks (by rw [hb4.1]; decide) (by simp; decide) fun c hc => ?_
+    have hn : nChunks (Kchunk 2 / 4) (limStage 2 5) = 2 := by decide
+    rcases (show c = 0 ∨ c = 1 by omega) with rfl | rfl
+    · rw [getD_pair_zero, k2_s1_t0_s4_bun_0_eq, ← hb4_c0]; dsimp only
+      rw [getD_quad_1]; exact getD_singleton_zero _ _
+    · rw [getD_pair_one, k2_s1_t0_s4_bun_1_eq, ← hb4_c1]; dsimp only
+      rw [getD_pair_one]; exact getD_singleton_zero _ _
+  have hb4_16_eq : [(k2_s1_t0_s4_bun_0.getD 2 []).getD 0 0] = coarsenTruncListZ 4 44 (Kchunk 2 / 16) (limStage 2 6) k2_s1_t0_b4_full := by
+    refine coarsenTruncListZ_eq_of_chunks (by rw [hb4.1]; decide) (by simp; decide) fun c hc => ?_
+    have hc0 : c = 0 := by (have : nChunks (Kchunk 2 / 16) (limStage 2 6) = 1 := by decide); omega
+    subst hc0
+    rw [getD_singleton_zero, k2_s1_t0_s4_bun_0_eq, ← hb4_c0]; dsimp only
+    rw [getD_quad_2, getD_singleton_zero]
+    exact b4_chunk_co16_of_co4_0 (by decide) (by decide) (hlt28_2 4 (by decide)) hb4
+  have hb4_64_eq : [(k2_s1_t0_s4_bun_0.getD 3 []).getD 0 0] = coarsenTruncListZ 6 44 (Kchunk 2 / 64) (limStage 2 7) k2_s1_t0_b4_full := by
+    refine coarsenTruncListZ_eq_of_chunks (by rw [hb4.1]; decide) (by simp; decide) fun c hc => ?_
+    have hc0 : c = 0 := by (have : nChunks (Kchunk 2 / 64) (limStage 2 7) = 1 := by decide); omega
+    subst hc0
+    rw [getD_singleton_zero, k2_s1_t0_s4_bun_0_eq, ← hb4_c0]; dsimp only
+    rw [getD_quad_3, getD_singleton_zero]
+    rw [b4_chunk_co16_of_co4_0 (by decide) (by decide) (hlt28_2 4 (by decide)) hb4]
+    exact b4_chunk_co64_of_co16_0 (by decide) (by decide) (hlt28_2 4 (by decide)) hb4
+  have hb3_64_eq : [(k2_s1_t0_s3_bun_0.getD 1 []).getD 0 0] = coarsenTruncListZ 6 44 (Kchunk 2 / 64) (limStage 2 7) k2_s1_t0_b3_full := by
+    refine coarsenTruncListZ_eq_of_chunks (by rw [hb3.1]; decide) (by simp; decide) fun c hc => ?_
+    have hc0 : c = 0 := by (have : nChunks (Kchunk 2 / 64) (limStage 2 7) = 1 := by decide); omega
+    subst hc0
+    rw [getD_singleton_zero, k2_s1_t0_s3_bun_0_eq, ← hb3_c0]; dsimp only
+    rw [getD_pair_one]; exact getD_singleton_zero _ _
+  have hb5 := stage5_1D_of_co_sound (by decide) hsupp hbd hb1 hb4 hb1_4_eq hb4_4_eq
+  have hb6 := stage6_1D_of_co_sound (by decide) hsupp hbd hb2 hb4 hb2_16_eq hb4_16_eq
+  have hb7 := stage7_1D_of_co_sound (by decide) hsupp hbd hb3 hb4 hb3_64_eq hb4_64_eq
+  have hm1 := stageMom0_sound (by decide) (by decide) hb1 (hlt28_2 1 (by decide))
+  have hm1' : (k2_s1_t0_m1.getD 0 0, k2_s1_t0_m1.getD 1 0) = stageMom0 2 1 k2_s1_t0_b1 := by
+    rw [k2_s1_t0_m1_eq]; unfold bindF; generalize stageMom0 2 1 k2_s1_t0_b1 = p; cases p; rfl
+  rw [← hm1'] at hm1
+  have hm2 := stageMom0_sound (by decide) (by decide) hb2 (hlt28_2 2 (by decide))
+  have hm2' : (k2_s1_t0_m2.getD 0 0, k2_s1_t0_m2.getD 1 0) = stageMom0 2 2 k2_s1_t0_b2 := by
+    rw [k2_s1_t0_m2_eq]; unfold bindF; generalize stageMom0 2 2 k2_s1_t0_b2 = p; cases p; rfl
+  rw [← hm2'] at hm2
+  have hm6 := stageMom0_sound (by decide) (by decide) hb6 (hlt28_2 6 (by decide))
+  have hm6' : (k2_s1_t0_m6.getD 0 0, k2_s1_t0_m6.getD 1 0) = stageMom0 2 6 (runStage6_0_of_co 2 [k2_s1_t0_b2_16_0.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 2 []).getD 0 0]) := by
+    rw [k2_s1_t0_m6_eq]; unfold bindF; generalize stageMom0 2 6 (runStage6_0_of_co 2 [k2_s1_t0_b2_16_0.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 2 []).getD 0 0]) = p; cases p; rfl
+  rw [← hm6'] at hm6
+  have hm7 := stageMom0_sound (by decide) (by decide) hb7 (hlt28_2 7 (by decide))
+  have hm7' : (k2_s1_t0_m7.getD 0 0, k2_s1_t0_m7.getD 1 0) = stageMom0 2 7 (runStage7_0_of_co 2 [(k2_s1_t0_s3_bun_0.getD 1 []).getD 0 0] [(k2_s1_t0_s4_bun_0.getD 3 []).getD 0 0]) := by
+    rw [k2_s1_t0_m7_eq]; unfold bindF; generalize stageMom0 2 7 (runStage7_0_of_co 2 [(k2_s1_t0_s3_bun_0.getD 1 []).getD 0 0] [(k2_s1_t0_s4_bun_0.getD 3 []).getD 0 0]) = p; cases p; rfl
+  rw [← hm7'] at hm7
+  have hpart3 : ∀ c < stageW0 2 3 false / KStage 2 3,
+      (([k2_s1_t0_s3_bun_0.getD 0 []] : List (List ℕ)).getD c []).getD 0 0 = (lowSumsChunk44 (KStage 2 3) (k2_s1_t0_b3_full.getD (c) 0)).1 ∧
+      (([k2_s1_t0_s3_bun_0.getD 0 []] : List (List ℕ)).getD c []).getD 1 0 = (lowSumsChunk44 (KStage 2 3) (k2_s1_t0_b3_full.getD (c) 0)).2 := by
+    intro c hc
+    have hc0 : c = 0 := by (have : stageW0 2 3 false / KStage 2 3 = 1 := by decide); omega
+    subst hc0
+    rw [getD_singleton_zero, k2_s1_t0_s3_bun_0_eq]
+    have h0 : k2_s1_t0_b3_full.getD 0 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 3) 0 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 0) := by unfold k2_s1_t0_b3_full; exact getD_pair_zero _ _ _
+    rw [h0]
+    generalize truncChunkZ 44 (Kchunk 2) (limStage 2 3) 0 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 0) = row0
+    dsimp only; rw [getD_pair_zero]
+    unfold streamChunk3Mom
+    rw [streamChunkMomLit_get0 _ _ _ _ _ (by decide), streamChunkMomLit_get1 _ _ _ _ _ (by decide)]
+    exact ⟨rfl, rfl⟩
+  have hrem3 : stageW0 2 3 false % KStage 2 3 ≠ 0 →
+      (k2_s1_t0_s3_mom_1).getD 2 0 = (lowSumsRem44 (KStage 2 3) (stageW0 2 3 false) (k2_s1_t0_b3_full.getD (stageW0 2 3 false / KStage 2 3) 0)).1 ∧
+      (k2_s1_t0_s3_mom_1).getD 3 0 = (lowSumsRem44 (KStage 2 3) (stageW0 2 3 false) (k2_s1_t0_b3_full.getD (stageW0 2 3 false / KStage 2 3) 0)).2 := by
+    intro _; have hdiv : stageW0 2 3 false / KStage 2 3 = 1 := by decide
+    have h1 : k2_s1_t0_b3_full.getD 1 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1) := by unfold k2_s1_t0_b3_full; exact getD_pair_one _ _ _
+    rw [hdiv, k2_s1_t0_s3_mom_1_eq, h1]; generalize truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1) = row1
+    unfold streamChunk3Mom
+    rw [streamChunkMomLit_get2 _ _ _ _ _ (by decide), streamChunkMomLit_get3 _ _ _ _ _ (by decide)]
+    exact ⟨rfl, rfl⟩
+  have hwin3 : (k2_s1_t0_s3_mom_1).getD 4 0 =
+      (if evalStageMom44PairSplitLen 2 3 = 0 then 0
+       else
+         let K := KStage 2 3
+         let start := stageW0 2 3 false
+         let c0 := start / K
+         let c1 := (start + evalStageMom44PairSplitLen 2 3 - 1) / K
+         ((List.range (c1 + 1 - c0)).map fun i =>
+           extractWinSeg44to30 K start (evalStageMom44PairSplitLen 2 3) (c0 + i) (k2_s1_t0_b3_full.getD ((c0 + i)) 0)).sum) := by
+    have hlen0 : evalStageMom44PairSplitLen 2 3 ≠ 0 := by decide
+    have hc0 : stageW0 2 3 false / KStage 2 3 = 1 := by decide
+    have hc1 : (stageW0 2 3 false + evalStageMom44PairSplitLen 2 3 - 1) / KStage 2 3 = 1 := by decide
+    rw [if_neg hlen0]; dsimp only
+    rw [hc0, hc1, show (1 + 1 - 1 : ℕ) = 1 from rfl, sum_map_range_one]
+    rw [Nat.add_zero]
+    have h1 : k2_s1_t0_b3_full.getD 1 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1) := by unfold k2_s1_t0_b3_full; exact getD_pair_one _ _ _
+    rw [k2_s1_t0_s3_mom_1_eq, h1]; generalize truncChunkZ 44 (Kchunk 2) (limStage 2 3) 1 (chunkMulAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 3) k2_s1_t0_b2) k2_s1_t0_b1 1) = row1
+    rw [streamChunk3Mom, streamChunkMomLit_get4]
+  have hm3 := stageMom0SideSplitPre_sound (by decide) (by decide) (by decide) hb3 (hlt28_2 3 (by decide)) hpart3 hrem3 hwin3
+  dsimp only at hm3
+  have hm3_F : k2_s1_t0_m3.getD 0 0 =
+      evalStageMom44SideSplit 2 3 false
+        (lowSumsRange44to30FromPre (KStage 2 3) (stageW0 2 3 false) [k2_s1_t0_s3_bun_0.getD 0 []] ((k2_s1_t0_s3_mom_1).getD 2 0) ((k2_s1_t0_s3_mom_1).getD 3 0)).1
+        (lowSumsRange44to30FromPre (KStage 2 3) (stageW0 2 3 false) [k2_s1_t0_s3_bun_0.getD 0 []] ((k2_s1_t0_s3_mom_1).getD 2 0) ((k2_s1_t0_s3_mom_1).getD 3 0)).2
+        ((k2_s1_t0_s3_mom_1).getD 4 0) := by
+    rw [k2_s1_t0_m3_eq]; exact getD_pair_zero _ _ _
+  have hm3_T : k2_s1_t0_m3.getD 1 0 =
+      evalStageMom44SideSplit 2 3 true
+        (lowSumsRange44to30FromPre (KStage 2 3) (stageW0 2 3 false) [k2_s1_t0_s3_bun_0.getD 0 []] ((k2_s1_t0_s3_mom_1).getD 2 0) ((k2_s1_t0_s3_mom_1).getD 3 0)).1
+        (lowSumsRange44to30FromPre (KStage 2 3) (stageW0 2 3 false) [k2_s1_t0_s3_bun_0.getD 0 []] ((k2_s1_t0_s3_mom_1).getD 2 0) ((k2_s1_t0_s3_mom_1).getD 3 0)).2
+        ((k2_s1_t0_s3_mom_1).getD 4 0) := by
+    rw [k2_s1_t0_m3_eq]; exact getD_pair_one _ _ _
+  rw [← hm3_F, ← hm3_T] at hm3
+  have hpart4 : ∀ c < stageW0 2 4 false / KStage 2 4,
+      (([k2_s1_t0_s4_bun_0.getD 0 []] : List (List ℕ)).getD c []).getD 0 0 = (lowSumsChunk44 (KStage 2 4) (k2_s1_t0_b4_full.getD (c) 0)).1 ∧
+      (([k2_s1_t0_s4_bun_0.getD 0 []] : List (List ℕ)).getD c []).getD 1 0 = (lowSumsChunk44 (KStage 2 4) (k2_s1_t0_b4_full.getD (c) 0)).2 := by
+    intro c hc
+    have hc0 : c = 0 := by (have : stageW0 2 4 false / KStage 2 4 = 1 := by decide); omega
+    subst hc0
+    rw [getD_singleton_zero, k2_s1_t0_s4_bun_0_eq]
+    have h0 : k2_s1_t0_b4_full.getD 0 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 4) 0 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 0) := by unfold k2_s1_t0_b4_full; exact getD_pair_zero _ _ _
+    rw [h0]
+    generalize truncChunkZ 44 (Kchunk 2) (limStage 2 4) 0 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 0) = row0
+    dsimp only; rw [getD_quad_0]
+    unfold streamChunk4Mom
+    rw [streamChunkMomLit_get0 _ _ _ _ _ (by decide), streamChunkMomLit_get1 _ _ _ _ _ (by decide)]
+    exact ⟨rfl, rfl⟩
+  have hrem4 : stageW0 2 4 false % KStage 2 4 ≠ 0 →
+      (k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0 = (lowSumsRem44 (KStage 2 4) (stageW0 2 4 false) (k2_s1_t0_b4_full.getD (stageW0 2 4 false / KStage 2 4) 0)).1 ∧
+      (k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0 = (lowSumsRem44 (KStage 2 4) (stageW0 2 4 false) (k2_s1_t0_b4_full.getD (stageW0 2 4 false / KStage 2 4) 0)).2 := by
+    intro _; have hdiv : stageW0 2 4 false / KStage 2 4 = 1 := by decide
+    have h1 : k2_s1_t0_b4_full.getD 1 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1) := by unfold k2_s1_t0_b4_full; exact getD_pair_one _ _ _
+    rw [hdiv, k2_s1_t0_s4_bun_1_eq, h1]; generalize truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1) = row1; dsimp only; rw [getD_pair_zero]
+    unfold streamChunk4Mom
+    rw [streamChunkMomLit_get2 _ _ _ _ _ (by decide), streamChunkMomLit_get3 _ _ _ _ _ (by decide)]
+    exact ⟨rfl, rfl⟩
+  have hwin4 : (k2_s1_t0_s4_bun_1.getD 0 []).getD 4 0 =
+      (if evalStageMom44PairSplitLen 2 4 = 0 then 0
+       else
+         let K := KStage 2 4
+         let start := stageW0 2 4 false
+         let c0 := start / K
+         let c1 := (start + evalStageMom44PairSplitLen 2 4 - 1) / K
+         ((List.range (c1 + 1 - c0)).map fun i =>
+           extractWinSeg44to30 K start (evalStageMom44PairSplitLen 2 4) (c0 + i) (k2_s1_t0_b4_full.getD ((c0 + i)) 0)).sum) := by
+    have hlen0 : evalStageMom44PairSplitLen 2 4 ≠ 0 := by decide
+    have hc0 : stageW0 2 4 false / KStage 2 4 = 1 := by decide
+    have hc1 : (stageW0 2 4 false + evalStageMom44PairSplitLen 2 4 - 1) / KStage 2 4 = 1 := by decide
+    rw [if_neg hlen0]; dsimp only
+    rw [hc0, hc1, show (1 + 1 - 1 : ℕ) = 1 from rfl, sum_map_range_one]
+    rw [Nat.add_zero]
+    have h1 : k2_s1_t0_b4_full.getD 1 0 = truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1) := by unfold k2_s1_t0_b4_full; exact getD_pair_one _ _ _
+    rw [k2_s1_t0_s4_bun_1_eq, h1]; generalize truncChunkZ 44 (Kchunk 2) (limStage 2 4) 1 (chunkSqAtZ 44 (Kchunk 2) (truncChunksZ 44 (Kchunk 2) (limStage 2 4) k2_s1_t0_b2) 1) = row1; dsimp only; rw [getD_pair_zero]
+    rw [streamChunk4Mom, streamChunkMomLit_get4]
+  have hm4 := stageMom0SideSplitPre_sound (by decide) (by decide) (by decide) hb4 (hlt28_2 4 (by decide)) hpart4 hrem4 hwin4
+  dsimp only at hm4
+  have hm4_F : k2_s1_t0_m4.getD 0 0 =
+      evalStageMom44SideSplit 2 4 false
+        (lowSumsRange44to30FromPre (KStage 2 4) (stageW0 2 4 false) [k2_s1_t0_s4_bun_0.getD 0 []] ((k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0) ((k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0)).1
+        (lowSumsRange44to30FromPre (KStage 2 4) (stageW0 2 4 false) [k2_s1_t0_s4_bun_0.getD 0 []] ((k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0) ((k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0)).2
+        ((k2_s1_t0_s4_bun_1.getD 0 []).getD 4 0) := by
+    rw [k2_s1_t0_m4_eq]; exact getD_pair_zero _ _ _
+  have hm4_T : k2_s1_t0_m4.getD 1 0 =
+      evalStageMom44SideSplit 2 4 true
+        (lowSumsRange44to30FromPre (KStage 2 4) (stageW0 2 4 false) [k2_s1_t0_s4_bun_0.getD 0 []] ((k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0) ((k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0)).1
+        (lowSumsRange44to30FromPre (KStage 2 4) (stageW0 2 4 false) [k2_s1_t0_s4_bun_0.getD 0 []] ((k2_s1_t0_s4_bun_1.getD 0 []).getD 2 0) ((k2_s1_t0_s4_bun_1.getD 0 []).getD 3 0)).2
+        ((k2_s1_t0_s4_bun_1.getD 0 []).getD 4 0) := by
+    rw [k2_s1_t0_m4_eq]; exact getD_pair_one _ _ _
+  rw [← hm4_F, ← hm4_T] at hm4
+  set b5 := runStage5_0_of_co 2 [k2_s1_t0_b1_4_0.getD 0 0, k2_s1_t0_b1_4_1.getD 0 0] [(k2_s1_t0_s4_bun_0.getD 1 []).getD 0 0, (k2_s1_t0_s4_bun_1.getD 1 []).getD 0 0]
+  have hpart5 : ∀ c < stageW0 2 5 false / KStage 2 5,
+      ((([] : List (List ℕ)).getD c []).getD 0 0 = (lowSumsChunk44 (KStage 2 5) (b5.getD (c) 0)).1 ∧
+       (([] : List (List ℕ)).getD c []).getD 1 0 = (lowSumsChunk44 (KStage 2 5) (b5.getD (c) 0)).2) := by
+    intro c hc; (have hdiv0 : stageW0 2 5 false / KStage 2 5 = 0 := by decide); omega
+  have hrem5 : stageW0 2 5 false % KStage 2 5 ≠ 0 →
+      (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).1 =
+        (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (stageW0 2 5 false / KStage 2 5) 0)).1 ∧
+      (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).2 =
+        (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (stageW0 2 5 false / KStage 2 5) 0)).2 := by
+    intro _; have hdiv0 : stageW0 2 5 false / KStage 2 5 = 0 := by decide
+    rw [hdiv0]; exact ⟨rfl, rfl⟩
+  have hwin5 : extractWinSeg44to30 (KStage 2 5) (stageW0 2 5 false) (evalStageMom44PairSplitLen 2 5) 0 (b5.getD (0) 0) +
+      extractWinSeg44to30 (KStage 2 5) (stageW0 2 5 false) (evalStageMom44PairSplitLen 2 5) 1 (b5.getD (1) 0) =
+      (if evalStageMom44PairSplitLen 2 5 = 0 then 0
+       else
+         let K := KStage 2 5
+         let start := stageW0 2 5 false
+         let c0 := start / K
+         let c1 := (start + evalStageMom44PairSplitLen 2 5 - 1) / K
+         ((List.range (c1 + 1 - c0)).map fun i =>
+           extractWinSeg44to30 K start (evalStageMom44PairSplitLen 2 5) (c0 + i) (b5.getD ((c0 + i)) 0)).sum) := by
+    have hlen0 : evalStageMom44PairSplitLen 2 5 ≠ 0 := by decide
+    have hc0 : stageW0 2 5 false / KStage 2 5 = 0 := by decide
+    have hc1 : (stageW0 2 5 false + evalStageMom44PairSplitLen 2 5 - 1) / KStage 2 5 = 1 := by decide
+    rw [if_neg hlen0]; dsimp only
+    rw [hc0, hc1, show (1 + 1 - 0 : ℕ) = 2 from rfl, sum_map_range_two]
+  have hm5 := stageMom0SideSplitPre_sound (by decide) (by decide) (by decide) hb5 (hlt28_2 5 (by decide)) hpart5 hrem5 hwin5
+  dsimp only at hm5
+  have hm5_F : k2_s1_t0_m5.getD 0 0 =
+      evalStageMom44SideSplit 2 5 false
+        (lowSumsRange44to30FromPre (KStage 2 5) (stageW0 2 5 false) [] (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).1 (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).2).1
+        (lowSumsRange44to30FromPre (KStage 2 5) (stageW0 2 5 false) [] (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).1 (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).2).2
+        (extractWinSeg44to30 (KStage 2 5) (stageW0 2 5 false) (evalStageMom44PairSplitLen 2 5) 0 (b5.getD (0) 0) +
+         extractWinSeg44to30 (KStage 2 5) (stageW0 2 5 false) (evalStageMom44PairSplitLen 2 5) 1 (b5.getD (1) 0)) := by
+    rw [k2_s1_t0_m5_eq]; dsimp only [b5]; exact getD_pair_zero _ _ _
+  have hm5_T : k2_s1_t0_m5.getD 1 0 =
+      evalStageMom44SideSplit 2 5 true
+        (lowSumsRange44to30FromPre (KStage 2 5) (stageW0 2 5 false) [] (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).1 (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).2).1
+        (lowSumsRange44to30FromPre (KStage 2 5) (stageW0 2 5 false) [] (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).1 (lowSumsRem44 (KStage 2 5) (stageW0 2 5 false) (b5.getD (0) 0)).2).2
+        (extractWinSeg44to30 (KStage 2 5) (stageW0 2 5 false) (evalStageMom44PairSplitLen 2 5) 0 (b5.getD (0) 0) +
+         extractWinSeg44to30 (KStage 2 5) (stageW0 2 5 false) (evalStageMom44PairSplitLen 2 5) 1 (b5.getD (1) 0)) := by
+    rw [k2_s1_t0_m5_eq]; dsimp only [b5]; exact getD_pair_one _ _ _
+  rw [← hm5_F, ← hm5_T] at hm5
+  have hp := combineStageMoms0_sound (by decide) hsupp hm1 hm2 hm3 hm4 hm5 hm6 hm7 hlt28_2
+  rw [show p10_val = p10_val_raw.1 from rfl, p10_val_raw.2, k2_s1_t0_m7_emp, cond_false_eq, bp2.2]
+  exact hp
+
+end Ap2PowK2T0s1
+end

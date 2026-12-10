@@ -1,0 +1,11 @@
+{
+  "id": "sector",
+  "title": {
+    "zh": "参数分区",
+    "en": "Parameter sectors"
+  },
+  "description": {
+    "zh": "按原方程覆盖各参数区。 见 research/notes/tfc-sector.md。",
+    "en": "Cover the parameter sectors for the original equation. See research/notes/tfc-sector.md."
+  }
+}

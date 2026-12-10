@@ -1,0 +1,11 @@
+{
+  "id": "q4",
+  "title": {
+    "zh": "四次端点的单点全局比较",
+    "en": "Fixed-tuple comparison at the quartic endpoint"
+  },
+  "description": {
+    "zh": "在完整能量和真实约束下比较所有候选。单点认证及扫描分别见 tfc-main-single-point.md 和 tfc-main-scan.md。 见 research/notes/tfc-q4.md。",
+    "en": "Compare all candidates with the full energy and the original constraints. See the fixed-tuple and numerical-scan notes for two complementary community streams. See research/notes/tfc-q4.md."
+  }
+}

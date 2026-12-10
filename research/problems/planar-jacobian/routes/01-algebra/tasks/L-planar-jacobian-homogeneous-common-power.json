@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-homogeneous-common-power",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/1401.1784",
+  "plain_statement": {
+    "zh": "齐次式的零雅可比与共同幂底",
+    "en": "Common power base for homogeneous forms of zero Jacobian"
+  },
+  "brief": {
+    "zh": "对应预研 03。结论在原系数域中给出，分别保留两个比例常数。可用 Euler 公式、去齐次以及二元多项式环的唯一分解。",
+    "en": "Keep both scalar factors in the original field. Use Euler's formula, dehomogenization and unique factorization in the bivariate polynomial ring."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ (P Q : A) (m n : ℕ), 0 < m → 0 < n →\n    P ≠ 0 → Q ≠ 0 → P.IsHomogeneous m → Q.IsHomogeneous n → J P Q = 0 →\n    ∃ (H : A) (a b : k), H ≠ 0 ∧ H.IsHomogeneous (Nat.gcd m n) ∧\n      a ≠ 0 ∧ b ≠ 0 ∧ P = MvPolynomial.C a * H ^ (m / Nat.gcd m n) ∧\n      Q = MvPolynomial.C b * H ^ (n / Nat.gcd m n)"
+}

@@ -1,0 +1,501 @@
+import Mathlib
+import Conjectures.Goldbach.KcShiftCor114SizeXShiftV2.Minor.Transfer.Size
+import Conjectures.Goldbach.KcTargetThm26BilinearV2.Minor.Fiber
+
+/-!
+# Uniform-in-N moment transfer (`MinTransferXStmt`)
+
+Proves `KcShift148.Minor.minTransferX : KcShift148.Minor.MinTransferXStmt` with both `C'`
+and `x₀` completely independent of `N`. The divisor factor `τ(|N|)^3` from `fiberEquiShift`
+is absorbed into `x^(-δ/8)` via `divisors_completion_loss` at `ε = δ / 48`, leaving
+`K^3 * x^(-δ/16) ≤ K^3 * x^(-c₀)` with `c₀ = δ / 64` and `δ = 1 / 20`.
+-/
+
+namespace KcShift148.Minor.Tr
+
+open scoped BigOperators
+open Classical
+open ChowlaMT (distInt r_rel Pset Sg repIdx apOf bpOf boxSet toNat2 bigBox cellBox
+  mixedCells mixed1D testAgree grid_transfer combine_bound kappa_bounds)
+
+/-! ## M1. Eventual inequalities -/
+
+theorem ev_rpow (a p q : ℝ) (hpq : p < q) :
+    ∀ᶠ u : ℝ in Filter.atTop, a * u ^ p ≤ u ^ q := by
+  filter_upwards [Filter.eventually_gt_atTop 0,
+    (tendsto_rpow_atTop (by linarith : (0 : ℝ) < q - p)).eventually_ge_atTop a] with u hu ha
+  have h : u ^ q = u ^ (q - p) * u ^ p := by rw [← Real.rpow_add hu]; congr 1; ring
+  rw [h]
+  exact mul_le_mul_of_nonneg_right ha (Real.rpow_nonneg hu.le _)
+
+theorem final_core (c₀ C₀ E ϱ σ H u R : ℝ) (hc₀ : 0 < c₀) (hC₀ : 0 < C₀) (hE : 0 < E)
+    (hϱ0 : 0 ≤ ϱ) (hϱ1 : ϱ < 1) (hH : 0 < H) (hHu : Real.log H = u) (hu1 : 1 ≤ u)
+    (g4 : 64 * u ^ σ ≤ c₀ * u)
+    (g5 : 2 * E * (2 / (1 - ϱ)) * u ^ (ϱ + (1 - ϱ) / 2) ≤ c₀ * u / 32)
+    (g6 : Real.log (15 + 9 * C₀) ≤ c₀ * u / 32) (hR0 : 0 ≤ R) (hR : R ≤ u ^ ϱ) :
+    Real.exp (u ^ σ) ≤ (⌈H ^ (c₀ / 4)⌉₊ : ℝ) ∧ Real.exp (u ^ σ) ≤ H ^ c₀ ∧
+    Real.exp (u ^ σ) * Real.exp (u ^ σ) *
+      (15 * Real.exp (u ^ σ) / (⌈H ^ (c₀ / 4)⌉₊ : ℝ) +
+        ((⌈H ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₀ * Real.exp (u ^ σ) ^ 5 * H ^ (-c₀))) ≤
+      u ^ (-(2 * R) * E) := by
+  have hu0 : 0 < u := by linarith
+  have hσ0 : 0 ≤ u ^ σ := Real.rpow_nonneg hu0.le _
+  have hT : H ^ (c₀ / 4) = Real.exp (u * (c₀ / 4)) := by rw [Real.rpow_def_of_pos hH, hHu]
+  have hHc : H ^ (-c₀) = Real.exp (u * (-c₀)) := by rw [Real.rpow_def_of_pos hH, hHu]
+  have hH1 : H ^ c₀ = Real.exp (u * c₀) := by rw [Real.rpow_def_of_pos hH, hHu]
+  have hc0u : 0 ≤ c₀ * u := by positivity
+  have hΛX : Real.exp (u ^ σ) ≤ H ^ (c₀ / 4) := by
+    rw [hT]; apply Real.exp_le_exp.mpr; nlinarith
+  refine ⟨hΛX.trans (Nat.le_ceil _), ?_, ?_⟩
+  · rw [hH1]; apply Real.exp_le_exp.mpr; nlinarith
+  obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ, Λ = Real.exp (u ^ σ) := ⟨_, rfl⟩
+  obtain ⟨X, hXd⟩ : ∃ X : ℝ, X = H ^ (c₀ / 4) := ⟨_, rfl⟩
+  rw [← hΛ, ← hXd]
+  rw [← hΛ, ← hXd] at hΛX
+  have hΛ1 : 1 ≤ Λ := by rw [hΛ]; exact Real.one_le_exp hσ0
+  have hX1 : 1 ≤ X := hΛ1.trans hΛX
+  have hX0 : 0 < X := by linarith
+  have hHX : H ^ (-c₀) * X ^ 4 = 1 := by
+    rw [hHc, hXd, hT, ← Real.exp_nat_mul, ← Real.exp_add]
+    norm_num
+    ring_nf
+  have hHc0 : 0 ≤ H ^ (-c₀) := by rw [hHc]; exact (Real.exp_pos _).le
+  set Ng : ℝ := (⌈X⌉₊ : ℝ) with hNg
+  have hNg1 : X ≤ Ng := Nat.le_ceil _
+  have hNg2 : Ng < X + 1 := Nat.ceil_lt_add_one hX0.le
+  have hNg0 : 0 < Ng := by linarith
+  have ht1 : 15 * Λ / Ng ≤ 15 * Λ / X := by
+    apply div_le_div_of_nonneg_left (by positivity) hX0 hNg1
+  have hN3 : Ng ^ 3 + 1 ≤ 9 * X ^ 3 := by
+    have h2 : Ng ≤ 2 * X := by linarith
+    have h3 : Ng ^ 3 ≤ (2 * X) ^ 3 := pow_le_pow_left₀ hNg0.le h2 3
+    have h4 : 1 ≤ X ^ 3 := one_le_pow₀ hX1
+    nlinarith
+  have ht2 : (Ng ^ 3 + 1) * (C₀ * Λ ^ 5 * H ^ (-c₀)) ≤ 9 * C₀ * Λ ^ 5 / X := by
+    have hC5 : 0 ≤ C₀ * Λ ^ 5 * H ^ (-c₀) := by positivity
+    calc (Ng ^ 3 + 1) * (C₀ * Λ ^ 5 * H ^ (-c₀)) ≤ 9 * X ^ 3 * (C₀ * Λ ^ 5 * H ^ (-c₀)) :=
+          mul_le_mul_of_nonneg_right hN3 hC5
+      _ = 9 * C₀ * Λ ^ 5 / X := by
+          field_simp
+          linear_combination hHX
+  have hsum : Λ * Λ * (15 * Λ / Ng + (Ng ^ 3 + 1) * (C₀ * Λ ^ 5 * H ^ (-c₀))) ≤
+      (15 + 9 * C₀) * Λ ^ 7 / X := by
+    have hΛ3 : Λ ^ 3 ≤ Λ ^ 7 := pow_le_pow_right₀ hΛ1 (by norm_num)
+    calc Λ * Λ * (15 * Λ / Ng + (Ng ^ 3 + 1) * (C₀ * Λ ^ 5 * H ^ (-c₀))) ≤
+          Λ * Λ * (15 * Λ / X + 9 * C₀ * Λ ^ 5 / X) := by
+          apply mul_le_mul_of_nonneg_left (add_le_add ht1 ht2) (by positivity)
+      _ = (15 * Λ ^ 3 + 9 * C₀ * Λ ^ 7) / X := by field_simp
+      _ ≤ (15 * Λ ^ 7 + 9 * C₀ * Λ ^ 7) / X := by gcongr
+      _ = (15 + 9 * C₀) * Λ ^ 7 / X := by ring
+  refine hsum.trans ?_
+  rw [div_le_iff₀ hX0]
+  have hlogu : 0 ≤ Real.log u := Real.log_nonneg hu1
+  have hε : 0 < (1 - ϱ) / 2 := by linarith
+  have hlog := Real.log_le_rpow_div hu0.le hε
+  have hRlog : 2 * R * E * Real.log u ≤ c₀ * u / 32 := by
+    have h1 : 2 * R * E * Real.log u ≤ 2 * E * u ^ ϱ * (u ^ ((1 - ϱ) / 2) / ((1 - ϱ) / 2)) := by
+      have := mul_le_mul hR hlog hlogu (Real.rpow_nonneg hu0.le _)
+      nlinarith
+    have h2 : 2 * E * u ^ ϱ * (u ^ ((1 - ϱ) / 2) / ((1 - ϱ) / 2)) =
+        2 * E * (2 / (1 - ϱ)) * u ^ (ϱ + (1 - ϱ) / 2) := by
+      rw [Real.rpow_add hu0]
+      field_simp
+    linarith
+  have hlhs : (15 + 9 * C₀) * Λ ^ 7 = Real.exp (Real.log (15 + 9 * C₀) + 7 * u ^ σ) := by
+    rw [Real.exp_add, Real.exp_log (by positivity), hΛ, ← Real.exp_nat_mul]
+    norm_num
+  have hrhs : u ^ (-(2 * R) * E) * X = Real.exp (Real.log u * (-(2 * R) * E) + u * (c₀ / 4)) := by
+    rw [Real.exp_add, Real.rpow_def_of_pos hu0, hXd, hT]
+  rw [hlhs, hrhs]
+  apply Real.exp_le_exp.mpr
+  nlinarith
+
+/-! ## M2. The uniform-in-N main assembly -/
+
+theorem rpow_mono_aux {x m a : ℝ} (hx : 1 ≤ x) (hm : 0 < m) (h : x ^ a ≤ m) (b : ℝ) (hb : 0 ≤ b) :
+    x ^ (a * b) ≤ m ^ b := by
+  rw [Real.rpow_mul (by linarith)]
+  exact Real.rpow_le_rpow (Real.rpow_nonneg (by linarith) _) h hb
+
+set_option maxHeartbeats 4000000 in
+theorem main_def (θ₂ ι ϱ δ : ℝ) (k : ℕ) (E : ℝ)
+    (hθ0 : 0 < θ₂) (hθ1 : θ₂ < 1 / 2) (hι : 0 < ι) (hϱι : θ₂ + ι < ϱ) (hϱ1 : ϱ < 1 - θ₂)
+    (hδ0 : 0 < δ) (hk : 1 ≤ k) (hE : 0 < E) :
+    ∃ C : ℝ, 0 < C ∧ ∃ L₁ : ℝ, ∀ P : Prm, P.θ₂ = θ₂ → P.ι = ι → P.ϱ = ϱ → P.δ = δ →
+      P.k = k → Hyp P → L₁ ≤ Lg P →
+      ‖T_R P / (((P.D : ℝ) * (P.Y : ℝ) * (P.M : ℝ) * (P.N₀ : ℝ)) : ℂ) - avgM P‖ ≤
+        C * (Lg P) ^ (-(2 * (RR P : ℝ)) * E) := by
+  obtain ⟨C₀, hC₀, hcell⟩ := cell_count_bound
+  obtain ⟨K, hK, hdiv⟩ :=
+    MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry.divisors_completion_loss
+      (ε := δ / 48) (by positivity)
+  set C₁ : ℝ := C₀ * K ^ 3 with hC₁
+  have hC₁0 : 0 < C₁ := by positivity
+  set c₀ : ℝ := δ / 64 with hc₀
+  have hc₀0 : 0 < c₀ := by positivity
+  set σ : ℝ := (1 + ϱ + θ₂) / 2 with hσ
+  set A : ℝ := 2 ^ k + 300000 * (k : ℝ) with hA
+  have hϱ1' : ϱ < 1 := by linarith
+  have hev : ∀ᶠ u : ℝ in Filter.atTop, Real.exp 20 ≤ u ∧
+      240 ≤ u ∧
+      (4 / θ₂) * u ^ (θ₂ / 2) ≤ u ^ θ₂ ∧
+      (6 * (k : ℝ) * A) * u ^ (ϱ + θ₂) ≤ u ^ σ ∧
+      (64 / c₀) * u ^ σ ≤ u ^ (1 : ℝ) ∧
+      (32 / c₀ * (2 * E * (2 / (1 - ϱ)))) * u ^ (ϱ + (1 - ϱ) / 2) ≤ u ^ (1 : ℝ) ∧
+      32 / c₀ * Real.log (15 + 9 * C₁) ≤ u :=
+    (Filter.eventually_ge_atTop _).and ((Filter.eventually_ge_atTop _).and
+      ((ev_rpow _ _ _ (by linarith)).and ((ev_rpow _ _ _ (by linarith)).and
+        ((ev_rpow _ _ _ (by linarith)).and ((ev_rpow _ _ _ (by linarith)).and
+          (Filter.eventually_ge_atTop _))))))
+  obtain ⟨L₀, hL₀⟩ := Filter.eventually_atTop.mp hev
+  refine ⟨1, one_pos, L₀, ?_⟩
+  intro P hθ hιP hϱ hPδ hPk hP hLP
+  obtain ⟨g1, g240, g2, g3, g4, g5, g6⟩ := hL₀ (Lg P) hLP
+  set u := Lg P with hu
+  rw [Real.rpow_one] at g4 g5
+  have hu1 : 1 < u := Lg_pos P hP
+  have hu0 : 0 < u := by linarith
+  have hxpos : (0 : ℝ) < P.x := by linarith [hP.hx]
+  have hx1 : (1 : ℝ) ≤ P.x := by linarith [hP.hx]
+  -- Uniform-in-N lower bound for VmassX
+  have h40 : 40 ≤ P.lam 1 := by
+    have hl : 20 ≤ Real.log u := by
+      rw [Real.le_log_iff_exp_le hu0]; exact g1
+    have := hP.hlam1
+    change 2 * Real.log u ≤ P.lam 1 at this
+    linarith
+  have hsmall : 2 * u * Real.exp (-P.lam 1) ≤ 1 / 120 := by
+    have hlam_ge : 2 * Real.log u ≤ P.lam 1 := hP.hlam1
+    have hexp : Real.exp (-P.lam 1) ≤ (1 : ℝ) / u ^ 2 := by
+      calc Real.exp (-P.lam 1)
+          ≤ Real.exp (-(2 * Real.log u)) := Real.exp_le_exp.mpr (by linarith)
+        _ = (Real.exp (2 * Real.log u))⁻¹ := Real.exp_neg _
+        _ = (u ^ 2)⁻¹ := by
+            rw [show (2 : ℝ) * Real.log u = ((2 : ℕ) : ℝ) * Real.log u by norm_num,
+              Real.exp_nat_mul, Real.exp_log hu0]
+        _ = 1 / u ^ 2 := (one_div _).symm
+    calc 2 * u * Real.exp (-P.lam 1)
+        ≤ 2 * u * (1 / u ^ 2) := mul_le_mul_of_nonneg_left hexp (by positivity)
+      _ = 2 / u := by field_simp [hu0.ne']
+      _ ≤ 2 / 240 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) g240
+      _ = 1 / 120 := by norm_num
+  have hV := Vp_lower P hP h40 hsmall
+  -- Sizes
+  have hsig : sig P = σ := by unfold sig; rw [hϱ, hθ]
+  have hAb : Abig P = A := by unfold Abig; rw [hPk]
+  have hbig : 6 * (P.k : ℝ) * Abig P * u ^ (P.ϱ + P.θ₂) ≤ u ^ (sig P) := by
+    rw [hsig, hAb, hPk, hϱ, hθ]; exact g3
+  have hLam := exp_le_Lam P hP hbig
+  have hJT : (JJ P : ℝ) + 1 ≤ Real.exp (1 * Tsz P) := by
+    have hJ := JJ_le P hP
+    have hι1 : P.ι ≤ 1 := by linarith [hP.hθ0, hP.hϱι, hP.hϱ1]
+    have hJu : (JJ P : ℝ) ≤ u := hJ.trans (by
+      have := Real.rpow_le_rpow_of_exponent_le hu1.le hι1
+      rwa [Real.rpow_one] at this)
+    have hJ1 : 0 < (JJ P : ℝ) + 1 := by positivity
+    have hlog := Real.log_le_rpow_div hJ1.le (by linarith : (0 : ℝ) < θ₂ / 2)
+    have h2u : (JJ P : ℝ) + 1 ≤ 2 * u := by linarith
+    have hp : ((JJ P : ℝ) + 1) ^ (θ₂ / 2) ≤ (2 * u) ^ (θ₂ / 2) :=
+      Real.rpow_le_rpow hJ1.le h2u (by linarith)
+    have h2 : (2 * u) ^ (θ₂ / 2) ≤ 2 * u ^ (θ₂ / 2) := by
+      rw [Real.mul_rpow (by norm_num) hu0.le]
+      have : (2 : ℝ) ^ (θ₂ / 2) ≤ 2 ^ (1 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith [hP.hθ1, hθ])
+      rw [Real.rpow_one] at this
+      exact mul_le_mul_of_nonneg_right this (Real.rpow_nonneg hu0.le _)
+    have hT : u ^ θ₂ ≤ 1 * Tsz P := by
+      have hk1 : (1 : ℝ) ≤ P.k := by exact_mod_cast hP.hk
+      have h0 : 0 ≤ u ^ θ₂ := Real.rpow_nonneg hu0.le _
+      unfold Tsz
+      rw [hθ, ← hu]
+      nlinarith
+    have hlogJ : Real.log ((JJ P : ℝ) + 1) ≤ 1 * Tsz P := by
+      have e : ((JJ P : ℝ) + 1) ^ (θ₂ / 2) / (θ₂ / 2) ≤ (4 / θ₂) * u ^ (θ₂ / 2) := by
+        rw [div_le_iff₀ (by linarith)]
+        have : (4 / θ₂) * u ^ (θ₂ / 2) * (θ₂ / 2) = 2 * u ^ (θ₂ / 2) := by
+          field_simp; ring
+        rw [this]
+        linarith
+      linarith
+    calc (JJ P : ℝ) + 1 = Real.exp (Real.log ((JJ P : ℝ) + 1)) := (Real.exp_log hJ1).symm
+      _ ≤ Real.exp (1 * Tsz P) := Real.exp_le_exp.mpr hlogJ
+  have hW : WtB P ≤ Lam P := (size_Wt P hP hJT).trans hLam
+  have hX : XB P ≤ Lam P := (size_XB P hP).trans hLam
+  have hNm : NminB P ≤ Lam P := (size_Nmin P hP).trans hLam
+  have hG : ((GamNZ P).card : ℝ) ≤ Lam P := by
+    have h1 : ((GamNZ P).card : ℝ) ≤
+        (((Gn P + 1) * (8 * P.D * P.Y * Kst P ^ (2 * RR P)) : ℕ) : ℝ) := by
+      exact_mod_cast card_GamNZ_le P hP
+    exact h1.trans ((size_Gam P hP).trans hLam)
+  have hSB : ((8 * P.D * P.Y * (4 * P.Y) ^ (2 * RR P) : ℕ) : ℝ) ≤ Lam P :=
+    (size_Sg P hP).trans hLam
+  -- The final numeric inequality
+  have hϱ0 : 0 ≤ ϱ := by linarith
+  have hfin := final_core c₀ C₁ E ϱ σ P.x u (RR P : ℝ) hc₀0 hC₁0 hE hϱ0 hϱ1' hxpos
+    (by rw [hu]; rfl) hu1.le (by
+      have := mul_le_mul_of_nonneg_left g4 hc₀0.le
+      have e : c₀ * (64 / c₀ * u ^ σ) = 64 * u ^ σ := by field_simp
+      rw [e] at this
+      linarith)
+    (by
+      have := mul_le_mul_of_nonneg_left g5 (by positivity : (0 : ℝ) ≤ c₀ / 32)
+      have e : c₀ / 32 * (32 / c₀ * (2 * E * (2 / (1 - ϱ))) * u ^ (ϱ + (1 - ϱ) / 2)) =
+          2 * E * (2 / (1 - ϱ)) * u ^ (ϱ + (1 - ϱ) / 2) := by field_simp
+      rw [e] at this
+      linarith)
+    (by
+      have := mul_le_mul_of_nonneg_left g6 (by positivity : (0 : ℝ) ≤ c₀ / 32)
+      have e : c₀ / 32 * (32 / c₀ * Real.log (15 + 9 * C₁)) = Real.log (15 + 9 * C₁) := by
+        field_simp
+      rw [e] at this
+      linarith)
+    (Nat.cast_nonneg _) (by rw [← hϱ]; exact RR_le P hP)
+  have hΛe : Lam P = Real.exp (u ^ σ) := by unfold Lam; rw [hsig]
+  rw [← hΛe] at hfin
+  obtain ⟨hΛN, hΛS, hfin⟩ := hfin
+  have hΛ0 : 0 ≤ Lam P := (Real.exp_pos _).le
+  have hΛ1 : 1 ≤ Lam P := by rw [hΛe]; exact Real.one_le_exp (Real.rpow_nonneg hu0.le _)
+  have hN1 : 1 ≤ ⌈P.x ^ (c₀ / 4)⌉₊ :=
+    Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (Nat.ceil_pos.mpr
+      (Real.rpow_pos_of_pos hxpos _)))
+  have hxc : 0 ≤ P.x ^ (-c₀) := Real.rpow_nonneg hxpos.le _
+  have hErr0 : 0 ≤ 15 * Lam P / (⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) +
+      ((⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₁ * Lam P ^ 5 * P.x ^ (-c₀)) := by
+    positivity
+  -- The scale `min(Areal, M₂)` and uniform divisor absorption
+  obtain ⟨hApos, hNpos, hAx, hNAB, -⟩ := G11_pos P hP
+  set m : ℝ := min (Areal P) (P.N₀ : ℝ) with hm
+  have hm0 : 0 < m := lt_min hApos hNpos
+  have hmx : P.x ^ δ ≤ m := by rw [← hPδ]; exact le_min hAx hP.hN
+  have hS64 : Lam P ≤ m ^ (1 / 64 : ℝ) := by
+    have h := rpow_mono_aux hx1 hm0 hmx (1 / 64) (by norm_num)
+    have e : δ * (1 / 64) = c₀ := by rw [hc₀]; ring
+    rw [e] at h
+    exact hΛS.trans h
+  have hτ_abs : ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 * m ^ (-1 / 8 : ℝ) ≤
+      K ^ 3 * P.x ^ (-c₀) := by
+    have hNposNat : 0 < P.N.natAbs := Int.natAbs_pos.mpr hP.hN0
+    have hN1R : (1 : ℝ) ≤ (P.N.natAbs : ℝ) := by exact_mod_cast hNposNat
+    have hlogN : 1 ≤ 3 + 2 * Real.log (P.N.natAbs : ℝ) := by
+      linarith [Real.log_nonneg hN1R]
+    have hτ0 : (P.N.natAbs.divisors.card : ℝ) ≤ K * (P.N.natAbs : ℝ) ^ (δ / 48) :=
+      (le_mul_of_one_le_right (Nat.cast_nonneg _) hlogN).trans (hdiv P.N.natAbs hNposNat)
+    have hτx : (P.N.natAbs.divisors.card : ℝ) ≤ K * P.x ^ (δ / 48) :=
+      hτ0.trans (mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow (Nat.cast_nonneg _) hP.hNx (by positivity)) hK.le)
+    have hτ3 : ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 ≤ K ^ 3 * P.x ^ (δ / 16) := by
+      calc ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3
+          ≤ (K * P.x ^ (δ / 48)) ^ 3 := pow_le_pow_left₀ (Nat.cast_nonneg _) hτx 3
+        _ = K ^ 3 * (P.x ^ (δ / 48)) ^ (3 : ℕ) := by ring
+        _ = K ^ 3 * P.x ^ ((δ / 48) * (3 : ℕ)) := by rw [← Real.rpow_mul_natCast hxpos.le]
+        _ = K ^ 3 * P.x ^ (δ / 16) := by congr 2; push_cast; ring
+    have hm8 : m ^ (-1 / 8 : ℝ) ≤ P.x ^ (-(δ / 8)) := by
+      have h1 : m ^ (-1 / 8 : ℝ) ≤ (P.x ^ δ) ^ (-1 / 8 : ℝ) :=
+        Real.rpow_le_rpow_of_nonpos (Real.rpow_pos_of_pos hxpos _) hmx (by norm_num)
+      rw [← Real.rpow_mul hxpos.le] at h1
+      simpa [show δ * (-1 / 8 : ℝ) = -(δ / 8) by ring] using h1
+    have hprodx : P.x ^ (δ / 16) * P.x ^ (-(δ / 8)) ≤ P.x ^ (-c₀) := by
+      rw [← Real.rpow_add hxpos]
+      exact Real.rpow_le_rpow_of_exponent_le hx1 (by rw [hc₀]; linarith)
+    have hm80 : 0 ≤ m ^ (-1 / 8 : ℝ) := Real.rpow_nonneg hm0.le _
+    calc ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 * m ^ (-1 / 8 : ℝ)
+        ≤ (K ^ 3 * P.x ^ (δ / 16)) * P.x ^ (-(δ / 8)) :=
+          mul_le_mul hτ3 hm8 hm80 (by positivity)
+      _ = K ^ 3 * (P.x ^ (δ / 16) * P.x ^ (-(δ / 8))) := by ring
+      _ ≤ K ^ 3 * P.x ^ (-c₀) := mul_le_mul_of_nonneg_left hprodx (by positivity)
+  have hNb : |(P.N : ℝ)| ≤ bden P := by
+    have e : bden P = Areal P * (P.N₀ : ℝ) := by unfold bden Areal; push_cast; ring
+    have hc : ((P.N.natAbs : ℕ) : ℝ) = |(P.N : ℝ)| := by
+      rw [Nat.cast_natAbs, Int.cast_abs]
+    rw [e, ← hc]
+    exact hNAB
+  have hterm : ∀ γ ∈ GamNZ P, ‖wt P γ‖ *
+      |((cnt P (P.N : ℝ) γ : ℕ) : ℝ) / (Areal P * (P.N₀ : ℝ)) -
+        6 / Real.pi ^ 2 * ChowlaMT.rho γ *
+          (MeasureTheory.volume (Region P (P.N : ℝ) γ ∩ bigBox)).toReal| ≤
+      Lam P * (15 * Lam P / (⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) +
+        ((⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₁ * Lam P ^ 5 * P.x ^ (-c₀))) := by
+    intro γ hγNZ
+    have hγ : γ ∈ Gam P := by unfold GamNZ at hγNZ; exact (Finset.mem_filter.mp hγNZ).1
+    have hwt : ‖wt P γ‖ ≤ Lam P := (norm_wt_le P hP hV hγ).trans hW
+    have hSg : (Sg γ : ℝ) ≤ Lam P := by
+      have := Sg_le_walk P hγ
+      exact (by exact_mod_cast this : (Sg γ : ℝ) ≤ _).trans hSB
+    have hκ := kappa_bounds γ
+    have hEE : C₀ * (Sg γ : ℝ) ^ 4 * ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 *
+        m ^ (-1 / 8 : ℝ) ≤ C₁ * Lam P ^ 5 * P.x ^ (-c₀) := by
+      have h4 : (Sg γ : ℝ) ^ 4 ≤ Lam P ^ 5 :=
+        (pow_le_pow_left₀ (Nat.cast_nonneg _) hSg 4).trans (pow_le_pow_right₀ hΛ1 (by norm_num))
+      have hm80 : 0 ≤ m ^ (-1 / 8 : ℝ) := Real.rpow_nonneg hm0.le _
+      have hS4 : 0 ≤ (Sg γ : ℝ) ^ 4 := by positivity
+      calc C₀ * (Sg γ : ℝ) ^ 4 * ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 * m ^ (-1 / 8 : ℝ)
+          = (C₀ * (Sg γ : ℝ) ^ 4) *
+              (((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 * m ^ (-1 / 8 : ℝ)) := by ring
+        _ ≤ (C₀ * Lam P ^ 5) * (K ^ 3 * P.x ^ (-c₀)) := by gcongr
+        _ = C₁ * Lam P ^ 5 * P.x ^ (-c₀) := by rw [hC₁]; ring
+    have hgrid := grid_transfer (Xg P γ) (phi P) (Areal P * (P.N₀ : ℝ))
+      (6 / Real.pi ^ 2 * ChowlaMT.rho γ)
+      (C₀ * (Sg γ : ℝ) ^ 4 * ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 * m ^ (-1 / 8 : ℝ))
+      (mul_pos hApos hNpos) hκ.1 (by positivity)
+      (hcell P hP γ hγ (hSg.trans hS64)) (Region P (P.N : ℝ) γ) (Region_measurable P _ γ)
+      ⌈P.x ^ (c₀ / 4)⌉₊ hN1
+    have hmix := mixed_Region_le P hP (P.N : ℝ) hNb hγ ⌈P.x ^ (c₀ / 4)⌉₊ (hNm.trans hΛN)
+    have hcomb := combine_bound (6 / Real.pi ^ 2 * ChowlaMT.rho γ)
+      ((mixedCells ⌈P.x ^ (c₀ / 4)⌉₊ (Region P (P.N : ℝ) γ)).card : ℝ) (XB P)
+      (C₀ * (Sg γ : ℝ) ^ 4 * ((P.N.natAbs.divisors.card : ℕ) : ℝ) ^ 3 * m ^ (-1 / 8 : ℝ))
+      (C₁ * Lam P ^ 5 * P.x ^ (-c₀)) (Lam P)
+      ⌈P.x ^ (c₀ / 4)⌉₊ hN1 hκ.1 hκ.2 (Nat.cast_nonneg _) hmix hX (by positivity) hEE
+    rw [cnt_eq_inter P hP γ]
+    exact mul_le_mul hwt (hgrid.trans hcomb) (abs_nonneg _) hΛ0
+  -- Only the loops of GamNZ contribute
+  have hzero : ∑ γ ∈ GamNZ P, ‖wt P γ‖ *
+      |((cnt P (P.N : ℝ) γ : ℕ) : ℝ) / (Areal P * (P.N₀ : ℝ)) -
+        6 / Real.pi ^ 2 * ChowlaMT.rho γ *
+          (MeasureTheory.volume (Region P (P.N : ℝ) γ ∩ bigBox)).toReal| =
+      ∑ γ ∈ Gam P, ‖wt P γ‖ * |((cnt P (P.N : ℝ) γ : ℕ) : ℝ) / (Areal P * (P.N₀ : ℝ)) -
+        6 / Real.pi ^ 2 * ChowlaMT.rho γ *
+          (MeasureTheory.volume (Region P (P.N : ℝ) γ ∩ bigBox)).toReal| := by
+    unfold GamNZ
+    refine Finset.sum_filter_of_ne fun γ _ hne => ⟨?_, ?_⟩
+    · intro h0
+      apply hne
+      rw [h0, norm_zero, zero_mul]
+    · by_contra hemp
+      apply hne
+      rw [Set.not_nonempty_iff_eq_empty] at hemp
+      have hc : cnt P (P.N : ℝ) γ = 0 := by
+        rw [cnt_eq_inter P hP γ]
+        simp [hemp]
+      rw [hc, hemp]
+      simp
+  refine (error_decomp P hP).trans ?_
+  rw [← hzero]
+  calc
+    _ ≤ ∑ γ ∈ GamNZ P, Lam P * (15 * Lam P / (⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) +
+          ((⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₁ * Lam P ^ 5 * P.x ^ (-c₀))) :=
+        Finset.sum_le_sum hterm
+    _ = ((GamNZ P).card : ℝ) * (Lam P * (15 * Lam P / (⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) +
+          ((⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₁ * Lam P ^ 5 * P.x ^ (-c₀)))) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ Lam P * (Lam P * (15 * Lam P / (⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) +
+          ((⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₁ * Lam P ^ 5 * P.x ^ (-c₀)))) :=
+        mul_le_mul_of_nonneg_right hG (mul_nonneg hΛ0 hErr0)
+    _ = Lam P * Lam P * (15 * Lam P / (⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) +
+          ((⌈P.x ^ (c₀ / 4)⌉₊ : ℝ) ^ 3 + 1) * (C₁ * Lam P ^ 5 * P.x ^ (-c₀))) := by
+        ring
+    _ ≤ u ^ (-(2 * (RR P : ℝ)) * E) := hfin
+    _ = 1 * u ^ (-(2 * (RR P : ℝ)) * E) := (one_mul _).symm
+
+/-! ## M3. The bound for the average of the model -/
+
+variable (P : Prm)
+
+theorem integral_Icc_le {f : ℝ → ℂ} {a b K : ℝ} (hab : a ≤ b)
+    (hK : ∀ y ∈ Set.Icc a b, ‖f y‖ ≤ K) :
+    ‖MeasureTheory.integral (MeasureTheory.volume.restrict (Set.Icc a b)) f‖ ≤ K * (b - a) := by
+  have hfin : MeasureTheory.IsFiniteMeasure (MeasureTheory.volume.restrict (Set.Icc a b)) := by
+    constructor
+    rw [MeasureTheory.Measure.restrict_apply_univ, Real.volume_Icc]
+    exact ENNReal.ofReal_lt_top
+  have h := MeasureTheory.norm_integral_le_of_norm_le_const
+    (μ := MeasureTheory.volume.restrict (Set.Icc a b)) (C := K)
+    ((MeasureTheory.ae_restrict_iff' measurableSet_Icc).mpr (MeasureTheory.ae_of_all _ hK))
+  rw [MeasureTheory.Measure.real_def, MeasureTheory.Measure.restrict_apply_univ,
+    Real.volume_Icc, ENNReal.toReal_ofReal (by linarith)] at h
+  exact h
+
+theorem integral_Ico_le {f : ℝ → ℂ} {a b K : ℝ} (hab : a ≤ b)
+    (hK : ∀ y ∈ Set.Ico a b, ‖f y‖ ≤ K) :
+    ‖MeasureTheory.integral (MeasureTheory.volume.restrict (Set.Ico a b)) f‖ ≤ K * (b - a) := by
+  have hfin : MeasureTheory.IsFiniteMeasure (MeasureTheory.volume.restrict (Set.Ico a b)) := by
+    constructor
+    rw [MeasureTheory.Measure.restrict_apply_univ, Real.volume_Ico]
+    exact ENNReal.ofReal_lt_top
+  have h := MeasureTheory.norm_integral_le_of_norm_le_const
+    (μ := MeasureTheory.volume.restrict (Set.Ico a b)) (C := K)
+    ((MeasureTheory.ae_restrict_iff' measurableSet_Ico).mpr (MeasureTheory.ae_of_all _ hK))
+  rw [MeasureTheory.Measure.real_def, MeasureTheory.Measure.restrict_apply_univ,
+    Real.volume_Ico, ENNReal.toReal_ofReal (by linarith)] at h
+  exact h
+
+theorem norm_avgM_le (Ms : ℝ) (hMs : 0 ≤ Ms)
+    (hb : ∀ s ∈ Set.Icc (1 : ℝ) 16, ∀ t₀ ∈ Set.Icc (1 : ℝ) 2, ∀ r ∈ Set.Ico (0 : ℝ) 1,
+      ‖M_R P s t₀ r‖ ≤ Ms) :
+    ‖avgM P‖ ≤ 15 * Ms := by
+  unfold avgM
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have hπ : 6 / Real.pi ^ 2 ≤ 1 := by
+    rw [div_le_one (by positivity)]
+    nlinarith [Real.pi_gt_three]
+  have hIco : MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1) =
+      MeasureTheory.volume.restrict (Set.Ico (0 : ℝ) 1) :=
+    MeasureTheory.Measure.restrict_congr_set MeasureTheory.Ico_ae_eq_Icc.symm
+  have h3 := integral_Icc_le (by norm_num : (1 : ℝ) ≤ 16) (K := Ms * 1 * 1) fun s hs => by
+    have h2 := integral_Icc_le (by norm_num : (1 : ℝ) ≤ 2) (K := Ms * 1) fun t₀ ht => by
+      have h1 := integral_Ico_le (by norm_num : (0 : ℝ) ≤ 1) (K := Ms)
+        fun r hr => hb s hs t₀ ht r hr
+      rw [← hIco] at h1
+      linarith
+    linarith
+  rw [abs_of_nonneg (by positivity)]
+  have h0 : 0 ≤ ‖MeasureTheory.integral (MeasureTheory.volume.restrict (Set.Icc (1 : ℝ) 16))
+      (fun s : ℝ => MeasureTheory.integral (MeasureTheory.volume.restrict (Set.Icc (1 : ℝ) 2))
+        (fun t₀ : ℝ => MeasureTheory.integral (MeasureTheory.volume.restrict (Set.Icc (0 : ℝ) 1))
+          (fun r : ℝ => M_R P s t₀ r)))‖ := norm_nonneg _
+  calc 6 / Real.pi ^ 2 * _ ≤ 1 * (Ms * 1 * 1 * (16 - 1)) :=
+        mul_le_mul hπ h3 h0 zero_le_one
+    _ = 15 * Ms := by ring
+
+end KcShift148.Minor.Tr
+
+/-! ## M4. The block statement `minTransferX` -/
+
+namespace KcShift148.Minor
+
+theorem minTransferX : MinTransferXStmt := by
+  intro θ₂ ζ ι ϱ B₀ E k hPar hB2 hk hE η ψ hη hψ
+  obtain ⟨hθ0, hθ1, -, -, hι, hϱι, hϱ1⟩ := hPar
+  obtain ⟨Cm, hCm, L₁, hmain⟩ :=
+    Tr.main_def θ₂ ι ϱ (1 / 20) k E hθ0 hθ1 hι hϱι hϱ1 (by norm_num) hk hE
+  set L₂ : ℝ := max L₁ 2 with hL₂
+  refine ⟨Cm, hCm, max 3 (Real.exp L₂), le_max_left _ _, ?_⟩
+  intro x hx N hN0 A₀ lam hA0 hfam M₁ M₂ Y D hMR h hh J R Wbox Mbound hMb0 hbound
+  have hx3 : (3 : ℝ) ≤ x := (le_max_left _ _).trans hx
+  have hxpos : (0 : ℝ) < x := by linarith
+  have hx1 : (1 : ℝ) ≤ x := by linarith
+  have hlogx : L₂ ≤ Real.log x := by
+    rw [Real.le_log_iff_exp_le hxpos]; exact (le_max_right _ _).trans hx
+  have hL1 : L₁ ≤ Real.log x := (le_max_left _ _).trans hlogx
+  have hlog1 : 1 ≤ Real.log x := le_trans (by norm_num : (1 : ℝ) ≤ 2) ((le_max_right _ _).trans hlogx)
+  have hll : 0 ≤ Real.log (Real.log x) := Real.log_nonneg hlog1
+  have hlam1 : 2 * Real.log (Real.log x) ≤ lam 1 := by
+    have := hfam.1
+    nlinarith
+  obtain ⟨hM1, hM2, -, hXle, hN250, hY1, hAY, hD1, -, hDhi⟩ := hMR
+  have hM2_20 : x ^ (1 / 20 : ℝ) ≤ (M₂ : ℝ) :=
+    (Real.rpow_le_rpow_of_exponent_le hx1 (by norm_num : (1 / 20 : ℝ) ≤ 39 / 100)).trans hM2
+  have hNMN : (N.natAbs : ℝ) ≤ (M₁ : ℝ) * (M₂ : ℝ) := by
+    have : (0 : ℝ) ≤ (M₁ : ℝ) * (M₂ : ℝ) := by positivity
+    linarith
+  have hNx : (N.natAbs : ℝ) ≤ x := hNMN.trans hXle
+  set P : Tr.Prm := ⟨θ₂, ι, ϱ, 1 / 20, A₀, k, η, ψ, x, N, lam, M₁, M₂, Y, D, h⟩ with hPdef
+  have hP : Tr.Hyp P :=
+    ⟨hθ0, hθ1, hι, hϱι, hϱ1, by norm_num, by norm_num, hA0, hk,
+      hη.2.2, hψ.2.2.2.2, hψ.2.2.1, hh, hx3, hN0, hNx,
+      hlam1, hfam.2.1, hfam.2.2, hM1, hM2_20, hNMN, hY1, hAY, hD1, hDhi⟩
+  have hT := hmain P rfl rfl rfl rfl rfl hP hL1
+  have hMb : ∀ s ∈ Set.Icc (1 : ℝ) 16, ∀ t₀ ∈ Set.Icc (1 : ℝ) 2, ∀ r ∈ Set.Ico (0 : ℝ) 1,
+      ‖Tr.M_R P s t₀ r‖ ≤ Mbound :=
+    fun s hs t₀ ht r hr => hbound s t₀ r hs.1 hs.2 ht.1 ht.2 hr.1 hr.2
+  have hA := Tr.norm_avgM_le P Mbound hMb0 hMb
+  have key : ‖Tr.T_R P / (((P.D : ℝ) * (P.Y : ℝ) * (P.M : ℝ) * (P.N₀ : ℝ)) : ℂ)‖ ≤
+      15 * Mbound + Cm * Real.log x ^ (-(2 * (KcShiftTII.Rpar x ϱ : ℝ)) * E) := by
+    have h1 := norm_sub_norm_le (Tr.T_R P / (((P.D : ℝ) * (P.Y : ℝ) * (P.M : ℝ) *
+      (P.N₀ : ℝ)) : ℂ)) (Tr.avgM P)
+    have hT' : ‖Tr.T_R P / (((P.D : ℝ) * (P.Y : ℝ) * (P.M : ℝ) * (P.N₀ : ℝ)) : ℂ) -
+        Tr.avgM P‖ ≤ Cm * Real.log x ^ (-(2 * (KcShiftTII.Rpar x ϱ : ℝ)) * E) := hT
+    linarith
+  rw [← Tr.T_R_eq P] at key
+  exact key
+
+end KcShift148.Minor

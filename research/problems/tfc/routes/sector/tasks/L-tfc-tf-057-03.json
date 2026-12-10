@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-057-03",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-057-01",
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    let test := fun (N : ℕ) (α p q : ℝ) =>\n      let ζ := α/(N : ℝ);\n      let β := 1+ζ;\n      let m := 2/p;\n      let n := q/p;\n      let X := EuclideanSpace ℝ (Fin N);\n      let ω := (volume (Metric.ball (0 : X) 1)).toReal;\n      let S := (N : ℝ)*ω;\n      let c := Real.Gamma (((N : ℝ)-α)/2) / (Real.pi^((N : ℝ)/2) * (2 : ℝ)^α * Real.Gamma (α/2));\n      let a := m*(n-1)/(n-m);\n      let κ := (2-m*β)*(n-1)/((1-m)*(n*β-2));\n      let U := ω*κ^(n/(n-m));\n      let s := (2/(1+ζ) + min n (1/ζ))/2;\n      let sp := s/(s-1);\n      let W := ω^(1-s/n)*U^(s/n);\n      let C := c*(S/α + (S/(((N : ℝ)-α)*sp-(N : ℝ)))^(1/sp));\n      let k := c*(2 : ℝ)^(α-(N : ℝ));\n      let M := max 1 ((C*U*W^ζ/((1-a)*k*ω^2))^(1/(n-2+s*ζ)));\n      let η := ζ*(2 : ℝ)^(α-(N : ℝ))/M;\n      (1-m)*(n-1) > 1-η;\n    (∀ (N : ℕ) (α p q : ℝ), 1 ≤ N → 0 < α → α < (N : ℝ) → 2 < p → (2 * (N : ℝ) * p / ((N : ℝ) + α)) < q → test N α p q → target N α p q) ∧ (∀ p : ℝ, 100000 ≤ p → test 3 (3/2) p (2*p-2))",
+  "plain_statement": {
+    "zh": "【难度：研究级】给出可由参数检验的正平均充分条件，推出原基态唯一，并有一族显式参数例。",
+    "en": "[Difficulty: research-level] Every fixed admissible N>=1,0<alpha<N,p>2,q>2Np/(N+alpha) satisfying the exact parameter-defined d>1-eta criterion: ALL original nonnegative full-real-own-P ground states are unique modulo translations. Includes N=3,alpha=3/2, every REAL p>=100000,q=2p-2; no outside-K_old point certification."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-057.03 的整项结论。从真实归一化获得统一矩及占据高度界；比较径向核且保留未知半径；推出可查参数充分条件及显式例族。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-057.03 条目（near-linear-endpoint-screen/explicit-positive-averaging-T0.md），未经同行评审。",
+    "en": "This is the TF-057.03 result on the sector route. Bound the occupied peak and the positive averaging overlap explicitly on the unknown-radius ball, then check the numerical cutoff with rigorous scalar inequalities. GHLM supplies the original problem. The opening note indexes the internal paper proof (near-linear-endpoint-screen/explicit-positive-averaging-T0.md) and its independent internal review under TF-057.03. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf057Part03",
+  "file": "lean/Conjectures/Tfc/Tf057Part03.lean"
+}

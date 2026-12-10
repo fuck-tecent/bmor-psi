@@ -1,0 +1,11 @@
+{
+  "id": "local-lean-support",
+  "title": {
+    "zh": "已有 Lean 成果的移植",
+    "en": "Port previously verified Lean results"
+  },
+  "description": {
+    "zh": "把原锁版已经核验的声明接到平台工具链，保持原条件和结论。 见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port verified declarations to the platform toolchain with their exact hypotheses and conclusions. See research/notes/tfc-local-lean-support.md."
+  }
+}

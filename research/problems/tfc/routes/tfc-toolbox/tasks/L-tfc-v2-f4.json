@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-f4",
+  "module": "Conjectures.Tfc.V2F4",
+  "file": "lean/Conjectures/Tfc/V2F4.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/069-original-source-action-dual.md",
+  "plain_statement": {
+    "zh": "【难度：中等】正权满足 ∫v=1/2，非负源满足已认证的四次矩预算。对任意符号测试同时证明两侧正部 Hölder 预算，并在常数测试推出严格的零坐标上界 41/100。",
+    "en": "[Difficulty: medium] For a nonnegative weight of mass 1/2 and a nonnegative source with the certified fourth-moment budget, establish both signed positive-part Hölder cuts and the strict 41/100 upper bound for the constant test."
+  },
+  "brief": {
+    "zh": "Route 254 中 J(P)=5∫vy³P。用 P 的正部提高积分，在 v dμ 下取共轭指数 4/3、4；再对 −P 做一次。代入 P=1 和原精确有理预算，四次方比较即排除 x₀≥41/100 的原基态。单独的源预算尚不能保证驻态或极小性。",
+    "en": "In Route 254, J(P)=5∫vy³P. Bound it using P's positive part and Hölder with exponents 4/3 and 4 under v dμ. Repeat for −P. Insert P=1 and the exact rational budget and compare fourth powers to exclude x₀≥41/100 for actual grounds. This source budget alone does not classify stationary or minimizing states."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory in\n      ∀ (X : Type) [MeasurableSpace X] (μ : Measure X) (v y : X → ℝ),\n        (∀ᵐ x ∂μ, 0 ≤ v x ∧ 0 ≤ y x) → AEStronglyMeasurable v μ →\n        AEStronglyMeasurable y μ → Integrable v μ → (∫ x, v x ∂μ) = 1/2 →\n        Integrable (fun x => v x * (y x)^4) μ →\n        let a := ∫ x, v x * (y x)^4 ∂μ\n        let J := fun (P : X → ℝ) => ∫ x, 5 * v x * (y x)^3 * P x ∂μ\n        a ≤ (277719101830822407068413473217364339758390514616179200088:ℝ)/2^192 →\n        (∀ P : X → ℝ, AEStronglyMeasurable P μ → Integrable (fun x => v x*(P x)^4) μ →\n          (max (J P) 0)^4 ≤ 625 * a^3 * (∫ x, v x * (max (P x) 0)^4 ∂μ) ∧\n          (max (-(J P)) 0)^4 ≤ 625 * a^3 * (∫ x, v x * (max (-(P x)) 0)^4 ∂μ)) ∧\n        J (fun _ => 1) < 41/100"
+}

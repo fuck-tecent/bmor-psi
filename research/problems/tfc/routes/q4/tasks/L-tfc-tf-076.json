@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-076",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "track": "q4",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3)\n    let K : X → ℝ := fun x =>\n      if x = 0 then 0 else (2 * Real.pi^2 * ‖x‖^2)⁻¹\n    let rho : (X → ℝ) → X → ℝ := fun u x => |u x|^((3 : ℝ)/2)\n    let I : (X → ℝ) → X → ℝ := fun f x => ∫ y : X, K (x-y) * f y\n    let D : (X → ℝ) → (X → ℝ) → ℝ := fun f g =>\n      ∫ x : X, (I g x) * f x\n    let C : ℝ → (X → ℝ) → ℝ := fun q u =>\n      (∫ x : X, |u x|^2)/2 + (∫ x : X, |u x|^q)/q\n    let E : ℝ → (X → ℝ) → ℝ := fun q u => C q u - D (rho u) (rho u)/3\n    let P : ℝ → (X → ℝ) → ℝ := fun q u => 3*C q u - 4*D (rho u) (rho u)/3\n    let admissible : ℝ → (X → ℝ) → Prop := fun q u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] fun _ => 0) ∧ P q u = 0\n    let stationary : ℝ → (X → ℝ) → Prop := fun q u =>\n      admissible q u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = I (rho u) x * (u x)^((1 : ℝ)/2))\n    let centered : (X → ℝ) → Prop := fun u =>\n      ∃ w : NNReal → ℝ, Antitone w ∧ u =ᵐ[volume] fun x => w ‖x‖₊\n    let ground : ℝ → (X → ℝ) → Prop := fun q u =>\n      stationary q u ∧ centered u ∧ ∀ w, admissible q w → E q u ≤ E q w\n    let G : Set (NNReal → ℝ) := {V | Continuous V ∧\n      (∃ L : ℝ, Filter.Tendsto (fun r : NNReal => (1+(r : ℝ)^2)*V r) Filter.atTop (nhds L)) ∧\n      (∃ C₀ : ℝ, ∀ r : NNReal, |(1+(r : ℝ)^2)*V r| ≤ C₀) ∧\n      (∃ u, ground 4 u ∧ ∀ᵐ x ∂volume, I (rho u) x = V ‖x‖₊)}\n    (∀ u, ground 4 u → ∃ V ∈ G, ∀ᵐ x ∂volume, I (rho u) x = V ‖x‖₊) ∧\n    G.Finite ∧ (∀ V ∈ G, ∃ δ > 0, ∀ W ∈ G,\n      (∀ r : NNReal, |(1+(r : ℝ)^2)*(W r - V r)| < δ) → W = V) ∧\n      (∀ V ∈ G, ∀ W ∈ G, V 0 = W 0 → V = W)",
+  "depends_on": [
+    "L-tfc-tf-000"
+  ],
+  "imports": [],
+  "assumptions": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "plain_statement": {
+    "zh": "【难度：研究级】四次点上原基态势只有有限个，每个在加权拓扑中孤立，中心值不同。",
+    "en": "[Difficulty: research-level] At q=4, the original ground potentials form a finite, individually isolated set with distinct central values."
+  },
+  "brief": {
+    "zh": "此题建立单点比较的有限候选集。用完整近邻解析图、中心值坐标和紧集的聚点集。若局部图中余点累积，则解析余项恒零，沿原作用量验证整段都是基态，并与聚点集中心最大值矛盾。原稿的解析入口与近邻捕获已另由配套论证填上。 TF-076 原论证见开台稿成果索引；有内审，未经同行评审。",
+    "en": "Provides the finite list for the fixed-tuple comparison. Use the complete local analytic charts, the physical central value and the compact derived set. Accumulating roots force a flat remainder, and stationarity puts the curve at the same original minimum, contradicting maximal central value on the derived set. Read the separately discharged analytic entrance and capture. Find the TF-076 written proof and review scope in the opening note's evidence index. Internally reviewed, not peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf076",
+  "file": "lean/Conjectures/Tfc/Tf076.lean"
+}

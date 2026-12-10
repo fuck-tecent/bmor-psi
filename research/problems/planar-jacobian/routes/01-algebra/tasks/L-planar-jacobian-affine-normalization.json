@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-affine-normalization",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "把 Keller 映射归一化到单位线性项",
+    "en": "Normalize a Keller map to identity linear part"
+  },
+  "brief": {
+    "zh": "对应预研 01。减去原点的像，再乘以原点导数矩阵的逆。证明所得映射固定原点，线性项为恒等，行列式为 1，并保持双侧可逆性。",
+    "en": "Subtract the value at the origin and multiply by the inverse derivative matrix there. Show that this fixes the origin, gives identity linear part and determinant one, and preserves invertibility."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let Normal : (Fin 2 → A) → Prop := fun F =>\n      (∀ i, MvPolynomial.constantCoeff (F i) = 0) ∧\n      (∀ i j, MvPolynomial.constantCoeff (MvPolynomial.pderiv j (F i)) =\n        if i = j then 1 else 0)\n    ∀ F : Fin 2 → A, IsUnit (J (F 0) (F 1)) →\n    let M : Matrix (Fin 2) (Fin 2) k :=\n      fun i j => MvPolynomial.constantCoeff (MvPolynomial.pderiv j (F i))\n    let N : Fin 2 → A := fun i =>\n      Finset.univ.sum (fun j : Fin 2 => MvPolynomial.C ((M⁻¹) i j) *\n        (F j - MvPolynomial.C (MvPolynomial.constantCoeff (F j))))\n    Normal N ∧ J (N 0) (N 1) = 1 ∧ (Inv N ↔ Inv F)"
+}

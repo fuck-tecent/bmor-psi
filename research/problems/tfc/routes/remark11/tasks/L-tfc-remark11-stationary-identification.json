@@ -1,0 +1,28 @@
+{
+  "module": "Conjectures.Tfc.Remark11StationaryIdentification",
+  "file": "lean/Conjectures/Tfc/Remark11StationaryIdentification.lean",
+  "id": "L-tfc-remark11-stationary-identification",
+  "track": "remark11",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-remark11-explicit-stationary",
+    "L-tfc-remark11-radial-index",
+    "L-tfc-tf-014",
+    "L-tfc-tf-015"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-remark11.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n    let n : ℝ := N;\n    let X := EuclideanSpace ℝ (Fin N);\n    let p := (n + α + 2) / (n + 1);\n    let q := 2 * (n + 2) / (n + 1);\n    let θ := ((n + α)*q - 2*n*p) / (n*p*(q-2));\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma ((n-α)/2) / (Real.pi^(n/2) * (2:ℝ)^α * Real.Gamma (α/2))\n        * ‖z‖^(α-n);\n    let Q : (X → ℝ) → ℝ := fun w =>\n      (∫ x : X, (∫ y : X, K (x-y) * |w y|^p) * |w x|^p) /\n        ((∫ x : X, |w x|^(2:ℕ))^(p*θ) *\n          (∫ x : X, |w x|^q)^(2*p*(1-θ)/q));\n    let admissible : (X → ℝ) → Prop := fun w =>\n      MemLp w 2 volume ∧ MemLp w (ENNReal.ofReal q) volume ∧\n        ¬ (w =ᵐ[volume] (fun _ => 0));\n    let v : X → ℝ := fun x => (1 + ‖x‖^(2:ℕ))^(-(n+1)/2);\n    let bound : ℝ := n*(n+α+2) / (Real.pi^(α/2) * (2:ℝ)^(α+1) * (n+2)) *\n      (Real.Gamma ((n-α)/2) / Real.Gamma ((n+α)/2+1)) *\n      ((n+2)/(2*(n+1)) * (Real.Gamma (n+1) / Real.Gamma (n/2+1)))^(α/n);\n    let V : (X → ℝ) → X → ℝ := fun f x => ∫ y : X, K (x-y)*|f y|^p\n    ∀ C : Set (X → ℝ), α ≠ 2 →\n      (∀ u ∈ C, (∀ᵐ x ∂volume, 0 < u x ∧\n        V u x = (u x)^(2-p)+(u x)^(q-p))) →\n      (∀ u ∈ C, ∀ j ∈ C, V u =ᵐ[volume] V j) →\n      (∃ u ∈ C, ∀ w : X → ℝ, admissible w → Q w ≤ Q u) →\n      (∃ a b : ℝ, 0 < a ∧ 0 < b ∧ (fun x : X => a*v (b • x)) ∈ C) →\n      ∀ w : X → ℝ, admissible w → Q w ≤ Q v",
+  "plain_statement": {
+    "zh": "【难度：困难】在给定的径向指标一驻点类识别接口下，将显式态与尖锐商极大者识别，处理 α≠2。",
+    "en": "[Difficulty: hard] Given the explicit radial index-one stationary-class interface, identify the explicit profile with a quotient maximizer for α≠2."
+  },
+  "brief": {
+    "zh": "C 的势唯一是 TF-014、TF-015 完整纸面证明内部的较强接口，不等同这两张公开题的基态唯一性题面。以 GHLM Lemmas 2.1、2.3 的极大者变换和指标类入口供给存在，利用严格递增代数支和商的两种尺度不变性完成识别。",
+    "en": "The potential-uniqueness hypothesis is the stronger class interface from the full paper arguments of TF-014 and TF-015, beyond their public ground-state heads. The GHLM maximizer reduction and index-class entry supply existence. Use the strictly increasing branch and quotient scaling."
+  }
+}

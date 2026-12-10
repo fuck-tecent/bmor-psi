@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-079-part-01",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-v2-k3",
+    "L-tfc-tf-001",
+    "L-tfc-shared-two-moment-crossing"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α p q : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) →\n    2 < p → 2*(N : ℝ)*p/((N : ℝ)+α) < q → q ≤ 2*p-2 →\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    let rad := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let dec := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    (∃ F : Finset (X → ℝ), (∀ u ∈ F, ground u ∧ dec 0 u) ∧\n      ∀ u : X → ℝ, ground u → dec 0 u → ∃ v ∈ F, u =ᵐ[volume] v) ∧\n    (∀ u : X → ℝ, ground u → dec 0 u →\n      ∃ R : ℝ, 0 < R ∧ (∀ᵐ x ∂volume, 0 < u x ↔ ‖x‖ < R) ∧\n      let μ := (volume : Measure X).restrict (Metric.ball 0 R);\n      let Y := Lp ℝ 2 μ;\n      let m := 2/p; let n := q/p; let ρ := fun x => (u x)^p;\n      let ell := fun x => (m-1)*(ρ x)^(m-2)+(n-1)*(ρ x)^(n-2);\n      ∃ H : Submodule ℝ Y, (∀ f : Y, f ∈ H ↔ ∃ g : ℝ → ℝ, ∀ᵐ x ∂μ, f x = g ‖x‖) ∧\n       ∃ L : H ≃L[ℝ] H,\n         (∀ f : H, ∀ᵐ x ∂μ, ((L f).val : Y) x = ell x * (f.val : Y) x -\n           ∫ y, K (x-y)*(f.val : Y) y ∂μ) ∧\n         (∃ f : H, inner ℝ f (L f) < 0) ∧\n         (∀ M : Submodule ℝ H, (∀ f ∈ M, f ≠ 0 → inner ℝ f (L f) < 0) →\n           Module.rank ℝ M ≤ 1))",
+  "plain_statement": {
+    "zh": "【难度：研究级】实际基态的占据球径向 L² 核心可逆且负指数恰为一，径向递减中心基态按几乎处处相等只有有限多个。",
+    "en": "[Difficulty: research-level] The occupied-ball radial L² core at each ground is invertible with negative index one, and centered decreasing grounds form finitely many a.e. classes."
+  },
+  "brief": {
+    "zh": "在本态自己的球上保留 Maxwell 跳跃，用恢复变分得到两个矩。核心的谱结论接入解析接触图和紧性，推出有限性。 对应内部纸面证明 tf-079，已作独立内部复核，未经同行评审。",
+    "en": "Keep the Maxwell jump at the state's own radius. Two restored variation moments give the core spectral result. The analytic contact graph and compactness then give finiteness. The internal paper proof for tf-079 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf079Part01",
+  "file": "lean/Conjectures/Tfc/Tf079Part01.lean"
+}

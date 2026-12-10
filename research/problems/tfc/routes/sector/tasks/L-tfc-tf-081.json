@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-081",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-080"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∃ T : ℝ, 0 < T ∧ ∀ J : Set ℝ, J.Nonempty → IsCompact J → J ⊆ Set.Ioo 0 T → ∃ b : ℝ, 0 < b ∧ b < 1/2 ∧ ∀ k t e : ℝ, (1:ℝ)/2 ≤ k → k ≤ 2 → t ∈ J → 0 < e → e < b → let p := 2/(2-e); let q := p*(2+t*e); target 3 (k*e^2) p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】把上一条推广至 α=kε²、1/2≤k≤2，斜率在规定正紧区间上可统一选阈值。",
+    "en": "[Difficulty: research-level] There exists tau_R>0; for every nonempty compact J subset (0,tau_R), one epsilon0(J)>0 precedes every k in closed [1/2,2],tau in J,smaller epsilon and all original grounds at N=3,alpha=k epsilon^2,p=2/(2-epsilon),q=p(2+tau epsilon)."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-081 的整项结论。核阶比例允许区间；统一选取各紧斜率区上的输入常数；应用原方程返回定理。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-081 条目（ratio-consumer-test/design.md），未经同行评审。",
+    "en": "This is the TF-081 result on the sector route. Use compactness of the slope set and the closed range of order ratios to obtain a single capture and kernel comparison before returning to the physical pair. GHLM supplies the original problem. The opening note indexes the internal paper proof (ratio-consumer-test/design.md) and its independent internal review under TF-081. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf081",
+  "file": "lean/Conjectures/Tfc/Tf081.lean"
+}

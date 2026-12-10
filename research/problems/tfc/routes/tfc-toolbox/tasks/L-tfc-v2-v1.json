@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-v2-v1",
+  "module": "Conjectures.Tfc.V2V1",
+  "file": "lean/Conjectures/Tfc/V2V1.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-v2-h1"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/061-compactness-proof.md",
+  "plain_statement": {
+    "zh": "【难度：中等】对 TF-024 参数下每个非零带帽全实 L² 自约束竞争者，沿已知相互作用伸缩律构造有限 q 的竞争者。证明相互作用可积、每个新自约束精确成立、尺度趋一、能量收敛，并传递最低能量比较。",
+    "en": "[Difficulty: medium] For every nonzero real capped L² competitor on its limiting Pohozaev constraint in the TF-024 range, use the supplied interaction covariance to recover exact finite-q competitors, prove interaction integrability and convergence of scales and energies, and pass the minimum comparison to the limit."
+  },
+  "brief": {
+    "zh": "这是 TF-024 证明末段。帽条件给 ∫|z|^q≤∫|z|²，密度指数 pt>2 允许用 H1。把固定参数空间伸缩律代入 Pq，得到 s^α=1+2Bq/(qA)。于是 s→1，将尺度代回能量后对每个任意带符号的 z 传递 eⱼ≤Eⱼ。先前极值序列的收敛由原题给出。",
+    "en": "This is the recovery step in TF-024. The cap gives Bq≤A, and the actual density exponent pt>2 permits H1. Insert the known interaction scaling in the constraint to obtain s^α=1+2Bq/(qA). Then s→1, and finite-q comparisons eⱼ≤Eⱼ pass to each signed limiting competitor. Convergence of the selected minimizing energies is an upstream input."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory Filter Topology in\n      ∀ (n : ℕ) (α p : ℝ), 2 ≤ n → 0 < α → α < min 2 (n:ℝ) →\n        1 + α/n < p → p < 2 →\n        let X := EuclideanSpace ℝ (Fin n)\n        let c := Real.Gamma (((n:ℝ)-α)/2) /\n          (2^α * Real.pi^((n:ℝ)/2) * Real.Gamma (α/2))\n        let A := fun f : X → ℝ => ∫ x, |f x| ^ 2\n        let B := fun (q : ℝ) (f : X → ℝ) => ∫ x, |f x| ^ q\n        let D := fun f : X → ℝ => ∫ x, ∫ y, c * ‖x-y‖ ^ (α-(n:ℝ)) * |f x| ^ p * |f y| ^ p\n        let finiteEnergy := fun f : X → ℝ => Integrable\n          (fun xy : X × X => c * ‖xy.1-xy.2‖ ^ (α-(n:ℝ)) * |f xy.1| ^ p * |f xy.2| ^ p)\n          ((volume : Measure X).prod volume)\n        let C := fun q f => A f / 2 + B q f / q\n        let P := fun q f => n * C q f - (n + α) * D f / (2*p)\n        let E := fun q f => C q f - D f / (2*p)\n        ∀ (q : ℕ → ℝ) (z : X → ℝ), (∀ j, 2 ≤ q j) → Tendsto q atTop atTop →\n          MemLp z 2 volume → (∀ᵐ x, |z x| ≤ 1) → 0 < A z →\n          ((n:ℝ)/2) * A z = (n + α) * D z / (2*p) →\n          (∀ s : ℝ, 0 < s → D (fun x => z (s⁻¹ • x)) = s ^ ((n:ℝ)+α) * D z) →\n          let s := fun j => (1 + 2 * B (q j) z / (q j * A z)) ^ (1/α)\n          let w := fun j (x : X) => z ((s j)⁻¹ • x)\n          finiteEnergy z ∧ (∀ j, 0 < s j ∧ 0 < A (w j) ∧ (∀ᵐ x, |w j x| ≤ 1) ∧\n            MemLp (w j) 2 volume ∧ MemLp (w j) (ENNReal.ofReal (q j)) volume ∧\n            finiteEnergy (w j) ∧ P (q j) (w j) = 0) ∧\n          Tendsto s atTop (𝓝 1) ∧\n          Tendsto (fun j => E (q j) (w j)) atTop (𝓝 (A z / 2 - D z / (2*p))) ∧\n          (∀ (e : ℕ → ℝ) (e₀ : ℝ), (∀ j, e j ≤ E (q j) (w j)) →\n            Tendsto e atTop (𝓝 e₀) → e₀ ≤ A z / 2 - D z / (2*p))"
+}

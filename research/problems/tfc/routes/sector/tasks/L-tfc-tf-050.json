@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-050",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-049",
+    "L-tfc-tf-024",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (p q₀ : ℝ), 2 ≤ N → 1 < p → p < 2 → 2*p < q₀ → ∃ b : ℝ, 0 < b ∧ b < min 2 (min (N : ℝ) ((N : ℝ)*(p-1))) ∧ ∀ α q : ℝ, 0 < α → α < b → q₀ ≤ q → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】给定 q₀>2p，α 的阈值可在全部有限 q≥q₀ 上统一选取。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] For every fixed integer N>=2, fixed finite 1<p<2 and q0>2p, there exists one alpha0(N,p,q0) in (0,min(2,N,N(p-1))) BEFORE every 0<alpha<alpha0, every finite real q>=q0 and every original ground-state pair. At every such tuple nonnegative ground states exist and any two differ only by translation almost everywhere. Ground states are nonzero L2 intersect Lq solutions of the exact Gamma-normalized unit equation, on their own P=0, attaining the energy infimum over ALL real nonzero original-space own-P competitors."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-050 的整项结论。大有限 q 一致的尖锐常数、峰、真实势；保留双符号质量和紧性且避免指数微分；由熵恢复和薄层矛盾给共同小 α 阈值。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-050 条目（two-state-secant-probe/uniform-high-q-T0.md），未经同行评审。",
+    "en": "This is the TF-050 result on the sector route. Treat bounded q by finite-parameter capture and unbounded finite q by the cap limit; choose one order threshold after joining these cases. GHLM supplies the original problem. The opening note indexes the internal paper proof (two-state-secant-probe/uniform-high-q-T0.md) and its independent internal review under TF-050. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf050",
+  "file": "lean/Conjectures/Tfc/Tf050.lean"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-078",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "bridge",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-001"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x = f ‖x‖);\n      ∀ u v : X → ℝ, ground u → ground v → centered u → centered v →\n        ∀ R : ℝ, 0 < R → (∀ᵐ x ∂volume, (0 < u x ↔ ‖x‖ < R)) →\n          (∀ᵐ x ∂volume, (0 < v x ↔ ‖x‖ < R)) → u =ᵐ[volume] v;\n    target 3 1 6 10",
+  "plain_statement": {
+    "zh": "【难度：研究级】(3,1,6,10) 的两个真实基态若具有相同支撑半径，就必定重合。",
+    "en": "[Difficulty: research-level] (N,alpha,p,q)=(3,1,6,10): actual grounds with equal physical Maxwell contact, equivalently equal support radius, coincide. Equal central values are not an extra premise; unequal contacts remain open."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-078 的整项结论。相同支撑半径产生同一个物理积分域；验证割线、径向对数核与余维约束；消去两态的差。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-078 条目（route-owned-radius/same-contact-one-low-gap-injectivity-author-v135.md），未经同行评审。",
+    "en": "This is the TF-078 result on the bridge route. Align the two actual occupied balls, use the positive secant coefficient in the full logarithmic kernel, and exclude the signed difference with the one-low-mode gap. GHLM supplies the original problem. The opening note indexes the internal paper proof (route-owned-radius/same-contact-one-low-gap-injectivity-author-v135.md) and its independent internal review under TF-078. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf078",
+  "file": "lean/Conjectures/Tfc/Tf078.lean"
+}

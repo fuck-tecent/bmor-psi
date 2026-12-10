@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-red-b-q-switch-compact",
+  "track": "red-b-q-switch",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1016/j.jmaa.2012.07.051",
+  "statement": "by\n    classical\n    exact ∀ {X : Type*} [MetricSpace X] [CompactSpace X] (a b : ℝ) (F : ℝ → X → ℝ)\n      (W U V : Set X),\n      a ≤ b →\n      ContinuousOn (fun z : ℝ × X => F z.1 z.2) (Set.Icc a b ×ˢ (Set.univ : Set X)) →\n      IsClosed W → IsOpen U → IsOpen V → Disjoint U V → Wᶜ = U ∪ V →\n      (∀ t ∈ Set.Icc a b, ∀ x ∈ W, ¬ IsMinOn (F t) Set.univ x) →\n      (∃ x ∈ U, IsMinOn (F a) Set.univ x) →\n      (∃ x ∈ V, IsMinOn (F b) Set.univ x) →\n      ∃ t ∈ Set.Icc a b, (∃ x ∈ U, IsMinOn (F t) Set.univ x) ∧\n        (∃ x ∈ V, IsMinOn (F t) Set.univ x)",
+  "plain_statement": {
+    "zh": "【难度：困难】本题是Berge 极值定理的紧图推论与闭区间连通性组成的通用换位引理，要求共同的紧可行类的形式化。 最低者换位引理",
+    "en": "[Difficulty: hard] This task formalizes the minimizer-switching lemma combining Berge's closed optimal graph with interval connectedness, under a common compact feasible class. Switching of global minimizers on a compact family"
+  },
+  "brief": {
+    "zh": "Feinberg, Kasyanov and Zadoianchuk (2013), J. Math. Anal. Appl. 397(1), 255–259, Theorem 4.1. 连通性步骤见本项目红 B 内部归约。 做完补上反例方向的一条纯 Mathlib 归约。极小点图是闭集，利用紧投影与区间连通性迫使两边同时达到全局最低。Feinberg–Kasyanov–Zadoianchuk 定理 4.1 给极小点图闭性。区间连通性和两区并列仍须接上。",
+    "en": "Feinberg, Kasyanov and Zadoianchuk (2013), J. Math. Anal. Appl. 397(1), 255–259, Theorem 4.1. The connectedness step is the internal Red-B reduction. A pure-Mathlib reduction from two distinct minimizing regions to a global tie. Feinberg–Kasyanov–Zadoianchuk Theorem 4.1 supplies value continuity and the closed graph. Add the compact projection and interval connectedness argument."
+  },
+  "module": "Conjectures.Tfc.RedBQSwitchCompact",
+  "file": "lean/Conjectures/Tfc/RedBQSwitchCompact.lean"
+}

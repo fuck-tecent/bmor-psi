@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-affine-section-audit",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "核查三维反例的全部过指定两点仿射平面",
+    "en": "Audit every affine plane through the specified pair of preimages"
+  },
+  "brief": {
+    "zh": "对应预研 15。使用固定三元 G 和碰撞点 (1,0,1)、(0,3,−71)。对于含两点的满秩仿射参数化和秩二目标仿射投影，证明二维雅可比一定非常数。可按 z 图面和唯一竖直平面证明。",
+    "en": "Use the fixed three-variable map G and endpoints (1,0,1) and (0,3,−71). Prove that every injective affine plane parametrization through the endpoints followed by a rank-two affine target projection has nonconstant planar Jacobian."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let A3 := MvPolynomial (Fin 3) k\n    let X3 : Fin 3 → A3 := MvPolynomial.X\n    let x := X3 0\n    let y := X3 1\n    let z := X3 2\n    let h := 1 + 2 * x * y\n    let G : Fin 3 → A3 := ![\n      h ^ 3 * z + 4 * y ^ 2 * h * (2 + 3 * x * y),\n      y + 3 * x * h ^ 2 * z + 12 * x * y ^ 2 * (2 + 3 * x * y),\n      -x + 3 * x ^ 2 * y + x ^ 3 * z]\n    let pull : (Fin 3 → A) → A3 → A := fun S P =>\n      MvPolynomial.bind₁ (fun i => MvPolynomial.bind₁ S (G i)) P\n    ∀ (S : Fin 3 → A) (U V : A3),\n      (∀ i, (S i).totalDegree ≤ 1) →\n      Function.Injective (fun a : Fin 2 → k => fun i => MvPolynomial.eval a (S i)) →\n      (∃ a : Fin 2 → k, (fun i => MvPolynomial.eval a (S i)) = (![1, 0, 1] : Fin 3 → k)) →\n      (∃ b : Fin 2 → k, (fun i => MvPolynomial.eval b (S i)) = (![0, 3, -71] : Fin 3 → k)) →\n      U.totalDegree ≤ 1 → V.totalDegree ≤ 1 →\n      Function.Surjective (fun a : Fin 3 → k => (MvPolynomial.eval a U, MvPolynomial.eval a V)) →\n      ∀ c : k, J (pull S U) (pull S V) ≠ MvPolynomial.C c"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-bounded-collision-ideal",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/alg-geom/9305008",
+  "plain_statement": {
+    "zh": "固定次数的通用碰撞理想",
+    "en": "Universal collision ideal at a fixed degree bound"
+  },
+  "brief": {
+    "zh": "对应预研 13。对 D≥1 构造有理系数环，理想由雅可比差的全部系数和两个碰撞方程生成。证明 1 属于理想恰当且仅当所有特征零域上该次数界内的归一化碰撞均不存在。",
+    "en": "For D≥1 define the rational coefficient ring. The generators are all coefficients of the Jacobian difference and the two collision equations. Prove that the ideal contains one exactly when no normalized collision exists over any field of characteristic zero at this degree bound."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (D : ℕ), 1 ≤ D →\n    let E := {e : Fin (D + 1) × Fin (D + 1) //\n      2 ≤ e.1.val + e.2.val ∧ e.1.val + e.2.val ≤ D}\n    let R := MvPolynomial (Fin 2 × E) ℚ\n    let A := MvPolynomial (Fin 2) R\n    let F : Fin 2 → A := fun i => MvPolynomial.X i +\n      Finset.univ.sum (fun e : E =>\n        MvPolynomial.C (MvPolynomial.X (i, e) : R) *\n          MvPolynomial.X (0 : Fin 2) ^ e.val.1.val * MvPolynomial.X (1 : Fin 2) ^ e.val.2.val)\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let I : Ideal R := Ideal.span (\n      ({MvPolynomial.eval (![1, 0] : Fin 2 → R) (F 0),\n        MvPolynomial.eval (![1, 0] : Fin 2 → R) (F 1)} : Set R) ∪\n      Set.range (fun a : Fin 2 →₀ ℕ => (J (F 0) (F 1) - 1).coeff a))\n    ((1 : R) ∈ I ↔\n      ∀ (k : Type) [Field k] [CharZero k],\n        let A := MvPolynomial (Fin 2) k\n        let J : A → A → A := fun P Q =>\n          MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n            MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n        let Normal : (Fin 2 → A) → Prop := fun G =>\n          (∀ i, MvPolynomial.constantCoeff (G i) = 0) ∧\n          (∀ i j, MvPolynomial.constantCoeff (MvPolynomial.pderiv j (G i)) =\n            if i = j then 1 else 0)\n        ∀ G : Fin 2 → A, (∀ i, (G i).totalDegree ≤ D) → Normal G →\n          J (G 0) (G 1) = 1 → (fun i => MvPolynomial.eval (![1, 0] : Fin 2 → k) (G i)) ≠ 0)"
+}

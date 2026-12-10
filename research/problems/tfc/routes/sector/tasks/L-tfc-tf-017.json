@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-017",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-014"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (α p : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) → 1 + α/(N : ℝ) < p → p < 2 → ∃ d : ℝ, 0 < d ∧ ∀ q : ℝ, 2*p < q → q < 2*p+d → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】低阶核、p<2，在 q=2p 的右侧一个参数小区间上基态仍唯一。",
+    "en": "[Difficulty: research-level] N>=1,0<alpha<min(2,N),1+alpha/N<p<2; a state-uniform delta_plus(N,alpha,p)>0 gives translation-only uniqueness of every original full-real-P ground state for 2p<q<2p+delta_plus."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-017 的整项结论。从 q=2p 右侧控制全体峰值；各自 P=0 约束补齐尾部与原范数；进入同一径向解类再接双侧局部图。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-017 条目（fractional-threshold-design/q-threshold-openness-discriminator.md），未经同行评审。",
+    "en": "This is the TF-017 result on the sector route. Obtain a uniform peak bound on the right of q=2p, recover original tails on each own constraint, and apply the two-sided local graph. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-threshold-design/q-threshold-openness-discriminator.md) and its independent internal review under TF-017. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf017",
+  "file": "lean/Conjectures/Tfc/Tf017.lean"
+}

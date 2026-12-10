@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-three-layer-inverse",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "证明等差三齐次层的 Keller 映射可逆",
+    "en": "Do three equally spaced layers always have a polynomial inverse?"
+  },
+  "brief": {
+    "zh": "对应预研 09 第二问。尝试由六个方程构造双侧逆。两个剪切的复合 (x+y², y+(x+y²)²) 是 h=1 的校验例。",
+    "en": "Use the six equations to prove invertibility within this family. The composition of two shears (x+y², y+(x+y²)²) is an example for h=1."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ (h : ℕ) (U V W : Fin 2 → A), 0 < h →\n    (∀ i, (U i).IsHomogeneous (1 + h) ∧ (V i).IsHomogeneous (1 + 2 * h) ∧\n      (W i).IsHomogeneous (1 + 3 * h)) →\n    let F : Fin 2 → A := fun i => X i + U i + V i + W i\n    J (F 0) (F 1) = 1 → Inv F"
+}

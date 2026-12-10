@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-width-08",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-width-02",
+    "L-tfc-width-07"
+  ],
+  "imports": [],
+  "source": "https://doi.org/10.1016/0362-546X(94)00186-L",
+  "track": "blue-five-widths",
+  "statement": "by\n    classical\n    exact ∀ {X : Type*} [TopologicalSpace X] [T2Space X] (K : Set X) (A h : X → ℝ), IsCompact K → K.Nonempty → ContinuousOn A K → ContinuousOn h K → ∀ f : ℝ → ℝ, (∀ t : ℝ, IsLeast (Set.image (fun x => A x + t * h x) K) (f t)) → ∀ u : ℝ, IsGreatest (Set.image h (K ∩ {x | A x = f 0})) u → HasDerivWithinAt f u (Set.Iic 0) 0",
+  "plain_statement": {
+    "zh": "【难度：困难】本题是Danskin 型左导数等于活动最小者的最大坐标的仿射倾斜特例的形式化。 零倾斜处的左导数等于极小集坐标上端",
+    "en": "[Difficulty: hard] This task formalizes the affine-tilt case of Danskin's formula identifying the left derivative with the greatest active coordinate. Left derivative equals the largest minimizing coordinate"
+  },
+  "brief": {
+    "zh": "TFC 内部 Route 256，Five one-sided slopes and the finite-tilt test。该部分有纸面论证与内部独立复核，未经同行评审。 J. M. Danskin (1966), SIAM J. Appl. Math. 14(4), 641–664；Bernhard–Rapaport (1995), Nonlinear Analysis 24(8), 1163–1181, §2.1 Theorem 1。 做完这题补上路线 256 中从全局最低能量集合到坐标宽度的“零倾斜处的左导数等于极小集坐标上端”这一步。 可参考 Mathlib 的 Topology.Order.Compact 与 Analysis.Calculus.Deriv.Slope。对照路线 256 §Five one-sided slopes；首个待形式化结论就是此题完整声明。旧仓未核到该声明的同范围 Lean。",
+    "en": "Internal TFC Route 256, Five one-sided slopes and the finite-tilt test. Its paper argument received independent internal review and has not been peer reviewed. J. M. Danskin (1966), SIAM J. Appl. Math. 14(4), 641–664；Bernhard–Rapaport (1995), Nonlinear Analysis 24(8), 1163–1181, §2.1 Theorem 1。 This supplies the Route 256 step from the minimizing set to the coordinate widths. Reuse Mathlib Topology.Order.Compact and Analysis.Calculus.Deriv.Slope. The exact displayed conclusion of Route 256 is the first unformalized step assigned here."
+  },
+  "module": "Conjectures.Tfc.Width08",
+  "file": "lean/Conjectures/Tfc/Width08.lean"
+}

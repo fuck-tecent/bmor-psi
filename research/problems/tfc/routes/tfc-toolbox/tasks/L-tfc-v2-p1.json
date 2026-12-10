@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-p1",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let A : ℝ := Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ) ^ α * Real.Gamma (α / 2))\n      let k := fun z : X => if z = 0 then (0 : ℝ) else A * ‖z‖ ^ (α - (N : ℝ))\n      let pair := fun (f g : X → ℝ) => MeasureTheory.integral μ (fun x =>\n        f x * MeasureTheory.integral μ (fun y => k (x-y) * g y))\n      let adm := fun p q : ℝ => ((N : ℝ)+α)/(N : ℝ) < p ∧ 2*(N : ℝ)*p/((N : ℝ)+α) < q\n      let S := fun (q : ℝ) (u : X → ℝ) =>\n        MeasureTheory.integral μ (fun x => |u x|^2)/2 + MeasureTheory.integral μ (fun x => |u x|^q)/q\n      let D := fun (p : ℝ) (u : X → ℝ) => pair (fun x => |u x|^p) (fun x => |u x|^p)\n      ∀ (u : X → ℝ), ContDiff ℝ ⊤ u → HasCompactSupport u → (∃ x, u x ≠ 0) →\n        ∀ (p q : ℕ → ℝ) (p₀ q₀ : ℝ), (∀ j, adm (p j) (q j)) → adm p₀ q₀ →\n        Filter.Tendsto p Filter.atTop (nhds p₀) → Filter.Tendsto q Filter.atTop (nhds q₀) →\n        let t := fun p' q' : ℝ => (2*p'*(N : ℝ)*S q' u / (((N : ℝ)+α)*D p' u))^(1/α)\n        let v := fun (p' q' : ℝ) (x : X) => u ((t p' q')⁻¹ • x)\n        let E := fun p' q' : ℝ => S q' (v p' q') - D p' (v p' q')/(2*p')\n        (∀ p' q' : ℝ, adm p' q' → 0 < t p' q' ∧\n          (N : ℝ)*S q' (v p' q') = ((N : ℝ)+α)*D p' (v p' q')/(2*p') ∧\n          E p' q' = α/((N : ℝ)+α)*(t p' q')^N*S q' u) ∧\n        Filter.Tendsto (fun j => t (p j) (q j)) Filter.atTop (nhds (t p₀ q₀)) ∧\n        Filter.Tendsto (fun j => E (p j) (q j)) Filter.atTop (nhds (E p₀ q₀))",
+  "plain_statement": {
+    "zh": "【难度：中等】固定非零实值光滑紧支试探时，在严格可容参数序列上证明正恢复尺度、原 Pohozaev 等式和恢复能量连续。",
+    "en": "[Difficulty: medium] For a fixed nonzero real smooth compact test and admissible parameters tending to an admissible limit, show restoration at a positive scale, the original Pohozaev identity and convergence of the actual restored energy."
+  },
+  "brief": {
+    "zh": "TF-057-05 式 (18)–(21) 用同一试探给极小值上界。两端用紧支撑与局部可积核支配；再用 tᵅ=2pNS/[(N+α)D] 及 E=αtᴺS/(N+α)，保持 |u| 的真实幂和尺度 x/t。",
+    "en": "TF-057-05 (18)–(21) uses the same competitor to bound the minimum from above. Use dominated convergence on its compact support and support product, then the positive scale and on-constraint energy formulas with the actual dilation x/t and the absolute-value powers."
+  },
+  "module": "Conjectures.Tfc.V2P1",
+  "file": "lean/Conjectures/Tfc/V2P1.lean"
+}

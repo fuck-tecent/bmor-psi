@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-width-11",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-width-10"
+  ],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "blue-five-widths",
+  "statement": "by\n    classical\n    exact ∀ {X : Type*} (K : Set X) (A h : X → ℝ) (f : ℝ → ℝ), (∀ t : ℝ, IsLeast (Set.image (fun x => A x + t * h x) K) (f t)) → ∀ t : ℝ, 0 < t → 2 * f 0 - f t - f (-t) = 0 → ∀ x ∈ (K ∩ {x | A x = f 0}), ∀ z ∈ (K ∩ {x | A x = f 0}), h x = h z",
+  "plain_statement": {
+    "zh": "【难度：中等】本题是在给定有限斜率差为零时判定宽度为零的通用推论的形式化。 一个正倾斜步长上宽度上界为零就足够",
+    "en": "[Difficulty: medium] This task formalizes the zero-width implication assuming a zero finite-tilt upper bound. A zero finite-tilt bound certifies constant minimizing coordinate"
+  },
+  "brief": {
+    "zh": "TFC 内部 Route 256，Five one-sided slopes and the finite-tilt test。该部分有纸面论证与内部独立复核，未经同行评审。 做完这题补上路线 256 中从全局最低能量集合到坐标宽度的“一个正倾斜步长上宽度上界为零就足够”这一步。 可参考 Mathlib 的 Topology.Order.Compact 与 Analysis.Calculus.Deriv.Slope。对照路线 256 §Five one-sided slopes；首个待形式化结论就是此题完整声明。旧仓未核到该声明的同范围 Lean。",
+    "en": "Internal TFC Route 256, Five one-sided slopes and the finite-tilt test. Its paper argument received independent internal review and has not been peer reviewed. This supplies the Route 256 step from the minimizing set to the coordinate widths. Reuse Mathlib Topology.Order.Compact and Analysis.Calculus.Deriv.Slope. The exact displayed conclusion of Route 256 is the first unformalized step assigned here."
+  },
+  "module": "Conjectures.Tfc.Width11",
+  "file": "lean/Conjectures/Tfc/Width11.lean"
+}

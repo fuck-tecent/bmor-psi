@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-f3",
+  "module": "Conjectures.Tfc.V2F3",
+  "file": "lean/Conjectures/Tfc/V2F3.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/067-ground-spectral-action.md",
+  "plain_statement": {
+    "zh": "【难度：困难】对 R=10 的三维立体投影，证明其像为去一极点的单位 S³、极点测度零、表面积为 2π²、Jacobian 为 v³/125，并给出两点弦长。对球面有界可测源和势，用原核证明全空间方程的双向换算及作用量因子 25。",
+    "en": "[Difficulty: hard] For the R=10 chart from three-space onto punctured unit S³, determine the null pole, surface mass 2π², Jacobian v³/125 and two-point chord length. For bounded measurable sphere data, convert the full normalized potential equation in both directions and derive the action factor 25."
+  },
+  "brief": {
+    "zh": "Route 252 正向把原源送到球面，Route 256 对已验物理带的零点反向恢复。令 v=1/(1+|x|²/100)，计算坐标的 Gram 行列式与弦长，漏掉的单点表面积为零。核换算的 4/100 与体积的 125 合成 5；V=vW、ρ=v²f/5 随即给 ∫Vρ=25∫Wf。物理带是使用此换元识别原非线性源时的额外输入。",
+    "en": "Route 252 transports a physical source to the sphere. Route 256 reverses the map after checking the physical band. With v=1/(1+|x|²/100), compute the chart Gram determinant and chord length and remove the null pole. The chord factor 4/100 times the measure factor 125 yields 5. Then V=vW and ρ=v²f/5 give ∫Vρ=25∫Wf. The band is additional input when identifying the nonlinear source."
+  },
+  "statement": "by\n    classical\n    exact\n      open MeasureTheory in\n      let X := EuclideanSpace ℝ (Fin 3)\n      let Y := EuclideanSpace ℝ (Fin 4)\n      let μ := Measure.map (fun z : Metric.sphere (0:Y) 1 => (z:Y)) (volume : Measure Y).toSphere\n      let v := fun (x : X) => 1/(1+‖x‖^2/100)\n      let S := fun (x : X) => (WithLp.toLp 2 ![v x * x 0 / 5, v x * x 1 / 5,\n        v x * x 2 / 5, 2*v x - 1] : Y)\n      let pole : Y := WithLp.toLp 2 ![0, 0, 0, -1]\n      let T := fun (f : Y → ℝ) (s : Y) => ∫ t, f t / (2*Real.pi^2*‖s-t‖^2) ∂μ\n      Set.range S = Metric.sphere (0:Y) 1 \\ {pole} ∧ μ {pole} = 0 ∧\n      μ Set.univ = ENNReal.ofReal (2*Real.pi^2) ∧\n      Measure.map S (volume.withDensity (fun x => ENNReal.ofReal (v x ^ 3 / 125))) = μ ∧\n      (∀ x y, ‖S x - S y‖^2 = (4/100:ℝ)*v x*v y*‖x-y‖^2) ∧\n      ∀ f W : Y → ℝ, Measurable f → Measurable W →\n        (∃ B : ℝ, ∀ s ∈ Metric.sphere (0:Y) 1, |f s| ≤ B ∧ |W s| ≤ B) →\n        let ρ := fun (x : X) => v x ^ 2 * f (S x) / 5\n        let V := fun (x : X) => v x * W (S x)\n        ((∀ x, V x = ∫ y, ρ y / (2*Real.pi^2*‖x-y‖^2)) ↔\n          (∀ s ∈ Metric.sphere (0:Y) 1 \\ {pole}, W s = T f s)) ∧\n        (∫ x, V x * ρ x) = 25 * ∫ s, W s * f s ∂μ"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "05-red-shape",
+  "title": {
+    "zh": "红队 · 反例的必要结构",
+    "en": "Red team · Necessary structure of counterexamples"
+  },
+  "description": {
+    "zh": "研究每条直线的碰撞、无穷远逃逸、函数域次数与伸缩对称。",
+    "en": "Study collisions on every line, escape to infinity, function field degree, and scaling symmetry."
+  }
+}

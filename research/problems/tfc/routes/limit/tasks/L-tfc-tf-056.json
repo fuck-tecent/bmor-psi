@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-056",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-051",
+    "L-tfc-tf-055"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) (B : ℕ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∃ f : Fin B → X → ℝ, ∀ u : X → ℝ, ground u → ∃ (i : Fin B) (z : X), ∀ᵐ x ∂volume, u x = f i (x-z);\n    ∀ (N : ℕ) (p a b : ℝ), 2 ≤ N → 1 < p → p < 2 → 0 < a → a ≤ b → ∃ (c : ℝ) (B : ℕ), 0 < c ∧ c < min (N : ℝ) ((N : ℝ)*(p-1)) ∧ 0 < B ∧ ∀ α t : ℝ, 0 < α → α < c → a ≤ t → t ≤ b → target N α p (p*(2+α*t)) B",
+  "plain_statement": {
+    "zh": "【难度：研究级】当斜率 t 落在正紧区间时，原基态的中心径向解数有统一有限上界。",
+    "en": "[Difficulty: research-level] For every fixed N>=2,1<p<2 and compact positive interval of t, one small-alpha threshold and finite integer bound apply to all original nonnegative full-real own-P global ground states at q=p(2+alpha t), modulo translations only."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-056 的整项结论。控制归一化图的有限阶导数和局部图；用 Rolle 控制每个局部图内的统一根数；全候选捕获并恢复尺度后得到统一有限界。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-056 条目（resumed-simple-kernel-20260913/original-finite-multiplicity-T0.md），未经同行评审。",
+    "en": "This is the TF-056 result on the limit route. Use finite-order derivatives of the true normalized charts and Rolle's theorem to bound their roots, then capture every original minimizer and undo both scalings. GHLM supplies the original problem. The opening note indexes the internal paper proof (resumed-simple-kernel-20260913/original-finite-multiplicity-T0.md) and its independent internal review under TF-056. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf056",
+  "file": "lean/Conjectures/Tfc/Tf056.lean"
+}

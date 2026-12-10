@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-k3",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let A : ℝ := Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ) ^ α * Real.Gamma (α / 2))\n      let ball := Metric.closedBall (0 : X) 1\n      let k := fun z : X => if z = 0 then (0 : ℝ) else A * ‖z‖ ^ (α-(N : ℝ))\n      let T := fun (h : X → ℝ) (x : X) =>\n        MeasureTheory.integral (μ.restrict ball) (fun y => k (x-y)*h y)\n      ∀ (h : ℕ → X → ℝ) (B : ℝ), 0 < B →\n        (∀ j, Measurable (h j) ∧ ∀ x ∈ ball, |h j x| ≤ B) →\n        (∃ (l : ℕ → ℕ) (v : X → ℝ), StrictMono l ∧ ContinuousOn v ball ∧\n          TendstoUniformlyOn (fun j => T (h (l j))) v Filter.atTop ball) ∧\n        (∀ L : ℝ, 0 < L →\n          (∀ j, ∀ x ∈ ball, ∀ y ∈ ball,\n            |h j x - h j y| ≤ L * |T (h j) x - T (h j) y|) →\n          ∃ (l : ℕ → ℕ) (u : X → ℝ), StrictMono l ∧ ContinuousOn u ball ∧\n            TendstoUniformlyOn (fun j => h (l j)) u Filter.atTop ball)",
+  "plain_statement": {
+    "zh": "【难度：中等】统一有界的占据单位球密度的弱奇 Riesz 势具有一致收敛子列；若反支满足统一 Lipschitz 比较，原密度也有一致收敛子列。",
+    "en": "[Difficulty: medium] For uniformly bounded densities on the occupied unit ball extract a uniformly convergent subsequence of their weakly singular potentials; under the common inverse-branch Lipschitz estimate extract one for the profiles too."
+  },
+  "brief": {
+    "zh": "TF-079 使用第一项给连续空间紧算子入口；TF-057-05 从活动分支导数正下界得到第二项的 L。将核截在略大于 B₂ 的球，取其 L¹ 平移连续性，继而在闭球使用 Arzelà–Ascoli。",
+    "en": "TF-079 uses the first assertion for the continuous-space compact operator. TF-057-05 gets L in the second assertion from the occupied branch derivative lower bound. Truncate the kernel above radius two, use L¹ translation continuity, then apply Arzelà–Ascoli on the closed ball."
+  },
+  "module": "Conjectures.Tfc.V2K3",
+  "file": "lean/Conjectures/Tfc/V2K3.lean"
+}

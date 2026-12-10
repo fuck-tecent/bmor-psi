@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-f2",
+  "module": "Conjectures.Tfc.V2F2",
+  "file": "lean/Conjectures/Tfc/V2F2.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/065-clipped-slope-five-modes.md",
+  "plain_statement": {
+    "zh": "【难度：中等】每个低模参数确定一个完备高频空间上的严格收缩。证明唯一完整高响应存在，并由残差除以 1−γ 控制任意近似的误差，还可比较两个低模参数的高响应。",
+    "en": "[Difficulty: medium] Each low-mode parameter specifies a strict contraction on a nonempty complete metric high space. Reconstruct its unique full high response, bound any approximation by its residual divided by 1−γ, and compare responses at two parameters."
+  },
+  "brief": {
+    "zh": "五低模取 γ=17/18，七低模取 7/8，后验系数分别为 18 和 8。对每个参数用 Banach 固定点定理，把与任意近似的距离用三角不等式拆开并移项；再代入另一参数的固定点。原题还需检查物理带和低模方程。F1 给五模实例所需谱因子。",
+    "en": "Use γ=17/18 in Route 251 and γ=7/8 in Route 253, giving residual multipliers 18 and 8. Apply Banach's theorem for each low vector, split the distance to an approximation and move the contractive term to the left. Substitute another parameter's fixed point for the last bound. The original application still checks its physical band and low equations. F1 supplies the five-mode spectral factor."
+  },
+  "statement": "by\n    classical\n    exact\n      ∀ (P H : Type) [MetricSpace H] [CompleteSpace H] [Nonempty H]\n        (T : P → H → H) (γ : ℝ), 0 ≤ γ → γ < 1 →\n        (∀ c x y, dist (T c x) (T c y) ≤ γ * dist x y) →\n        ∃ h : P → H, (∀ c, T c (h c) = h c) ∧\n          (∀ c z, T c z = z → z = h c) ∧\n          (∀ c z, dist z (h c) ≤ dist z (T c z)/(1-γ)) ∧\n          (∀ c d, dist (h c) (h d) ≤ dist (T c (h d)) (T d (h d))/(1-γ))"
+}

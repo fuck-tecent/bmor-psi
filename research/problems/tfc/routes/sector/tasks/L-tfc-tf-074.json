@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-074",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-073"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∃ d Q : ℝ, 0 < d ∧ ∀ α p q : ℝ, |α-1| < d → |p-3/2| < d → 0 < α → α < 3 → 1+α/3 < p → 6*p/(3+α) < q → Q ≤ q → target 3 α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N=3 时，(α,p)=(1,3/2) 的一个共同邻域和一个有限 Q 可在所有状态之前选定，使每个可容许的有限 q≥Q 上任意两个原基态相差一次平移。",
+    "en": "[Difficulty: research-level] N=3; one sufficiently small neighborhood of (alpha,p)=(1,3/2) and one finite Q before all admissible finite q>=Q and all original grounds; translation-only uniqueness."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-074 的整项结论。在参数盒内统一势、峰和两端；对变化核的真基态捕获至真实限幅类；非零标准化差进入旧极限核而矛盾。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-074 条目（tfc-resume-20260927/near-anchor-uniform-original-highq-proof-root-v1.md），未经同行评审。",
+    "en": "This is the TF-074 result on the sector route. Control the potentials and tails on a common parameter box, pass to the fixed hard-cap anchor, and exclude a nonzero normalized difference with its radial kernel bound. GHLM supplies the original problem. The opening note indexes the internal paper proof (tfc-resume-20260927/near-anchor-uniform-original-highq-proof-root-v1.md) and its independent internal review under TF-074. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf074",
+  "file": "lean/Conjectures/Tfc/Tf074.lean"
+}

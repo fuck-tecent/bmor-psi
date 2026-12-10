@@ -1,0 +1,26 @@
+{
+  "module": "Conjectures.Tfc.Remark11NewtonEndpoint",
+  "file": "lean/Conjectures/Tfc/Remark11NewtonEndpoint.lean",
+  "id": "L-tfc-remark11-newton-endpoint",
+  "track": "remark11",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [
+    "L-tfc-remark11-explicit-stationary",
+    "L-tfc-remark11-stationary-identification"
+  ],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-open-remark11.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ), 0 < N →\n    let n : ℝ := N\n    let X := EuclideanSpace ℝ (Fin N)\n    let p := fun α : ℝ => (n+α+2)/(n+1)\n    let q := 2*(n+2)/(n+1)\n    let K := fun (α : ℝ) (z : X) => if z = 0 then 0 else\n      Real.Gamma ((n-α)/2)/(Real.pi^(n/2)*(2:ℝ)^α*Real.Gamma (α/2))*‖z‖^(α-n)\n    let Q : ℝ → (X → ℝ) → ℝ := fun α w =>\n      (∫ x : X, (∫ y : X, K α (x-y)*|w y|^(p α))*|w x|^(p α)) /\n        ((∫ x : X, |w x|^(2:ℕ))^(2*α/n) * (∫ x : X, |w x|^q)^((n-α)/n))\n    let admissible : (X → ℝ) → Prop := fun w =>\n      MemLp w 2 volume ∧ MemLp w (ENNReal.ofReal q) volume ∧\n        ¬ (w =ᵐ[volume] (fun _ => 0))\n    let v : X → ℝ := fun x => (1+‖x‖^(2:ℕ))^(-(n+1)/2)\n    let bound : ℝ → ℝ := fun α => n*(n+α+2)/(Real.pi^(α/2)*(2:ℝ)^(α+1)*(n+2)) *\n      (Real.Gamma ((n-α)/2)/Real.Gamma ((n+α)/2+1)) *\n      ((n+2)/(2*(n+1))*(Real.Gamma (n+1)/Real.Gamma (n/2+1)))^(α/n)\n    (∀ α : ℝ, 0 < α → α < n → Q α v = bound α) ∧ admissible v ∧\n    (2 < N → (∀ α : ℝ, 0 < α → α < 2 →\n      ∀ w : X → ℝ, admissible w → Q α w ≤ Q α v) →\n      ∀ w : X → ℝ, admissible w → Q 2 w ≤ Q 2 v)",
+  "plain_statement": {
+    "zh": "【难度：困难】计算原商的 Beta/Gamma 常数，并把非牛顿阶的全比较结论延到 α=2 的完整实比较类。",
+    "en": "[Difficulty: hard] Evaluate the quotient constant and pass the full comparison from below to α=2 for the original real competitors."
+  },
+  "brief": {
+    "zh": "先在固定有界紧支撑试探上支配收敛，后用幅度和空间单调截断推广。保留 N>2 的端点条件及所有非零实比较者，计算精确 Gamma 因子。",
+    "en": "Use dominated convergence for bounded compactly supported competitors and monotone truncations to recover every nonzero real competitor. The endpoint requires N>2."
+  }
+}

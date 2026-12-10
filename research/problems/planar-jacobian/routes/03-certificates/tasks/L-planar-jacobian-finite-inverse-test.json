@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-finite-inverse-test",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://doi.org/10.1090/S0002-9939-1995-1216829-4",
+  "plain_statement": {
+    "zh": "形式逆到 D² 次的截断判据",
+    "en": "Truncation test for a formal inverse through degree D²"
+  },
+  "brief": {
+    "zh": "对应预研 10。B r 从 I 起逐次消掉 2 到 r+1 次误差。必要方向使用二维自同构的逆次数界，充分方向比较合成的全部系数。",
+    "en": "Starting with the identity, B r cancels errors in degrees 2 through r+1. Use the bound on inverse degree in one direction and compare all coefficients of the composition in the other."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let Normal : (Fin 2 → A) → Prop := fun F =>\n      (∀ i, MvPolynomial.constantCoeff (F i) = 0) ∧\n      (∀ i j, MvPolynomial.constantCoeff (MvPolynomial.pderiv j (F i)) =\n        if i = j then 1 else 0)\n    ∀ (D : ℕ) (F : Fin 2 → A), 1 ≤ D → Normal F →\n    (∀ i, (F i).totalDegree ≤ D) →\n    let B : ℕ → (Fin 2 → A) := Nat.rec\n      (motive := fun _ => Fin 2 → A) X (fun n G i =>\n        G i - MvPolynomial.homogeneousComponent (n + 2)\n          (MvPolynomial.bind₁ G (F i - X i)))\n    (Inv F ↔ ∀ j : ℕ, D < j → j ≤ D ^ 2 → ∀ i,\n        MvPolynomial.homogeneousComponent j (B (D ^ 2 - 1) i) = 0)"
+}

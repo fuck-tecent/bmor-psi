@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-last-lower-corner-2-1",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/1605.09430",
+  "plain_statement": {
+    "zh": "排除 (2,1) 作为末下角点",
+    "en": "Exclude (2,1) as a last lower corner"
+  },
+  "brief": {
+    "zh": "核查 Proposition 3.29 在 (2,1) 的实例。用 Definition 3.15 的方向约束导出沿链 x−y 严格增加。初始点 (t,0) 的 t≥1，终点 (2,1) 迫使链长为零，由 y 坐标得到矛盾。",
+    "en": "Audit the instance (2,1) of Proposition 3.29. Derive strict growth of x−y along a chain from the normal directions in Definition 3.15. The initial point (t,0) has t≥1, so the proposed endpoint forces an empty chain and a contradiction in y."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (n : ℕ) (C : ℕ → ℕ × ℕ) (ρ τ : ℕ → ℤ),\n      0 < (C 0).1 → (C 0).2 = 0 →\n      (∀ i < n, 0 < ρ i ∧ ρ i < τ i ∧ (C i).2 < (C (i+1)).2 ∧\n        ρ i * ((C i).1 : ℤ) - τ i * ((C i).2 : ℤ) =\n          ρ i * ((C (i+1)).1 : ℤ) - τ i * ((C (i+1)).2 : ℤ)) →\n      C n ≠ (2, 1)"
+}

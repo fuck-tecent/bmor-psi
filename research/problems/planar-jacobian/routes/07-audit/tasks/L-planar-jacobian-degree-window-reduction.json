@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-degree-window-reduction",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/2204.14178",
+  "plain_statement": {
+    "zh": "复核 (72,108) 到两个精确 Newton 多边形分支的归约",
+    "en": "Audit the reduction from (72,108) to the two exact Newton polygon branches"
+  },
+  "brief": {
+    "zh": "对应预研 17。独立检查 (9,24) 的排除与 (8,28) 的归约。给定次数 (72,108) 的假想反例，在代数闭特征零域上推出 Proposition 4.3 的两种支撑之一。允许在中间进入 Laurent 环，最终多边形位于非负象限。需核对行列式为 x²、支撑极点和两支覆盖性。",
+    "en": "Independently check the exclusion of the (9,24) case and the reduction of the (8,28) case. A hypothetical counterexample of degrees (72,108) must give one of the exact support polygons of Proposition 4.3, with Jacobian x². Laurent substitutions are permitted on the way to the final nonnegative supports."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k] [IsAlgClosed k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    let hull : List (ℤ × ℕ) → Set (ℚ × ℚ) := fun vertices =>\n      convexHull ℚ ((fun e : ℤ × ℕ => ((e.1 : ℚ), (e.2 : ℚ))) '' {e | e ∈ vertices})\n    let N : A → Set (ℚ × ℚ) := fun P =>\n      convexHull ℚ ((fun e : Fin 2 →₀ ℕ => ((e 0 : ℚ), (e 1 : ℚ))) '' (P.support : Set _))\n    ∀ U V : A, U.totalDegree = 72 → V.totalDegree = 108 →\n      IsUnit (J U V) → ¬ Inv ![U, V] →\n      ∃ P Q : A, J P Q = X 0 ^ 2 ∧\n        ((N P = hull [(0, 0), (1, 0), (8, 14), (8, 16), (0, 8)] ∧ N Q = hull [(0, 0), (2, 1), (12, 21), (12, 24), (0, 12)]) ∨ (N P = hull [(0, 0), (1, 0), (8, 14), (8, 16)] ∧ N Q = hull [(0, 0), (2, 1), (12, 21), (12, 24)]))"
+}

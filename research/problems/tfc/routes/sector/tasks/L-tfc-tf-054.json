@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-054",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-049",
+    "L-tfc-tf-051"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (p : ℝ), 2 ≤ N → 1 < p → p < 2 → ∃ b T : ℝ, 0 < b ∧ b < min 2 (min (N : ℝ) ((N : ℝ)*(p-1))) ∧ 0 < T ∧ ∀ α q : ℝ, 0 < α → α < b → 2*p+p*T*α ≤ q → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】充分小 α 下，q≥2p+pTα 的上侧斜率区间上，原基态唯一。",
+    "en": "[Difficulty: research-level] Fixed integer N>=2 and finite 1<p<2. Some alpha_H in (0,min(2,N,N(p-1))) and T>0 are chosen before every 0<alpha<alpha_H, every finite q>=2p+p T alpha and every original nonnegative ground-state pair. Such states differ only by translation a.e., with the same full-real own-P original class and fixed Gamma-normalized unit equation as L. Existence is retained. The lower edge is included and finite q is unbounded; no q=infinity equation. V5 is used only at a fixed positive separation q0-2p."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-054 的整项结论。固定衰减试探与所需正系数比较；保证边界层两种符号有真实质量；把完整原 P 的格比较返回大斜率唯一性。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-054 条目（joint-gap-20260913/large-t-original-pair-T0.md），未经同行评审。",
+    "en": "This is the TF-054 result on the sector route. Separate fixed positive q-2p from a vanishing gap with large coupled ratio and use the original two-state secant equation in the latter regime. GHLM supplies the original problem. The opening note indexes the internal paper proof (joint-gap-20260913/large-t-original-pair-T0.md) and its independent internal review under TF-054. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf054",
+  "file": "lean/Conjectures/Tfc/Tf054.lean"
+}

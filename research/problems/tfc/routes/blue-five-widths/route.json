@@ -1,0 +1,11 @@
+{
+  "id": "blue-five-widths",
+  "title": {
+    "zh": "蓝队 · 五个宽度",
+    "en": "Blue team · five widths"
+  },
+  "description": {
+    "zh": "把全局最低集合的坐标比较变成五个宽度。 见 research/notes/tfc-blue.md。",
+    "en": "Express the coordinate comparison of genuine minimizers as five widths. See research/notes/tfc-blue.md."
+  }
+}

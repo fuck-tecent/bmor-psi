@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-s1",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://loss.math.gatech.edu/other/2ndedition/errata161118.pdf#page=1",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ), 0 < N →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let m : MeasureTheory.Measure ℝ := MeasureTheory.volume\n      ∀ (ρ : X → ℝ) (B R a b q : ℝ), Measurable ρ → 0 < B → 0 < R →\n        0 < a → a < 1 → 2 ≤ b → 0 < q →\n        (∀ x, 0 ≤ ρ x ∧ ρ x ≤ B ∧ (R < ‖x‖ → ρ x = 0)) →\n        (∀ z : ℝ, 0 ≤ z → z < B → 0 < μ {x | z < ρ x}) →\n        let H := fun z : ℝ => MeasureTheory.integral μ (fun x => min (ρ x) z)\n        let M := MeasureTheory.integral μ ρ\n        let φ := fun z : ℝ => z^a/2 + z^b/q\n        let w := fun z : ℝ => a/2*z^(a-1) + b/q*z^(b-1)\n        ∀ h : ℝ → ℝ, ContinuousOn h (Set.Icc 0 M) →\n          (∀ s ∈ Set.Icc 0 M, h s ∈ Set.Icc 0 B ∧ H (h s) = s) →\n          let layer := fun z : ℝ => w z * (μ {x | z < ρ x}).toReal\n          let ht := fun s : ℝ => w (h s)\n          MeasureTheory.IntegrableOn layer (Set.Ioo 0 B) m ∧\n          MeasureTheory.IntegrableOn ht (Set.Ioo 0 M) m ∧\n          MeasureTheory.integral μ (fun x => φ (ρ x)) =\n            MeasureTheory.integral (m.restrict (Set.Ioo 0 B)) layer ∧\n          MeasureTheory.integral (m.restrict (Set.Ioo 0 B)) layer =\n            MeasureTheory.integral (m.restrict (Set.Ioo 0 M)) ht",
+  "plain_statement": {
+    "zh": "【难度：中等】对共同有界支撑上的正密度，把两项局部能量积分写成超水平体积分及逆截断质量高度的积分，验证两端可积。",
+    "en": "[Difficulty: medium] For a bounded nonnegative density of bounded support, express its two-power energy by superlevel volumes and by inverse truncated-mass height, proving endpoint integrability."
+  },
+  "brief": {
+    "zh": "TF-019-01 式 (4.1) 需把两幂放进同一高度变量。题中 B 是本质上确界，H(z)=∫min(ρ,z)，h 在质量区间上为其逆。逐个正幂在 z>0 使用层饼，再以 dH=|{ρ>z}|dz 换元，最后令截断下降到零。",
+    "en": "TF-019-01 (4.1) uses one height variable for both powers. B is the essential supremum and h inverts H(z)=∫min(ρ,z). Apply layer cake to each positive power, change measure through dH=|{ρ>z}|dz away from zero, then remove the lower cutoff."
+  },
+  "module": "Conjectures.Tfc.V2S1",
+  "file": "lean/Conjectures/Tfc/V2S1.lean"
+}

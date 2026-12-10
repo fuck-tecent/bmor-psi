@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-098",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-095"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let ψ := fun x : ℝ => deriv Real.Gamma x / Real.Gamma x;\n    let κ := -(ψ (3/2)+ψ 1)/2-Real.log 2;\n    let W := fun x : X => 1+Real.log (2+‖x‖);\n    let H := fun (f : X → ℝ) => ∫⁻ z : X, if 0<‖z‖ ∧ ‖z‖<1 then\n      ENNReal.ofReal (‖z‖^(-(3:ℝ))*(∫ x : X, (f (x+z)-f x)^2)) else 0;\n    let area := fun (f : X → ℝ) => ∫ x : X, (f x)^2;\n    let Ent := fun (f : X → ℝ) => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun (f : X → ℝ) => ∫ x : X, (f x*Real.log (f x))^2;\n    let J := fun (f : X → ℝ) => κ*area f-(H f).toReal/(2*σ) +\n      (∫ z : X, if 1 < ‖z‖ then ‖z‖^(-(3:ℝ))*(∫ x : X, f x*f (x+z)) else 0)/σ;\n    let A := fun (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      H f≠⊤ ∧ Integrable (fun x => W x*(f x)^2) volume ∧ area f=1 ∧ Ent f=0 ∧\n      Integrable (fun x => (f x*Real.log (f x))^2) volume;\n    let F := fun (s : ℝ) (f : X → ℝ) => J f-s*M f/2;\n    let S := fun (s : ℝ) => sSup {a : ℝ | ∃ f, A f ∧ a=F s f};\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let G := fun (s : ℝ) (f : X → ℝ) => A f ∧ centered f ∧ (∀ g, A g → F s g ≤ F s f);\n    let R := ((volume (Metric.ball (0 : X) 1)).toReal)^(-(1:ℝ)/3);\n    let B := fun x : X => if ‖x‖<R then (1:ℝ) else 0;\n    let K := fun x : X => κ+Real.log (R^2-‖x‖^2)/2;\n    let Q := fun x : X => B x*(K x-J B);\n    let c := area Q;\n    let vol := fun (E : Set X) => (volume E).toReal;\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let a := Real.exp (-3/4); let b := Real.exp (-1/2);\n    let level := fun (f : X → ℝ) => {x | 1/2 < f x};\n    let band := fun (f : X → ℝ) => {x | a ≤ f x ∧ f x ≤ b};\n    let radius := fun (E : Set X) => (vol E/(volume (Metric.ball (0 : X) 1)).toReal)^((1:ℝ)/3);\n    let width := fun (f : X → ℝ) => radius {x | a ≤ f x} - radius {x | b < f x};\n    ∃ C s₀ : ℝ, 0 < C ∧ 0 < s₀ ∧ ∀ s : ℝ, s₀ ≤ s → ∀ f g, G s f → G s g →\n      width f ≤ C*Real.exp (-s/8) ∧ vol (band f) ≤ C*Real.exp (-s/8) ∧\n      vol ((level f \\ level g) ∪ (level g \\ level f)) ≤ C*area (fun x => f x-g x)+C*Real.exp (-s/8)",
+  "plain_statement": {
+    "zh": "【难度：研究级】模型真实极大值的固定高度过渡层宽度有指数上界，并给出带加性余项的双剖面估计。",
+    "en": "[Difficulty: research-level] Actual fixed-height transition width <=C exp(-s/8); pair mismatch <=C||f-g||2^2+C exp(-s/8). Additive error is retained."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-098 的整项结论。对真实极大值验证固定高度传递式；导出过渡层指数宽度；在两态比较中保留薄层加性余项。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-098 条目（strong-penalty-phase-pair/design.md），未经同行评审。",
+    "en": "This is the TF-098 result on the limit route. Test the constrained second variation with three disjoint radial bumps in the fixed height band. Compare the two threshold sets off both bands and retain their exponential measure costs. GHLM supplies the original problem. The opening note indexes the internal paper proof (strong-penalty-phase-pair/design.md) and its independent internal review under TF-098. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf098",
+  "file": "lean/Conjectures/Tfc/Tf098.lean"
+}

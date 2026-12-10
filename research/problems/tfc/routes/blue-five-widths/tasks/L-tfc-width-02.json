@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-width-02",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-width-01"
+  ],
+  "imports": [],
+  "source": "https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Topology/Order/Compact.lean",
+  "track": "blue-five-widths",
+  "statement": "by\n    classical\n    exact ∀ {X : Type*} [TopologicalSpace X] [T2Space X] (K : Set X) (A h : X → ℝ), IsCompact K → K.Nonempty → ContinuousOn A K → ContinuousOn h K → ∀ m : ℝ, IsLeast (Set.image A K) m → ∃ l u : ℝ, IsLeast (Set.image h (K ∩ {x | A x = m})) l ∧ IsGreatest (Set.image h (K ∩ {x | A x = m})) u",
+  "plain_statement": {
+    "zh": "【难度：中等】本题是原极小值集合上连续坐标取到上下端点的通用引理的形式化。 最低能量形状上的坐标两端都取到",
+    "en": "[Difficulty: medium] This task formalizes the attainment of both extrema of a continuous coordinate on the original minimizer set. Both ends of a coordinate on the minimizing set are attained"
+  },
+  "brief": {
+    "zh": "TFC 内部 Route 256，Five one-sided slopes and the finite-tilt test。该部分有纸面论证与内部独立复核，未经同行评审。 做完这题补上路线 256 中从全局最低能量集合到坐标宽度的“最低能量形状上的坐标两端都取到”这一步。 可参考 Mathlib 的 Topology.Order.Compact 与 Analysis.Calculus.Deriv.Slope。对照路线 256 §Five one-sided slopes；首个待形式化结论就是此题完整声明。旧仓未核到该声明的同范围 Lean。",
+    "en": "Internal TFC Route 256, Five one-sided slopes and the finite-tilt test. Its paper argument received independent internal review and has not been peer reviewed. This supplies the Route 256 step from the minimizing set to the coordinate widths. Reuse Mathlib Topology.Order.Compact and Analysis.Calculus.Deriv.Slope. The exact displayed conclusion of Route 256 is the first unformalized step assigned here."
+  },
+  "module": "Conjectures.Tfc.Width02",
+  "file": "lean/Conjectures/Tfc/Width02.lean"
+}

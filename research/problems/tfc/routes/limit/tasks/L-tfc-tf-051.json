@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-051",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-029",
+    "L-tfc-v2-k2",
+    "L-tfc-v2-l2"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ground;\n    ∀ (N : ℕ) (p : ℝ), 2 ≤ N → 1 < p → p < 2 → let m := 2/p; let X := EuclideanSpace ℝ (Fin N);\n    let M := fun (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      (∫ x : X, |f x|^m)=1 ∧ (∫ x : X, |f x|^2)=1;\n    let U := fun (f : X → ℝ) (ξ : X) =>\n      let g := fun x : X => ((f x : ℝ) : ℂ);\n      if h : MemLp g 2 volume then\n        ((2*Real.pi)^(-(N : ℝ)/2) : ℝ) •\n          ((Lp.fourierTransformₗᵢ X ℂ (h.toLp g)) ((2*Real.pi)⁻¹ • ξ)) else 0;\n    let proper := fun (t : ℝ) (f : X → ℝ) =>\n      Integrable (fun ξ => Real.log ‖ξ‖ * ‖U f ξ‖^2) volume ∧\n      (t≠0 → Integrable (fun x => (f x)^2*Real.log (f x)) volume);\n    let K := fun (t : ℝ) (f : X → ℝ) => (∫ ξ : X, -Real.log ‖ξ‖ * ‖U f ξ‖^2)\n      - t*(∫ x : X, (f x)^2*Real.log (f x));\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let global := fun (t : ℝ) (f : X → ℝ) => M f ∧ centered f ∧ proper t f ∧\n      (∀ g, M g → proper t g → K t g ≤ K t f);\n    let tend := fun (v : ℕ → ℝ) (a : ℝ) => Filter.Tendsto v Filter.atTop (nhds a);\n    let strong := fun (s : ℝ) (v : ℕ → X → ℝ) (b : X → ℝ) =>\n      Filter.Tendsto (fun j => eLpNorm (fun x => v j x-b x) (ENNReal.ofReal s) volume) Filter.atTop (nhds 0);\n    let sharp := fun (α n : ℝ) =>\n      let c := Real.Gamma (((N : ℝ)-α)/2)/(Real.pi^((N : ℝ)/2)*(2 : ℝ)^α*Real.Gamma (α/2));\n      let a := (n*(1+α/(N : ℝ))-2)/(n-m); let b := (2-m*(1+α/(N : ℝ)))/(n-m);\n      sSup {r : ℝ | ∃ h : X → ℝ, (∀ᵐ x ∂volume, 0 ≤ h x) ∧ MemLp h (ENNReal.ofReal m) volume ∧\n        MemLp h (ENNReal.ofReal n) volume ∧ ¬(h =ᵐ[volume] (fun _ => 0)) ∧\n        r=(∫ x : X, (∫ y : X, (if x=y then 0 else c*‖x-y‖^(α-(N : ℝ)))*h y)*h x) /\n          ((∫ x : X, |h x|^m)^a*(∫ x : X, |h x|^n)^b)};\n    ∀ t : ℝ, 0 ≤ t → (∃ f, global t f) ∧\n    ∀ (α s : ℕ → ℝ) (u : ℕ → X → ℝ) (y : ℕ → X),\n      tend α 0 → tend s t → let q := fun j => p*(2+α j*s j);\n      (∀ j, 0 < α j ∧ α j < min (N : ℝ) ((N : ℝ)*(p-1)) ∧ 0 ≤ s j ∧\n        target N (α j) p (q j) (u j) ∧ centered (fun x => u j (y j+x))) →\n      let A := fun j => ∫ x : X, |u j x|^2;\n      let B := fun j => ∫ x : X, |u j x|^(2*p);\n      let c := fun j => (A j/B j)^(1/(2-m));\n      let d := fun j => (1/((c j)^2*B j))^(1/(N : ℝ));\n      let f := fun (j : ℕ) (x : X) => c j*|u j (y j+(d j)⁻¹ • x)|^p;\n      (∀ j, 0 < A j ∧ 0 < B j ∧ M (f j)) ∧\n      ∃ (sub : ℕ → ℕ) (g : X → ℝ), StrictMono sub ∧ global t g ∧\n      strong m (fun j => f (sub j)) g ∧ strong 2 (fun j => f (sub j)) g ∧\n      tend (fun j => Real.log (sharp (α j) (q j/p))/(α j)) (K t g)",
+  "plain_statement": {
+    "zh": "【难度：研究级】q=p(2+αt) 且 t 趋于有限值时，原基态归一化后进入混合对数极限变分问题。",
+    "en": "[Difficulty: research-level] Fixed N>=2 and 1<p<2, m=2/p. Every sequence of original nonnegative full-real own-P ground states with alpha_j->0, t_j>=0->finite t and q_j=p(2+alpha_j t_j), after any decreasing center and the declared fixed Lm/L2 normalization, has a subsequence converging strongly in Lm and L2 to a centered radial GLOBAL K_t maximizer over full M_m. S_t is finite and radially attained; log C_j/alpha_j->S_t for the entire sharp-value sequence."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-051 的整项结论。对变斜率写下带符号熵的准确目标；由对数频率强制 L² 紧性；完成全类恢复与无 Lm 损失并进入模型全局极大类。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-051 条目（joint-gap-20260913/actual-coupled-entrance-T0.md），未经同行评审。",
+    "en": "This is the TF-051 result on the limit route. Normalize the two raw density moments, take a convergent subsequence of every original-state choice and identify the limiting logarithmic sharp value over the full trial class. GHLM supplies the original problem. The opening note indexes the internal paper proof (joint-gap-20260913/actual-coupled-entrance-T0.md) and its independent internal review under TF-051. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf051",
+  "file": "lean/Conjectures/Tfc/Tf051.lean"
+}

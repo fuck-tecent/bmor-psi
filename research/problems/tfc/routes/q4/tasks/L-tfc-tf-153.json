@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-153",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "q4",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-076",
+    "L-tfc-v2-h1",
+    "L-tfc-v2-h2"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      let normρ := fun (f : X → ℝ) => (∫ x : X, |f x|^((3:ℝ)/2))^((2:ℝ)/3);\n      let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n      let C := ((2:ℝ)*Real.pi^2)^(-(1:ℝ)/3);\n      ∃ δ η : ℝ, 0 < δ ∧ 0 < η ∧ ∀ u : X → ℝ, ground u → centered u →\n        let ρ := fun x => |u x|^p;\n        D u ≤ (1-δ)*C*(normρ ρ)^2 ∧\n        ∀ (a : X) (b c : ℝ), 0 < b → 0 < c →\n        η*normρ ρ ≤ normρ (fun x => ρ x - c*(2*b/(b^2+‖x-a‖^2))^2);\n    target 3 1 (3/2) 4",
+  "plain_statement": {
+    "zh": "【难度：研究级】(3,1,3/2,4) 的真实基态源项有统一严格的 Hardy–Littlewood–Sobolev 间隙，界为存在性。",
+    "en": "[Difficulty: research-level] Nonempty centered actual original (3,1,3/2,4) ground set with its reviewed physical X2 compactness: continuous compact nonzero source image in L^(3/2) gives one existential uniform sharp-HLS efficiency gap and positive relative optimizer-orbit separation."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-153 的整项结论。用真实原基态紧性取得非零 L^{3/2} 源像；排除原源取尖锐 HLS 等号；用紧性取存在性的统一间隙。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-153 条目（route-shell-cost-sol/finite-q4-qualitative-hls-gap-actual-compactness-shell-sol-v1.md），未经同行评审。",
+    "en": "This is the TF-153 result on the q4 route. The actual centered source image is compact in L³ᐟ². Its r⁻⁶ tail excludes every HLS bubble, whose tail is r⁻⁴. Compactness and continuity give both uniform gaps. GHLM supplies the original problem. The opening note indexes the internal paper proof (route-shell-cost-sol/finite-q4-qualitative-hls-gap-actual-compactness-shell-sol-v1.md) and its independent internal review under TF-153. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf153",
+  "file": "lean/Conjectures/Tfc/Tf153.lean"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-v2-h1",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-papers/blob/1f9698d635a985adb2b99fce567c82f6671734b1/PaperLib/Analysis/FractionalSobolev/RieszChoquard.lean#L525",
+  "track": "tfc-toolbox",
+  "statement": "by\n    classical\n    exact ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n      let X := EuclideanSpace ℝ (Fin N)\n      let μ : MeasureTheory.Measure X := MeasureTheory.volume\n      let A : ℝ := Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ) ^ α * Real.Gamma (α / 2))\n      let k := fun z : X => if z = 0 then (0 : ℝ) else A * ‖z‖ ^ (α - (N : ℝ))\n      let pair := fun (f g : X → ℝ) => MeasureTheory.integral μ (fun x =>\n        f x * MeasureTheory.integral μ (fun y => k (x-y) * g y))\n      let t := ENNReal.ofReal (2 * (N : ℝ) / ((N : ℝ) + α))\n      let normT := fun f : X → ℝ => (MeasureTheory.eLpNorm f t μ).toReal\n      ∃ C : ℝ, 0 < C ∧ ∀ f g : X → ℝ,\n        MeasureTheory.MemLp f t μ → MeasureTheory.MemLp g t μ →\n        MeasureTheory.Integrable (fun z : X × X => k (z.1-z.2) * (f z.1 * g z.2)) (μ.prod μ) ∧\n        |pair f g| ≤ C * normT f * normT g ∧\n        |pair f f - pair g g| ≤ C * normT (fun x => f x-g x) * (normT f + normT g)",
+  "plain_statement": {
+    "zh": "【难度：中等】归一化 Riesz 配对在密度指数 t=2N/(N+α) 上绝对可积，有正的双线性常数，并以两个密度之差控制自能差。",
+    "en": "[Difficulty: medium] For 0<α<N the Gamma-normalized Riesz product is integrable on the product space for signed Lᵗ inputs, t=2N/(N+α). Bound both its pairing and the difference of its quadratic energies by the indicated norms."
+  },
+  "brief": {
+    "zh": "TF-022-01、024 中先把 |u|ᵖ 放入 Lᵗ。TF-032、057-05、153 用最后一界传递能量。将 PaperLib 的非尖锐配对乘回 A，再以 B(f−g,f)+B(g,f−g) 展开。对差使用有符号 HLS，对角单点取零。",
+    "en": "In TF-022-01/024 put |u|ᵖ in Lᵗ first. TF-032/057-05/153 use the final estimate for converging densities. Multiply the pinned nonsharp pairing by A, identify the zero-diagonal convention, and expand B(f−g,f)+B(g,f−g). The difference may have either sign."
+  },
+  "module": "Conjectures.Tfc.V2H1",
+  "file": "lean/Conjectures/Tfc/V2H1.lean"
+}

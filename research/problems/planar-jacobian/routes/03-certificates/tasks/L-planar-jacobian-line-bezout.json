@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-line-bezout",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/alg-geom/9305008",
+  "plain_statement": {
+    "zh": "直线单射等价于差商 Bézout 恒等式",
+    "en": "Line injectivity is equivalent to a Bézout identity for divided differences"
+  },
+  "brief": {
+    "zh": "对应预研 11。给定代数闭特征零域上的 Keller 映射和一条直线，对角线上的差商是方向导数。用弱零点定理把无碰撞写成两个差商生成单位理想。",
+    "en": "For a line in a Keller map over an algebraically closed field of characteristic zero, the diagonal values of the divided differences are directional derivatives. Use the weak Nullstellensatz to obtain a unit ideal certificate."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k] [IsAlgClosed k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let restrict : (Fin 2 → k) → (Fin 2 → k) → A → Polynomial k := fun a v P =>\n      MvPolynomial.eval₂ Polynomial.C\n        (fun i => Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) P\n    let diff : Polynomial k → A := fun p =>\n      p.support.sum (fun n => (Finset.range n).sum (fun i =>\n        MvPolynomial.C (p.coeff n) * X 0 ^ i * X 1 ^ (n - 1 - i)))\n    let Along : (Fin 2 → A) → (Fin 2 → k) → (Fin 2 → k) → k → Fin 2 → k :=\n      fun F a v t i => MvPolynomial.eval (fun j => a j + t * v j) (F i)\n    ∀ (F : Fin 2 → A) (a v : Fin 2 → k), v ≠ 0 → IsUnit (J (F 0) (F 1)) →\n    (Function.Injective (Along F a v) ↔\n      ∃ U V : A, U * diff (restrict a v (F 0)) + V * diff (restrict a v (F 1)) = 1)"
+}

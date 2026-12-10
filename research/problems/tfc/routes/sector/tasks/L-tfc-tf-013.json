@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-013",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-012",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      ∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a);\n    ∀ (N : ℕ) (α p q : ℝ), 1 ≤ N → 0 < α → α < min 2 (N : ℝ) → 1 + α/(N : ℝ) < p → p < 2 → (2 * (N : ℝ) * p / ((N : ℝ) + α)) < q → q ≤ (4*p+2)/3 → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】将前项可容许范围扩大到 q≤(4p+2)/3，含上端点。",
+    "en": "[Difficulty: research-level] Every original full-P nonnegative ground state, uniqueness modulo translation; N>=1, 0<alpha<min(2,N), 1+alpha/N<p<2, 2Np/(N+alpha)<q<=(4p+2)/3, upper endpoint included"
+  },
+  "brief": {
+    "zh": "这是本路线 TF-013 的整项结论。保留上端点的严格三次余项；原基态进入扩展质量类并控制三种范数；以统一紧性和实际两端闭合扩展区。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-013 条目（fractional-mass-extension/extension-proof.md），未经同行评审。",
+    "en": "This is the TF-013 result on the sector route. Keep the strict cubic remainder at the included upper endpoint and use compactness in the three moving norms. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-mass-extension/extension-proof.md) and its independent internal review under TF-013. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf013",
+  "file": "lean/Conjectures/Tfc/Tf013.lean"
+}

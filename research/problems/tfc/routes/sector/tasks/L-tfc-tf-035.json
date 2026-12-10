@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-035",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-005",
+    "L-tfc-tf-024",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (α : ℝ), 2 ≤ N → 1 < α → α < min 2 (N : ℝ) → ∃ d Q : ℝ, 0 < d ∧ d < 1 - α/(N : ℝ) ∧ 4 < Q ∧ ∀ p q : ℝ, 2 - d < p → p < 2 → Q < q → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N≥2、1<α<min(2,N)，在 p 略小于 2、q 充分大的整个区域上基态唯一。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] For every fixed integer N>=2 and real 1<alpha<min(2,N), there are common 0<delta0<1-alpha/N and finite Q0>4, chosen before every finite 2-delta0<p<2 and q>Q0 and before every original state. Original nonnegative full-real own-P L2-intersect-Lq unit-coefficient ground states exist and are a.e. unique modulo one translation. The rates 2-p and 1/q are independent."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-035 的整项结论。全类尖锐商的最大者及两个变动范数；限幅刚性、物理尺度和共同占据球；控制全尾并排除非零归一化差。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-035 条目（fractional-left-p2-large-q/proof-v1.md, fractional-left-p2-large-q/root-proof-consumption-v1.json），未经同行评审。",
+    "en": "This is the TF-035 result on the sector route. Normalize the sharp quotient and both varying norms, identify the common cap ball and remove any nonzero normalized pair difference. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-left-p2-large-q/proof-v1.md, fractional-left-p2-large-q/root-proof-consumption-v1.json) and its independent internal review under TF-035. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf035",
+  "file": "lean/Conjectures/Tfc/Tf035.lean"
+}

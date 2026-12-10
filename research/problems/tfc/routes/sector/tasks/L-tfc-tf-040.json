@@ -1,0 +1,26 @@
+{
+  "id": "L-tfc-tf-040",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-038",
+    "L-tfc-tf-036",
+    "L-tfc-tf-000"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (α : ℝ), 2 ≤ N → 0 < α → α < 1 → ∃ d : ℝ, 0 < d ∧ d < 1 - α/(N : ℝ) ∧ ∀ p q : ℝ, 2 - d < p → p < 2 → (2 * (N : ℝ) * p / ((N : ℝ) + α)) < q → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N≥2、0<α<1，p=2 左侧的一个共同邻域上覆盖所有可容许有限 q。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] For each fixed integer N>=2 and each fixed 0<alpha<1, there exists ONE delta(N,alpha) in (0,1-alpha/N), chosen BEFORE p, every finite q and all original state choices, such that 2-delta<p<2 and every finite q>2Np/(N+alpha) admit original nonnegative ground states and any two agree a.e. after ONE translation. The exact Gamma kernel, unit equation coefficients and global minimum over ALL real nonzero L2-intersect-Lq competitors on THEIR OWN P=0 remain unchanged."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-040 的整项结论。排除粗糙核下的有限 q 坏序列；对任意紧有限 q 区间取同一宽度；与高 q 区拼成所有有限 q 的共同窗口。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-040 条目（fractional-left-p2-interaction-collar/proof-v1.md, fractional-left-p2-interaction-collar/physical-entry-v1.md），未经同行评审。",
+    "en": "This is the TF-040 result on the sector route. Rule out a bad sequence at each finite q using the interaction collar; a compact cover and the high-q result give one p width. GHLM supplies the original problem. The opening note indexes the internal paper proof (fractional-left-p2-interaction-collar/proof-v1.md, fractional-left-p2-interaction-collar/physical-entry-v1.md) and its independent internal review under TF-040. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf040",
+  "file": "lean/Conjectures/Tfc/Tf040.lean"
+}

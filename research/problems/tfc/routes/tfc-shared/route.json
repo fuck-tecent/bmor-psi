@@ -1,0 +1,11 @@
+{
+  "id": "tfc-shared",
+  "title": {
+    "zh": "TFC 公共部件",
+    "en": "Shared TFC components"
+  },
+  "description": {
+    "zh": "仍需形式化的跨题公共引理。八个锁版输入见共享部件清单。",
+    "en": "Shared lemmas still to formalize. See the shared index for eight pinned inputs."
+  }
+}

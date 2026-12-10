@@ -1,0 +1,11 @@
+{
+  "id": "01-algebra",
+  "title": {
+    "zh": "归一化与多项式代数",
+    "en": "Normalization and polynomial algebra"
+  },
+  "description": {
+    "zh": "建立扩域下降、低次分量、最高项共幂和剪切降次。",
+    "en": "Descend inverses, handle low-degree components, and use common leading powers and degree-lowering shears."
+  }
+}

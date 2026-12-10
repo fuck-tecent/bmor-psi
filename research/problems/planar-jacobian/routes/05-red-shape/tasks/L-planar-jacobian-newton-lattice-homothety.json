@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-newton-lattice-homothety",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/alg-geom/9305008",
+  "plain_statement": {
+    "zh": "两个带原点的 Newton 多边形是同一整格多边形的倍数",
+    "en": "The two Newton polygons with the origin are multiples of one lattice polygon"
+  },
+  "brief": {
+    "zh": "红队。两个分量次数均大于一。独立形式化相似性定理，再用互素次数比证明共同缩小后的每个顶点仍是格点。应用于次数对 (72,108) 时倍数为 2 和 3。",
+    "en": "When both degrees exceed one, formalize the Newton polygon homothety theorem. Use the coprime reduced degree ratio to show that the common scaled polygon has lattice vertices. For degrees (72,108) the factors are two and three."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ P Q : A, 1 < P.totalDegree → 1 < Q.totalDegree → IsUnit (J P Q) →\n    let N₀ : A → Set (ℚ × ℚ) := fun H =>\n      convexHull ℚ (insert (0, 0)\n        ((fun e : Fin 2 →₀ ℕ => ((e 0 : ℚ), (e 1 : ℚ))) '' (H.support : Set _)))\n    let g := Nat.gcd P.totalDegree Q.totalDegree\n    ∃ S : Finset (ℕ × ℕ),\n      let poly : ℕ → Set (ℚ × ℚ) := fun d =>\n        convexHull ℚ ((fun e : ℕ × ℕ =>\n          (((d * e.1 : ℕ) : ℚ), ((d * e.2 : ℕ) : ℚ))) '' (S : Set _))\n      N₀ P = poly (P.totalDegree / g) ∧ N₀ Q = poly (Q.totalDegree / g)"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-mass-energy-equality",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-mass-energy-scale"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/2410.20113v1#S1.SS2",
+  "track": "blue-lane-emden",
+  "statement": "by\n    classical\n    exact ∀ (a b β c Y D ys : ℝ), 0 < b → 0 < Y → 0 < ys → D ≤ c * Y^β → (∀ z : ℝ, 0 < z → z ≠ ys → a*ys - b*c*ys^β < a*z - b*c*z^β) → a*Y - b*D = a*ys - b*c*ys^β → Y = ys ∧ D = c * ys^β",
+  "plain_statement": {
+    "zh": "【难度：中等】本题是固定质量等号传递引理，把尖锐上界与严格标量极小性写成假设的形式化。 达到能量下界同时强制最优矩和相互作用取等",
+    "en": "[Difficulty: medium] This task formalizes the fixed-mass equality-transfer lemma, taking the sharp bound and strict scalar minimality as hypotheses. Energy equality forces the optimal moment and sharp interaction"
+  },
+  "brief": {
+    "zh": "Carlen, Lewin, Lieb and Seiringer (2025), Calc. Var. PDE 64(7), Art. 226, §§1.1–1.2, (7)–(12). TFC 内部 TF-016 的 p=2 应用有纸面证明和内部独立复核，未经同行评审。 做完这题补上TF-016 的 p=2 结果接回流体固定质量极小者时的“达到能量下界同时强制最优矩和相互作用取等”这一步。 可参考本地 TFC/P2MassOriginalEnergy.lean 和 TFC/P2MassOriginalUniqueness.lean 的接口。当前待补的是此题命题及其接到高阶核 TF-016 的原竞争类。",
+    "en": "Carlen, Lewin, Lieb and Seiringer (2025), Calc. Var. PDE 64(7), Art. 226, §§1.1–1.2, (7)–(12). Internal TFC TF-016 supplies the p=2 application and has independent internal review. This supplies the fixed-mass step needed to apply TF-016 at p=2. Local references: TFC/P2MassOriginalEnergy.lean and TFC/P2MassOriginalUniqueness.lean. Formalize the displayed head and later import the high-order TF-016 consumer."
+  },
+  "module": "Conjectures.Tfc.MassEnergyEquality",
+  "file": "lean/Conjectures/Tfc/MassEnergyEquality.lean"
+}

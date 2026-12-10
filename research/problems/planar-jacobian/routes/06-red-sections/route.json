@@ -1,0 +1,11 @@
+{
+  "id": "06-red-sections",
+  "title": {
+    "zh": "红队 · 核查三维反例的降维",
+    "en": "Red team · Audit of sections of the three-dimensional counterexample"
+  },
+  "description": {
+    "zh": "检验指定三维碰撞在仿射平面及二次图面上能否同时保留非零常数雅可比。",
+    "en": "Check whether affine planes or quadratic graph sections can preserve both the given collision and a nonzero constant planar Jacobian."
+  }
+}

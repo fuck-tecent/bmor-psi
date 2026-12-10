@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-048",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-047"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ N : ℕ, 2 ≤ N → ∃ β : ℝ, 0 < β ∧ β ≤ min 2 ((N : ℝ)/3) ∧\n    ∀ α : ℝ, 0 < α → α < β →\n    let p := (4/3 : ℝ); let q := (4 : ℝ);\n    let X := EuclideanSpace ℝ (Fin N);\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma (((N : ℝ) - α) / 2) /\n        (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n    let potential : (X → ℝ) → X → ℝ := fun u x =>\n      ∫ y : X, K (x-y) * |u y|^p;\n    let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n    let C : (X → ℝ) → ℝ := fun u =>\n      (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n    let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n    let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n    let admissible : (X → ℝ) → Prop := fun u =>\n      MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n        ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n    let ground : (X → ℝ) → Prop := fun u =>\n      admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n      (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n      (∀ w, admissible w → E u ≤ E w);\n    let rad := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let dec := fun (a : X) (f : X → ℝ) =>\n      ∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x-a‖;\n    let Y := Lp ℝ 2 (volume : Measure X);\n    ∀ u : X → ℝ, ground u →\n      ∃ a : X, dec a u ∧\n      let W := fun x => 2*(u x)^(2/3 : ℝ)/(1+4*(u x)^2);\n      ∃ T : Y →L[ℝ] Y, T.toLinearMap.IsSymmetric ∧\n        (∀ (φ : X → ℝ) (f : Y), ContDiff ℝ ⊤ φ → HasCompactSupport φ →\n          (∀ᵐ x ∂volume, f x = φ x) →\n          ∀ᵐ x ∂volume, (T f) x = Real.sqrt (W x) * ∫ y : X, K (x-y)*Real.sqrt (W y)*φ y) ∧\n        (∀ f : Y, rad a (fun x => f x) → T f = f → f = 0)",
+  "plain_statement": {
+    "zh": "【难度：研究级】在 p=4/3、q=4 时充分小的正阶对该维数的所有原基态通用。原坐标的有界自伴算子在基态中心的普通径向 L² 中没有非零不动点。",
+    "en": "[Difficulty: research-level] At p=4/3 and q=4 one small-order interval per dimension excludes every nonzero ordinary radial L² fixed vector of the physical bounded selfadjoint sandwich at every original ground."
+  },
+  "brief": {
+    "zh": "先从原极小者恢复中心；在固定归一化中证明实权输运和紧性，再返回原坐标与普通 L²。角向平移场不在此测试类中。 对应内部纸面证明 tf-048，已作独立内部复核，未经同行评审。",
+    "en": "Recover the center from full-class minimality. Transport the exact physical weight to normalized coordinates, use confinement and compactness, and return to ordinary L² about the derived center. The internal paper proof for tf-048 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf048",
+  "file": "lean/Conjectures/Tfc/Tf048.lean"
+}

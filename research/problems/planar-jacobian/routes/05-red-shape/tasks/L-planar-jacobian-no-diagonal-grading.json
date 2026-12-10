@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-no-diagonal-grading",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/abs/2607.20210",
+  "plain_statement": {
+    "zh": "排除非平凡对角加权伸缩下的反例",
+    "en": "Exclude counterexamples with a nontrivial diagonal grading"
+  },
+  "brief": {
+    "zh": "红队。若输出分量在整权 w 下与相应输入坐标同权，证明可逆。混合符号情形利用不变量 u=xᵇyᵃ，并比较 AB+buA′B+auAB′ 的最高项。",
+    "en": "If each output has the same integer weight as its corresponding input coordinate, prove invertibility. In the mixed-sign case use u=xᵇyᵃ and compare the highest term of AB+buA′B+auAB′."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let Inv : (Fin 2 → A) → Prop := fun F =>\n      ∃ G : Fin 2 → A,\n        (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n        (fun i => MvPolynomial.bind₁ G (F i)) = X\n    ∀ (w : Fin 2 → ℤ) (F : Fin 2 → A), w ≠ 0 →\n    (∀ i, MvPolynomial.IsWeightedHomogeneous w (F i) (w i)) →\n    IsUnit (J (F 0) (F 1)) → Inv F"
+}

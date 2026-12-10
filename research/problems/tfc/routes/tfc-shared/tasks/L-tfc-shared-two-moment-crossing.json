@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-shared-two-moment-crossing",
+  "module": "Conjectures.Tfc.SharedTwoMomentCrossing",
+  "file": "lean/Conjectures/Tfc/SharedTwoMomentCrossing.lean",
+  "track": "tfc-shared",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/059-ground-state-variations-and-consumer.md",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n      ∀ {X : Type*} [MeasurableSpace X] (μ : Measure X) (h m : X → ℝ) (c : ℝ),\n        Integrable h μ → Integrable (fun x => m x * h x) μ →\n        (∀ᵐ x ∂μ, (m x < c → h x ≤ 0) ∧ (c < m x → 0 ≤ h x) ∧ (m x = c → h x = 0)) →\n        (∫ x, h x ∂μ) = 0 → (∫ x, m x * h x ∂μ) = 0 → h =ᵐ[μ] (fun _ => 0)",
+  "plain_statement": {
+    "zh": "【难度：中等】在任意测度空间上，实函数按权值位于阈值的哪一侧而变号，且在等值层几乎处处为零。若它的一阶加权矩与未加权矩均为零，证明它几乎处处为零。",
+    "en": "[Difficulty: medium] On any measure space, a real function has the prescribed sign on each side of a weight threshold and vanishes almost everywhere on the level. Show that zero unweighted and weighted integrals force it to vanish almost everywhere."
+  },
+  "brief": {
+    "zh": "给乘积密度 h 选择符号并选阈值 c，允许单调比值有跳跃。差 (m−c)h 可积、非负且积分为零，故几乎处处为零；等值层另用题设。TF-011 §6、TF-044 §4.4、TF-079 第一分题式 (7) 给出不同权的用法。每道谱题仍负责取得一次变号、两矩与等值层条件。旧版 FractionalLt2RadialKernel.lean 的私有特例仅供移植参考。",
+    "en": "Orient the weighted density h and choose the separator c, which may lie inside a jump of the ratio. The integrable difference (m−c)h is nonnegative and has zero integral. Apply MeasureTheory.integral_eq_zero_iff_of_nonneg_ae, cancel off the level and use the given level condition. See TF-011 §6, TF-044 §4.4 and TF-079 Part 1 (7). Each spectral application establishes its one-change and moment assumptions. The older private Euclidean special case in FractionalLt2RadialKernel.lean is a porting reference."
+  }
+}

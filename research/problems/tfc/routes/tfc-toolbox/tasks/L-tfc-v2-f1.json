@@ -1,0 +1,23 @@
+{
+  "id": "L-tfc-v2-f1",
+  "module": "Conjectures.Tfc.V2F1",
+  "file": "lean/Conjectures/Tfc/V2F1.lean",
+  "track": "tfc-toolbox",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "challenge_only": true,
+  "imports": [],
+  "depends_on": [],
+  "assumptions": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/243c7a8980cd5688cb28803d8a461ec88d290945/research/notes/tfc-proofs/065-clipped-slope-five-modes.md",
+  "plain_statement": {
+    "zh": "【难度：简单】设 Hilbert 空间给定完备正交规范基，算子删去前五模并逐项乘 1/(k+1)。证明它的精确算子范数为 1/6，且第五号基向量达到此值。",
+    "en": "[Difficulty: simple] A bounded operator on a complete orthonormal expansion erases modes 0–4 and multiplies mode k≥5 by 1/(k+1). Its operator norm is exactly 1/6 and the basis vector with k=5 attains it."
+  },
+  "brief": {
+    "zh": "Route 251 用 1/6 与非线性斜率 17/3 相乘。用完备基坐标的 Parseval 恒等式控制全尾，然后在 e₅ 上达到。单位 S³ 的弦核谱属于给定输入；Formal Papers 的 Funk–Hecke 可供上游逐阶谱计算参考。",
+    "en": "Route 251 multiplies this 1/6 by the nonlinear slope 17/3. Bound the entire tail by Parseval and use e₅ for equality. The unit-S³ chordal-kernel spectrum is input here. The Formal Papers Funk–Hecke formula is an upstream aid for the degree-by-degree spectral computation."
+  },
+  "statement": "by\n    classical\n    exact\n      ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]\n        (b : HilbertBasis ℕ ℝ H) (T : H →L[ℝ] H),\n        (∀ (x : H) (k : ℕ), b.repr (T x) k =\n          if k < 5 then 0 else b.repr x k / ((k:ℝ)+1)) →\n        ‖T‖ = 1/6 ∧ ‖T (b 5)‖ = 1/6"
+}

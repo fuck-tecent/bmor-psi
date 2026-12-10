@@ -1,0 +1,25 @@
+{
+  "id": "L-tfc-tf-049",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "sector",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-027",
+    "L-tfc-tf-046"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let target := fun (N : ℕ) (α p q : ℝ) =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let K : X → ℝ := fun z => if z = 0 then 0 else\n        Real.Gamma (((N : ℝ) - α) / 2) /\n          (Real.pi ^ ((N : ℝ) / 2) * (2 : ℝ)^α * Real.Gamma (α/2)) * ‖z‖^(α - (N : ℝ));\n      let potential : (X → ℝ) → X → ℝ := fun u x =>\n        ∫ y : X, K (x-y) * |u y|^p;\n      let D : (X → ℝ) → ℝ := fun u => ∫ x : X, potential u x * |u x|^p;\n      let C : (X → ℝ) → ℝ := fun u =>\n        (∫ x : X, |u x|^(2 : ℕ))/2 + (∫ x : X, |u x|^q)/q;\n      let E : (X → ℝ) → ℝ := fun u => C u - D u / (2*p);\n      let P : (X → ℝ) → ℝ := fun u => (N : ℝ)*C u - ((N : ℝ)+α)*D u/(2*p);\n      let admissible : (X → ℝ) → Prop := fun u =>\n        MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume ∧\n          ¬ (u =ᵐ[volume] (fun _ => 0)) ∧ P u = 0;\n      let ground : (X → ℝ) → Prop := fun u =>\n        admissible u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧\n        (∀ᵐ x ∂volume, u x + (u x)^(q-1) = potential u x * (u x)^(p-1)) ∧\n        (∀ w, admissible w → E u ≤ E w);\n      (∃ u : X → ℝ, ground u) ∧ (∀ u v : X → ℝ, ground u → ground v → ∃ a : X, ∀ᵐ x ∂volume, u x = v (x-a));\n    ∀ (N : ℕ) (p q : ℝ), 2 ≤ N → 1 < p → p < 2 → 2*p < q → ∃ b : ℝ, 0 < b ∧ b < min 2 (min (N : ℝ) ((N : ℝ)*(p-1))) ∧ ∀ α : ℝ, 0 < α → α < b → target N α p q",
+  "plain_statement": {
+    "zh": "【难度：研究级】N≥2、1<p<2、固定 q>2p 时，充分小 α 的原基态唯一。原方程的非负基态在题述范围存在。",
+    "en": "[Difficulty: research-level] Exact v4 Target IV: for every fixed integer N>=2, fixed real 1<p<2 and fixed finite q>2p, there exists alpha_0(N,p,q) in (0,min(2,N,N(p-1))) such that every alpha in (0,alpha_0) has nonnegative original ground states, and any two satisfy u(x)=v(x-y) a.e. for some translation y. The state class is nonzero L2 intersect Lq, exact Gamma/unit equation, own P=0, and the full energy minimum over ALL real nonzero original-space own-P competitors. There is no H1 premise, fixed mass, chosen branch or radial-only minimum. One threshold works for ALL states at each fixed tuple. Original amplitude and space scales coincide from common energy/Nehari/Pohozaev identities; the final equivalence is translation alone. Existence is retained GHLM source content, not a newly proved existence theorem."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-049 的整项结论。构造两态下合法的 max/min 和固定规范；保留两种符号的 L¹ 质量并控制误差；用真实径向薄层的严格下界排除两态。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-049 条目（two-state-secant-probe/root-L1-lattice-uniqueness-T0.md），未经同行评审。",
+    "en": "This is the TF-049 result on the sector route. Use the off-collar estimate for actual pairs, retain each original minimizer in the compact capture and recover the two normalizations. GHLM supplies the original problem. The opening note indexes the internal paper proof (two-state-secant-probe/root-L1-lattice-uniqueness-T0.md) and its independent internal review under TF-049. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf049",
+  "file": "lean/Conjectures/Tfc/Tf049.lean"
+}

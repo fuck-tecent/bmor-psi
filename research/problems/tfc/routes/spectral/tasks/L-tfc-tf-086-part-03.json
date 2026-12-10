@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-086-part-03",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "spectral",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let X := EuclideanSpace ℝ (Fin 3);\n    let σ := 4*Real.pi;\n    let κ := deriv (fun a : ℝ => Real.Gamma ((3-a)/2) /\n      ((2:ℝ)^a * Real.Gamma (3/2) * Real.Gamma (1+a/2))) 0;\n    let near := fun (f g : X → ℝ) (z : X × X) =>\n      if ‖z.1-z.2‖ < 1 then\n        ((f z.1 - f z.2)*(g z.1 - g z.2))/‖z.1-z.2‖^3 else 0;\n    let far := fun (f g : X → ℝ) (z : X × X) =>\n      if 1 ≤ ‖z.1-z.2‖ then f z.1*g z.2/‖z.1-z.2‖^3 else 0;\n    let μ := (volume : Measure X).prod volume;\n    let space := fun f : X → ℝ => MemLp f 2 volume ∧ Integrable (near f f) μ ∧\n      Integrable (fun x => (f x)^2*(1+Real.log (2+‖x‖))) volume;\n    let J := fun f g : X → ℝ => κ * (∫ x : X, f x*g x) -\n      (∫ z, near f g z ∂μ)/(2*σ)+(∫ z, far f g z ∂μ)/σ;\n    let B := fun f : X → ℝ => ∫ x : X, (f x)^2;\n    let E := fun f : X → ℝ => ∫ x : X, (f x)^2*Real.log (f x);\n    let M := fun f : X → ℝ => ∫ x : X, (f x)^2*(Real.log (f x))^2;\n    let adm := fun f : X → ℝ => space f ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      B f = 1 ∧ E f = 0 ∧ Integrable (fun x => (f x)^2*(Real.log (f x))^2) volume;\n    let radial := fun f : X → ℝ => ∃ g : ℝ → ℝ, ∀ᵐ x ∂volume, f x = g ‖x‖;\n    ∃ β : ℝ, 0 < β ∧ ∀ τ : ℝ, 0 < τ → τ < β →\n      let F := fun f : X → ℝ => J f f - τ*M f/2;\n      ∀ f : X → ℝ, adm f → (∀ j, adm j → F j ≤ F f) →\n        (∃ g : ℝ → ℝ, AntitoneOn g (Set.Ici 0) ∧ ∀ᵐ x ∂volume, f x = g ‖x‖) →\n      let q := fun x => F f - (2/3)*(Real.log (f x)+1) +\n        (τ/2)*((Real.log (f x))^2 + 3*Real.log (f x)+1);\n\n      ∀ fr : ℝ → ℝ, (∀ᵐ x ∂volume, f x = fr ‖x‖) →\n        (AntitoneOn fr (Set.Ioi 0)) →\n        let nu := (3/2 : ℝ);\n        let cM := 2*Real.log 2+2*(deriv Real.Gamma (3/4))/Real.Gamma (3/4);\n        let af := fun t : ℝ => Real.sqrt σ * Real.exp (nu*t) * fr (Real.exp t);\n        let lf := fun t : ℝ => Real.log (fr (Real.exp t));\n        let pot := fun t : ℝ => cM-2*t + 2*(F f-(2/3)*(lf t+1)+(τ/2)*((lf t)^2+3*lf t+1));\n        let kin := fun (a b : ℝ → ℝ) (z : ℝ × ℝ) =>\n          let s := |z.1-z.2|;\n          Real.exp (-nu*s)/(1-Real.exp (-2*s))*(a z.1-a z.2)*(b z.1-b z.2);\n        let ν := (volume : Measure ℝ).prod volume;\n        ∀ h : ℝ → ℝ, MemLp h 2 volume → Integrable (kin h h) ν →\n          (∀ φ : ℝ → ℝ, ContDiff ℝ ⊤ φ → HasCompactSupport φ →\n            (∫ z, kin h φ z ∂ν)+(∫ t : ℝ, pot t*h t*φ t)=0) →\n          Integrable (fun t => |pot t| * (h t)^2) volume ∧\n          ((∫ z, kin h h z ∂ν)+(∫ t : ℝ, pot t*(h t)^2)=0) ∧\n          ((∫ t : ℝ, af t*h t)=0 → (∫ t : ℝ, af t*(2*lf t+1)*h t)=0 →\n            h =ᵐ[volume] (fun _ => 0))",
+  "plain_statement": {
+    "zh": "【难度：研究级】在对数半径下的最大径向 Mellin 形式上，紧支弱解自动得到绝对势能与自测；两个输运后的切向矩共同排除非零解。",
+    "en": "[Difficulty: research-level] In the maximal radial Mellin realization, any weak kinetic-space solution against compact tests gains absolute potential energy and its global self-test. Both transported tangent moments then exclude nonzero solutions."
+  },
+  "brief": {
+    "zh": "保留完整双积分与漂移 −2t。先在任意有限动能测试域取得两个极点的截断估计，再施加范数及熵的切向矩。 对应内部纸面证明 tf-086，已作独立内部复核，未经同行评审。",
+    "en": "Keep the entire double-increment form and drift −2t. Establish cutoffs at both poles starting in the finite kinetic space, then impose the transported norm and entropy tangencies. The internal paper proof for tf-086 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf086Part03",
+  "file": "lean/Conjectures/Tfc/Tf086Part03.lean"
+}

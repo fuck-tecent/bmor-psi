@@ -1,0 +1,24 @@
+{
+  "id": "L-tfc-tf-055",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "limit",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [
+    "L-tfc-tf-051"
+  ],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (m : ℝ), 2 ≤ N → 1 < m → m < 2 → let X := EuclideanSpace ℝ (Fin N);\n    let M := fun (f : X → ℝ) => AEMeasurable f volume ∧ (∀ᵐ x ∂volume, 0 ≤ f x) ∧\n      (∫ x : X, |f x|^m)=1 ∧ (∫ x : X, |f x|^2)=1;\n    let U := fun (f : X → ℝ) (ξ : X) =>\n      let g := fun x : X => ((f x : ℝ) : ℂ);\n      if h : MemLp g 2 volume then\n        ((2*Real.pi)^(-(N : ℝ)/2) : ℝ) •\n          ((Lp.fourierTransformₗᵢ X ℂ (h.toLp g)) ((2*Real.pi)⁻¹ • ξ)) else 0;\n    let proper := fun (t : ℝ) (f : X → ℝ) =>\n      Integrable (fun ξ => Real.log ‖ξ‖ * ‖U f ξ‖^2) volume ∧\n      (t≠0 → Integrable (fun x => (f x)^2*Real.log (f x)) volume);\n    let K := fun (t : ℝ) (f : X → ℝ) => (∫ ξ : X, -Real.log ‖ξ‖ * ‖U f ξ‖^2)\n      - t*(∫ x : X, (f x)^2*Real.log (f x));\n    let centered := fun (u : X → ℝ) => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ici 0) ∧ (∀ᵐ x ∂volume, u x=f ‖x‖);\n    let global := fun (t : ℝ) (f : X → ℝ) => M f ∧ centered f ∧ proper t f ∧\n      (∀ g, M g → proper t g → K t g ≤ K t f);\n    let dist' := fun (f g : X → ℝ) => (eLpNorm (fun x => f x-g x) (ENNReal.ofReal m) volume).toReal +\n      (eLpNorm (fun x => f x-g x) 2 volume).toReal;\n    ∀ t₀ : ℝ, 0 < t₀ →\n    (∃ (n : ℕ) (v : Fin n → X → ℝ), ∀ f, global t₀ f → ∃ i, f =ᵐ[volume] v i) ∧\n    (∀ f, global t₀ f → ∃ e d : ℝ, 0 < e ∧ 0 < d ∧ ∀ t : ℝ, 0 < t → |t-t₀| < d →\n      ∀ g h, global t g → global t h → dist' g f < e → dist' h f < e → g =ᵐ[volume] h)",
+  "plain_statement": {
+    "zh": "【难度：研究级】对每个正的有限 t，模型的中心径向极大值集合有限，并有邻近参数的局部至多唯一性。",
+    "en": "[Difficulty: research-level] Every fixed integer N>=2, 1<m<2, finite t0>0: centered radial nonincreasing full-class normalized K_t0 maximizers form a finite set; each has a common Lm/L2 neighborhood with at most one actual maximizer per nearby parameter."
+  },
+  "brief": {
+    "zh": "这是本路线 TF-055 的整项结论。对真实模型作局部解析约化；区分非平坦局部图和会导致矛盾的平坦极大区间；将紧性和局部隔离合成有限性。原方程和竞争类见 GHLM；本结论的纸面证明及内部独立复核见开题说明的 TF-055 条目（resumed-simple-kernel-20260913/analytic-local-maximizer-finiteness-T0.md），未经同行评审。",
+    "en": "This is the TF-055 result on the limit route. Use finite-dimensional analytic reduction for all centered maxima, exclude an accumulating set, and isolate each branch in the Lm and L² neighborhood at nearby fixed parameters. GHLM supplies the original problem. The opening note indexes the internal paper proof (resumed-simple-kernel-20260913/analytic-local-maximizer-finiteness-T0.md) and its independent internal review under TF-055. It has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf055",
+  "file": "lean/Conjectures/Tfc/Tf055.lean"
+}

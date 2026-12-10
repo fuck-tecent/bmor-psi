@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-quadratic-collision-certificate",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/google-deepmind/formal-conjectures/blob/5a2a50735f146ab543e8bae1761cf9f643f8a722/FormalConjectures/Wikipedia/JacobianConjecture.lean",
+  "plain_statement": {
+    "zh": "二次通用碰撞系统的单位理想证书",
+    "en": "Unit ideal certificate for the quadratic collision system"
+  },
+  "brief": {
+    "zh": "对应预研 13 的 D=2 校验。设 P=x+ax²+bxy+cy² 及 Q=y+dx²+exy+fy²。可组合 J−1 的 x、x² 系数与 P(1,0)、Q(1,0)，得到明确的 1 表示。",
+    "en": "Check D=2 for the universal collision ideal. For P=x+ax²+bxy+cy² and Q=y+dx²+exy+fy², combine the x and x² coefficients of J−1 with P(1,0) and Q(1,0) to express one."
+  },
+  "statement": "by\n  classical\n  exact\n    let D : ℕ := 2\n    let E := {e : Fin (D + 1) × Fin (D + 1) //\n      2 ≤ e.1.val + e.2.val ∧ e.1.val + e.2.val ≤ D}\n    let R := MvPolynomial (Fin 2 × E) ℚ\n    let A := MvPolynomial (Fin 2) R\n    let F : Fin 2 → A := fun i => MvPolynomial.X i +\n      Finset.univ.sum (fun e : E =>\n        MvPolynomial.C (MvPolynomial.X (i, e) : R) *\n          MvPolynomial.X (0 : Fin 2) ^ e.val.1.val * MvPolynomial.X (1 : Fin 2) ^ e.val.2.val)\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    let I : Ideal R := Ideal.span (\n      ({MvPolynomial.eval (![1, 0] : Fin 2 → R) (F 0),\n        MvPolynomial.eval (![1, 0] : Fin 2 → R) (F 1)} : Set R) ∪\n      Set.range (fun a : Fin 2 →₀ ℕ => (J (F 0) (F 1) - 1).coeff a))\n    (1 : R) ∈ I"
+}

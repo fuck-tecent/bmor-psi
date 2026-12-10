@@ -1,0 +1,29 @@
+{
+  "id": "L-tfc-remark11-explicit-optimizer",
+  "track": "remark11",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-tfc-remark11-explicit-stationary",
+    "L-tfc-remark11-sphere-transport",
+    "L-tfc-remark11-radial-index",
+    "L-tfc-remark11-stationary-identification",
+    "L-tfc-remark11-newton-endpoint"
+  ],
+  "imports": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N : ℕ) (α : ℝ), 0 < N → 0 < α → α < (N : ℝ) →\n    let n : ℝ := N;\n    let X := EuclideanSpace ℝ (Fin N);\n    let p := (n + α + 2) / (n + 1);\n    let q := 2 * (n + 2) / (n + 1);\n    let θ := ((n + α)*q - 2*n*p) / (n*p*(q-2));\n    let K : X → ℝ := fun z => if z = 0 then 0 else\n      Real.Gamma ((n-α)/2) / (Real.pi^(n/2) * (2:ℝ)^α * Real.Gamma (α/2))\n        * ‖z‖^(α-n);\n    let Q : (X → ℝ) → ℝ := fun w =>\n      (∫ x : X, (∫ y : X, K (x-y) * |w y|^p) * |w x|^p) /\n        ((∫ x : X, |w x|^(2:ℕ))^(p*θ) *\n          (∫ x : X, |w x|^q)^(2*p*(1-θ)/q));\n    let admissible : (X → ℝ) → Prop := fun w =>\n      MemLp w 2 volume ∧ MemLp w (ENNReal.ofReal q) volume ∧\n        ¬ (w =ᵐ[volume] (fun _ => 0));\n    let v : X → ℝ := fun x => (1 + ‖x‖^(2:ℕ))^(-(n+1)/2);\n    let bound : ℝ := n*(n+α+2) / (Real.pi^(α/2) * (2:ℝ)^(α+1) * (n+2)) *\n      (Real.Gamma ((n-α)/2) / Real.Gamma ((n+α)/2+1)) *\n      ((n+2)/(2*(n+1)) * (Real.Gamma (n+1) / Real.Gamma (n/2+1)))^(α/n);\n    admissible v ∧ Q v = bound ∧ ∀ w : X → ℝ, admissible w → Q w ≤ Q v",
+  "plain_statement": {
+    "zh": "【难度：研究级】GHLM 式 (1.12) 的全部参数上，显式函数是否实现 (1.9) 的全局最大值，从而使 (1.13) 取等？",
+    "en": "[Difficulty: research-level] On the full GHLM (1.12) curve, does the displayed profile attain the global maximum of (1.9) and give equality in (1.13)?"
+  },
+  "brief": {
+    "zh": "已有纸面证明候选，并经内部独立复核。未经同行评审，待 Lean。五个接口及较强驻点类假设见 research/notes/tfc-open-remark11.md。",
+    "en": "Paper proof candidate with independent internal review. Peer review and Lean verification are pending. See research/notes/tfc-open-remark11.md for the five interfaces and stronger stationary-class hypotheses."
+  },
+  "reductions": false,
+  "module": "Conjectures.Tfc.Remark11ExplicitOptimizer",
+  "file": "lean/Conjectures/Tfc/Remark11ExplicitOptimizer.lean"
+}

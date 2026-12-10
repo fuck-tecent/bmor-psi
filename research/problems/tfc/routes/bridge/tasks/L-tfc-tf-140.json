@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-140",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "imports": [],
+  "track": "bridge",
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "depends_on": [],
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    let A := (125/27 : ℝ); let B := (125/8 : ℝ);\n    let τ := (88711/124984 : ℝ)^(1/3 : ℝ);\n    let a := (147987/249968 : ℝ)^(1/3 : ℝ);\n    let b := (64/919 : ℝ)^(1/3 : ℝ);\n    let f := fun t : ℝ => if t < a then A else if t < τ then 1 else 0;\n    let g := fun t : ℝ => if t < b then B else if t < 1 then 1 else 0;\n    let e := fun t : ℝ => if t < b then (556/475 : ℝ) else\n      if t < a then 761/1225 else 5/9;\n    let col := fun t : ℝ => ∫ z in τ..(1:ℝ), z*Real.log ((z+t)/(z-t));\n    let E := fun (s : ℝ → ℝ) => ∫ t in (0:ℝ)..τ, t^2*s t*e t;\n    let G := fun (s : ℝ → ℝ) => ∫ t in (0:ℝ)..τ, t*s t*col t;\n    let MOM := fun (s : ℝ → ℝ) (R k : ℝ) => ∫ t in (0:ℝ)..R, t^2*(s t)^k;\n    let radius := (2887/1000)*(E f-E g)/G f;\n    MOM f τ (1/3) = MOM g 1 (1/3) ∧ MOM f τ (5/3) = 7*MOM f τ (1/3) ∧\n    MOM g 1 (5/3) = 7*MOM g 1 (1/3) ∧\n    1 < radius ∧ (∀ ℓ : ℝ, 0 < ℓ → (ℓ^4*G f = (2887/1000)*ℓ^3*(E f-E g) ↔ ℓ = radius)) ∧\n    0 < E g*G f-E f*G g",
+  "plain_statement": {
+    "zh": "【难度：困难】同一固定两层环形试探对满足全部幂矩行，唯一互易尺度大于一；该形状的完整行列式严格为正。",
+    "en": "[Difficulty: hard] For the fixed two-step annular pair all power moments match, the only reciprocal scale exceeds one, and its complete determinant is strictly positive."
+  },
+  "brief": {
+    "zh": "先用各自的七矩关系固定核心体积，再把同一完整环带放进两列相互作用。用端点梯形界和积分协方差确定这个试探形状的尺度和符号；更广泛闭合类仍待判断。 对应内部纸面证明 tf-140，已作独立内部复核，未经同行评审。",
+    "en": "Fix the core fractions by the individual seven-moment laws. Use the same complete annulus in both columns, then endpoint trapezoids and a covariance identity for the scale and sign. The wider closure still has unknown sign. The internal paper proof for tf-140 received independent internal review and has not been peer reviewed."
+  },
+  "module": "Conjectures.Tfc.Tf140",
+  "file": "lean/Conjectures/Tfc/Tf140.lean"
+}

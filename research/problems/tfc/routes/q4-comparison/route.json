@@ -1,0 +1,11 @@
+{
+  "id": "q4-comparison",
+  "title": {
+    "zh": "四次点全局比较的入口",
+    "en": "Inputs to the quartic global comparison"
+  },
+  "description": {
+    "zh": "在真实五坐标图上排除靠近零模的一整片区域。见 research/notes/tfc-open-q4.md。",
+    "en": "Exclude a full near-origin region in the genuine five-coordinate chart. See research/notes/tfc-open-q4.md."
+  }
+}

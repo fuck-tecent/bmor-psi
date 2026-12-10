@@ -1,0 +1,19 @@
+{
+  "id": "L-planar-jacobian-corner-10-25-arithmetic",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "imports": [],
+  "source": "https://arxiv.org/html/1401.1784",
+  "plain_statement": {
+    "zh": "复算 (10,25) 的初始角点候选",
+    "en": "Recompute the first candidates for the corner (10,25)"
+  },
+  "brief": {
+    "zh": "预研 06 的独立核查。取 §6 中 2≤f₁<10、10f₂=25f₁、法向量和同权条件。有限枚举得到 (4,1) 和 (2,1)。必须再用多项式结构复核 (4,1)。",
+    "en": "Independently audit the §6 bounds, the proportionality 10f₂=25f₁, the primitive normal, and the weight equality. Enumerate the two surviving endpoints (4,1) and (2,1). The first endpoint requires the polynomial constraints."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (r s f₁ f₂ : ℕ), s < r → r < 10 →\n      2 ≤ f₁ → f₁ < 10 → 10 * f₂ = 25 * f₁ →\n      let g := Nat.gcd (f₁ - 1) (f₂ - 1)\n      let ρ : ℤ := ((f₂ - 1) / g : ℕ)\n      let σ : ℤ := -(((f₁ - 1) / g : ℕ) : ℤ)\n      ρ ≤ 10 → ρ * (r : ℤ) + σ * (s : ℤ) = 10 * ρ + 25 * σ →\n        (r, s, ρ, σ) = (4, 1, 4, -1) ∨ (r, s, ρ, σ) = (2, 1, 3, -1)"
+}

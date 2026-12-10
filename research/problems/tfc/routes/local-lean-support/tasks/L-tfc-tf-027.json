@@ -1,0 +1,22 @@
+{
+  "id": "L-tfc-tf-027",
+  "track": "local-lean-support",
+  "program": "foundation",
+  "role": "target",
+  "parallel": true,
+  "imports": [],
+  "assumptions": [],
+  "depends_on": [],
+  "source": "https://doi.org/10.1112/jlms.70115",
+  "statement": "by\n    classical\n    exact open MeasureTheory in\n    ∀ (N:ℕ) (p:ℝ), 1≤N → 1<p →\n    let X := EuclideanSpace ℝ (Fin N);\n    let G : ℝ → ℝ → (X → ℝ) → Prop := fun α q =>\n      let X := EuclideanSpace ℝ (Fin N);\n      let n : ℝ := N;\n      let adm := 1 ≤ N ∧ 0 < α ∧ α < n ∧ (n+α)/n < p ∧ 2*n*p/(n+α) < q;\n      let k := fun z : X => if z=0 then 0 else Real.Gamma ((n-α)/2) /\n        (Real.pi^(n/2)*(2 : ℝ)^α*Real.Gamma (α/2)) * ‖z‖^(α-n);\n      let V := fun (u : X → ℝ) (x : X) => ∫ y : X, k (x-y)*|u y|^p;\n      let A := fun u : X → ℝ => ∫ x : X, |u x|^(2 : ℕ);\n      let B := fun u : X → ℝ => ∫ x : X, |u x|^q;\n      let D := fun u : X → ℝ => ∫ x : X, V u x*|u x|^p;\n      let E := fun u => A u/2 + B u/q - D u/(2*p);\n      let P := fun u => n*A u/2 + n*B u/q - (n+α)*D u/(2*p);\n      let space := fun u : X → ℝ => MemLp u 2 volume ∧ MemLp u (ENNReal.ofReal q) volume;\n      let nz := fun u : X → ℝ => ¬ u =ᵐ[volume] 0;\n      let sol := fun u : X → ℝ => space u ∧ (∀ᵐ x ∂volume, 0 ≤ u x) ∧ nz u ∧\n        (∀ᵐ x ∂volume, u x+(u x)^(q-1)=V u x*(u x)^(p-1));\n      let feasible := fun u : X → ℝ => space u ∧ nz u ∧ P u=0;\n      let ground := fun u : X → ℝ => adm ∧ sol u ∧ feasible u ∧ ∀ w, feasible w → E u ≤ E w;\n      ground;\n    let weak := fun u : X → ℝ => ∃ f : ℝ → ℝ, AntitoneOn f (Set.Ioi 0) ∧\n      (∀ r : ℝ, 0 < r → 0 ≤ f r) ∧ u =ᵐ[volume] (fun x => f ‖x‖);\n    \n    let normed := fun (q : ℝ) (u : X → ℝ) (x : X) =>\n      let A : ℝ := ∫ y : X, |u y|^(2:ℕ);\n      let B : ℝ := ∫ y : X, |u y|^q;\n      let c := (A/B)^(q-2)⁻¹;\n      let r := (c^(2:ℕ)*A)^((N:ℝ)⁻¹);\n      c * u ((r⁻¹)⁻¹ • x);\n    let unitVol : ℝ := (volume : Measure X).real (Metric.ball (0:X) 1);\n    let ball : X → ℝ := (Metric.ball (0:X) ((1/unitVol)^((N:ℝ)⁻¹))).indicator (fun _ => 1);\n    (∀ (ι : Type*) (l : Filter ι) (q : ℝ), 2*p<q →\n      ∀ (α : ι → ℝ) (u : ι → X → ℝ), Filter.Tendsto α l (nhds 0) →\n      (∀ i, G (α i) q (u i)) → ∃ v : ι → X → ℝ,\n      (∀ i, G (α i) q (v i) ∧ (∃ a : X, u i =ᵐ[volume] (fun x => v i (x-a))) ∧ weak (v i)) ∧\n      Filter.Tendsto (fun i => eLpNorm (normed q (v i)-ball) 2 volume) l (nhds 0) ∧\n      Filter.Tendsto (fun i => eLpNorm (normed q (v i)-ball) (ENNReal.ofReal q) volume) l (nhds 0)) ∧\n    (∃ ε > (0:ℝ), ∃ δ > (0:ℝ), ∀ (α:ℝ) (u:X→ℝ), 0<α → α<δ → G α (2*p) u →\n      ENNReal.ofReal ε ≤ eLpNorm ((fun x => |normed (2*p) u x|^p) - ball) 2 volume)",
+  "plain_statement": {
+    "zh": "【难度：研究级】α 趋零的任意滤子强极限与临界密度的统一分离",
+    "en": "[Difficulty: research-level] Arbitrary-filter strong small-order limit and uniform critical-density separation"
+  },
+  "brief": {
+    "zh": "移植已在原仓库通过 Lean 验收的 TF-027。q>2p 时按原两矩重新定振幅、长度并沿任意滤子保留同一居中族的 L² 和 L^q 极限；q=2p 时另证统一正分离。 原证明入口为 TFC.AlphaZeroStrongNorm, TFC.AlphaZeroCriticalSeparation。 旧仓的定理与移植入口见 research/notes/tfc-local-lean-support.md。",
+    "en": "Port the locally Lean-accepted TF-027 statement. For q>2p restore both normalizations and retain L² and L^q convergence of the same centered family along an arbitrary filter. At q=2p use uniform positive separation instead. Source modules: TFC.AlphaZeroStrongNorm, TFC.AlphaZeroCriticalSeparation. See research/notes/tfc-local-lean-support.md for the old verified declaration and porting interface."
+  },
+  "module": "Conjectures.Tfc.Tf027",
+  "file": "lean/Conjectures/Tfc/Tf027.lean"
+}

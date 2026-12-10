@@ -1,0 +1,11 @@
+{
+  "id": "open-problems",
+  "title": {
+    "zh": "开放问题",
+    "en": "Open problems"
+  },
+  "description": {
+    "zh": "三张开放题卡。证据状态见 research/notes/tfc-open-problems.md。",
+    "en": "Three open-problem cards. See research/notes/tfc-open-problems.md for their status."
+  }
+}

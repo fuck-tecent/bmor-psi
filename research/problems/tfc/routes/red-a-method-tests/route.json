@@ -1,0 +1,11 @@
+{
+  "id": "red-a-method-tests",
+  "title": {
+    "zh": "红队 A · 方法边界",
+    "en": "Red team A · limits of methods"
+  },
+  "description": {
+    "zh": "明确弱比较条件能排除哪些候选。 见 research/notes/tfc-red-a.md。",
+    "en": "Identify what weaker comparison criteria can exclude. See research/notes/tfc-red-a.md."
+  }
+}

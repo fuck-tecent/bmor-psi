@@ -1,0 +1,21 @@
+{
+  "id": "L-planar-jacobian-two-layers-resonant",
+  "program": "foundation",
+  "role": "lemma",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [
+    "L-planar-jacobian-homogeneous-common-power"
+  ],
+  "imports": [],
+  "source": "https://arxiv.org/html/1401.1784",
+  "plain_statement": {
+    "zh": "两个齐次层在次数重合时的显式逆",
+    "en": "Explicit inverse for two layers with overlapping degrees"
+  },
+  "brief": {
+    "zh": "对应预研 08。n=2m−1 时，最高层的散度与最低层的行列式同次。用最高层的秩一方向和 gcd(m,2m−1)=1 处理这一项，再给出双侧逆。",
+    "en": "When n=2m−1, the divergence of the higher layer and the determinant of the lower layer have the same degree. Use the rank-one direction of the top layer and gcd(m,2m−1)=1 to construct the two-sided inverse."
+  },
+  "statement": "by\n  classical\n  exact\n    ∀ (k : Type*) [Field k] [CharZero k],\n    let A := MvPolynomial (Fin 2) k\n    let X : Fin 2 → A := MvPolynomial.X\n    let J : A → A → A := fun P Q =>\n      MvPolynomial.pderiv 0 P * MvPolynomial.pderiv 1 Q -\n        MvPolynomial.pderiv 1 P * MvPolynomial.pderiv 0 Q\n    ∀ (m n : ℕ) (U V : Fin 2 → A), 2 ≤ m → m < n → n = 2 * m - 1 →\n    (∀ i, (U i).IsHomogeneous m ∧ (V i).IsHomogeneous n) →\n    let F : Fin 2 → A := fun i => X i + U i + V i\n    J (F 0) (F 1) = 1 →\n    let G : Fin 2 → A := fun i => X i - U i - V i\n    (fun i => MvPolynomial.bind₁ F (G i)) = X ∧\n    (fun i => MvPolynomial.bind₁ G (F i)) = X ∧\n      ∃ (v l : Fin 2 → k) (a b : k),\n        v ≠ 0 ∧ l ≠ 0 ∧ l 0 * v 0 + l 1 * v 1 = 0 ∧\n        let L := MvPolynomial.C (l 0) * X 0 + MvPolynomial.C (l 1) * X 1\n        ∀ i, U i + V i = MvPolynomial.C (v i) *\n          (MvPolynomial.C a * L ^ m + MvPolynomial.C b * L ^ n)"
+}

@@ -1,0 +1,15 @@
+import Conjectures.Goldbach.Sierpinski1906GaussCircleOneThirdBound.DyadicBlocks
+import Conjectures.Goldbach.Sierpinski1906GaussCircleOneThirdBound.SawtoothErrors
+import Conjectures.Goldbach.Sierpinski1906GaussCircleOneThirdBound.SawtoothApproximation
+import Conjectures.Goldbach.Sierpinski1906GaussCircleOneThirdBound.LinearAndWeyl
+import Conjectures.Goldbach.Sierpinski1906GaussCircleOneThirdBound.VanDerCorput
+
+/- Adapted from the AnalyticNumberTheory project by lixiang90, AnalyticNumberTheory.DivisorProblems.DyadicDivisorEstimates. Apache License 2.0. -/
+
+open Finset
+
+open Sierpinski1906GaussCircleOneThirdBoundAux.AnalyticTools.Summation Sierpinski1906GaussCircleOneThirdBoundAux.ExponentialSums
+
+namespace Sierpinski1906GaussCircleOneThirdBoundAux.DivisorProblems
+
+end Sierpinski1906GaussCircleOneThirdBoundAux.DivisorProblems
