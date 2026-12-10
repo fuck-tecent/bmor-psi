@@ -28364,4 +28364,61 @@ theorem smallMajorArcDiscrepancy_cutoffB_iff (model : ℕ → ℕ → ℕ → �
   simp only [smallActualShiftedArcSum, smallModeledShiftedArcSum,
     actualShiftedArcSum, modeledShiftedArcSum, smallShiftedArcSum_cutoffB]
 
+/-! ### Milestone 242: §241.2's identity — already in the port; here is its sharpest form
+
+M241 listed "the identity of §241.2 as a Lean theorem" as the first missing step.  **It is not
+missing.**  The port already has
+
+* `dilated_center` (`:4760`) — the exact phase split
+  `a·(h/q + β) = dilatedNumerator q a h / dilatedModulus q a + a·β`;
+* `primeSum_eq_goldbachMajorArc` (`:4776`) — the port's `primeSum` *is* the major-arc library's;
+* `dilated_primeSum_model_error` (`:4787`) — the atom-level bound, obtained from
+  `GoldbachMajorArc.shifted_sum_error`.
+
+The identity itself sits inside `shifted_sum_error` as the internal `have expand`
+(`ArcMajorFloor:3982`):
+
+```text
+primeSum n (r + β) − A · kernel n β = ∑ k ∈ range (n+1), centerErrorTerm r A k · phase (k·β)
+```
+
+The theorem below exports exactly that identity in the port's **dilated** form — the object
+`per_denominator_energy` consumes.  The atom error at `t = h/q + β` is a
+`GoldbachMajorArc.centerErrorTerm`-weighted sum at the *reduced* centre
+`dilatedNumerator q a h / dilatedModulus q a`, against the dilated kernel `phase(k·a·β)`, with
+`r = dilatedModulus q a = q / gcd a q` and `h' = dilatedNumerator q a h = (a / gcd a q)·h`.
+`per_denominator_energy`'s `errorCoeff` has the same shape, so the bridge is a definitional
+identification once `FrontierGrhMediumZones` is admitted.  **No new import is needed here.** -/
+
+/-- `GoldbachMajorArc.phase` is additive on its argument.  The library's own `phase_add` is private,
+and the port's `phase_add` is stated for the definitionally-equal `DyadicMixedB4Geometric.phase`, so
+the two are kept syntactically separate in the proof below. -/
+private theorem goldbachMajorArc_phase_add (x y : ℝ) :
+    GoldbachMajorArc.phase (x + y) = GoldbachMajorArc.phase x * GoldbachMajorArc.phase y := by
+  unfold GoldbachMajorArc.phase
+  rw [← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+/-- **§241.2, sharpest form.**  The atom's prime error at the dilated rational point `h/q + β` is
+exactly a `centerErrorTerm`-weighted sum at the reduced centre, against the dilated kernel. -/
+theorem dilatedAtomPrimeError_eq_centerErrorTerm (N q a h : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :
+    primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β) =
+    ∑ k ∈ Finset.range (N + 1),
+      GoldbachMajorArc.centerErrorTerm
+        (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ))
+        (dilatedLocalMean q a h) k * GoldbachMajorArc.phase ((k : ℝ) * ((a : ℝ) * β)) := by
+  rw [dilated_center q a h ha hq β, primeSum_eq_goldbachMajorArc]
+  unfold GoldbachMajorArc.primeSum GoldbachMajorArc.kernel GoldbachMajorArc.centerErrorTerm
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have hsplit : (k : ℝ) * (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ) +
+      (a : ℝ) * β) =
+      (k : ℝ) * (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ)) +
+        (k : ℝ) * ((a : ℝ) * β) := by ring
+  rw [hsplit, goldbachMajorArc_phase_add]
+  ring
+
 end B1B1Port

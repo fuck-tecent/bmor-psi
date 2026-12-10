@@ -13664,3 +13664,128 @@ specified dependency chain.  The single most useful fact is §241.2: the atom's 
 dilated rational point *is* `per_denominator_energy`'s `poly` object, exactly, because
 `a(h/q + β) = (a/g)h/r + aβ` — so the bridge needs no rounding argument, and the M238 rescaling
 correction is what makes the resulting bound fit the budget.
+
+## Milestone 242: §241.2's identity was already proved — the port's chain is `dilated_center` → `shifted_sum_error`, and the only real gap is the modulus range of `prefixError`
+
+M241 listed "the identity of §241.2 as a Lean theorem" as the first missing step of the dilation
+bridge.  **It is not missing.**  Attempting it surfaced that the port already contains the whole
+chain, and that the identity sits inside `GoldbachMajorArc.shifted_sum_error` as an internal `have`.
+This milestone corrects §241.5, exports the identity in its sharpest dilated form, and restates the
+gap.  One new public theorem plus one private helper; `b1b1_port.lean` 28 425 lines, 0 real `sorry`.
+
+### 242.1 The identity is already in the port
+
+```text
+dilated_center (q a h) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :            -- b1b1_port.lean:4760
+    (a:ℝ) * ((h:ℝ)/(q:ℝ) + β) =
+      ((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ) + (a:ℝ) * β
+
+primeSum_eq_goldbachMajorArc (N θ) :                                    -- :4776
+    primeSum N θ = GoldbachMajorArc.primeSum N θ
+
+dilated_primeSum_model_error (N q a h) (ha) (hq) (β) :                  -- :4787
+    ‖primeSum N (a·(h/q + β)) − dilatedLocalMean q a h · kernel N (a·β)‖ ≤
+      prefixError N (dilatedNumerator q a h / dilatedModulus q a) (dilatedLocalMean q a h)
+        · (1 + 2π·N·|a·β|)
+```
+
+`dilated_center` **is** §241.2's phase split, with `dilatedModulus q a = q / gcd a q` and
+`dilatedNumerator q a h = (a / gcd a q)·h`.  And the identity itself is the internal `have expand` of
+
+```text
+GoldbachMajorArc.shifted_sum_error (n r β A) :                          -- ArcMajorFloor:3975
+    ‖primeSum n (r + β) − A * kernel n β‖ ≤ prefixError n r A * (1 + 2π·n·|β|)
+  -- proof, line 3982:
+  have expand : primeSum n (r + β) - A * kernel n β = ∑ k ∈ range (n + 1), v k * g k
+```
+
+with `g = centerErrorTerm r A`, `v k = phase (k·β)`.  So **M241's step 1 was already done**, and
+`dilated_primeSum_model_error` already applies it at the reduced centre.
+
+### 242.2 What was added
+
+`dilatedAtomPrimeError_eq_centerErrorTerm` — the identity exported in the port's **dilated** form,
+which is the object `per_denominator_energy` consumes:
+
+```text
+theorem dilatedAtomPrimeError_eq_centerErrorTerm (N q a h : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :
+    primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+      dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β) =
+    ∑ k ∈ Finset.range (N + 1),
+      GoldbachMajorArc.centerErrorTerm
+        (((dilatedNumerator q a h : ℕ) : ℝ) / (dilatedModulus q a : ℝ))
+        (dilatedLocalMean q a h) k * GoldbachMajorArc.phase ((k : ℝ) * ((a : ℝ) * β))
+```
+
+`GoldbachMajorArc.centerErrorTerm r A k = primeWeight k · phase (k·r) − A`, and
+`per_denominator_energy`'s `errorCoeff a k = primeLog k · stdAddChar (a·k) − additiveModel q a` is
+the same shape — so the bridge to `FrontierGrhMediumZones` is a definitional identification once that
+module is admitted.  **No new import was needed.**
+
+A private helper `goldbachMajorArc_phase_add` was required: `GoldbachMajorArc.phase_add` is itself
+`private` (`ArcMajorFloor:3922`), and the port's `phase_add` is stated for the
+definitionally-equal-but-syntactically-different `DyadicMixedB4Geometric.phase`, so the proof keeps
+the two separate.
+
+### 242.3 The corrected gap: only the modulus range of `prefixError`
+
+With the identity in hand, the chain is complete *up to one estimate*:
+
+```text
+dilated_center
+  → primeSum_eq_goldbachMajorArc
+    → GoldbachMajorArc.shifted_sum_error
+      → dilated_primeSum_model_error
+        → ‖atom error‖ ≤ prefixError N (h'/r) (dilatedLocalMean q a h) · (1 + 2π·N·|a·β|)
+```
+
+and `prefixError` is bounded by
+
+```text
+uniform_prefix_error :                                                  -- ArcMajorFloor:4344
+    ∃ M > 0, ∀ᶠ n, ∀ q a, 0 < q → q ≤ cutoff n →
+      prefixError n (a/q) (unitMean q a) ≤ q * errorEnvelope M n
+  -- with  cutoff n = (Nat.log 2 (n + 2)) ^ 2                          -- ArcMajorFloor:3917
+```
+
+**So the existing bound covers only `q ≤ (log₂(n+2))²` — polylog moduli.**  The whole remaining
+analytic content of the dilation bridge is a `prefixError` (or `per_denominator_energy`) bound valid
+at `q ≤ cutoffB n = ⌊n^{1/3}⌋₊`, i.e. `n^{1/3}` instead of `log²n`.  That is precisely what
+`GoldbachGRHAnalytic.per_denominator_energy` supplies (for **all** `q ≤ n`, in `L²`), which is why
+M241's import recommendation stands.
+
+### 242.4 Correction to M241 §241.5
+
+M241's dependency list began with "the identity of §241.2 as a Lean theorem — needs
+`errorCoeff`/`poly`/`additiveModel` in scope, i.e. importing `FrontierGrhMediumZones`".  Corrected:
+the identity needs no import (it is already there, in `GoldbachMajorArc` vocabulary), and only the
+*identification* with `per_denominator_energy`'s `poly`/`errorCoeff` needs the import.  The revised
+list is:
+
+1. ~~the identity of §241.2~~ — **already proved** (`dilated_center`, `shifted_sum_error`,
+   `dilatedAtomPrimeError_eq_centerErrorTerm`);
+2. a `prefixError`/`per_denominator_energy` bound at `q ≤ cutoffB n` — **the remaining analytic
+   input**;
+3. numerator transport `φ(q)/φ(r) ≤ g` and the `1/a` change of variables;
+4. the prime-power piece;
+5. Cauchy–Schwarz over atoms with `Σ_a w_a² = Θ(L)` (M239);
+6. the Young step with `η = n^{-1/24}` (M241 §241.4);
+7. `FullRangeModelEnergy` — still unproved (M236);
+8. the geometry transport (M238 §238.4).
+
+### 242.5 Position
+
+| item | status after M242 |
+|---|---|
+| §241.2 identity | **proved** — `dilated_center` + `shifted_sum_error`; exported in dilated form as `dilatedAtomPrimeError_eq_centerErrorTerm` |
+| atom-level bound | **proved** — `dilated_primeSum_model_error`, in terms of `prefixError` |
+| `prefixError` at `q ≤ log²n` | proved (`uniform_prefix_error`) |
+| `prefixError` / `per_denominator_energy` at `q ≤ cutoffB n` | **open** — the single remaining analytic input for the bridge |
+| `FullRangeModelEnergy` | open (M236) |
+| geometry transport | open (M238 §238.4) |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open |
+| `hmain` | open — three inputs |
+
+**Bottom line.**  The dilation bridge is now one estimate away, not one identity away: everything up
+to `prefixError` is proved, and the missing step is a bound on `prefixError` at moduli up to
+`n^{1/3}` rather than `log²n` — exactly what `per_denominator_energy` provides.
