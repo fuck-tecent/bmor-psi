@@ -13380,3 +13380,120 @@ details M238 listed (floor rounding in `N = n/a`, numerator multiplicities `φ(q
 `FullRangeModelEnergy`.  The port's exact identity
 `E_a(q,h,β) = poly(N+1, errorCoeff h')(aβ) − poly(U+1, errorCoeff h')(aβ)` is the natural Lean
 starting point.
+
+## Milestone 240: merged upstream `main` — nothing new is importable, but the trusted index already covers our whole skirt range
+
+Merge `770bb252b`, parents `f00826167` (M239) and `32faee38b` (upstream `main`).  1425 commits,
+**5068 new `.lean` files** under `lean/Conjectures/Goldbach/` (2361 → 7429).  **Zero of them are
+importable** — but searching the trusted index for our bottleneck objects turned up three
+previously-unexamined trusted modules, two of which cover the entire skirt range `q ≤ cutoffB n`.
+README-only.
+
+### 240.1 The merge is inert for the port
+
+No conflicts.  The port and README are untouched.  All six port imports are **unchanged**, and so are
+the modules M237 depends on:
+
+```text
+Conjectures.Goldbach.FrontierType2B1B4                    unchanged
+Conjectures.Goldbach.FrontierType2B1B1BilinearExpansion   unchanged
+Conjectures.Goldbach.RoughFifthMass                       unchanged
+Conjectures.Goldbach.BulkDensityOneDup                    unchanged
+Conjectures.Goldbach.BeaumontOneSidedHoleCluster          unchanged
+Conjectures.Goldbach.B13NondividingResidueReduction       unchanged
+Conjectures.Goldbach.FrontierGrhMediumZones               unchanged
+Conjectures.Goldbach.ArcMajorFloor                        unchanged
+Conjectures.Goldbach.FrontierSkirtMediumModuli            unchanged
+```
+
+### 240.2 Nothing new is importable
+
+* The live `verified-imports.json` is **unchanged**: 7460 entries, **0 newly trusted modules**.
+* Of the 847 new *top-level* `Conjectures.Goldbach` modules, **0** are in the trusted index.
+* The new modules whose names match our bottleneck are all submodules of task directories and all
+  untrusted: `Part28b1DilatedLocalEngine`, `Part28b2DilatedAPVdC`, `Part28b3GlobalDilatedMobius`,
+  `DilatedWeight`, `LowBandEstimate`, `LowBandIntegrals`, `MajorArcsAndModel`, `MajorArcBudget`,
+  `DenominatorTransfer`, `DenominatorWeights`, `DenominatorMoment`, `LocalDensity`,
+  `RareDenominators`.
+
+**So the merge brings no importable lemma.**  The `BulkDensityOneDup` trusted-index gap (M-flagged
+earlier, added on this branch by `e19c716af`) is unchanged and still unresolved.
+
+### 240.3 What the trusted index already contains on our open items
+
+Searching the 1219 trusted `Conjectures.Goldbach` modules for our bottleneck objects:
+
+**`FrontierSkirtPolylogModuli`** (trusted, 49 520 lines) — the **low-modulus** skirt:
+
+```text
+Q n = (log₂(n+2))²,  Q₁ n = ⌊n^(1/3)⌋₊,  H n = 256·Q₁ n·Q n
+arcs        = {t | ∃ q a, 1 ≤ q ≤ Q n,  a ≤ q, (a,q) = 1, |t − a/q| ≤ Q n/(q n)}
+lowWideArcs = {t | ∃ q a, 1 ≤ q ≤ Q n,  a ≤ q, (a,q) = 1, |t − a/q| ≤ H n/(q n)}
+lowSkirt n  = ∫ over (lowWideArcs n \ arcs n) of (S n w t)²·e(−n t) dt
+
+∀ e > 0, ∃ N, ∀ n ≥ N, Even n → −e·n ≤ (lowSkirt n).re
+```
+
+`Q₁ n = cutoffB n` and `H n = cutoffH n` **definitionally**.  Uses `GoldbachGRH*` infrastructure
+(`GoldbachGRHCharacterInput`, `GoldbachGRHWindowParseval`, `GoldbachGRHBandBase`,
+`GoldbachGRHRamanujanMobius`).
+
+**`FrontierSkirtMediumModuli`** (trusted, 595 lines) — the **medium-modulus** skirt, i.e. exactly our
+`hlarge` region (moduli `Q < q ≤ Q₁ = cutoffB n`):
+
+```text
+midArcs  = {q ≤ Q₁, |t − a/q| ≤ Q n/(q n)}
+wideArcs = {q ≤ Q₁, |t − a/q| ≤ H n/(q n)}
+remSkirt n = ∫ over ((wideArcs \ midArcs) \ (lowWideArcs \ arcs)) of (S n w t)²·e(−n t) dt
+
+∀ e > 0, ∃ N, ∀ n ≥ N, Even n → −e·n ≤ (remSkirt n).re
+```
+
+GRH-conditional via `LFunction_eq_zero_re`, which `Main` supplies unconditionally (M237 §237.3).
+
+**Together these two cover the entire skirt range `q ≤ cutoffB n`.**
+
+**`MangoldtDenominatorDecay`** (trusted, 1037 lines) — a GRH-conditional **pointwise**
+prime-exponential-sum bound at rational points:
+
+```text
+∀ η > 0, ∃ N₀, ∀ N q a x, N₀ ≤ N → 2 ≤ N → 0 < q → q² ≤ N → (a,q) = 1 →
+  e = |x − a/q| ≤ 1/(q·√N) → B = max(q, q·N·e) → ‖Σ_{m<N} Λ(m)·e(m·x)‖ ≤ N^η · N/√B
+```
+
+This is the **pointwise counterpart** to `per_denominator_energy`'s `L²` bound, and applies directly
+to the atom error `E_a` of M238/M239 with `q ↦ r = q/gcd(a,q)` and `N ↦ n/a`.
+
+Also relevant and trusted: `DenominatorCutoffFourthMomentFloor` (the `L⁴` floor — M233's "genuine
+need"), `PrimeSquareDenominatorCancellation` (prime powers in `r`), `SkirtPairedAnnulusKernel` (the
+paired-annulus kernel identity), `MajorDenominatorDilation` / `MajorNumeratorDilation` (the reduced
+modulus and numerator multiplicities, though as major-arc lower bounds at `q ≤ log²n`).
+
+### 240.4 Two caveats, both essential
+
+1. **Wrong weight.**  All three use `w k = log k if k prime` — the *undilated* prime weight — not our
+   `tauCoeff n` band coefficient.  The dilation bridge of M238/M239 is still required.
+2. **Wrong direction.**  `FrontierSkirt{Polylog,Medium}Moduli` give a **lower bound on
+   `Re ∫ S²·e(−nt)`** over the skirt, not an upper bound on the actual-vs-model discrepancy
+   `∫(S² − M²)·e(−nt)` that `MajorArcDiscrepancy` needs.  So they do **not** close it.
+
+### 240.5 Position
+
+| item | status after M240 |
+|---|---|
+| merge | done (`770bb252b`), clean, inert for the port |
+| newly importable lemmas | **none** — 0 newly trusted modules; index unchanged at 7460 |
+| skirt at `q ≤ log²n`, undilated | trusted `FrontierSkirtPolylogModuli` — **lower** bound on `Re ∫S²e(−nt)` |
+| skirt at `log²n < q ≤ cutoffB n`, undilated | trusted `FrontierSkirtMediumModuli` — **lower** bound, GRH-conditional |
+| pointwise prime exp-sum at rationals | trusted `MangoldtDenominatorDecay` — `‖S N x‖ ≤ N^η·N/√B`, GRH-conditional |
+| dilation bridge | reopened (M238/M239); scale `≈ n^{11/12}·polylog`, below budget |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open — needs an **upper** bound on `∫(S²−M²)e(−nt)`, for the **dilated** weight |
+| `hmain` | open — three inputs |
+
+**Bottom line.**  The merge changes nothing importable, but the audit is not empty: the trusted index
+already contains GRH-conditional results over the *whole* skirt range for the undilated prime
+weight, in both modulus regimes, plus a pointwise rational-point prime-exponential-sum bound.  What
+is missing is the same statement in the other direction — an **upper** bound on the actual-vs-model
+discrepancy — and for the **dilated** band coefficient.  M238/M239's dilation bridge remains the
+route, and `MangoldtDenominatorDecay` is a second, pointwise ingredient alongside
+`per_denominator_energy`.
