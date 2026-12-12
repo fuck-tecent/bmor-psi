@@ -13878,3 +13878,113 @@ route, and they are stated for exactly the shape `per_denominator_energy` consum
 rather than a calculation in a comment, and it needs no new import.  The bridge is one estimate
 (step 2) plus an assembly (steps 4–6) away; the estimate is the one that requires admitting
 `FrontierGrhMediumZones`.
+
+## Milestone 244: the bridge identity was already proved — and the GRH import is blocked by a namespace collision
+
+Attempting §241.2's bridge as a new theorem surfaced two things.  **First, the identity already
+exists** in the port, in a stronger form than M241–M243 assumed.  **Second, the import that would
+supply the remaining analytic input is impossible**, for a reason that is not about the
+community-closure budget.  README-only; `b1b1_port.lean` unchanged at the M243 state (28 569 lines,
+0 real `sorry`).
+
+### 244.1 The bridge is already proved — twice over
+
+```text
+dilated_endpoint_error_eq_errorPoly (N q a h : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :   -- :12293
+    let r := dilatedModulus q a
+    let b := dilatedNumerator q a h
+    letI : NeZero r := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+    GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) ((a : ℝ) * β) =
+      primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+        dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β)
+```
+
+That is **exactly** §241.2's identity (sides swapped), proved from
+`GoldbachGRHAnalytic.shifted_error_eq`, `goldbachFourthMoment_primeSum_eq_majorArc`,
+`goldbachGRHWindow_additiveModel_eq_majorArc`, `goldbachGRHKernel_eq_majorArc`, `dilated_center` and
+`primeSum_eq_goldbachMajorArc`.  Writing it afresh duplicated it.
+
+Better still, the port already has the **complete** atom error, truncation included:
+
+```text
+dilatedAtomError_eq_errorPoly_sub (n q h a : ℕ) (ha : 0 < a) (hq : 0 < q) (β : ℝ) :     -- :12311
+    dilatedAtomError n q h a β =
+      GoldbachWindow.poly (n / a + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) ((a : ℝ) * β) -
+        GoldbachWindow.poly (cutoffU n + 1) (GoldbachGRHAnalytic.errorCoeff (b : ZMod r)) ((a : ℝ) * β)
+```
+
+So the `cutoffU n` truncation — M241's step 4, the "prime-power / short piece" — is already folded
+in, and M112 (`dilatedCommonRadius`, `dilatedLongAtomArcEnergy`,
+`dilatedLongAtomArcEnergy_le_totalError`, `dilated_endpoint_fullCircle_energy_le`) already transports
+atom energy to reduced denominators.  The prime-power side is developed too
+(`dilatedPrimePowerSkirtEnergy`, `dilatedPrimePowerPart_interval_energy_expand`,
+`dilatedPrimePowerPart_interval_energy_eq_diagonal_add_offDiagonal`,
+`dilatedPrimePowerDiagonalSkirtEnergy`).
+
+**Correction to M241 §241.5 and M243 §243.3.**  Steps 1, 3 and 4 were already done.  The structural
+half of the bridge has been in the port since M112; M241–M243 re-derived pieces of it.
+
+### 244.2 The GRH import is blocked — by a namespace collision, not by budget
+
+`Conjectures.Goldbach.FrontierGrhMediumZones` builds cleanly (**`lake build` succeeded, 7763 jobs**)
+and its oleans exist, but it **cannot be added to the port**:
+
+```text
+error: import Conjectures.Goldbach.FrontierGrhMediumZones failed,
+  environment already contains 'GoldbachGRHWindow.primeLog'
+  from Conjectures.Goldbach.LowSkirtFromShortProgressions
+```
+
+The two modules are **parallel developments of the same namespace family**.  Each independently
+defines `GoldbachGRHWindow.primeLog`, `GoldbachWindow.poly`, `GoldbachFourthMoment.{phase, primeSum}`,
+`GoldbachGRHAnalytic.{errorCoeff, shifted_error_eq}`, `GoldbachGRHWindow.{additiveModel,
+additiveModel_eq_moebius, additiveModel_eq_reduced_sum}`, `GoldbachGRHKernel.{kernel, kernel_eq_sum}`
+— and **neither imports the other**.  `LowSkirtFromShortProgressions` is the **unconditional /
+Siegel–Walfisz** branch (it has **no** GRH-conditional theorems at all, and no
+`per_denominator_energy`); `FrontierGrhMediumZones` is the **GRH** branch.
+
+The port is committed to the unconditional branch, through
+`Conjectures.Goldbach.BeaumontOneSidedHoleCluster → Conjectures.Goldbach.LowSkirtFromShortProgressions`.
+Swapping the import was tried and **fails**: the port uses `BeaumontSmallModuliPolylog.{denominatorError,
+totalError, totalError_bound}` (14 references), which only `BeaumontOneSidedHoleCluster` supplies.
+
+### 244.3 Consequence
+
+`GoldbachGRHAnalytic.per_denominator_energy` — the GRH per-denominator `L²` bound, valid for **all
+`q ≤ n`**, which is the single analytic input M242 §242.3 identified — is **unreachable in the port's
+current environment**.  Its only source is `FrontierGrhMediumZones`.
+
+The options are therefore:
+
+1. **Headless fragment extraction.**  Inlin `twisted_prime_interval` (the GRH input,
+   `FrontierGrhMediumZones:8695`:
+   `‖Σ_{k ∈ [a,b]} primeWeight k · χ(k) − (χ = 1 ? |[a,b]| : 0)‖ ≤ C·√n·(log n)²` for `q ≤ n`) plus a
+   re-proof of `per_denominator_energy` into the port, renamed to avoid the collision.  This is the
+   route AGENTS.md prescribes for the external toolkit.  `per_denominator_energy`'s proof is short
+   (`obtain ⟨C,hC,hprime⟩ := GoldbachGRHPrimeError.twisted_prime_interval hGRH; refine ⟨9216*(C²+4),
+   …⟩`), so the cost is dominated by whatever `twisted_prime_interval` itself needs.
+2. **Maintainer reconciliation** of the two parallel branches — a genuine repository issue: two
+   trusted modules cannot be imported together.
+3. **A new unconditional estimate** — the research problem.
+
+### 244.4 Position
+
+| item | status after M244 |
+|---|---|
+| §241.2 bridge identity | **already proved** — `dilated_endpoint_error_eq_errorPoly` (:12293) |
+| full atom error incl. truncation | **already proved** — `dilatedAtomError_eq_errorPoly_sub` (:12311) |
+| `1/a` change of variables | proved (M243) |
+| numerator transport / `g` cancellation | proved (M243) |
+| atom-energy transport to reduced denominators | already present (M112) |
+| prime-power part | already developed (`dilatedPrimePowerSkirtEnergy`, …) |
+| `per_denominator_energy` at `q ≤ cutoffB n` | **blocked** — unreachable; namespace collision with `LowSkirtFromShortProgressions` |
+| `FullRangeModelEnergy` | open (M236) |
+| geometry transport | open (M238 §238.4) |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open |
+| `hmain` | open — three inputs |
+
+**Bottom line.**  The good news is that the bridge is not merely specified but already proved, and in
+a stronger form than M241–M243 credited.  The bad news is that the one remaining analytic input lives
+in a trusted module that **cannot coexist** with a trusted module the port already depends on.  That
+is a repository-level defect worth raising with the maintainers independently of this task: two
+verified modules in the same catalogue are mutually un-importable.
