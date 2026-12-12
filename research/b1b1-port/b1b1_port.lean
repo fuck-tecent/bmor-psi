@@ -28421,4 +28421,149 @@ theorem dilatedAtomPrimeError_eq_centerErrorTerm (N q a h : ℕ) (ha : 0 < a) (h
   rw [hsplit, goldbachMajorArc_phase_add]
   ring
 
+/-! ### Milestone 243: the two structural factors of the dilation bridge
+
+M241 §241.3 derived the dilated cell-`L²` bound `C·H²/(a·q)·(log N)⁴` from `per_denominator_energy`
+through two structural steps: the change of variables `s = a·β` (costing `1/a`) and the numerator
+transport (costing `gcd a q`).  Together they turn the raw `C·H²/(a·g·q)` into `C·H²/(a·q)` —
+**cancelling `g = gcd a q`, which is exactly what M238 corrected.**  Both are now proved in the port.
+Two new public theorems, **no new import**; the remaining analytic input is still
+`per_denominator_energy` at `q ≤ cutoffB n` (M242 §242.3). -/
+
+/-- **The `1/a` factor.**  Changing variables `s = a·β` in a cell integral costs exactly `1/a`. -/
+theorem cellIntegral_dilated_eq (F : ℝ → ℂ) (a δ : ℝ) (ha : a ≠ 0) :
+    (∫ β in (-δ)..δ, F (a * β)) = a⁻¹ • ∫ s in (a * (-δ))..(a * δ), F s :=
+  intervalIntegral.integral_comp_mul_left F ha
+
+/-- **Numerator transport.**  Summing a reduced-modulus function over the units mod `q` costs at most
+`gcd a q` times the sum over *all* residues mod `q / gcd a q`.
+
+With `g = gcd a q`, `r = q / g`, `a' = a / g` and `Φ ≥ 0`:
+
+```text
+Σ_{h ∈ range q, (h,q)=1} Φ((a'·h) % r)  ≤  g · Σ_{c ∈ range r} Φ(c)
+```
+
+This supplies the `g` in M241 §241.3's cancellation.  The proof splits `h = j·r + c` with `j < q/r`,
+`c < r` (giving the factor `q/r = g`), then uses that `c ↦ (a'·c) % r` is injective on `range r` —
+hence a bijection, both sides having cardinality `r`. -/
+theorem sum_units_reduced_le_gcd_mul (a q : ℕ) (Φ : ℕ → ℝ) (hΦ : ∀ c, 0 ≤ Φ c) (hq : 0 < q) :
+    (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        Φ ((a / Nat.gcd a q * h) % (q / Nat.gcd a q))) ≤
+      (Nat.gcd a q : ℝ) * (∑ c ∈ Finset.range (q / Nat.gcd a q), Φ c) := by
+  set g := Nat.gcd a q
+  set r := q / g
+  set a' := a / g
+  have hg : 0 < g := Nat.gcd_pos_of_pos_right a hq
+  have hr : 0 < r := Nat.div_pos (Nat.le_of_dvd hq (Nat.gcd_dvd_right a q)) hg
+  have hdvd : r ∣ q := Nat.div_dvd_of_dvd (Nat.gcd_dvd_right a q)
+  have hcop : a'.Coprime r := Nat.coprime_div_gcd_div_gcd hg
+  have hqgr : q = r * g := by
+    have h1 : g * r = q := Nat.mul_div_cancel' (Nat.gcd_dvd_right a q)
+    linarith
+  have hqr : q / r = g := Nat.div_eq_of_eq_mul_left hr (by rw [hqgr, mul_comm])
+  have hqrq : (q / r) * r = q := Nat.div_mul_cancel hdvd
+  -- step 1: the units are a subset of all residues
+  have h1 : (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q), Φ ((a' * h) % r)) ≤
+      ∑ h ∈ Finset.range q, Φ ((a' * h) % r) :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun _ _ _ => hΦ _)
+  -- step 2: split h = j·r + c
+  have h2 : (∑ h ∈ Finset.range q, Φ ((a' * h) % r)) =
+      ((q / r : ℕ) : ℝ) * ∑ c ∈ Finset.range r, Φ ((a' * c) % r) := by
+    have hbij : (∑ p ∈ Finset.range (q / r) ×ˢ Finset.range r, Φ ((a' * (p.1 * r + p.2)) % r)) =
+        ∑ h ∈ Finset.range q, Φ ((a' * h) % r) := by
+      refine Finset.sum_nbij (fun p : ℕ × ℕ => p.1 * r + p.2) ?_ ?_ ?_ ?_
+      · intro p hp
+        obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hp
+        have hp1' : p.1 < q / r := Finset.mem_range.mp hp1
+        have hp2' : p.2 < r := Finset.mem_range.mp hp2
+        refine Finset.mem_range.mpr ?_
+        have hb : p.1 * r + p.2 < (p.1 + 1) * r := by
+          calc p.1 * r + p.2 < p.1 * r + r := by omega
+            _ = (p.1 + 1) * r := by ring
+        have hl : (p.1 + 1) * r ≤ (q / r) * r := Nat.mul_le_mul_right r (by omega)
+        omega
+      · intro p1 hp1 p2 hp2 heq
+        dsimp at heq
+        obtain ⟨h1a, h1b⟩ := Finset.mem_product.mp hp1
+        obtain ⟨h2a, h2b⟩ := Finset.mem_product.mp hp2
+        have h1b' : p1.2 < r := Finset.mem_range.mp h1b
+        have h2b' : p2.2 < r := Finset.mem_range.mp h2b
+        have m1 : (p1.1 * r + p1.2) % r = p1.2 := by
+          have : p1.1 * r + p1.2 = p1.2 + r * p1.1 := by ring
+          rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1b']
+        have m2 : (p2.1 * r + p2.2) % r = p2.2 := by
+          have : p2.1 * r + p2.2 = p2.2 + r * p2.1 := by ring
+          rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2b']
+        have hsnd : p1.2 = p2.2 := by rw [← m1, ← m2, heq]
+        have hfst : p1.1 = p2.1 := by
+          have : p1.1 * r = p2.1 * r := by rw [hsnd] at heq; omega
+          exact Nat.mul_right_cancel hr this
+        exact Prod.ext hfst hsnd
+      · intro h hh
+        have hh' : h < q := Finset.mem_range.mp (Finset.mem_coe.mp hh)
+        refine ⟨(h / r, h % r), Finset.mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+        · refine Finset.mem_range.mpr ?_
+          by_contra hge
+          have hge' : q / r ≤ h / r := Nat.le_of_not_lt hge
+          have hle : (q / r) * r ≤ (h / r) * r := Nat.mul_le_mul_right r hge'
+          have hh2 : (h / r) * r ≤ h := by rw [mul_comm]; exact Nat.mul_div_le h r
+          omega
+        · exact Finset.mem_range.mpr (Nat.mod_lt h hr)
+        · dsimp
+          rw [mul_comm (h / r) r]
+          exact Nat.div_add_mod h r
+      · intro p _; rfl
+    rw [← hbij, Finset.sum_product]
+    have hinner : ∀ j ∈ Finset.range (q / r),
+        (∑ c ∈ Finset.range r, Φ ((a' * (j * r + c)) % r)) =
+          ∑ c ∈ Finset.range r, Φ ((a' * c) % r) := by
+      intro j _
+      refine Finset.sum_congr rfl fun c _ => ?_
+      have hrew : a' * (j * r + c) = a' * c + r * (a' * j) := by ring
+      rw [hrew, Nat.add_mul_mod_self_left]
+    rw [Finset.sum_congr rfl hinner, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  -- step 3: c ↦ (a'·c) % r is injective on range r, hence a bijection
+  have h3 : (∑ c ∈ Finset.range r, Φ ((a' * c) % r)) = ∑ c ∈ Finset.range r, Φ c := by
+    have hinj : Set.InjOn (fun c : ℕ => (a' * c) % r) (Finset.range r) := by
+      intro c1 hc1 c2 hc2 heq
+      dsimp at heq
+      simp only [Finset.coe_range, Set.mem_Iio] at hc1 hc2
+      have hmod : a' * c1 ≡ a' * c2 [MOD r] := heq
+      rcases le_total c1 c2 with hle | hle
+      · have hd : r ∣ a' * (c2 - c1) := by
+          have hh : r ∣ a' * c2 - a' * c1 := hmod.dvd'
+          rwa [← Nat.mul_sub_left_distrib] at hh
+        have hd2 : r ∣ c2 - c1 := hcop.symm.dvd_of_dvd_mul_left hd
+        have hz : c2 - c1 = 0 := by
+          by_contra hne
+          have : r ≤ c2 - c1 := Nat.le_of_dvd (Nat.pos_of_ne_zero hne) hd2
+          omega
+        omega
+      · have hd : r ∣ a' * (c1 - c2) := by
+          have hh : r ∣ a' * c1 - a' * c2 := hmod.symm.dvd'
+          rwa [← Nat.mul_sub_left_distrib] at hh
+        have hd2 : r ∣ c1 - c2 := hcop.symm.dvd_of_dvd_mul_left hd
+        have hz : c1 - c2 = 0 := by
+          by_contra hne
+          have : r ≤ c1 - c2 := Nat.le_of_dvd (Nat.pos_of_ne_zero hne) hd2
+          omega
+        omega
+    have himg : (Finset.range r).image (fun c : ℕ => (a' * c) % r) = Finset.range r := by
+      apply Finset.eq_of_subset_of_card_le
+      · intro c' hc'
+        rw [Finset.mem_image] at hc'
+        obtain ⟨c, _, rfl⟩ := hc'
+        exact Finset.mem_range.mpr (Nat.mod_lt _ hr)
+      · rw [Finset.card_image_of_injOn hinj, Finset.card_range]
+    have hrhs : (∑ c ∈ Finset.range r, Φ c) =
+        ∑ c' ∈ (Finset.range r).image (fun c : ℕ => (a' * c) % r), Φ c' := by
+      conv_rhs => rw [himg]
+    rw [hrhs, Finset.sum_image hinj]
+  calc (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q), Φ ((a' * h) % r))
+      ≤ ∑ h ∈ Finset.range q, Φ ((a' * h) % r) := h1
+    _ = ((q / r : ℕ) : ℝ) * ∑ c ∈ Finset.range r, Φ ((a' * c) % r) := h2
+    _ = ((q / r : ℕ) : ℝ) * ∑ c ∈ Finset.range r, Φ c := by rw [h3]
+    _ = (g : ℝ) * ∑ c ∈ Finset.range r, Φ c := by rw [hqr]
+
 end B1B1Port

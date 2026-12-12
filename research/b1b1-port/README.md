@@ -13789,3 +13789,92 @@ list is:
 **Bottom line.**  The dilation bridge is now one estimate away, not one identity away: everything up
 to `prefixError` is proved, and the missing step is a bound on `prefixError` at moduli up to
 `n^{1/3}` rather than `log²n` — exactly what `per_denominator_energy` provides.
+
+## Milestone 243: the two structural factors of the dilation bridge, proved
+
+M241 §241.3 derived the dilated cell-`L²` bound `C·H²/(a·q)·(log N)⁴` from `per_denominator_energy`
+through two structural steps: the change of variables `s = a·β` (costing `1/a`) and the numerator
+transport (costing `gcd a q`).  Together they turn the raw `C·H²/(a·g·q)` into `C·H²/(a·q)` —
+**cancelling `g = gcd a q`, which is exactly what M238 corrected.**  Both are now proved in the port.
+Two new public theorems, **no new import**; `b1b1_port.lean` 28 569 lines, 0 real `sorry`.
+
+### 243.1 The `1/a` factor
+
+```lean
+theorem cellIntegral_dilated_eq (F : ℝ → ℂ) (a δ : ℝ) (ha : a ≠ 0) :
+    (∫ β in (-δ)..δ, F (a * β)) = a⁻¹ • ∫ s in (a * (-δ))..(a * δ), F s
+```
+
+One line, from `intervalIntegral.integral_comp_mul_left`.
+
+### 243.2 The numerator transport — the `g` cancellation
+
+```lean
+theorem sum_units_reduced_le_gcd_mul (a q : ℕ) (Φ : ℕ → ℝ) (hΦ : ∀ c, 0 ≤ Φ c) (hq : 0 < q) :
+    (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        Φ ((a / Nat.gcd a q * h) % (q / Nat.gcd a q))) ≤
+      (Nat.gcd a q : ℝ) * (∑ c ∈ Finset.range (q / Nat.gcd a q), Φ c)
+```
+
+With `g = gcd a q`, `r = q / g`, `a' = a / g` this says
+
+```text
+Σ_{h ∈ range q, (h,q)=1} Φ((a'·h) % r)  ≤  g · Σ_{c ∈ range r} Φ(c)
+```
+
+The proof has three steps:
+
+1. **units ⊆ all residues** — `Finset.sum_le_sum_of_subset_of_nonneg`.
+2. **split `h = j·r + c`** with `j < q/r`, `c < r` — a `Finset.sum_nbij` bijection
+   `range (q/r) ×ˢ range r → range q`, giving the factor `q/r`.  The `mod` on the inner sum is
+   removed by `a'·(j·r + c) = a'·c + r·(a'·j)` followed by `Nat.add_mul_mod_self_left`.
+3. **`c ↦ (a'·c) % r` permutes `range r`** — injectivity from `Nat.ModEq.dvd` plus
+   `Nat.Coprime.dvd_of_dvd_mul_left`, then `Finset.card_image_of_injOn` + `Finset.eq_of_subset_of_card_le`
+   to identify the image with `range r`.
+
+Finally `q / r = g` via `Nat.div_eq_of_eq_mul_left`, so the factor `q/r` *is* `g`.
+
+### 243.3 Where the bridge stands
+
+| step | status |
+|---|---|
+| 1. the atom identity (§241.2) | **proved** — M242 (`dilated_center`, `shifted_sum_error`, `dilatedAtomPrimeError_eq_centerErrorTerm`) |
+| 2. `per_denominator_energy` at `q ≤ cutoffB n` | **open** — the remaining analytic input; needs the `FrontierGrhMediumZones` import |
+| 3. numerator transport + `1/a` | **proved** — this milestone |
+| 4. the prime-power piece | open |
+| 5. Cauchy–Schwarz over atoms, `Σ_a w_a² = Θ(L)` (M239) | open |
+| 6. the Young step with `η = n^{-1/24}` (M241 §241.4) | open |
+| 7. `FullRangeModelEnergy` | open (M236) — the `≲ n·log n` law is a measurement only |
+| 8. geometry transport (M238 §238.4) | open |
+
+Steps 1 and 3 are now done, so the *structural* half of the bridge is in place.  What remains is the
+analytic half: one estimate (`per_denominator_energy` at the full modulus range, step 2) plus the
+assembly (steps 4–6) and two independent items (7, 8).
+
+### 243.4 Note on the route
+
+The port's existing chain runs through `prefixError` (`dilated_primeSum_model_error` →
+`uniform_prefix_error`), and `all_class_error` is inherently polylog-modulus — its hypothesis is
+`(q : ℝ) ≤ (Real.log N) ^ B`, with no GRH variant in `ArcMajorFloor`.  So the bridge cannot extend
+`prefixError`; it must switch to the `L²` route that `per_denominator_energy` supports, which is
+what `FrontierSkirtMediumModuli` does.  The two theorems above are the structural part of *that*
+route, and they are stated for exactly the shape `per_denominator_energy` consumes.
+
+### 243.5 Position
+
+| item | status after M243 |
+|---|---|
+| §241.2 identity | proved (M242) |
+| `1/a` change of variables | **proved** — `cellIntegral_dilated_eq` |
+| numerator transport / `g` cancellation | **proved** — `sum_units_reduced_le_gcd_mul` |
+| `per_denominator_energy` at `q ≤ cutoffB n` | open — needs the import |
+| prime-power piece, atom Cauchy–Schwarz, Young step | open |
+| `FullRangeModelEnergy` | open (M236) |
+| geometry transport | open (M238 §238.4) |
+| `MajorArcDiscrepancy dilatedPrimeModel` | open |
+| `hmain` | open — three inputs |
+
+**Bottom line.**  The `g` cancellation that M238 identified as the crux is now a proved theorem
+rather than a calculation in a comment, and it needs no new import.  The bridge is one estimate
+(step 2) plus an assembly (steps 4–6) away; the estimate is the one that requires admitting
+`FrontierGrhMediumZones`.
