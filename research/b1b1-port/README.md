@@ -13988,3 +13988,41 @@ a stronger form than M241–M243 credited.  The bad news is that the one remaini
 in a trusted module that **cannot coexist** with a trusted module the port already depends on.  That
 is a repository-level defect worth raising with the maintainers independently of this task: two
 verified modules in the same catalogue are mutually un-importable.
+
+## Milestone 245: `per_denominator_energy` is available through a LowSkirt-compatible module
+
+The direct import collision is resolved locally.  The new module
+`Conjectures.Goldbach.FrontierGrhEnergyCompat` imports Beaumont/LowSkirt and adds only the missing
+GRH-specific chain:
+
+```text
+GoldbachGRHCharacter.twistedMangoldtInterval
+  → GoldbachGRHPrimeError.twisted_prime_interval
+    → GoldbachGRHAnalytic.per_denominator_energy
+```
+
+It does **not** import `FrontierGrhMediumZones` and does not redefine `GoldbachWindow.poly`,
+`GoldbachGRHWindow.primeLog`, `GoldbachGRHAnalytic.errorCoeff`, or the other shared declarations.
+Those are reused from `LowSkirtFromShortProgressions`.  The GRH character and prime-error source is
+taken from `FrontierGrhMediumZones`; the only substantive adaptation is an explicit character case
+split in `twisted_prime_interval`, needed because the two source branches elaborate different
+`χ = 1` decidability instances.
+
+The compatibility module is 4,278 lines (221 KB), builds successfully, and is now imported by the
+port.  The full 28,570-line port check exits successfully.  The public theorem is available in
+exactly the original form:
+
+```text
+GoldbachGRHAnalytic.per_denominator_energy (hGRH : Goldbach.GRH)
+```
+
+and `LFunction_eq_zero_re` discharges its GRH premise.  Axiom audit:
+
+```text
+[propext, Classical.choice, Quot.sound]
+```
+
+This resolves the import/engineering obstruction only.  It does not yet assemble the dilated cell
+energy and does not prove `FullRangeModelEnergy`, geometry transport, `MajorArcDiscrepancy`, or any
+of the three `hmain` inputs.  The new compatibility module is local research code, not a new entry
+in the platform trusted snapshot.

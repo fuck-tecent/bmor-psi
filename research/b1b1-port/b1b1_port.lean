@@ -4,6 +4,7 @@ import Conjectures.Goldbach.FrontierType2B1B1BilinearExpansion
 import Conjectures.Goldbach.RoughFifthMass
 import Conjectures.Goldbach.BulkDensityOneDup
 import Conjectures.Goldbach.BeaumontOneSidedHoleCluster
+import Conjectures.Goldbach.FrontierGrhEnergyCompat
 import Conjectures.Goldbach.B13NondividingResidueReduction
 -- M218: the Ramaré/RSBounds discharge of `CoprimeMoebiusLogBound`.  `Main` is the platform GRH
 -- module; `TernaryGoldbach` and `RSBounds` are the Mathlib-4.36 port and are NOT yet in the
