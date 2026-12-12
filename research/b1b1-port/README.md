@@ -14026,3 +14026,31 @@ This resolves the import/engineering obstruction only.  It does not yet assemble
 energy and does not prove `FullRangeModelEnergy`, geometry transport, `MajorArcDiscrepancy`, or any
 of the three `hmain` inputs.  The new compatibility module is local research code, not a new entry
 in the platform trusted snapshot.
+
+## Milestone 246: the exact dilated endpoint cell-energy assembly
+
+The new theorem `dilatedEndpointCellEnergy_le` combines the pieces from M242, M243 and M245:
+
+```text
+dilated_endpoint_error_eq_errorPoly
+  → change of variables, costing 1/a
+  → sum_units_reduced_le_gcd_mul, costing gcd(a,q)
+  → sum over range r = sum over ZMod r
+  → per_denominator_energy.
+```
+
+For `g = gcd(a,q)` and `r = dilatedModulus q a`, its conclusion is the raw transported bound
+
+```text
+Σ_h ∫_(-δ)^δ ‖endpointError‖²
+  ≤ a⁻¹ · g · C · H'²/r · (log N)⁴.
+```
+
+The natural height and radius satisfy the exact hypothesis `aδ = H'/(rN)`.  This is deliberate:
+the theorem does not pretend that `H/g` is always a natural number or that `N = n/a` makes that
+window identity exact.  A later specialisation must choose an integer height, enlarge the window,
+and only then cancel `g` to obtain the familiar `C·H²/(a·q)·log⁴N` scale.
+
+The theorem is 98 lines including its documentation.  The full port check exits successfully.  It
+controls the endpoint (long prime) cell energy only; short truncation, prime powers, atom
+Cauchy–Schwarz, geometry transport, `FullRangeModelEnergy`, and `hmain` remain separate obligations.

@@ -28567,4 +28567,102 @@ theorem sum_units_reduced_le_gcd_mul (a q : ℕ) (Φ : ℕ → ℝ) (hΦ : ∀ c
     _ = ((q / r : ℕ) : ℝ) * ∑ c ∈ Finset.range r, Φ c := by rw [h3]
     _ = (g : ℝ) * ∑ c ∈ Finset.range r, Φ c := by rw [hqr]
 
+
+/-- **GRH endpoint cell energy after reduced-numerator transport.**  The natural height `H'`
+and the original radius `δ` are related exactly by `aδ = H'/(rN)`, where `r` is the reduced
+modulus.  Keeping this as a hypothesis avoids hiding the integer rounding needed in a later
+specialisation to `H' ≈ H/gcd(a,q)`. -/
+theorem dilatedEndpointCellEnergy_le (hGRH : Goldbach.GRH) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (N q a H' : ℕ) (δ : ℝ),
+      0 < a → 0 < q → 2 ≤ N → dilatedModulus q a ≤ N →
+      0 < (a : ℝ) * δ → (a : ℝ) * δ ≤ 1 / 24 →
+      1 ≤ ((N + 1 : ℕ) : ℝ) * ((a : ℝ) * δ) →
+      (a : ℝ) * δ = (H' : ℝ) / ((dilatedModulus q a : ℝ) * (N : ℝ)) →
+      (∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        ∫ β in (-δ)..δ,
+          ‖primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β)‖ ^ 2) ≤
+        (a : ℝ)⁻¹ * (Nat.gcd a q : ℝ) *
+          (C * (H' : ℝ) ^ 2 / (dilatedModulus q a : ℝ) * (Real.log N) ^ 4) := by
+  classical
+  obtain ⟨C, hC, hper⟩ := GoldbachGRHAnalytic.per_denominator_energy hGRH
+  refine ⟨C, hC, ?_⟩
+  intro N q a H' δ ha hq hN hrN hδ hsmall hlarge hwindow
+  let g := Nat.gcd a q
+  let r := dilatedModulus q a
+  let b := dilatedNumerator q a
+  letI : NeZero r := ⟨(dilatedModulus_pos_dvd hq a).1.ne'⟩
+  have haR : (a : ℝ) ≠ 0 := by exact_mod_cast ha.ne'
+  have ha0 : 0 ≤ (a : ℝ)⁻¹ := by positivity
+  let Φ : ℕ → ℝ := fun c =>
+    ∫ s in (-((a : ℝ) * δ))..((a : ℝ) * δ),
+      ‖GoldbachWindow.poly (N + 1)
+        (GoldbachGRHAnalytic.errorCoeff (c : ZMod r)) s‖ ^ 2
+  have hΦ : ∀ c, 0 ≤ Φ c := by
+    intro c
+    exact intervalIntegral.integral_nonneg (by linarith) (fun _ _ => by positivity)
+  have hcell (h : ℕ) :
+      (∫ β in (-δ)..δ,
+        ‖primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+          dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β)‖ ^ 2) =
+        (a : ℝ)⁻¹ * Φ ((b h) % r) := by
+    let f : ℝ → ℝ := fun s =>
+      ‖GoldbachWindow.poly (N + 1)
+        (GoldbachGRHAnalytic.errorCoeff (b h : ZMod r)) s‖ ^ 2
+    have hendpoint :
+        (∫ β in (-δ)..δ,
+          ‖primeSum N ((a : ℝ) * ((h : ℝ) / (q : ℝ) + β)) -
+            dilatedLocalMean q a h * GoldbachMajorArc.kernel N ((a : ℝ) * β)‖ ^ 2) =
+          ∫ β in (-δ)..δ, f ((a : ℝ) * β) := by
+      apply intervalIntegral.integral_congr
+      intro β _
+      dsimp [f, b, r]
+      rw [dilated_endpoint_error_eq_errorPoly N q a h ha hq β]
+    rw [hendpoint, intervalIntegral.integral_comp_mul_left f haR]
+    have hmod : (((b h) % r : ℕ) : ZMod r) = (b h : ZMod r) := by
+      exact ZMod.natCast_mod (b h) r
+    simp only [smul_eq_mul]
+    rw [show (a : ℝ) * (-δ) = -((a : ℝ) * δ) by ring]
+    change _ = (a : ℝ)⁻¹ * Φ ((b h) % r)
+    unfold Φ
+    rw [hmod]
+  have htransport := sum_units_reduced_le_gcd_mul a q Φ hΦ hq
+  have hper' := hper N r H' hN hrN
+    (show 0 < (H' : ℝ) / ((r : ℝ) * (N : ℝ)) by rw [← hwindow]; exact hδ)
+    (show (H' : ℝ) / ((r : ℝ) * (N : ℝ)) ≤ 1 / 24 by rw [← hwindow]; exact hsmall)
+    (show 1 ≤ ((N + 1 : ℕ) : ℝ) * ((H' : ℝ) / ((r : ℝ) * (N : ℝ))) by
+      rw [← hwindow]
+      exact hlarge)
+  have hresidues :
+      (∑ c ∈ Finset.range r, Φ c) =
+        ∑ c : ZMod r, ∫ s in (-((a : ℝ) * δ))..((a : ℝ) * δ),
+          ‖GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff c) s‖ ^ 2 := by
+    unfold Φ
+    exact GoldbachGRHArcs.sum_range_natCast_zmod r
+      (fun c : ZMod r => ∫ s in (-((a : ℝ) * δ))..((a : ℝ) * δ),
+        ‖GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff c) s‖ ^ 2)
+  calc
+    _ = (a : ℝ)⁻¹ * ∑ h ∈ (Finset.range q).filter (fun h => h.Coprime q),
+        Φ ((b h) % r) := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun h _ => hcell h
+    _ ≤ (a : ℝ)⁻¹ * ((g : ℝ) * ∑ c ∈ Finset.range r, Φ c) := by
+      apply mul_le_mul_of_nonneg_left _ ha0
+      simpa only [g, r, b, dilatedModulus, dilatedNumerator] using htransport
+    _ = (a : ℝ)⁻¹ * ((g : ℝ) *
+        ∑ c : ZMod r, ∫ s in (-((a : ℝ) * δ))..((a : ℝ) * δ),
+          ‖GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff c) s‖ ^ 2) := by
+      rw [hresidues]
+    _ = (a : ℝ)⁻¹ * ((g : ℝ) *
+        ∑ c : ZMod r, ∫ s in (-((H' : ℝ) / ((r : ℝ) * (N : ℝ))))..
+          ((H' : ℝ) / ((r : ℝ) * (N : ℝ))),
+          ‖GoldbachWindow.poly (N + 1) (GoldbachGRHAnalytic.errorCoeff c) s‖ ^ 2) := by
+      rw [hwindow]
+    _ ≤ (a : ℝ)⁻¹ * ((g : ℝ) *
+        (C * (H' : ℝ) ^ 2 / (r : ℝ) * (Real.log N) ^ 4)) := by
+      gcongr
+    _ = _ := by
+      dsimp [g, r]
+      ring
+
 end B1B1Port
