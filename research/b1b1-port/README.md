@@ -14054,3 +14054,130 @@ and only then cancel `g` to obtain the familiar `C·H²/(a·q)·log⁴N` scale.
 The theorem is 98 lines including its documentation.  The full port check exits successfully.  It
 controls the endpoint (long prime) cell energy only; short truncation, prime powers, atom
 Cauchy–Schwarz, geometry transport, `FullRangeModelEnergy`, and `hmain` remain separate obligations.
+
+## Milestone 247: `openai/math` Dec-12 update — a machine-checked `RiemannHypothesis`, verified by build and axiom audit
+
+M234 audited the OpenAI collection and found that nothing in it closes an obligation.  The Dec-12
+update (`0a7d702ba`, merging `2c4c41bc2` — "Add December 12 mathematics manuscripts and Lean
+formalizations") changes that in a way far outside this port's scope: the tree
+`lean/OAI/NumberTheory/ExtendedRiemannHypothesis/` now carries a **compiled, axiom-clean term of type
+Mathlib's `RiemannHypothesis`**, together with the extended statement for Dedekind zeta functions and
+the corresponding Hecke and Artin L-function statements.  This milestone records exactly what was
+verified, how, and what it does and does not change here.  README-only; `b1b1_port.lean` is unchanged
+(28 668 lines, 0 real `sorry`), so the M246 build and its audit stand.
+
+### 247.1 The claim
+
+`lean/OAI/NumberTheory/ExtendedRiemannHypothesis/Main.lean` (631 files, 78 078 lines in that tree):
+
+```lean
+theorem dedekindZeta_criticalLine :
+  ∀ (K : Type) [Field K] [NumberField K],
+    ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ g 1 ≠ 0 ∧
+      (∀ s : ℂ, 1 < s.re → g s = (s - 1) * NumberField.dedekindZeta K s) ∧
+      (∀ s : ℂ, 0 < s.re → s.re < 1 → g s = 0 → s.re = 1 / 2)
+
+theorem riemannHypothesis : _root_.RiemannHypothesis :=
+  CriticalLine.riemannHypothesis dedekindZeta_criticalLine
+
+theorem exists_heckeLFunction :
+  ∀ (K : Type) [Field K] [NumberField K] (χ : HeckeCharacter K),
+    ∃ D, HasHeckeEulerFactors χ D ∧ ∀ S, ∃ L, IsLFunction D S L ∧
+      (∀ s : ℂ, 0 < s.re → s.re < 1 → AnalyticAt ℂ L s) ∧ RegularOffCriticalLine L
+```
+
+The route is `critical_line_of_comparison Primes.primeTarget hasDigitPrimes arithmeticBound
+gainLowerBound`, and **all four arguments are proved theorems, not hypotheses**:
+`Primes.primeTarget` (`Primes/Theorem.lean:123`), `hasDigitPrimes` (`Primes/Digit/Exists.lean:128`),
+`arithmeticBound` (`Activation/Theorem.lean:109`), `gainLowerBound`
+(`Comparison/UnboundedGain.lean:32`).
+
+### 247.2 What was verified
+
+| check | result |
+|---|---|
+| `lake build OAI.NumberTheory.ExtendedRiemannHypothesis.Main` | 10 003 jobs, exit 0, 0 errors |
+| `#print axioms …riemannHypothesis` | `[propext, Classical.choice, Quot.sound]` |
+| `#print axioms …dedekindZeta_criticalLine` | same three |
+| `#print axioms …exists_heckeLFunction` | same three |
+| `sorry` / `admit` / `axiom` / `opaque` in the tree | 0 / 0 / 0 / 0 |
+| local `RiemannHypothesis` in the OAI namespace | none — Mathlib's is not shadowed |
+
+No `sorryAx`, no `Lean.ofReduceBool`, no `Lean.trustCompiler`, no custom axiom.
+
+The statement was pinned three ways in a scratch file, which elaborated clean:
+
+```lean
+-- (1) the root statement IS the classical one
+example : _root_.RiemannHypothesis =
+    (∀ (s : ℂ) (_ : riemannZeta s = 0) (_ : ¬∃ n : ℕ, s = -2 * (n + 1)) (_ : s ≠ 1), s.re = 1 / 2) :=
+  rfl
+
+-- (2) the OAI theorem inhabits exactly that root statement
+example : _root_.RiemannHypothesis :=
+  OAI.NumberTheory.ExtendedRiemannHypothesis.riemannHypothesis
+
+-- (3) applied to a hypothetical off-line zero
+example (s : ℂ) (hz : riemannZeta s = 0) (htriv : ¬∃ n : ℕ, s = -2 * (n + 1)) (hs1 : s ≠ 1) :
+    s.re = 1 / 2 :=
+  OAI.NumberTheory.ExtendedRiemannHypothesis.riemannHypothesis s hz htriv hs1
+```
+
+### 247.3 Correction to the preliminary reading
+
+An earlier reading of this tree reported that it "has never been compiled".  **That was wrong.**  The
+check ran `ls -d .lake/build` at the repository root, but the Lake project lives in `lean/`.  There,
+`.lake/build` was present (1.1 GB), Mathlib was built (13 GB), and 45 of the 631 modules were already
+compiled.  The claim was corrected before any conclusion rested on it; this entry records it so the
+record is not misleading later.
+
+### 247.4 What is and is not certified
+
+Certified: the kernel accepts a term of type `_root_.RiemannHypothesis`, depending only on the three
+standard axioms, in that project.  That is a machine-checked proof of the formal statement Mathlib
+names the Riemann hypothesis.
+
+Not certified, and stated as such:
+
+* **Different pins.**  There, `leanprover/lean4:v4.34.1` with Mathlib `d13f23b723b8`; here, `v4.36.0`
+  with `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.  M234's "no declaration can be imported" stands
+  unchanged.
+* **Not in the trusted index.**  `OAI.*` still has 0 entries in `verified-imports.json`.
+* **The proof strategy was not read.**  78 078 lines were not audited by hand, and no opinion is
+  offered here on the mathematics.  The certification is the kernel's, not this port's.
+
+### 247.5 Consequence for the port — real but indirect
+
+The port carries GRH as a hypothesis: `per_denominator_energy (hGRH : Goldbach.GRH)` (M245) and the
+M218 coprime-Möbius chain.  `Goldbach.GRH` is definitionally `DirichletLZerosOnLine` — Dirichlet
+L-functions, not Dedekind zeta functions — so `dedekindZeta_criticalLine` does **not** discharge it
+directly.
+
+`exists_heckeLFunction` is the plausible route: Dirichlet L-functions are Hecke L-functions over
+`ℚ`, and it asserts, for every finite-order Hecke character, a continuation analytic in the strip
+with `RegularOffCriticalLine L`.  **No bridge from that to `DirichletLZerosOnLine` exists yet**, and
+two things would have to be checked before building one: the meaning of `RegularOffCriticalLine`
+(which has not been read), and whether the "omitting any finite set of Euler factors" quantifier is
+compatible with the statement the port needs.  If such a bridge were established, `hGRH` would become
+unconditional and with it the whole M218/M245 chain.
+
+None of the open obligations moves as a result of this milestone: the three `hmain` inputs
+(`SignedPrimeCorrelationInput`, `PrincipalArcDeviationInput`, `DenominatorTailInput`) remain open,
+`hlarge` remains open, and `FullRangeModelEnergy` remains open.
+
+### 247.6 The other Dec-12 addition is not relevant
+
+`preprints/Arithmetic-tensor-geometry-December-11-2026` has **0 `.lean` files**, and the name is a
+false friend here.  Its abstract asks how much wire it takes to reproduce a shared tensor index under
+two errors — one small in Euclidean norm, one divisible by a large power of two — and gives an
+asymptotic lower bound in terms of the perimeter of the convex hull of the index's points times
+`log₂` of the number of index values.  "Arithmetic" there means the 2-adic error, not analytic number
+theory.  It bears on none of the open obligations.
+
+### 247.7 Status
+
+* `b1b1_port.lean` unchanged at 28 668 lines, 0 real `sorry`; M246's build and audit stand.
+* No new imports; community closure unchanged.
+* This is a result well outside the port's scope, and it is recorded here rather than folded into the
+  proof work.  It warrants escalation on its own terms; the only thread it opens *for this port* is
+  the `exists_heckeLFunction` → `DirichletLZerosOnLine` bridge of §247.5.
