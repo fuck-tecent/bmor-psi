@@ -15786,10 +15786,104 @@ height budget.  This keeps the signed correlation at the center: at no point is 
 2. State a precise bilinear ATG height/nonvanishing interface that would imply the raw Type-II
    estimate, keeping signs rather than passing to `K_N · Δ_N` (completed in §258.3.1).
 3. Test candidate bilinear inequalities against the full-rank Vandermonde obstruction and the
-   `K_N ~ N` scalar accounting recorded in M251–M254.
+   `K_N ~ N` scalar accounting recorded in M251–M254 (completed in M259).
 4. Instantiate `ATGTypeIIInterface` with the weighted Frobenius/root tensor construction and prove
    the `signed_height_gain` inequality; then connect the result to the one-sided deep-minor
    formulation in `lambda_weighted_analytic.lean`.
+
+No production module, trusted import list, or platform catalogue was changed.
+
+## Milestone 259: candidate bilinear inequalities vs. Vandermonde rank and scalar channel cost
+
+This milestone tests the candidate forms of the bilinear ATG inequality from M258.3.1 against the
+two obstructions recorded in M248–M254.  The tests are implemented in
+
+```text
+research/b1b1-port/atg_bilinear_obstruction_tests.py
+```
+
+and the full-rank form is now kernel-checked in `atg_type_ii.lean`.
+
+### 259.1 Full-rank Vandermonde obstruction, formalized
+
+For a generator `g` of `(ZMod p)ˣ`, define the block matrix `K_{m,n} = g^(m*n)` on
+`Fin r × Fin r`.  The file defines `geometricBlockMatrix`, identifies it with a Vandermonde
+matrix, and proves
+
+```lean
+geometricBlockMatrix_det_ne_zero :
+  p.Prime → (g : (ZMod p)ˣ) → orderOf g = p - 1 → r ≤ p - 1 →
+    (geometricBlockMatrix p r g).det ≠ 0
+```
+
+(using `Matrix.det_vandermonde_ne_zero_iff` and injectivity of `g ↦ g^i` on
+`i < orderOf g`).  The Python test also checked both index conventions `{0,...,r-1}` and
+`{1,...,r}` for all primes `p ∈ {5,7,11,13,17,19,23,29}` and all `1 ≤ r ≤ p-1`: **232 blocks,
+0 rank mismatches**.
+
+Consequence: a candidate inequality that replaces the separated root tensor by a bounded-rank or
+cheap root-summand pure mask fails on large blocks; the full-rank rank is `r`, so a fixed
+polynomial/polylog number of pure channels cannot represent the geometric matrix on a block with
+`r` growing.
+
+### 259.2 Contracted ranks and per-prime height gain
+
+The contracted detector has `r_c = #{(d,e) : d,e > U, de = N-p}` nonzero entries and rank `r_c`
+(partial permutation, M251).  The script records the rank distribution on small/medium sizes:
+
+```text
+N=100   U=2  r=0:  6  r=1: 0  r>=2:   4  maxr= 2
+N=1000  U=3  r=0: 44  r=1: 1  r>=2:  28  maxr= 4   (e.g. p=919, c=81, r=1)
+N=5000  U=5  r=0:135  r=1: 8  r>=2: 159  maxr=12   (e.g. p=2791, c=2209, r=1)
+N=20000 U=7  r=0:448  r=1: 8  r>=2: 577  maxr=14   (e.g. p=13759, c=6241, r=1)
+```
+
+Both `r_c = 0` (zero tensor) and `r_c = 1` (nonzero but `log r_c = 0`) occur for prime `p` in
+the Type-II range.  Thus a candidate "uniform positive per-prime height gain" fails: no constant
+`c>0` can be extracted from `Point.pos`/`log rank` independently at each prime.  Any successful
+bilinear interface must examine the aggregate signed pairing across primes, not a per-prime
+nonvanishing bound.
+
+### 259.3 Scalar channel accounting `K_N ~ N`
+
+For the root-detector presentation, each prime has coefficient mass `Σ_ζ |1/(p-1)| = 1`, so
+
+```text
+K_N^(root) = Σ_{X<p<N} log p.
+```
+
+The script finds `K_N^(root)/N` = `0.4817, 0.4984, 0.4995` at
+`N = 10^3, 10^4, 10^5` (approaching `1/2`).  For the divisor-fibre presentation,
+
+```text
+K_N^(fibre) = Σ_{X<p<N} (log p) · r_{N-p},
+```
+
+and the ratio to the leading `(3/20) N log N` (the corrected M252 parity constant) is
+`0.448, 0.761, 0.746` at the same sizes, with `K_N^(fibre)/N → ∞` logarithmically.
+Consequently an absolute-channel bound of the form
+
+```text
+|signed pairing| ≤ K_N · Δ_N
+```
+
+with any bounded or polylog pointwise channel value `Δ_N` is `N^{1+o(1)}`, not `o(N)`; for the
+root channels even `K_N ≍ N` already forces `Δ_N = o(1)` for a naive channel estimate.  This is
+precisely why the M258.3.1 interface uses `signedPairing` directly rather than `K_N · Δ_N`.
+
+### 259.4 Candidate verdicts
+
+| Candidate bilinear inequality | Obstruction | Verdict |
+|---|---|---|
+| Bounded-rank / cheap pure root-summand mask | Vandermonde rank `r` on blocks `r ≤ p-1` | Fails |
+| Uniform positive per-prime height/rank gain | `r_c = 0` and `r_c = 1` both occur | Fails |
+| Absolute-channel bound `≤ K_N · Δ_N` | `K_N^(root) ≍ N`, `K_N^(fibre) ≍ N log N` | Fails for `o(N)` unless impossible `Δ_N=o(1)` |
+| Single-copy geometric height `log rank` dominating `εN` | `log rank ≤ log p = O(log N)` | Fails scaling; needs multiplicity amplification |
+
+Thus the next viable step is not another pure-mask or scalar-channel estimate.  It is to define
+the weighted witness tensor and prove the **multiplicity-amplified signed gain**
+`signed_height_gain` in `ATGTypeIIInterface`, where the tensor height includes the product-formula
+multiplicity budget and the signed contraction is never replaced by `K_N · Δ_N`.
 
 No production module, trusted import list, or platform catalogue was changed.
 

@@ -563,6 +563,40 @@ theorem rawTypeII_of_atgInterface (I : ATGTypeIIInterface) : RawTypeIILittleO :=
   have hhalf : (ε / 2) * (N : ℝ) < ε * (N : ℝ) := by nlinarith
   linarith
 
+
+/-! ## Full-rank Vandermonde obstruction on the separated layout -/
+
+/-- The geometric matrix `K_{m,n} = g^(m*n)` on the `r × r` block
+`Fin r × Fin r` over `ZMod p`. -/
+def geometricBlockMatrix (p r : ℕ) (g : (ZMod p)ˣ) :
+    Matrix (Fin r) (Fin r) (ZMod p) :=
+  Matrix.of fun i j => ((g : ZMod p) ^ (i.val * j.val))
+
+theorem geometricBlockMatrix_eq_vandermonde (p r : ℕ) (g : (ZMod p)ˣ) :
+    geometricBlockMatrix p r g =
+      Matrix.vandermonde (fun i : Fin r => ((g ^ i.val : (ZMod p)ˣ) : ZMod p)) := by
+  ext i j
+  simp [geometricBlockMatrix, Matrix.vandermonde, Units.val_pow_eq_pow_val, pow_mul]
+
+/-- For a generator `g` of `(ZMod p)ˣ` and any block size `r ≤ p - 1`, the
+geometric matrix `K_{m,n} = g^(m*n)` is nonsingular.  This is the formal
+full-rank Vandermonde obstruction to a bounded-rank/pure root-summand mask. -/
+theorem geometricBlockMatrix_det_ne_zero
+    {p r : ℕ} (hp : p.Prime) (g : (ZMod p)ˣ)
+    (hg : orderOf g = p - 1) (hr : r ≤ p - 1) :
+    (geometricBlockMatrix p r g).det ≠ 0 := by
+  have : Fact p.Prime := ⟨hp⟩
+  rw [geometricBlockMatrix_eq_vandermonde]
+  apply Matrix.det_vandermonde_ne_zero_iff.mpr
+  intro i j hij
+  have hi : i.val < orderOf g := by omega
+  have hj : j.val < orderOf g := by omega
+  have hpow : g ^ i.val = g ^ j.val := by
+    apply Units.ext
+    simpa using hij
+  have heq : i.val = j.val := pow_injOn_Iio_orderOf hi hj hpow
+  exact Fin.ext heq
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -576,3 +610,4 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.targetComponentAt_pure
 #print axioms B1B1Port.ATGTypeII.frobeniusComponentAt_not_pure
 #print axioms B1B1Port.ATGTypeII.rawTypeII_of_atgInterface
+#print axioms B1B1Port.ATGTypeII.geometricBlockMatrix_det_ne_zero
