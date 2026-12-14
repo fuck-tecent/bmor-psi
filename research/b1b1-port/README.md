@@ -14146,38 +14146,695 @@ Not certified, and stated as such:
 * **The proof strategy was not read.**  78 078 lines were not audited by hand, and no opinion is
   offered here on the mathematics.  The certification is the kernel's, not this port's.
 
-### 247.5 Consequence for the port — real but indirect
+### 247.5 Consequence for the port — no new RH or GRH input
 
-The port carries GRH as a hypothesis: `per_denominator_energy (hGRH : Goldbach.GRH)` (M245) and the
-M218 coprime-Möbius chain.  `Goldbach.GRH` is definitionally `DirichletLZerosOnLine` — Dirichlet
-L-functions, not Dedekind zeta functions — so `dedekindZeta_criticalLine` does **not** discharge it
-directly.
+The port already has `import Main` at the head of `b1b1_port.lean`.  That module already exports both
+`riemannHypothesis : RiemannHypothesis` and the stronger
+`LFunction_eq_zero_re : DirichletLZerosOnLine`.  In particular, the GRH argument of
+`GoldbachGRHAnalytic.per_denominator_energy (hGRH : Goldbach.GRH)` (M245) can already be discharged
+directly by `LFunction_eq_zero_re`; no Hecke bridge is needed for the M218/M245 chain.
 
-`exists_heckeLFunction` is the plausible route: Dirichlet L-functions are Hecke L-functions over
-`ℚ`, and it asserts, for every finite-order Hecke character, a continuation analytic in the strip
-with `RegularOffCriticalLine L`.  **No bridge from that to `DirichletLZerosOnLine` exists yet**, and
-two things would have to be checked before building one: the meaning of `RegularOffCriticalLine`
-(which has not been read), and whether the "omitting any finite set of Euler factors" quantifier is
-compatible with the statement the port needs.  If such a bridge were established, `hGRH` would become
-unconditional and with it the whole M218/M245 chain.
+The December-14 check elaborated both
 
+```lean
+example : Goldbach.GRH := fun q _ χ s hs0 hs1 hz =>
+  LFunction_eq_zero_re q χ s hs0 hs1 hz
+
+#check GoldbachGRHAnalytic.per_denominator_energy LFunction_eq_zero_re
+```
+
+under the port's pinned Lean 4.36.0 toolchain.  The axiom audits of `LFunction_eq_zero_re` and
+`GoldbachGRHAnalytic.per_denominator_energy` both returned exactly
+`[propext, Classical.choice, Quot.sound]`.
+
+Thus OpenAI's `riemannHypothesis` is redundant for this port, and its `exists_heckeLFunction` is not
+needed to make the existing energy theorem unconditional.  The Hecke, Dedekind and Artin statements
+remain independently significant formal results, but they open no additional required bridge here.
 None of the open obligations moves as a result of this milestone: the three `hmain` inputs
 (`SignedPrimeCorrelationInput`, `PrincipalArcDeviationInput`, `DenominatorTailInput`) remain open,
 `hlarge` remains open, and `FullRangeModelEnergy` remains open.
 
-### 247.6 The other Dec-12 addition is not relevant
+### 247.6 Initial narrow assessment of ATG — superseded by M248
 
-`preprints/Arithmetic-tensor-geometry-December-11-2026` has **0 `.lean` files**, and the name is a
-false friend here.  Its abstract asks how much wire it takes to reproduce a shared tensor index under
-two errors — one small in Euclidean norm, one divisible by a large power of two — and gives an
-asymptotic lower bound in terms of the perimeter of the convex hull of the index's points times
-`log₂` of the number of index values.  "Arithmetic" there means the 2-adic error, not analytic number
-theory.  It bears on none of the open obligations.
+The initial reading noted that `preprints/Arithmetic-tensor-geometry-December-11-2026` has **0 `.lean`
+files** and emphasized the abstract's two-error tensor-index bound.  That reading was too narrow: it
+missed the accompanying family documentation and, most importantly, the ERH manuscript's explicit
+Stepanov/prime-count analogy and its adelic comparison theorem over arbitrary number fields.  The name
+is therefore not a false friend for analytic number theory.  The narrower conclusion that no ready
+ATG theorem closes the port's signed obligations still stands.  M248 records the corrected assessment
+and the resulting direct Type-II research route.
 
 ### 247.7 Status
 
 * `b1b1_port.lean` unchanged at 28 668 lines, 0 real `sorry`; M246's build and audit stand.
 * No new imports; community closure unchanged.
 * This is a result well outside the port's scope, and it is recorded here rather than folded into the
-  proof work.  It warrants escalation on its own terms; the only thread it opens *for this port* is
-  the `exists_heckeLFunction` → `DirichletLZerosOnLine` bridge of §247.5.
+  proof work.  The initially proposed `exists_heckeLFunction` → `DirichletLZerosOnLine` bridge is
+  unnecessary for this port because its existing `Main` import already proves the target GRH statement.
+
+### 247.8 The actual cross-project import experiment
+
+A scratch file outside both repositories imported
+`OAI.NumberTheory.ExtendedRiemannHypothesis.Main`, checked `riemannHypothesis` and
+`exists_heckeLFunction`, and printed their axioms.
+
+* In `/home/karl/github.com/openai/math/lean`, under Lean **4.34.1**, the import and both checks passed;
+  each theorem depended only on `[propext, Classical.choice, Quot.sound]`.
+* In `/home/karl/github.com/fuck-tencent/goldback-vinogradov/lean`, under Lean **4.36.0**, putting the
+  OpenAI build directory on `LEAN_PATH` failed at the first import with
+
+```text
+failed to read file '…/OAI/NumberTheory/ExtendedRiemannHypothesis/Main.olean', incompatible header
+```
+
+This is a binary toolchain incompatibility, not a defect in the OpenAI theorem.  Reusing the source
+would require rebuilding and porting its full dependency closure under the port's pinned toolchain;
+copying the existing `.olean` files cannot work.  No package manifest or pinned dependency was changed.
+Since the port already has both RH and GRH from `Main`, that porting effort has no current payoff for
+M247's proposed use.
+
+## Milestone 248: a direct full-Type-II ATG route, and the exact Frobenius incidence identity
+
+M247.6 has been corrected: ATG is relevant to analytic number theory through the ERH manuscript's
+Stepanov analogy, independently of its transcendence and ABC applications.  The new question is
+whether that machinery can attack the **whole** Type-II contribution directly, rather than prove the
+band cells b1-b1, b2-b2, and so on separately.  The immediate source is the research note
+`~/Downloads/answer.md`; this milestone separates its checked identities from its unverified
+reduction and its proposed new theorem.
+
+### 248.1 The proposed direct target
+
+For even `N`, put `X = N/2` and consider the half ordered convolution
+
+```text
+R(N) = Σ_{k<X} Λ(k)Λ(N-k).
+```
+
+With `U = N^(1/5)` and
+
+```text
+a_m = Σ_{d | m, d>U} μ(d),
+T_II(N) = Σ_{m,n>U, mn<X} a_m Λ(n) Λ(N-mn),
+```
+
+the note proposes a GRH reduction of the form
+
+```text
+R(N) = X·𝔖(N) + T_II(N) + O_ε(N^(9/10+ε)).
+```
+
+**Status: restored after restoring the progression-length factor `q`; see §248.9.**  The Vaughan
+decomposition and the `9/10` error scale are consistent.  An intermediate review of this milestone
+mistakenly used `Y/φ(q)` instead of `qY/φ(q)` and consequently reported a spurious `X·log X` term.
+That report is retracted.  Under Dirichlet GRH, `T_II(N) = o(N)` is indeed equivalent to the
+half-count Goldbach asymptotic, but this Type-II bound itself remains unproved.  No centering beyond
+the raw sum is required.
+
+### 248.2 Character orthogonality reaches the same critical exponent
+
+Writing
+
+```text
+D_χ = Σ_{m,n>U, mn<X} a_m Λ(n) χ(mn),
+P_χ = Σ_{X<j<N} Λ(j)χ(j),
+```
+
+character orthogonality modulo `N` formally gives, up to the prime-power/coprimality correction,
+
+```text
+T_II(N) = φ(N)⁻¹ · Σ_χ χ(-1) D_χ conj(P_χ) + O_ε(N^ε).
+```
+
+The sign is correct: on the diagonal `j = N-mn`, one has `χ(mn) = χ(-1)χ(j)`.  Nonprincipal GRH
+bounds for `P_χ`, followed by orthogonality and Cauchy–Schwarz on a rectangular block with
+`ML ≍ N`, give only
+
+```text
+|T_block| ≪_ε √(NML)·N^ε ≍ N^(1+ε).
+```
+
+Thus this approach again lands exactly at the critical exponent.  It does not improve on the signed
+correlation barrier found in the existing route.
+
+### 248.3 The Frobenius encoding is exact
+
+For prime `p > N/2` and `1 ≤ mn < N/2`, the note's equivalence is correct:
+
+```text
+p = N-mn  ↔  z^N = z^(mn+1) for every z ∈ F_p.
+```
+
+Indeed, for nonzero `z`, the right side is equivalent to
+
+```text
+p-1 ∣ N-1-mn.
+```
+
+The hypotheses give `0 < N-1-mn < 2(p-1)`, so the only possible multiple is `p-1`, hence
+`N-mn = p`.  The zero element satisfies the power identity separately.  Moreover,
+
+```text
+z^(mn+1) = z·(z^m)^n,
+```
+
+so the two multiplicative variables are visible in a composition of power maps.
+
+### 248.4 An additional exact local polynomial factorization
+
+If `p = N-mn`, then direct exponent arithmetic gives the stronger polynomial identity
+
+```text
+X^(mn+1) - X^N = X^mn · (X - X^p).
+```
+
+This is a nonzero polynomial which vanishes at every element of `F_p`: its factor `X^p-X` vanishes
+at the zero and nonzero elements alike.  It has multiplicity `mn` at zero and simple roots at the
+nonzero field elements.  This is a concrete Stepanov-shaped local object associated with the
+Goldbach incidence.
+
+It is **not yet a proof ingredient with a usable budget**.  The factorization encodes an already
+known representation; it does not construct one.  Its degree is `N`, and no tensor-power height
+saving, product-formula gain or signed bilinear estimate has been obtained from it.
+
+### 248.5 The full-rank obstruction and its possible positive use
+
+For a primitive root `g` modulo `p`, consider
+
+```text
+K_{m,n} = g^(mn).
+```
+
+On consecutive square blocks of size at most `p-1`, factoring out nonzero row and column scalars
+leaves a Vandermonde matrix with distinct nodes `g^i`.  Hence the block has full rank.  This rules
+out a naive low-rank separation of the two multiplicative variables.
+
+Full rank is not automatically fatal to ATG: the ERH argument itself uses Vandermonde nonvanishing
+and information/rank gain positively.  The precise question is whether a two-restriction
+construction can make one restriction vanish on the incidence while the other retains this rank
+gain, with multiplicity and global height both under control.
+
+### 248.6 Missing theorem and status
+
+A direct ATG proof would need all four of the following, without replacing the signed sum by an
+absolute or `L²` majorant:
+
+1. a tensor/layout encoding `p+mn=N` through local congruences;
+2. tagged-power multiplicity at the primes being counted;
+3. a global arithmetic size bound through the product formula;
+4. a geometric nonvanishing/rank-gain theorem retaining the **signed bilinear** information.
+
+The first item now has an exact scalar encoding and a candidate local polynomial.  The other three
+remain open, and the fourth is the central mathematical gap.  Existing ATG spectral bounds are
+nonnegative complexity/nonvanishing mechanisms; they do not presently imply an upper bound for the
+signed Goldbach Type-II contribution.
+
+No Lean file or dependency was changed for this milestone.  The GRH reduction has now been checked and
+the progression-length correction is recorded in §248.9.  The next checkpoints are to write an
+explicit two-restriction tensor construction for the raw Type-II sum, or record why the full-rank
+obstruction defeats the proposed layout.  Until then this is a research direction, not a replacement
+for the b1-b1 proof obligations or an established route around them.
+
+### 248.7 Exact fit check against the ATG mask library: the multiplicative-exponent gap
+
+The general ATG library does contain signed Vandermonde masks, three-leg layouts and nonvanishing
+machinery, but the proposed exponent does not instantiate the pure-exponent interface.
+
+`OAI.NumberTheory.Transcendence.TensorRate.Copy.LabelMask` defines
+
+```text
+PureExponent L f r :=
+  (∀ field K, ∀ z ≠ 0, L.Pure (fun x => z^(f x))) ∧ (∀ x, |f x| ≤ r).
+```
+
+Its constructors are `site`, `add`, `sub` and `sum`.  Thus it handles a site-local exponent and
+additive combinations of such exponents.  There is no `PureExponent.mul` or nested-power rule.  With
+`m` and `n` on independent legs, the required function
+
+```text
+z^(N-mn-1) = z^(N-1)·(z^(-m))^n
+```
+
+is precisely the uncovered multiplicative-exponent case.  Putting both variables on one site would
+formally make the exponent local, but would destroy the desired separation of the two arithmetic
+factors.
+
+`PureExponent.stamp` turns such a pure exponent into a zero-one detector using `2r+1` distinct
+nonzero nodes over an infinite field.  A direct finite-field analogue cannot cover the present
+range uniformly: here `|N-mn-1| ≤ N-2`, so the stencil would require `2N-3` distinct nonzero nodes,
+whereas `F_p` has only `p-1` such elements.  The existing stencil therefore supplies no uniform
+fixed-target mask over the varying fields `F_p`.
+
+The literal full-rank matrix also exists independently as
+`OAI.LinearAlgebra.FiniteFourier.geometricMatrix`, with entries `q^(ij)`, together with Vandermonde
+nonvanishing and inverse-factorization tools.  These are useful linear-algebra components, but they
+are not connected to `PureExponent`, prime bands, a fixed additive target or von Mangoldt weights.
+Likewise, the ERH prime-weight machinery (`Primes.Band`, `primeWeight`, tagged powers and
+`select_places`) is specialized to one-variable prime-band excess, not the three-index relation
+`p+mn=N`.
+
+The first missing algebraic theorem is now precise: construct, uniformly in `N` and prime
+`p > N/2`, a finite signed sum of **pure** tensors detecting `p = N-mn` through evaluations of
+`z^(mn+1) = z·(z^m)^n`, with explicit coefficient and cost bounds.  Schematically it must supply
+
+```text
+Σ_i c_{N,i} F_{N,i}(m,n,z) = 1_{p=N-mn},
+```
+
+where every `F_{N,i}` is pure in the tensor-layout sense.  A second theorem would then have to expand
+the prime-weighted signed Type-II sum into controlled bilinear forms using this mask.  Neither
+theorem currently exists.  This is a sharper no-go result for direct instantiation, but not a proof
+that a new multiplicative-exponent ATG mask is impossible.
+
+### 248.8 A global Type-II estimate would bypass b1-b1, not prove it as a cell
+
+There are two different conclusions to keep separate.  A bound only for the unsplit sum
+
+```text
+Jdeep(typeII, typeII) = o(n)    (or the raw T_II(N) = o(N) of §248.1)
+```
+
+would prove the upstream deep-minor objective after the other reductions, making the band cells
+unnecessary.  It would **not** logically imply `Jdeep(τ₁,τ₁) = o(n)`, because different cells could
+cancel one another.
+
+To prove standalone b1-b1 by specialization, the direct theorem must remain valid after independent
+band indicators are inserted into either Type-II factor.  One could then set both bands to `τ₁`.
+Thus the strongest useful formulation is a uniform sub-band Type-II theorem.  If only the global
+statement is obtained, b1-b1 should be recorded as **open but bypassed**, not as a corollary.
+
+### 248.9 Type-I check: restore the factor `q`; the raw reduction stands
+
+The intermediate claim that a logarithmic Type-I term had been omitted resulted from a change-of-
+variables error.  For `j = N-qℓ`, the progression interval in the **integer variable `j`** has length
+`qY`, not `Y`:
+
+```text
+Σ_{1≤ℓ<Y} Λ(N-qℓ)
+  = Σ_{N-qY<j<N, j≡N (mod q)} Λ(j).
+```
+
+For `(q,N)=1`, GRH therefore gives, with an endpoint adjustment absorbed in the error,
+
+```text
+Σ_{1≤ℓ<Y} Λ(N-qℓ)
+  = qY/φ(q) + O(N^(1/2)·log²N).
+```
+
+The previous `Y/φ(q)` formula was wrong.  For fixed `q=3`, for example, the interval `(X,N)` has
+length `X` and one reduced class has main term `X/2`, not `X/6`.  This example catches the error
+without any Vaughan machinery.
+
+Partial summation gives main term `q(Y log Y-Y+1)/φ(q)` for the log-weighted progression.  Setting
+`q=d` or `q=dr` and `Y=X/q` now gives
+
+```text
+S_log - S_double
+  = X·{(log X-1)A_U* - B_U* - C_U*}
+    + O(U²N^(1/2)·log³N),
+```
+
+where
+
+```text
+A_U* = Σ_{d≤U, (d,N)=1} μ(d)/φ(d),
+B_U* = Σ_{d≤U, (d,N)=1} μ(d)log d/φ(d),
+C_U* = Σ_{d,r≤U, (dr,N)=1} μ(d)Λ(r)/φ(dr).
+```
+
+The Euler-product/truncation calculation uses
+
+```text
+F_r(s) = Σ_{(d,N)=1} μ(d)φ(r)/(φ(dr)·d^s)
+       = G_r(s)/ζ(1+s).
+```
+
+RH supplies the Möbius tail bounds needed for a uniform truncation at `U=N^(1/5)`.  The result is
+
+```text
+A_U* = O_ε(N^(-1/10+ε)),
+B_U* + 𝔖(N) = O_ε(N^(-1/10+ε)),
+C_U* = O_ε(N^(-1/10+ε)).
+```
+
+In particular, the coefficient of `log X` tends to zero.  Since `1/ζ(1+s)=s+O(s²)`, one has
+`F_r(0)=0`, while
+
+```text
+F_1'(0) = G_1(0) = 𝔖(N).
+```
+
+Thus `B_U* → -𝔖(N)`, and subtracting `B_U*` produces the **positive** singular series.  The other
+double-sum coefficient vanishes in the limit.  This is the structural reason there is no extra
+logarithmic main term.
+
+Both `XU^(-1/2)` and `U²N^(1/2)` have order `N^(9/10)`.  Absorbing logarithms and the small-`k`
+contribution restores the original reduction
+
+```text
+R(N) = X·𝔖(N) + T_II(N) + O_ε(N^(9/10+ε)).
+```
+
+Under Dirichlet GRH, `T_II(N)=o(N)` is therefore equivalent to the half-count asymptotic
+`R(N)=X·𝔖(N)+o(N)`.  The raw Type-II bound remains the open problem, but the proposed extra
+centering was spurious.  This supersedes the erroneous intermediate correction recorded earlier in
+M248 and agrees with `Type-I-response.md`.  This is a checked paper derivation, not a new Lean proof.
+
+## Milestone 249: an explicit ATG layout, nonvanishing certificate, and signed bilinear target
+
+This milestone executes the four-step plan from the research note.  Step 1 is the restored GRH
+reduction of M248.9.  Steps 2–4 below give a concrete layout and nonzero certificate, and then state
+the signed estimate independently of mask cost and height.  They do **not** yet give a usable mask,
+a spectral gain, or a Type-II bound.
+
+### 249.1 Step 2: the separated three-site layout
+
+Fix `N` and a prime `p`.  Let `A` and `B` be the finite ranges for `m` and `n`, and let `Z = Fin p`.
+A concrete layout is
+
+```text
+L_sep = (Layout.atom s_m A).prod
+        ((Layout.atom s_n B).prod (Layout.atom s_z Z)).
+```
+
+On `A × B × Z`, define
+
+```text
+E_{N,p}(m,n,z) = z^(mn+1),
+J_{N,p}(m,n,z) = z^N,
+T_{N,p}        = E_{N,p} - J_{N,p}.
+```
+
+By M248.3, in the range `p>N/2`, `1≤mn<N/2`, the tensor `T_{N,p}` vanishes at `(m,n,z)` for every
+`z` precisely when `p=N-mn`.  This is an explicit tensor presentation of the fixed additive target.
+
+Pure tensors on `L_sep` have the form
+
+```text
+F(m,n,z) = c·u(m)·v(n)·w(z).
+```
+
+Consequently `E_{N,p}` is not pure: the exponent `mn` couples two independent legs.  The alternate
+collapsed layout
+
+```text
+L_pair = (Layout.atom s_{mn} (A × B)).prod (Layout.atom s_z Z)
+```
+
+makes the exponent site-local, but sacrifices exactly the separation needed for the bilinear weights.
+Thus `L_sep` is the correct test layout, and the multiplicative-exponent gap of M248.7 is intrinsic to
+this presentation rather than a matter of notation.
+
+For a geometric placement, the three sites may be put at the vertices of a unit equilateral triangle.
+That supplies a definite placed layout for any future geometric functional; no wire-cost saving is
+asserted from this placement.
+
+### 249.2 Step 3: exact nonvanishing, but no spectral gain
+
+Let `g` be a primitive root modulo `p`, and set `K_{m,n}=g^(mn)`.  On an `r×r` consecutive block with
+`r≤p-1`, factoring nonzero row and column scalars leaves a Vandermonde matrix with nodes `g^i`.
+Hence `K` has full rank.  The library's literal form is
+`OAI.LinearAlgebra.FiniteFourier.geometricMatrix`, whose entries are `q^(ij)`.
+
+For `r≥2`, `E_{N,p}` is not the constant-exponent tensor `J_{N,p}`: its entries at `z=g` take more
+than one value.  Therefore `T_{N,p} ≠ 0`.  After packaging a nonzero tensor as a spectral object,
+`OAI.NumberTheory.ExtendedRiemannHypothesis.TensorRate.Point` gives
+
+```text
+Point.pos    : x ≠ 0 → 0 < φ x,
+Point.one_le : x ≠ 0 → 1 ≤ φ x,
+Point.le_rank : φ x ≤ tensorRank x.
+```
+
+This is a valid nonvanishing certificate.  It does not give a positive spectral **gain**.  In fact,
+a two-leg full-rank `r×r` matrix has tensor rank `r`, so any pure-tensor decomposition requires at
+least `r` terms.  For a block of size `r`, the available conclusion is only
+
+```text
+1 ≤ φ(K) ≤ tensorRank(K) = r.
+```
+
+Thus nonvanishing and low mask cost remain separate obligations; a large-rank certificate can be
+perfectly valid and still useless for an `N^ε` budget.
+
+For comparison with the adelic ATG functionals, a finite-field primitive root can be lifted to a
+primitive `(p-1)`-st root of unity in the unramified extension `Q_p(ζ_{p-1})`, whose residue field is
+`F_p`.  Vandermonde nonvanishing after reduction then gives nonvanishing before reduction.  This is
+the natural lift for testing the global `H` and local `B_v` functionals of the adelic comparison
+theorem.  `Point.pos` itself already works over `F_p`; the lift is needed only to connect with those
+characteristic-zero local/global price formulas.  No estimate for `H`, `B_v`, or their gap has been
+obtained.
+
+### 249.3 Step 4: the signed bilinear estimate, separated from mask cost and height
+
+Let
+
+```text
+T_II^0(N) = Σ_{X<p<N, p prime} Λ(p)
+             Σ_{m,n>U, mn<X} a_m Λ(n) · 1_{p=N-mn}.
+```
+
+Proper prime powers contribute `O_ε(N^(1/2+ε))`, since their number is `O(√N·log N)` and each
+fixed complement has at most `N^ε` weighted factorizations.  Hence
+
+```text
+T_II(N) = T_II^0(N) + O_ε(N^(1/2+ε)),
+```
+
+and it suffices to prove `T_II^0(N)=o(N)`.
+
+Suppose, hypothetically, that the missing fixed-target pure mask can be written
+
+```text
+1_{p=N-mn}
+  = Σ_i c_{N,p,i} u_{N,p,i}(m) v_{N,p,i}(n) w_{N,p,i},
+```
+
+with each summand pure in the chosen layout.  Substitution gives the exact expansion
+
+```text
+T_II^0(N) =
+  Σ_{X<p<N, p prime} Λ(p) Σ_i c_{N,p,i}
+    (Σ_m a_m u_{N,p,i}(m))
+    (Σ_n Λ(n) v_{N,p,i}(n))
+    w_{N,p,i}.
+```
+
+The required **signed bilinear** assertion is that this entire expression is `o(N)`.  It is not a
+request to bound each channel by absolute values.  In particular, the following are separate inputs:
+
+* **Mask cost:** a bound on `Σ_i |c_{N,p,i}|·cost(F_{N,p,i})`, ideally `N^ε` or polylogarithmic.
+* **Multiplicity/height:** tagged-power multiplicity and global size bounds for the auxiliary tensor.
+* **Signed correlation:** cancellation in the displayed prime-weighted sum after all mask channels
+  are assembled.
+
+Neither the first nor the second implies the third.  The full-rank calculation shows why a cheap mask
+cannot simply be a low-rank decomposition of `g^(mn)`.
+
+For standalone b1-b1, merely restricting `m` and `n` in this raw product sum is a different and
+weaker specialization.  The actual `τ₁×τ₁` sum and its wide-arc correction are written explicitly in
+§249.5.  Proving only the unrestricted expansion would bypass the band cells globally but would not
+prove b1-b1 as an individual cell (M248.8).
+
+### 249.4 Status of the four-step plan
+
+| checkpoint | status after M249 |
+|---|---|
+| Verify the GRH reduction | **Complete as a paper derivation** — raw reduction restored in M248.9 |
+| Write one explicit tensor layout | **Complete** — `L_sep`, with `L_pair` as a useful contrast |
+| Identify a spectral functional/nonzero certificate | **Candidate identified** — `Point.pos`/`one_le`, Vandermonde, and optional `H`/`B_v` lift; no gain proved |
+| State the signed bilinear estimate separately | **Complete** — exact conditional expansion and prime-power error above |
+| Produce a pure fixed-target mask with low cost | **Open** — multiplicative exponent and full-rank cost obstruction |
+| Obtain multiplicity, height, and signed correlation bounds | **Open** — no one of these may be replaced by another |
+
+No Lean source was changed.  The next valid step is not a large tensor-power computation: it is to
+prove or refute the existence of a low-cost pure mask on `L_sep`.  Without that mask, the candidate
+spectral certificate and the conditional bilinear expansion cannot close Type II.
+
+### 249.5 Refinement: mask defect, an explicit sufficient budget, and the actual b1-b1 sum
+
+For a non-duplicating algebraic expansion, putting `m=dk` in `a_m` gives
+
+```text
+T_II(N) = Σ_{d>U} μ(d) Σ_{k≥1, n>U, dkn<X} Λ(n)Λ(N-dkn).
+```
+
+Each triple `(d,k,n)` represents exactly one divisor occurrence.  This is useful if the tensor layout
+is built over divisor variables rather than over the aggregated index `m`.
+
+More generally than §249.3, allow a mask with an explicit defect:
+
+```text
+1_{mn=N-p} = Σ_j c_{N,p,j} Φ_{N,p,j}(m,n) + ρ_{N,p}(m,n).
+```
+
+Define
+
+```text
+C_{N,p,j} = Σ_{(m,n)∈D_N} a_m Λ(n) Φ_{N,p,j}(m,n),
+R_N       = Σ_{X<p<N, p prime} (log p)
+              Σ_{(m,n)∈D_N} a_m Λ(n) ρ_{N,p}(m,n).
+```
+
+Then exactly
+
+```text
+T_II(N) = Σ_{X<p<N, p prime} (log p) Σ_j c_{N,p,j} C_{N,p,j}
+          + R_N + E_pp(N),
+```
+
+with `E_pp(N)=O_ε(N^(1/2+ε))`.  The main sum and `C_{N,p,j}` must retain their signs.
+
+A convenient sufficient budget separates scalar mask cost from arithmetic correlation.  Put
+
+```text
+K_N = Σ_{X<p<N, p prime} (log p) Σ_j |c_{N,p,j}|,
+Δ_N = max_{p,j} |C_{N,p,j}|.
+```
+
+Then the main sum has norm at most `K_N·Δ_N`, so it is enough to prove
+
+```text
+K_N·Δ_N = o(N),    R_N = o(N).
+```
+
+Only scalar coefficients are pulled out in `K_N`; `Δ_N` still measures the full signed arithmetic
+correlation.  This is therefore not an absolute-value or `L²` replacement for the target.
+
+For the actual standalone b1-b1 object, put `B₁=N^(1/4)` and
+
+```text
+τ₁(s) = Σ_{ar=s, U<a≤B₁, r>U} a_a Λ(r).
+```
+
+Then
+
+```text
+T₁₁(N) = Σ_{s+t=N} τ₁(s)τ₁(t)
+       = Σ_{U<a,b≤B₁} a_a a_b C_N(a,b),
+C_N(a,b) = Σ_{r,s>U, ar+bs=N} Λ(r)Λ(s).
+```
+
+Every factorization is counted once.  The deep-minor cell, however, is
+
+```text
+J_deep(τ₁,τ₁) = Σ_{U<a,b≤B₁} a_a a_b
+                 (C_N(a,b) - C_N^wide(a,b)),
+```
+
+where `C_N^wide` is the corresponding wide-arc contribution.  Thus the mask/cost/correlation budget
+must be applied to the **difference**, not merely to `C_N` or to the raw product with `m≤B₁`.
+Replacing either `Λ` by its prime-only part in this b1-b1 formulation costs `O_ε(N^(3/4+ε))`: for a
+fixed proper prime power and fixed `a`, the other divisor `b` divides the fixed complement, leaving
+at most `N^ε` choices, and the symmetric argument applies to the other factor.  This error is `o(N)`
+and can be treated separately from the signed masked correlation.
+
+## Milestone 250: an exact root-averaged fixed-target detector, and why contraction is the new bottleneck
+
+M249 asked for an explicit layout and certificate.  The root-of-unity formulation supplies both an
+exact arithmetic detector and a nonvanishing auxiliary tensor.  It also makes the remaining problem
+more precise: root averaging contracts the tensor, and neither rank nor spectral nonvanishing is
+preserved by that contraction.
+
+### 250.1 The exact root-of-unity layout and detector
+
+Let `N≥4`, let `p>N/2` be prime, and put `A=p-1`.  Work over a field `K` containing the `A`-th roots
+of unity, and set
+
+```text
+X = Fin A × Fin A × Root(K),
+L  = (Layout.atom s_m (Fin A)).prod
+     ((Layout.atom s_n (Fin A)).prod (Layout.atom s_z Root(K)).
+```
+
+Here `Root(K)` is the subtype of `A`-th roots of unity.  The two `Fin A` legs are independent;
+`Layout.shared` must not be used for them because it would identify their labels.
+
+For `i,j∈Fin A` and `ζ∈Root(K)`, define the auxiliary tensor
+
+```text
+R_N(i,j,ζ) = ζ^(N-1) - ζ^(ij+1)
+           = ζ^(N-1) - ζ·(ζ^i)^j.
+```
+
+Its variable part is exactly the geometric matrix `G_ζ(i,j)=ζ^(ij)`.  Contracting the root
+coordinate gives
+
+```text
+D_N(i,j) = (1/(p-1)) · Σ_{ζ∈μ_{p-1}} ζ^(N-1-ij).
+```
+
+For positive `i,j` with `ij<N/2`, root-of-unity orthogonality and the inequality
+`0 < N-ij-1 < 2(p-1)` give the exact detector
+
+```text
+D_N(i,j) = 1  if p=N-ij,
+D_N(i,j) = 0  otherwise.
+```
+
+Thus a fixed-target mask **does exist**, with zero algebraic mask defect.  Its scalar coefficients
+are all `1/(p-1)`.  This strengthens M248–M249: the open problem is not existence of an algebraic
+detector, but a pure/low-cost presentation and a useful estimate after contraction.
+
+### 250.2 Nonvanishing of the auxiliary tensor and the Teichmüller lift
+
+For primitive `ζ`, `G_ζ` is literally `FiniteFourier.geometricMatrix A ζ`, with entries `ζ^(ij)`.
+Vandermonde nonvanishing gives full rank `A=p-1`.  The matrix `ζG_ζ` therefore has rank at least two,
+whereas `(i,j)↦ζ^(N-1)` has rank one.  Consequently `R_N(ζ)` is nonzero.
+
+After forming `Raw.of L R_N`, `Raw.obj_ne` and `TensorRate.Point.pos` show that every spectral point
+is strictly positive on this nonzero auxiliary tensor.  `FlexPrice.val_nonneg` likewise gives
+`0≤P.val L R_N`.  Neither statement bounds the contracted detector `D_N` from below.
+
+For the adelic version, choose `ζ` as the Teichmüller lift of a generator of `F_p^×`.  Existing
+`exists_teich_res` and `root_mem_unram` declarations place prime-to-`p` roots of unity in the
+unramified extension.  Differences `ζ^i-ζ^j` with `0≤i<j<A` reduce to nonzero residue elements, so
+they are `p`-adic units.  Hence the Vandermonde determinant and inverse geometric matrix are
+`p`-integral; `1/(p-1)` is also a `p`-adic unit.  This resolves the local integrality issue for both
+inverse Vandermonde maps and root averaging.
+
+The coefficients of `R_N` are roots of unity, hence integral.  `ColdPrice.exists_pf` supplies the
+global `H`, and `ColdPrice.ProductFormulaAt.query` is therefore applicable to the auxiliary tensor.
+`ColdPrice.ProductFormulaAt.exists_reduction` and `Price.exists_residue` supply the corresponding
+residue-field prices.  The manuscript's `B_v` is a supremum, not a separate Lean declaration; the
+formal interface is `ColdPrice.Sample`/`ProductFormulaAt`.
+
+The ERH manuscript also states conceptually that a full-rank `r×r` matrix whose two indices are one
+unit apart has `H=log r`.  This suggests `H(G_ζ)=log A` for that placement.  It is **not** a theorem
+computing `H(R_N)` or `H(D_N)`, and no strictly positive lower bound for `H(R_N)` has been obtained.
+
+### 250.3 Why full rank does not survive contraction
+
+Root averaging is a local linear map.  ATG restriction inequalities control the output from above;
+they do not provide a lower bound that survives cancellation among the full-rank summands.  Moreover,
+
+```text
+D_N ≠ 0  ↔  there exist i,j in the Type-II range with p=N-ij.
+```
+
+Thus proving `D_N≠0` is already an arithmetic representation statement.  `Point.pos` cannot produce
+it from the nonvanishing of `R_N`.  This is the precise sense in which contraction, rather than the
+original full-rank matrix, is now the bottleneck.
+
+The scalar coefficient cost is also immediately unfavorable if each root term is treated as a
+separate mask channel.  Since there are `p-1` coefficients of size `1/(p-1)`,
+
+```text
+Σ_ζ |c_{N,p,ζ}| = 1,
+K_N = Σ_{X<p<N, p prime} log p · Σ_ζ |c_{N,p,ζ}|
+    = Σ_{X<p<N, p prime} log p  ∼ N.
+```
+
+Therefore the sufficient budget `K_N·Δ_N=o(N)` of M249.5 would require `Δ_N=o(1)`, an extremely
+strong correlation statement.  No such estimate is available, and grouping or purity costs can only
+make this naive accounting worse.  The zero mask defect does not by itself make the root detector
+useful.
+
+### 250.4 Updated next checkpoint
+
+The next task is no longer merely to write a mask.  It is to find a **contracted** pure presentation
+of `D_N` with a quantitative cost saving, or to prove that every such presentation incurs rank/cost
+proportional to a positive power of `N`.  In parallel, any `H`/`B_v` estimate must be for `D_N`, not
+just for the individual full-rank tensors `G_ζ` or `R_N`.
+
+The exact root detector and the Teichmüller-integrality route are real progress in formulation.
+They do not yet advance the signed Type-II estimate, and no Lean source was changed.
