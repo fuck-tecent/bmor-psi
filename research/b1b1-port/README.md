@@ -15651,6 +15651,48 @@ The full `atg_type_ii.lean` compilation exits 0, and every printed theorem audit
 `[propext, Classical.choice, Quot.sound]` (the pure-component audit uses only
 `[propext, Quot.sound]`).
 
+### 258.2.2 The separated `(m,n,z)` layout
+
+The file also formalizes the separated three-site layout itself, mirroring the ATG layout laws:
+
+```lean
+inductive IncidenceSite | m | n | z
+
+structure IncidenceLayout (A B Z : Type) where
+  rel : IncidenceSite → A × B × Z → A × B × Z → Prop
+  equivalence (s : IncidenceSite) : Equivalence (rel s)
+  separate : ∀ {x y}, (∀ s, rel s x y) → x = y
+  glue : ∀ a f, ∃ x, ∀ s, rel s x (f s)
+```
+
+The canonical instance `separatedLayout A B Z` reads one coordinate per site via
+`separatedRel`, and the file proves the site-locality characterizations
+`at_m_iff`, `at_n_iff`, and `at_z_iff`, as well as the pure-tensor factorization
+`pure_iff_curried`:
+
+```lean
+Pure T ↔ ∃ u v w, ∀ m n z, T (m, n, z) = u m * v n * w z.
+```
+
+On the concrete layout `ℕ × ℕ × ZMod p`:
+
+```lean
+targetComponentAt_pure :
+  Pure (A := ℕ) (B := ℕ) (Z := ZMod p) (targetComponentAt N p)
+```
+
+and the coupling obstruction is kernel-checked as
+
+```lean
+frobeniusComponentAt_not_pure :
+  p.Prime → 2 < p →
+    ¬ Pure (A := ℕ) (B := ℕ) (Z := ZMod p) (frobeniusComponentAt p)
+```
+
+(the proof evaluates at `z = 1` and `z = -1` for `(m,n)=(1,1)` and `(2,1)`).  This confirms
+inside Lean that the Frobenius leg `z^(m*n+1)` is not a pure tensor on the separated layout;
+only the constant-exponent target leg `z^N` is pure.
+
 ### 258.3 What is still isolated: the bilinear ATG theorem
 
 M248–M254 already recorded the exact three-site layout, the root detector, the contracted

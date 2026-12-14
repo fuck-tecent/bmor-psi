@@ -293,6 +293,188 @@ theorem rootAveragedDetector_eq_indicator
   · rw [ite_eq_right (mt hdiv_iff.mp heq), ite_eq_right heq]
     simp
 
+/-! ## The separated `(m,n,z)` layout -/
+
+/-- The three sites of the separated `(m,n,z)` layout for the Type-II
+incidence tensor. -/
+inductive IncidenceSite where
+  | m | n | z
+  deriving DecidableEq
+
+open IncidenceSite
+
+/-- A three-site layout on a product index type `A × B × Z`, keeping the
+ATG layout laws (`rel`, `equivalence`, `separate`, `glue`). -/
+structure IncidenceLayout (A B Z : Type) where
+  rel : IncidenceSite → A × B × Z → A × B × Z → Prop
+  equivalence (s : IncidenceSite) : Equivalence (rel s)
+  separate : ∀ {x y : A × B × Z}, (∀ s, rel s x y) → x = y
+  glue : ∀ (_a : A × B × Z) (f : IncidenceSite → A × B × Z),
+    ∃ x, ∀ s, rel s x (f s)
+
+/-- The canonical separated relation: each site reads exactly one coordinate
+of the product `A × B × Z`. -/
+def separatedRel (A B Z : Type) :
+    IncidenceSite → A × B × Z → A × B × Z → Prop
+  | .m, x, y => x.1 = y.1
+  | .n, x, y => x.2.1 = y.2.1
+  | .z, x, y => x.2.2 = y.2.2
+
+@[simp] theorem separatedRel_m (A B Z : Type) (x y : A × B × Z) :
+    separatedRel A B Z .m x y ↔ x.1 = y.1 := Iff.rfl
+
+@[simp] theorem separatedRel_n (A B Z : Type) (x y : A × B × Z) :
+    separatedRel A B Z .n x y ↔ x.2.1 = y.2.1 := Iff.rfl
+
+@[simp] theorem separatedRel_z (A B Z : Type) (x y : A × B × Z) :
+    separatedRel A B Z .z x y ↔ x.2.2 = y.2.2 := Iff.rfl
+
+/-- The separated `(m,n,z)` layout on `A × B × Z`. -/
+def separatedLayout (A B Z : Type) : IncidenceLayout A B Z where
+  rel := separatedRel A B Z
+  equivalence := by
+    intro s
+    cases s
+    · exact ⟨fun _ => rfl, fun h => h.symm, fun h k => h.trans k⟩
+    · exact ⟨fun _ => rfl, fun h => h.symm, fun h k => h.trans k⟩
+    · exact ⟨fun _ => rfl, fun h => h.symm, fun h k => h.trans k⟩
+  separate := by
+    intro x y h
+    exact Prod.ext (h .m) (Prod.ext (h .n) (h .z))
+  glue := by
+    intro a f
+    refine ⟨((f .m).1, (f .n).2.1, (f .z).2.2), ?_⟩
+    intro s
+    cases s <;> simp [separatedRel]
+
+/-- Site-locality for the separated layout: `At s f` means `f` depends only
+on coordinate `s`. -/
+def At {A B Z K : Type} (s : IncidenceSite) (f : A × B × Z → K) : Prop :=
+  ∀ x y, separatedRel A B Z s x y → f x = f y
+
+/-- Pure tensors for the separated layout: functions factoring into one
+coordinate function per site. -/
+def Pure {A B Z K : Type} [CommMonoid K] (T : A × B × Z → K) : Prop :=
+  ∃ u : A → K, ∃ v : B → K, ∃ w : Z → K,
+    ∀ x, T x = u x.1 * v x.2.1 * w x.2.2
+
+theorem pure_iff_curried {A B Z K : Type} [CommMonoid K] (T : A × B × Z → K) :
+    Pure T ↔ ∃ u : A → K, ∃ v : B → K, ∃ w : Z → K,
+      ∀ (m : A) (n : B) (z : Z), T (m, n, z) = u m * v n * w z := by
+  constructor
+  · rintro ⟨u, v, w, h⟩
+    exact ⟨u, v, w, fun m n z => h (m, n, z)⟩
+  · rintro ⟨u, v, w, h⟩
+    refine ⟨u, v, w, ?_⟩
+    rintro ⟨m, n, z⟩
+    exact h m n z
+
+theorem at_m_iff {A B Z K : Type} [Nonempty B] [Nonempty Z]
+    (f : A × B × Z → K) :
+    At .m f ↔ ∃ u : A → K, ∀ x, f x = u x.1 := by
+  constructor
+  · intro hf
+    refine ⟨fun a => f (a, Classical.arbitrary B, Classical.arbitrary Z), ?_⟩
+    intro x
+    exact hf x (x.1, Classical.arbitrary B, Classical.arbitrary Z) rfl
+  · rintro ⟨u, hu⟩ x y h
+    rw [hu x, hu y]
+    exact congrArg u h
+
+theorem at_n_iff {A B Z K : Type} [Nonempty A] [Nonempty Z]
+    (f : A × B × Z → K) :
+    At .n f ↔ ∃ v : B → K, ∀ x, f x = v x.2.1 := by
+  constructor
+  · intro hf
+    refine ⟨fun b => f (Classical.arbitrary A, b, Classical.arbitrary Z), ?_⟩
+    intro x
+    exact hf x (Classical.arbitrary A, x.2.1, Classical.arbitrary Z) rfl
+  · rintro ⟨v, hv⟩ x y h
+    rw [hv x, hv y]
+    exact congrArg v h
+
+theorem at_z_iff {A B Z K : Type} [Nonempty A] [Nonempty B]
+    (f : A × B × Z → K) :
+    At .z f ↔ ∃ w : Z → K, ∀ x, f x = w x.2.2 := by
+  constructor
+  · intro hf
+    refine ⟨fun z => f (Classical.arbitrary A, Classical.arbitrary B, z), ?_⟩
+    intro x
+    exact hf x (Classical.arbitrary A, Classical.arbitrary B, x.2.2) rfl
+  · rintro ⟨w, hw⟩ x y h
+    rw [hw x, hw y]
+    exact congrArg w h
+
+/-- Uncurried version of the Frobenius incidence tensor on the separated
+index type `ℕ × ℕ × ZMod p`. -/
+def incidenceTensorAt (N p : ℕ) (x : ℕ × ℕ × ZMod p) : ZMod p :=
+  incidenceTensor N p x.1 x.2.1 x.2.2
+
+/-- Uncurried version of the pure target component `z^N`. -/
+def targetComponentAt (N p : ℕ) (x : ℕ × ℕ × ZMod p) : ZMod p :=
+  targetComponent N p x.1 x.2.1 x.2.2
+
+/-- Uncurried version of the Frobenius component `z^(m*n+1)`. -/
+def frobeniusComponentAt (p : ℕ) (x : ℕ × ℕ × ZMod p) : ZMod p :=
+  frobeniusComponent p x.1 x.2.1 x.2.2
+
+theorem targetComponentAt_pure (N p : ℕ) :
+    Pure (A := ℕ) (B := ℕ) (Z := ZMod p) (targetComponentAt N p) := by
+  refine ⟨fun _ => 1, fun _ => 1, fun z => z ^ N, ?_⟩
+  intro x
+  simp [targetComponentAt, targetComponent]
+
+theorem incidenceTensorAt_eq_sub (N p : ℕ) (x : ℕ × ℕ × ZMod p) :
+    incidenceTensorAt N p x = frobeniusComponentAt p x - targetComponentAt N p x := rfl
+
+/-- The Frobenius component is not pure on the separated `(m,n,z)` layout
+when `p > 2`: the exponent `m*n+1` couples the `m` and `n` legs. -/
+theorem frobeniusComponentAt_not_pure {p : ℕ} (hp : p.Prime) (hp2 : 2 < p) :
+    ¬ Pure (A := ℕ) (B := ℕ) (Z := ZMod p) (frobeniusComponentAt p) := by
+  have : Fact p.Prime := ⟨hp⟩
+  rintro ⟨u, v, w, h⟩
+  -- Evaluate at z = 1 for (1,1) and (2,1).
+  have h11 : u 1 * v 1 * w 1 = 1 := by
+    have := h (1, 1, 1)
+    simpa [frobeniusComponentAt, frobeniusComponent] using this.symm
+  have h21 : u 2 * v 1 * w 1 = 1 := by
+    have := h (2, 1, 1)
+    simpa [frobeniusComponentAt, frobeniusComponent] using this.symm
+  have hv1w1 : v 1 * w 1 ≠ 0 := by
+    intro hzero
+    have hprod : u 1 * (v 1 * w 1) = 1 := by simpa [mul_assoc] using h11
+    rw [hzero, mul_zero] at hprod
+    exact zero_ne_one hprod
+  have hu : u 1 = u 2 := by
+    have hEq : u 1 * (v 1 * w 1) = u 2 * (v 1 * w 1) := by
+      calc
+        u 1 * (v 1 * w 1) = u 1 * v 1 * w 1 := by ring
+        _ = 1 := h11
+        _ = u 2 * v 1 * w 1 := h21.symm
+        _ = u 2 * (v 1 * w 1) := by ring
+    exact mul_right_cancel₀ hv1w1 hEq
+  -- Evaluate at z = -1: one exponent is even, the other odd.
+  have hm1 : u 1 * v 1 * w (-1) = 1 := by
+    have hh := h (1, 1, -1)
+    have hpow : ((-1 : ZMod p) ^ (1 * 1 + 1)) = 1 := by norm_num
+    simpa [frobeniusComponentAt, frobeniusComponent, hpow] using hh.symm
+  have hm2 : u 2 * v 1 * w (-1) = -1 := by
+    have hh := h (2, 1, -1)
+    have hpow : ((-1 : ZMod p) ^ (2 * 1 + 1)) = -1 := by norm_num
+    simpa [frobeniusComponentAt, frobeniusComponent, hpow] using hh.symm
+  have hcontra : (1 : ZMod p) = -1 := by
+    calc
+      (1 : ZMod p) = u 1 * v 1 * w (-1) := hm1.symm
+      _ = u 2 * v 1 * w (-1) := by rw [hu]
+      _ = -1 := hm2
+  have htwo : (2 : ZMod p) = 0 := by
+    have h1 : (1 : ZMod p) + 1 = 0 := by
+      have := congrArg (fun t : ZMod p => t + 1) hcontra
+      simpa using this
+    simpa [one_add_one_eq_two] using h1
+  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp htwo
+  exact (Nat.not_dvd_of_pos_of_lt (by norm_num) hp2) hdvd
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -303,3 +485,5 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.targetComponent_isSeparatedPure
 #print axioms B1B1Port.ATGTypeII.root_sum_pow_eq
 #print axioms B1B1Port.ATGTypeII.rootAveragedDetector_eq_indicator
+#print axioms B1B1Port.ATGTypeII.targetComponentAt_pure
+#print axioms B1B1Port.ATGTypeII.frobeniusComponentAt_not_pure
