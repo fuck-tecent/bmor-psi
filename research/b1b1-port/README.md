@@ -16139,3 +16139,95 @@ axiom).  The large tensors are built; the remaining open theorem is a non-L1 ATG
 estimate for the large-grid witness that avoids the M259 scalar obstruction.
 
 No production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 262: non-Archimedean / multiplicity-amplified height on the integral incidence tensor
+
+M261 built the large tensors and showed that the L1 height fails the sublinear budget by the
+M259 scalar accounting.  This milestone tries the complementary ATG route: a non-Archimedean,
+multiplicity-amplified height on the integral Frobenius incidence tensor.
+
+### 262.1 Integral Frobenius tensor and `p`-adic multiplicity
+
+`atg_type_ii.lean` now defines the integral incidence entry
+
+```lean
+intIncidenceTensor (N _p m n : ℕ) (z : ℤ) : ℤ :=
+  z ^ (m * n + 1) - z ^ N
+```
+
+and proves that at an incidence `p = N - m*n`, its evaluations are divisible by `p`:
+
+```lean
+intIncidenceTensor_dvd_of_incidence :
+  p.Prime → p = N - m*n → m*n ≤ N → z : ℤ →
+    (p : ℤ) ∣ intIncidenceTensor N p m n z
+```
+
+The proof passes to `ZMod p`, rewrites `z^(m*n+p) = z^(m*n) · z^p`, and uses
+`ZMod.pow_card`; the divisibility follows from `ZMod.intCast_zmod_eq_zero_iff_dvd`.
+
+Taking the `r`-fold tensor power gives the multiplicity-amplified integral tensor
+
+```lean
+largeIntIncidenceTensor N p m n r : (Fin r → ℤ) → ℤ
+```
+
+with the formal `p^r` divisibility theorem
+
+```lean
+largeIntIncidenceTensor_dvd_pow :
+  p.Prime → p = N - m*n → m*n ≤ N → (x : Fin r → ℤ) →
+    ((p : ℤ) ^ r) ∣ largeIntIncidenceTensor N p m n r x
+```
+
+This is the desired local non-Archimedean multiplicity gain: every factor contributes one
+power of `p`, and the `r`-fold large tensor carries `p^r`.
+
+### 262.2 From `p^r` divisibility to a height lower bound
+
+The file also defines the local non-Archimedean log-height and the integral log-size
+
+```lean
+padicLogHeight p r := (r : ℝ) * Real.log (p : ℝ)
+intEntryArchHeight n := Real.log (n.natAbs : ℝ)
+```
+
+and proves, for every nonzero entry of the `r`-fold integral tensor,
+
+```lean
+padicLogHeight_le_intEntryArchHeight :
+  p.Prime → p = N - m*n → m*n ≤ N →
+  x : Fin r → ℤ →
+  largeIntIncidenceTensor N p m n r x ≠ 0 →
+    padicLogHeight p r ≤
+      intEntryArchHeight (largeIntIncidenceTensor N p m n r x)
+```
+
+The proof uses `Int.le_of_dvd` for the positive divisor `p^r` and monotonicity of `Real.log`.
+This is a genuine non-Archimedean, multiplicity-amplified height lower bound: the divisibility
+order `r` raises the log-size by `r log p`.
+
+### 262.3 What this does and does not solve
+
+What is achieved:
+
+- The large integral incidence tensors are constructed.
+- Incidence gives exactly `p^r` divisibility of every entry of the `r`-fold tensor.
+- The resulting non-Archimedean log-height lower bound `r log p` is kernel-checked and avoids
+  L1 growth entirely.
+
+What remains:
+
+- The Type-II target coefficients `a_m Λ(n)` are real-valued Möbius/log weights, not integral
+  incidence entries.  The local `p`-adic height gain above applies to the algebraic incidence
+  tensor; it does not yet produce a signed Type-II pairing whose value is controlled by
+  `r log p`.
+- To instantiate `ATGTypeIIInterface` (or `ATGDeepMinorInterface`) one still needs the
+  **weighted bilinear** combination of this non-Archimedean height with the signed Type-II
+  weights (`signed_height_gain` / `negative_signed_height_gain`).  That is the same missing
+  analytic–geometric bridge, now with a concrete non-L1 height mechanism in hand.
+
+All declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.

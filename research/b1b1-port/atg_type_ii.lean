@@ -763,6 +763,92 @@ theorem rawTypeII_littleO_of_largeTypeIIL1Budget
     _ ≤ ∑ x, |largeTypeIIWitness N x| := Finset.abs_sum_le_sum_abs _ _
     _ ≤ e * (N : ℝ) := hN₀ N hN hEven
 
+
+/-! ## Non-Archimedean / multiplicity-amplified incidence tensors -/
+
+/-- Integral frobenius incidence tensor entry
+`z^(m*n+1) - z^N` in `ℤ`. -/
+def intIncidenceTensor (N _p m n : ℕ) (z : ℤ) : ℤ :=
+  z ^ (m * n + 1) - z ^ N
+
+/-- At an incidence `p = N - m*n`, every integral evaluation of the
+Frobenius tensor is divisible by `p`. -/
+theorem intIncidenceTensor_dvd_of_incidence
+    {N p m n : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (z : ℤ) :
+    (p : ℤ) ∣ intIncidenceTensor N p m n z := by
+  have : Fact p.Prime := ⟨hp⟩
+  have hN : N = p + m * n := by omega
+  have hcast : (intIncidenceTensor N p m n z : ZMod p) = 0 := by
+    simp only [intIncidenceTensor, Int.cast_sub, Int.cast_pow]
+    rw [hN, Nat.add_comm p (m * n), pow_add, pow_add, ZMod.pow_card]
+    ring
+  exact (ZMod.intCast_zmod_eq_zero_iff_dvd (intIncidenceTensor N p m n z) p).mp hcast
+
+/-- Multiplicity-amplified integral tensor: the `r`-fold tensor power of the
+Frobenius incidence tensor. -/
+def largeIntIncidenceTensor (N p m n r : ℕ) :
+    (Fin r → ℤ) → ℤ :=
+  tensorPower (intIncidenceTensor N p m n) r
+
+/-- On an incidence, every entry of the `r`-fold large integral tensor carries
+the non-Archimedean divisibility `p^r`. -/
+theorem largeIntIncidenceTensor_dvd_pow
+    {N p m n r : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (x : Fin r → ℤ) :
+    ((p : ℤ) ^ r) ∣ largeIntIncidenceTensor N p m n r x := by
+  unfold largeIntIncidenceTensor
+  rw [tensorPower_apply]
+  have hf : ∀ i ∈ (Finset.univ : Finset (Fin r)),
+      ((p : ℤ)) ∣ intIncidenceTensor N p m n (x i) := by
+    intro i _
+    exact intIncidenceTensor_dvd_of_incidence hp heq hmn (x i)
+  have hprod := Finset.prod_dvd_prod_of_dvd
+    (s := (Finset.univ : Finset (Fin r))) (fun _ : Fin r => (p : ℤ))
+    (fun i : Fin r => intIncidenceTensor N p m n (x i)) hf
+  simpa [Finset.prod_const, Finset.card_univ] using hprod
+
+/-- The local non-Archimedean log-height contribution `r log p` certified by
+`p^r` divisibility. -/
+noncomputable def padicLogHeight (p r : ℕ) : ℝ :=
+  (r : ℝ) * Real.log (p : ℝ)
+
+theorem padicLogHeight_nonneg (p r : ℕ) (hp : p.Prime) :
+    0 ≤ padicLogHeight p r := by
+  unfold padicLogHeight
+  exact mul_nonneg (Nat.cast_nonneg r) (Real.log_nonneg (by exact_mod_cast hp.one_le))
+
+
+/-- Archimedean log-size of a nonzero integral tensor entry. -/
+noncomputable def intEntryArchHeight (n : ℤ) : ℝ :=
+  Real.log (n.natAbs : ℝ)
+
+/-- The non-Archimedean multiplicity lower bound `r log p` is bounded by the
+archimedean log-size of any nonzero entry of the `r`-fold large integral
+incidence tensor.  This is the local product-formula/height phenomenon in
+tensor-power form. -/
+theorem padicLogHeight_le_intEntryArchHeight
+    {N p m n r : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (x : Fin r → ℤ)
+    (hne : largeIntIncidenceTensor N p m n r x ≠ 0) :
+    padicLogHeight p r ≤
+      intEntryArchHeight (largeIntIncidenceTensor N p m n r x) := by
+  let v : ℤ := largeIntIncidenceTensor N p m n r x
+  have hdvd : ((p : ℤ) ^ r) ∣ v := by
+    simpa [v] using largeIntIncidenceTensor_dvd_pow hp heq hmn x
+  have hvpos : 0 < v.natAbs := Int.natAbs_pos.mpr hne
+  have hpay : (p : ℤ) ^ r ≤ (v.natAbs : ℤ) := by
+    have hnat : ((p : ℤ) ^ r) ∣ (v.natAbs : ℤ) := Int.dvd_natAbs.mpr hdvd
+    exact Int.le_of_dvd (by exact_mod_cast hvpos) hnat
+  have hreal : ((p : ℝ) ^ r) ≤ (v.natAbs : ℝ) := by
+    exact_mod_cast hpay
+  have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp.pos
+  have hlog := Real.log_le_log (pow_pos hp_pos r) hreal
+  have hleft : Real.log ((p : ℝ) ^ r) = padicLogHeight p r := by
+    rw [Real.log_pow]
+    rfl
+  simpa [intEntryArchHeight, v, hleft] using hlog
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -782,3 +868,6 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.sum_largeTypeIIWitness
 #print axioms B1B1Port.ATGTypeII.largeTypeIISystem_witness_pairing
 #print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_largeTypeIIL1Budget
+#print axioms B1B1Port.ATGTypeII.intIncidenceTensor_dvd_of_incidence
+#print axioms B1B1Port.ATGTypeII.largeIntIncidenceTensor_dvd_pow
+#print axioms B1B1Port.ATGTypeII.padicLogHeight_le_intEntryArchHeight
