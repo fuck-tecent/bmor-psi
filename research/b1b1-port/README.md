@@ -15179,3 +15179,157 @@ phrase “disagrees … on **every** pair tested” must be withdrawn.
 Finally, §252.4's warning about `Δ_N` is fair: after taking `max |C_{N,p,j}|`, signs have been
 removed.  The signed correlation survives inside `C_{N,p,j}` before that final scalar majorization;
 `K_N·Δ_N` is only a sufficient upper-budget, not a signed proof target.  No Lean source changed.
+
+## Milestone 254: the pure-mask question is settled; the geometric contraction bound is exact but not a gain
+
+M250.4 raised two questions: existence of a low-cost pure presentation, and a lower bound after
+contraction.  M251 answered the first.  The geometric form of the second can now be answered directly
+from the contracted matrix, without trying to transport nonvanishing from `Q_N`.
+
+### 254.1 Pure mask: resolved
+
+For `c=N-p`, the detector has the exact pure divisor-fibre presentation
+
+```text
+D_{N,p}(m,n) = Σ_{d,e>U,de=c} 1_{m=d}·1_{n=e},
+```
+
+with `r_c≤τ(c)=N^o(1)` terms.  Its rank is exactly `r_c`, including zero when no allowed divisor pair
+exists.  Thus the low-cost pure-mask question is settled affirmatively.  It does not depend on a new
+`PureExponent.mul` theorem.
+
+### 254.2 Direct geometric `H` evaluation after contraction
+
+The ERH manuscript states (§`r:prices`, used explicitly at lines 891–897) that for a nonzero matrix
+whose two indices are one unit apart, the characteristic-zero geometric tensor functional satisfies
+
+```text
+H(matrix) = log(rank matrix).
+```
+
+The contracted `D_{N,p}` is a partial-permutation matrix of rank `r_c`.  Therefore, placing its two
+indices one unit apart gives the direct evaluation
+
+```text
+H(D_{N,p}) = log r_c        (r_c > 0).
+```
+
+When `r_c=0`, the detector is the zero tensor and this formula does not apply.  This is a genuine
+post-contraction evaluation, not an upper bound inherited from `Q_N`, and it supersedes the merely
+suggestive phrasing of M251.2.
+
+### 254.3 Why this does not supply a uniform positive gain
+
+There are three cases:
+
+```text
+r_c = 0  → D_{N,p}=0; no representation in the allowed factor ranges,
+r_c = 1  → H(D_{N,p})=0; nonzero detector but no positive rank gain,
+r_c ≥ 2  → H(D_{N,p})>0, but the factorization existence is already arithmetic input.
+```
+
+Also `r_c≥1` is exactly the statement that `p+de=N` has a representation in the allowed ranges.
+Consequently `Point.pos` and the direct `H=log r_c` formula cannot prove nonvanishing before that
+arithmetic fact is known.  A strict positive bound is not uniform even when a representation exists:
+the single-factorization case has `H=0`.
+
+This resolves the conceptual lower-bound question without solving the original problem.  The failed
+step was the attempt to obtain a lower bound from the individual root summands.  The correct direct
+rank evaluation works, but it contains no new arithmetic information and gives no uniform `c₀>0`
+gain to feed an ATG contradiction argument.
+
+### 254.4 What remains open
+
+The direct matrix-rank statement is for the characteristic-zero geometric `H`; it is not an evaluation
+of the local adelic `B_v`, and no `B_v(D_{N,p})` saving has been proved.  Nor does it alter the scalar
+calculation `K_N·Δ_N=N^(1+o(1))` (heuristically `N·(log N)^2` in the main regime).
+
+The signed target therefore remains
+
+```text
+Σ_{c<X} F(c)·Λ*(N-c) = o(N),
+```
+
+together with the deep-minor and sub-band variants.  Further progress must use the Möbius signs or
+other joint arithmetic cancellation, not another purity or contraction argument.  No Lean source was
+changed, and no standalone `B_v` or Type-II estimate is claimed.
+
+## Milestone 255: `BinaryChowlaMoebius` — exact Vaughan algebra, but no direct Type-II closure
+
+The fixed-target theorem `Conjectures.Goldbach.BinaryChowlaMoebius` was checked as a possible source of
+signed anti-diagonal cancellation.  The main statement is genuine and kernel-verified:
+
+```text
+|Σ_{0<n<H} μ(n)μ(H-n)| ≤ Cε·H/(log H)^(1-ε)
+```
+
+for every `0<ε<1`, eventually for even `H`.  `lake build Conjectures.Goldbach.BinaryChowlaMoebius`
+completed successfully with **19 865 jobs**, and `#print axioms` returned exactly
+`[propext, Classical.choice, Quot.sound]`.  This is an `o(H)` fixed-target reflected correlation, with
+GRH discharged internally through `New.grh`.
+
+### 255.1 Exact coefficient match
+
+`ChowlaCore.vaughan_exact_on_gt` contains the Type-II coefficient
+
+```text
+1_{c=1} - Σ_{d|c,d≤U} μ(d),
+```
+
+which Möbius inversion identifies with
+
+```text
+Σ_{d|c,d>U} μ(d) = a_c.
+```
+
+Thus the file's coefficient is exactly the Möbius tail used in M251 and in the direct Type-II route.
+Related occurrences are `ChowlaTop.vaughan_smooth_rough_split` and the `β_raw` in
+`ChowlaTop.typeII_total_bound`.  This is a real reusable algebraic match, not merely a superficial
+similarity.
+
+### 255.2 Why specialization still fails
+
+The Chowla theorem's second Type-II weight is `μ(r/c)`, and its reflected weight is Möbius-based.
+Our target instead has
+
+```text
+F(c) = Σ_{d,e>U,de=c} a_d Λ(e),
+T_II^0(N) = Σ_{c<X} F(c) Λ*(N-c).
+```
+
+`BinaryChowlaMoebius.lean` contains no `vonMangoldt` occurrence and proves no estimate allowing that
+replacement.  Its reflected multiplicative geometry `h-mn`, Ramaré energy and prime-pool cutoffs are
+also not the frozen `deepMinor` mask or the b1-b1 diagonal `ar+bs=n`.
+
+The generalized declarations do not remove the mismatch:
+
+* `ChowlaMajor.major_arc_chowla_bound` accepts a non-rough polylog `β`, so Λ is a plausible candidate
+  after prime-power/coprimality excision;
+* `ChowlaMinor.minor_arc_chowla_bound` additionally requires the `α` side to be bounded, rough and
+  coprime, whereas `a_d` is only divisor-bounded and is not supported only on rough integers;
+* the reflected weight is bounded by one and Möbius-based, so `Λ*` cannot simply be inserted;
+* the smooth/rough and Ramaré cutoffs are not the M251 divisor cutoff or the frozen b1-b1 cutoffs.
+
+The final theorem therefore proves only the pure `μ×μ` component, if such a component is separately
+introduced.  It does not prove `Σ_{c<X}F(c)Λ*(N-c)=o(N)`, deep-minor b1-b1, or
+`FullRangeModelEnergy`.
+
+### 255.3 Components worth reusing
+
+Useful supporting declarations include:
+
+* `ChowlaCore.sum_divisors_card_le`, `sum_divisors_card_sq_le`, and
+  `sum_divisors_card_cube_le`, giving `X(1+log X)`, `X(1+log X)^3` and `X(1+log X)^7` divisor-moment
+  bounds;
+* `ChowlaCore.sum_divisors_card_div_le` and `sum_divisors_card_sq_div_le` for weighted divisor energy;
+* `ChowlaTop.divisor_truncation_bound` for high-divisor tail control;
+* `ChowlaBoxRamare.option2_mod_H_parseval` and `option2_mod_qH_cauchy_schwarz` for finite Fourier and
+  `qH` transfer arguments.
+
+These can help with coefficient bookkeeping because `|a_d|≤τ(d)` and `Λ(e)≤log e`, but they supply
+only truncation and losses, not the missing signed cancellation.
+
+**Assessment:** keep `BinaryChowlaMoebius` as a source of exact Vaughan algebra, divisor moments,
+dyadic/Parseval infrastructure and a possible reflected-geometry template.  Do not treat it as a
+black-box closure route.  A serious adaptation would need a new Λ-weighted reflected theorem and,
+for b1-b1, a new bridge from `deepMinor` to the Ramaré determinant geometry.  No Lean source changed.
