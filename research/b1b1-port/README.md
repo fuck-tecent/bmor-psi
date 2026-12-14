@@ -14861,3 +14861,133 @@ just for the individual auxiliary tensors `G_ζ`, `R_N` or `Q_N`.
 
 The exact root detector and the Teichmüller-integrality route are real progress in formulation.
 They do not yet advance the signed Type-II estimate, and no Lean source was changed.
+
+## Milestone 251: contract first — the divisor-fibre mask has only `N^o(1)` rank
+
+M250.4 asked for a low-cost pure presentation of the contracted detector.  Such a presentation exists,
+and it is elementary: after contraction, the fixed target is a **divisor fibre**, not a full-rank
+geometric matrix.  This bypasses the multiplicative-exponent problem, but it is also just an exact
+reindexing of the original Type-II sum.  The rank saving therefore does not itself provide analytic
+cancellation.
+
+### 251.1 Exact partial-permutation structure
+
+Fix `N`, a prime `X<p<N` with `X=N/2`, and put `c=N-p`, so `0<c<X<p`.  On the Type-II domain
+
+```text
+D_N = {(m,n) : m,n>U, mn<X},
+```
+
+the detector of M250.1 is simply
+
+```text
+D_{N,p}(m,n) = 1_{mn=c}.
+```
+
+For fixed `m`, at most one `n` satisfies `mn=c`; for fixed `n`, at most one `m` does.  Thus the
+incidence matrix is a partial permutation matrix.  Its nonzero rows and columns form an ordinary
+permutation submatrix, so its tensor rank is exactly
+
+```text
+r_c := #{(d,e) : d,e>U, de=c},
+```
+
+whenever `r_c>0`, and zero otherwise.  In particular `r_c≤τ(c)=N^o(1)`.
+
+An exact pure-tensor presentation is immediate:
+
+```text
+D_{N,p}(m,n) = Σ_{d,e>U, de=c} 1_{m=d}·1_{n=e}.
+```
+
+Every summand is pure on the separated two-leg layout, and extending it by the constant `1` in the
+root coordinate makes it pure on `L_sep` as well.  The mask has zero defect and all scalar
+coefficients are `1`.
+
+This is the correct answer to the rank part of M250.4.  The full-rank matrices `G_ζ` have rank
+`p-1`, but their contracted detector has rank at most `τ(c)`.  Contracting first and only then
+decomposing is essential.
+
+### 251.2 Spectral interpretation
+
+For nonzero `D_{N,p}`, `Point.one_le` and `Point.le_rank` now give the direct bound
+
+```text
+1 ≤ φ(D_{N,p}) ≤ r_c ≤ τ(c).
+```
+
+At the conceptual level of the ERH manuscript's `H=log r` evaluation for a full-rank matrix with its
+indices one unit apart, this suggests
+
+```text
+H(D_{N,p}) = log r_c = o(log N),
+```
+
+since `log τ(c)=O(log N/log log N)`.  This is a substantial saving over `H(G_ζ)=log(p-1)≍log N`.
+It is still not a computation of `B_v`, and `D_{N,p}≠0` remains equivalent to existence of a
+representation `p+de=N` in the allowed factor ranges.
+
+### 251.3 Exact Type-II reassembly and the remaining signed sum
+
+Substitution of the divisor-fibre mask gives
+
+```text
+T_II^0(N) = Σ_{X<p<N, p prime} (log p)
+             Σ_{d,e>U, de=N-p} a_d Λ(e).
+```
+
+Set `c=N-p` and define
+
+```text
+F(c) = Σ_{d,e>U, de=c} a_d Λ(e).
+```
+
+Then, writing `Λ*` for the prime-only von Mangoldt weight,
+
+```text
+T_II^0(N) = Σ_{c<X} F(c) Λ*(N-c).
+```
+
+This is precisely the prime-only form of the original Type-II convolution.  The mask construction
+has therefore identified the correct signed object more clearly; it has not estimated it.
+
+### 251.4 The scalar `K_N·Δ_N` budget is still critical
+
+For this pure presentation, take
+
+```text
+K_N = Σ_{X<p<N, p prime} (log p)·r_{N-p},
+Δ_N = max_{p,d} |a_d Λ((N-p)/d)|.
+```
+
+The pointwise bounds `r_c≤τ(c)` and `|a_d|≤τ(d)` give `Δ_N=N^o(1)`.  More precisely, the
+hyperbola-area heuristic for `U=N^δ`, `0≤δ<1/2`, gives
+
+```text
+K_N ∼ ((1-2δ)/2)·N·log N.
+```
+
+For the actual cutoff `U=N^(1/5)`, this is `K_N∼(3/10)·N·log N`.  The formula comes from counting
+`{(d,e):d,e>U,de<X}`; it is a heuristic because the prime weight is replaced by its average density.
+For nondegenerate support of `a_d`, prime equidistribution also suggests `Δ_N≍log N`, so typically
+
+```text
+K_N·Δ_N ≍ N·(log N)^2.
+```
+
+These are heuristic scale assessments, not proved lower bounds for `Δ_N` or `K_N`.  Rigorous
+pointwise bounds alone give only `K_N·Δ_N=N^(1+o(1))`, far from `o(N)`.  Signed cancellation across
+`p` and `d` must be retained jointly; bounding the channels independently lands at the familiar
+critical exponent.
+
+### 251.5 Status
+
+* A contracted pure fixed-target mask with `N^o(1)` rank now **exists**.
+* The full-rank root-summand obstruction does **not** apply to the contracted detector.
+* The mask is exactly divisor-fibre reindexing, so it supplies no new arithmetic input by itself.
+* The remaining target is the signed `Σ_{c<X}F(c)Λ*(N-c)=o(N)` estimate, together with its deep-minor
+  and sub-band variants for standalone b1-b1.
+
+No Lean source was changed.  The next mathematical step must exploit the Möbius signs in `F(c)` or
+another source of joint `c,p` cancellation; further mask manipulations alone cannot improve the
+`N^(1+o(1))` independent-channel accounting.
