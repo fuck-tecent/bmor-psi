@@ -1,0 +1,170 @@
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.PrimeCompact
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q17Hist
+
+namespace AP3361.Q17Powers
+open PrimePowerAP.FastConvolution AP3361.PrimeCyclic AP3361.PrimeLayers
+open AP3361.PrimePages AP3361.PrimeSpectra AP3361.PrimeCache
+
+theorem allowed : Allowed 17 := by decide
+
+noncomputable def seed : Layer 17 1 := input allowed Q17Hist.root (by decide)
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b0 : Batch (seed.data) 0 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b1 : Batch (seed.data) 1 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b2 : Batch (seed.data) 2 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b3 : Batch (seed.data) 3 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b4 : Batch (seed.data) 4 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b5 : Batch (seed.data) 5 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b6 : Batch (seed.data) 6 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b7 : Batch (seed.data) 7 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b8 : Batch (seed.data) 8 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b9 : Batch (seed.data) 9 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b10 : Batch (seed.data) 10 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b11 : Batch (seed.data) 11 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b12 : Batch (seed.data) 12 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b13 : Batch (seed.data) 13 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b14 : Batch (seed.data) 14 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def cols1b15 : Batch (seed.data) 15 1 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+noncomputable def cols1 : Table (seed.data) 0 16 := PrimeCache.table (PrimeCache.append (PrimeCache.append (PrimeCache.append (PrimeCache.append cols1b0 cols1b1) (PrimeCache.append cols1b2 cols1b3)) (PrimeCache.append (PrimeCache.append cols1b4 cols1b5) (PrimeCache.append cols1b6 cols1b7))) (PrimeCache.append (PrimeCache.append (PrimeCache.append cols1b8 cols1b9) (PrimeCache.append cols1b10 cols1b11)) (PrimeCache.append (PrimeCache.append cols1b12 cols1b13) (PrimeCache.append cols1b14 cols1b15))))
+
+noncomputable def layer1 : Layer 17 1 := PrimeCache.cache seed cols1
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b0 : Batch (PrimeCompact.node allowed layer1 layer1) 0 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b4 : Batch (PrimeCompact.node allowed layer1 layer1) 4 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b8 : Batch (PrimeCompact.node allowed layer1 layer1) 8 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b12 : Batch (PrimeCompact.node allowed layer1 layer1) 12 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b16 : Batch (PrimeCompact.node allowed layer1 layer1) 16 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b20 : Batch (PrimeCompact.node allowed layer1 layer1) 20 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b24 : Batch (PrimeCompact.node allowed layer1 layer1) 24 4 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def pts2b28 : Batch (PrimeCompact.node allowed layer1 layer1) 28 3 := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+noncomputable def pts2 : Batch (PrimeCompact.node allowed layer1 layer1) 0 31 := (PrimeCache.append (PrimeCache.append (PrimeCache.append pts2b0 pts2b4) (PrimeCache.append pts2b8 pts2b12)) (PrimeCache.append (PrimeCache.append pts2b16 pts2b20) (PrimeCache.append pts2b24 pts2b28)))
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+noncomputable def bias2 : {v : ℕ // v = Nat.mul (PrimeCompact.common (PrimeCache.table pts2)) 1} := by
+  refine ⟨?v, ?c⟩
+  case c => reduce; rfl
+
+noncomputable def raw2 : Layer 17 2 := PrimeCompact.restore pts2 bias2
+
+end AP3361.Q17Powers

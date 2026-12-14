@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-correction-grid-occupation-enumeration",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let compositions : ℕ → ℕ → List (List ℕ) := fun total width =>\n        (Nat.rec (motive := fun _ => ℕ → List (List ℕ))\n          (fun t => if t = 0 then [[]] else [])\n          (fun _ prev t => (List.range (t + 1)).flatMap (fun k => (prev (t - k)).map (k :: ·)))\n          width) total\n    let cases : List (ℕ × List ℕ) :=\n      (List.range 9).flatMap (fun k => (compositions (k + 3) 5).map (k + 3, ·))\n    show Prop from\n      (∀ (rank : ℕ) (v : List ℕ),\n        (rank, v) ∈ cases ↔ 3 ≤ rank ∧ rank ≤ 11 ∧ v.length = 5 ∧ v.sum = rank) ∧ cases.Nodup",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "证明 Wang 高秩修正清单恰好枚举秩 3 至 11 的五部分占用向量，且每项仅出现一次。保留上游递归枚举，以便复用有限清单和求和归约。",
+    "en": "Prove Wang's high-rank correction grid enumerates exactly the five-part occupation vectors of ranks three through eleven, each once. Retain the original recursive enumerator for downstream finite sums."
+  },
+  "brief": {
+    "zh": "移植上游 correctionGridCases_mem 和 correctionGridCases_nodup https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/ExactGridOccupations.lean#L129-L159。归约在 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L52 用覆盖定理确认余数所属项，并在 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L135 用无重复性质将列表求和转成有限集求和。可按向量长度归纳，区分不同首元素的递归分支。遵守上游许可及署名要求。用项目固定 Lean/Mathlib 和 #print axioms 验证。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port the upstream-proved correctionGridCases_mem and correctionGridCases_nodup at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/ExactGridOccupations.lean#L129-L159. The reduction at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L52 uses coverage to locate a remainder's case, and https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L135 uses no duplicates to change a list sum into a finset sum. Induct on vector length and distinguish recursive branches by their first entry. Follow upstream licensing and attribution. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

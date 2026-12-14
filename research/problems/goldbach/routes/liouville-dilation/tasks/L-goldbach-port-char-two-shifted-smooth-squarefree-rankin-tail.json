@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-char-two-shifted-smooth-squarefree-rankin-tail",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2] (d j₀ D₀ : ℕ) (v : Polynomial K),\n      v.natDegree < d → ∀ α : ℝ, 0 < α →\n        let q : ℝ := (Fintype.card K : ℝ)\n        let M := {f : Polynomial K // f.Monic ∧ f.natDegree = d}\n        let support := fun f : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n        let mult := fun f P : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).count P\n        let squarefreePart := fun f : Polynomial K =>\n          ∏ P ∈ (support f).filter (fun P => mult f P = 1), P\n        let smallSquarefreePart := fun f : Polynomial K =>\n          ∏ P ∈ (support (squarefreePart f)).filter (fun P => P.natDegree ≤ j₀), P\n        (Nat.card {f : M // D₀ < (smallSquarefreePart (f.1 + v)).natDegree} : ℝ) /\n          q ^ d ≤ q ^ (-α * (D₀ : ℝ)) * Real.exp ((j₀ : ℝ) * q ^ (α * (j₀ : ℝ)))",
+  "plain_statement": {
+    "zh": "移位首一多项式的光滑平方自由部分 Rankin 尾界。只取重数恰为 1 且次数至多为 j₀ 的素因子，估计其乘积次数超过 D₀ 的比例。",
+    "en": "Rankin tail for the smooth squarefree part of shifted monic polynomials. Use prime factors of multiplicity exactly one and degree at most j₀ and bound the fraction where their product has degree above D₀."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part29c1.card_monicDegK_rankin_shift_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L994 。对首一族进行移位后，可应用 Rankin 权重：每个尾部多项式贡献至少 q^(αD₀)，再用有限素多项式 Euler 乘积控制平均权重。主证明用它剔除小素因子总次数过大的异常。 题面用相同筛选谓词的子类型 Nat.card 表示上游 Finset.filter 的基数。保留原始假设、常数及端点，在项目指定 Lean 模块提交。遵循上游许可与署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Char2Chowla.Part29c1.card_monicDegK_rankin_shift_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L994. After the shift bijection, use a Rankin weight: each tail polynomial contributes at least q^(αD₀), and the mean weight is controlled by a finite Euler product over prime polynomials. The main proof uses it to remove cases with excessive total small-prime degree. The statement expresses the upstream filtered Finset cardinality using Nat.card of the subtype with the same predicate. Keep the source hypotheses, constants and endpoints and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

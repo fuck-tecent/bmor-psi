@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-refined-excluded-semiprime-upper",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let b : ℝ := 93241 / 125000\n    let primeDefect : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universalFactor : ℝ := ∏' p : ℕ, (1 - primeDefect p)\n    let divisorFactor : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let denominator : ℕ → ℝ := fun N =>\n      universalFactor * divisorFactor N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let excluded : ℕ → Finset (ℕ × ℕ × ℕ) := fun N =>\n      ((Finset.range N) ×ˢ ((Finset.range N) ×ˢ (Finset.range N))).filter\n        (fun (p, r, q) => p.Prime ∧ r.Prime ∧ q.Prime ∧ p + r * q = N ∧\n          (q : ℝ) ^ b < (r : ℝ) ∧ r ≤ q)\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        ((excluded N).card : ℝ) / denominator N ≤ (678273257 / 100000000 : ℝ) * Real.log (1 / b) + ε",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "证明 Wang 论文精修主界的排除半素数解析输入。固定指数 b=93241/125000，按原定义计数满足 p+rq=N、qᵇ<r≤q 的素数三元组，并按原 Chen 奇异因子归一化。保留精修系数 678273257/10⁸。",
+    "en": "Prove the excluded-semiprime analytic input to the refined Wang headline. At b=93241/125000, count the original prime triples p+rq=N with qᵇ<r≤q and normalize by the original Chen singular factor. Retain the refined coefficient 678273257/10⁸."
+  },
+  "brief": {
+    "zh": "固定上游 RefinedAnalyticBounds.excludedSemiprimes https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L60-L64 ，取 refinedExponent 及 refinedK，定义见 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L7-L11 。这个场景对应论文 0.745928 的精修声明。可利用排除半素数截断归约，只估计大乘积部分并保留原常数。用本项目固定 Lean/Mathlib 和 #print axioms 验证。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Prove the input RefinedAnalyticBounds.excludedSemiprimes at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L60-L64 instantiated with refinedExponent and refinedK from https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L7-L11 . This is the input to the refined 0.745928 result. The existing truncation reduction allows work on the large-product contribution with the original coefficient. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

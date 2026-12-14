@@ -1,0 +1,14 @@
+import Conjectures.Goldbach.PostgrhKloostermanWeilAndBilinearFkm.BilinearSaving
+
+theorem Conjectures.Goldbach.PostgrhKloostermanWeilAndBilinearFkm : (by
+  classical
+  exact (∀ (q : ℕ) [NeZero q] [Fact (Nat.Prime q)] (m n : ZMod q), (m ≠ 0 ∨ n ≠ 0) → let Kl : ZMod q → ZMod q → ℂ := fun u v => Finset.sum (Finset.univ.filter (fun x : ZMod q => x ≠ 0)) (fun x => Complex.exp ((((2 * Real.pi * (((u * x + v * x⁻¹).val : ℕ) : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I)); ‖Kl m n‖ ≤ 2 * Real.sqrt (q : ℝ)) ∧ (∀ (q : ℕ) [NeZero q] [Fact (Nat.Prime q)] (a u h₁ h₂ h₃ : ZMod q), a ≠ 0 → u ≠ 0 → let Kl : ZMod q → ZMod q → ℂ := fun m n => Finset.sum (Finset.univ.filter (fun x : ZMod q => x ≠ 0)) (fun x => Complex.exp ((((2 * Real.pi * (((m * x + n * x⁻¹).val : ℕ) : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I)); Finset.sum Finset.univ (fun r₁ : ZMod q => Finset.sum Finset.univ (fun r₂ : ZMod q => Finset.sum Finset.univ (fun r₃ : ZMod q => Complex.exp ((((2 * Real.pi * (((a * u * r₁ * r₂ * r₃ + h₁ * r₁ + h₂ * r₂ + h₃ * r₃).val : ℕ) : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I)))) = (q : ℂ) * Kl h₁ (-(a * u)⁻¹ * h₂ * h₃) + (if h₂ = 0 ∧ h₃ = 0 then (q : ℂ) ^ 2 else 0)) ∧ (∀ (q : ℕ) [NeZero q] [Fact (Nat.Prime q)] (F : ZMod q → ℂ) (m₂ m₂' : ZMod q), let E : ZMod q → ℂ := fun c => ((q : ℂ)⁻¹) * Finset.sum (Finset.univ.filter (fun b : ZMod q => b ≠ 0)) (fun b => F (b * m₂) * star (F (b * m₂')) * Complex.exp ((((-(2 * Real.pi * (((b * c).val : ℕ) : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I))); ((q : ℝ)⁻¹) * Finset.sum Finset.univ (fun c : ZMod q => ‖E c‖ ^ 2) = ((q : ℝ) ^ 2)⁻¹ * Finset.sum (Finset.univ.filter (fun b : ZMod q => b ≠ 0)) (fun b => ‖F (b * m₂)‖ ^ 2 * ‖F (b * m₂')‖ ^ 2)) ∧ (∀ δ : ℝ, 0 < δ → δ ≤ (1 : ℝ) / 4 → ∃ (η C : ℝ), 0 < η ∧ 0 < C ∧ ∀ (q : ℕ) [NeZero q] [Fact (Nat.Prime q)] (a : ZMod q) (M N : ℕ) (α β : ℕ → ℂ), a ≠ 0 → (q : ℝ) ^ ((1 : ℝ) / 4 + δ) ≤ (M : ℝ) → (q : ℝ) ^ ((1 : ℝ) / 4 + δ) ≤ (N : ℝ) → M ≤ q → N ≤ q → (q : ℝ) ^ ((3 : ℝ) / 4 + δ) ≤ (M : ℝ) * (N : ℝ) → (∀ m ∈ Finset.Icc 1 M, ‖α m‖ ≤ 1) → (∀ n ∈ Finset.Icc 1 N, ‖β n‖ ≤ 1) → let Kl : ZMod q → ZMod q → ℂ := fun u v => Finset.sum (Finset.univ.filter (fun x : ZMod q => x ≠ 0)) (fun x => Complex.exp ((((2 * Real.pi * (((u * x + v * x⁻¹).val : ℕ) : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I)); ‖Finset.sum (Finset.Icc 1 M) (fun m => Finset.sum (Finset.Icc 1 N) (fun n => α m * β n * Kl (a * (m : ZMod q) * (n : ZMod q)) 1))‖ ≤ C * (M : ℝ) * (N : ℝ) * (q : ℝ) ^ ((1 : ℝ) / 2 - η))) := by
+  classical
+  refine ⟨KloostermanProof.weilPart, KloostermanProof.collapsePart, KloostermanProof.parsevalPart, ?_⟩
+  intro δ hδ hδmax
+  obtain ⟨C,hC,H⟩ := KloostermanMoment.slice_uniform δ hδ hδmax
+  refine ⟨δ/16, C, by positivity, hC, ?_⟩
+  intro q _ _ a M N α β ha hM hN hMq hNq hprod hα hβ
+  dsimp only
+  simp_rw [← KloostermanProof.twoFrequency_eq_exp]
+  exact H q a M N α β ha hM hN hMq hNq hprod hα hβ

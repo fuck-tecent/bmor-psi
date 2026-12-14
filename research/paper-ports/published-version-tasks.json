@@ -1,0 +1,38 @@
+[
+  {
+    "id": "L-goldbach-port-linnik-weighted-nine-shift-second-moment",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/html/2611.38910v1#S1.SS3",
+    "statement": "by\n  classical\n  exact\n    let e : ℝ → ℂ := fun t => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I)\n    let cutoff : ℕ := 1208925207928610747318272\n    ∀ N : ℕ, cutoff < N → Even N →\n      let L := Nat.log 2 (N / 8)\n      let energy : ℝ := 3 * (N : ℝ) / 8\n      let primes := (Finset.range (N + 1)).filter Nat.Prime\n      let T : ℝ → ℂ := fun α =>\n        ∑ p ∈ primes,\n          (((Real.log (p : ℝ) * Real.sin (Real.pi * (p : ℝ) / (N : ℝ)) ^ 2 : ℝ) : ℂ) *\n            e ((p : ℝ) * α))\n      let G : ℝ → ℂ := fun α =>\n        ∑ j ∈ Finset.Icc 1 L, e (((2 : ℕ) ^ j : ℕ) * α)\n      let ε : ℝ :=\n        (2 * Real.pi ^ 2 / 3) * (3 / (16 * (L : ℝ)) + 9 / (2 * (L : ℝ) ^ 2)) +\n          2 * Real.log (N : ℝ) ^ 2 / (Real.pi * Real.sqrt (N : ℝ))\n      (∫ α in (0 : ℝ)..1, ‖T α * G α ^ 9‖ ^ 2) / (2 * energy * (L : ℝ) ^ 18) <\n        2 * (1 - ε) ^ 2",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "证明 Linnik 论文式 (1.10) 的二阶矩界。对每个严格超过 H₁₈ 的偶数 N，九项二次幂指数和与加权素数和的归一化二阶矩严格小于 2(1−εₙ)²。",
+      "en": "Prove the second-moment estimate (1.10) in the Linnik paper. For each even N strictly above H₁₈, the normalized second moment of the weighted prime exponential sum times the ninth power of the binary exponential sum is strictly less than 2(1−εₙ)²."
+    },
+    "brief": {
+      "zh": "研究级。按论文 (1.6)–(1.10) 使用原始正弦平方权、2E₂L¹⁸ 归一化、εₙ 和高区间端点。单位区间积分实现圆周平均，素数和在 p≤N 截断。可按第 4 节分解主弧、素数对筛和余项，或提交核验反例。已有 Lean 组装把高区间表示作为显式输入；本任务针对论文中产生该表示的更早解析界。使用固定 Lean 和 Mathlib，执行 #print axioms。禁止 sorry、admit、新公理和 native_decide。 [论文公式](https://arxiv.org/html/2611.38910v1#S1.SS3) · [第 4 节](https://arxiv.org/html/2611.38910v1#S4)",
+      "en": "Research-level. Preserve the sine-squared weight, 2E₂L¹⁸ normalization, εₙ, and the strict high-range endpoint from (1.6)–(1.10). The integral on [0,1] expresses the circle mean, and the prime sum is cut off at p≤N. Section 4 suggests a major-arc, prime-pair sieve, and remainder decomposition. An independently verified refutation is also eligible. The upstream Lean assembly takes the high-range representation as a hypothesis. This task concerns the earlier analytic bound used to derive it. Use the pinned Lean and Mathlib, audit with #print axioms, and use no sorry, admit, new axioms, or native_decide. [Paper statement](https://arxiv.org/html/2611.38910v1#S1.SS3) · [Section 4](https://arxiv.org/html/2611.38910v1#S4)"
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-refined-excluded-semiprime-upper",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let b : ℝ := 93241 / 125000\n    let primeDefect : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universalFactor : ℝ := ∏' p : ℕ, (1 - primeDefect p)\n    let divisorFactor : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let denominator : ℕ → ℝ := fun N =>\n      universalFactor * divisorFactor N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let excluded : ℕ → Finset (ℕ × ℕ × ℕ) := fun N =>\n      ((Finset.range N) ×ˢ ((Finset.range N) ×ˢ (Finset.range N))).filter\n        (fun (p, r, q) => p.Prime ∧ r.Prime ∧ q.Prime ∧ p + r * q = N ∧\n          (q : ℝ) ^ b < (r : ℝ) ∧ r ≤ q)\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        ((excluded N).card : ℝ) / denominator N ≤ (678273257 / 100000000 : ℝ) * Real.log (1 / b) + ε",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "证明 Wang 论文精修主界的排除半素数解析输入。固定指数 b=93241/125000，按原定义计数满足 p+rq=N、qᵇ<r≤q 的素数三元组，并按原 Chen 奇异因子归一化。保留精修系数 678273257/10⁸。",
+      "en": "Prove the excluded-semiprime analytic input to the refined Wang headline. At b=93241/125000, count the original prime triples p+rq=N with qᵇ<r≤q and normalize by the original Chen singular factor. Retain the refined coefficient 678273257/10⁸."
+    },
+    "brief": {
+      "zh": "固定上游 RefinedAnalyticBounds.excludedSemiprimes https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L60-L64 ，取 refinedExponent 及 refinedK，定义见 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L7-L11 。这个场景对应论文 0.745928 的精修声明。可利用排除半素数截断归约，只估计大乘积部分并保留原常数。用本项目固定 Lean/Mathlib 和 #print axioms 验证。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Prove the input RefinedAnalyticBounds.excludedSemiprimes at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L60-L64 instantiated with refinedExponent and refinedK from https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RefinedBound.lean#L7-L11 . This is the input to the refined 0.745928 result. The existing truncation reduction allows work on the large-product contribution with the original coefficient. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  }
+]

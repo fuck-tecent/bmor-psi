@@ -1,0 +1,16 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedBinCore.BuchstabSwitching.Sieve.OddSquarefreeBounds_OddHarmonic
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedBinCore.BuchstabSwitching.Sieve.OddSquarefreeBounds_SquarefreeCount
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedBinCore.BuchstabSwitching.Sieve.OddSquarefreeBounds_ThreePowOmega
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedBinCore.BuchstabSwitching.Sieve.OddSquarefreeBounds_InvTotient
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedBinCore.BuchstabSwitching.Sieve.OddSquarefreeBounds_JOddConvolution
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedBinCore.BuchstabSwitching.Sieve.OddSquarefreeBounds_JOddAsymptotic
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Copyright (c) Visio-Vanitas (Buchstab Switching).
+https://github.com/Visio-Vanitas/buchstab-switching
+Source BuchstabSwitching.Sieve.OddSquarefreeBounds (9cd39507d69a9b9029674950f834f6fdfc7be926).
+Adapted for Goldbach Proofs.
+-/
+
+

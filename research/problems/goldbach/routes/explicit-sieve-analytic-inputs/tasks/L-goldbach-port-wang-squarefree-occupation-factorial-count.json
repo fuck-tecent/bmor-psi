@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-squarefree-occupation-factorial-count",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let factorClass : ℕ → ℕ → Fin 5 := fun N q =>\n        if (q : ℝ) < (N : ℝ) ^ (31 / 200 : ℝ) then 0\n        else if (q : ℝ) < (N : ℝ) ^ (25 / 128 : ℝ) then 1\n        else if (q : ℝ) < (N : ℝ) ^ (29 / 125 : ℝ) then 2\n        else if (q : ℝ) < (N : ℝ) ^ (29 / 100 : ℝ) then 3\n        else 4\n    let factorClasses : ℕ → ℕ → List (Fin 5) := fun N m =>\n      m.primeFactorsList.map (factorClass N)\n    let occupation : ℕ → ℕ → List ℕ := fun N m =>\n      let c := factorClasses N m\n      [c.count 0, c.count 1, c.count 2, c.count 3, c.count 4]\n    let occupancyFactors : ℕ → ℕ → Fin 5 → List ℕ := fun N m i =>\n      m.primeFactorsList.filter (fun q => factorClass N q == i)\n    let arrangements : ℕ → ℕ → Finset (Fin 5 → List ℕ) := fun N m =>\n      Fintype.piFinset (fun i => (occupancyFactors N m i).permutations.toFinset)\n    let labelled : ℕ → ℕ → Finset (List ℕ) := fun N m =>\n      (arrangements N m).image (fun f => f 4 ++ f 3 ++ f 2 ++ f 1 ++ f 0)\n    show Prop from\n      ∀ N m : ℕ, Squarefree m → (labelled N m).card = ((occupation N m).map Nat.factorial).prod",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "证明平方自由余数在 Wang 高秩修正的五个固定因子区间中产生的带标签排列数，恰等于占用数阶乘的乘积。保留从区间 4 到区间 0 的拼接顺序。",
+    "en": "Prove the number of labelled arrangements of the prime factors of a squarefree remainder is exactly the product of the occupation factorials in Wang's five fixed bands, with concatenation from band 4 through band 0."
+  },
+  "brief": {
+    "zh": "移植上游已证引理 labelledOccupationFactors_card https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/OccupationMultiplicity.lean#L55。它是同一文件证明带标签修正计数重数公式所调用的引理。可用按区间再过滤恢复每个排列，证明拼接映射单射，再用平方自由性计算各排列数。遵守上游许可并注明出处。用本项目固定 Lean/Mathlib 和 #print axioms 核查。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port the upstream-proved labelledOccupationFactors_card https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/OccupationMultiplicity.lean#L55. The labelled correction cardinality theorem in the same file calls this result. Recover each arrangement by re-filtering by its band to show injectivity, then use squarefreeness to count each band's permutations. Follow upstream licensing and attribution. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

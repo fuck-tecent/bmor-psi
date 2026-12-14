@@ -1,0 +1,14 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.OddSquarefreeBounds.OddHarmonic
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.OddSquarefreeBounds.SquarefreeCount
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.OddSquarefreeBounds.ThreePowOmega
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.OddSquarefreeBounds.InvTotient
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.OddSquarefreeBounds.JOddConvolution
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.OddSquarefreeBounds.JOddAsymptotic
+
+/-
+Proof by Zhengwang Luo, Xidan Song and contributors to Buchstab Switching.
+https://github.com/Visio-Vanitas/buchstab-switching/blob/9cd39507d69a9b9029674950f834f6fdfc7be926/k2/BuchstabSwitching/Sieve/OddSquarefreeBounds.lean
+Directory layout and source formatting adapted for Goldbach Proofs.
+-/
+
+

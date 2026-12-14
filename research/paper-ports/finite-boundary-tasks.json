@@ -1,0 +1,74 @@
+[
+  {
+    "id": "L-goldbach-port-directed-dyadic-rational-log-bounds",
+    "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L89-L113",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ {input scale : ℕ}, 2 ^ scale ≤ input → ∀ terms : ℕ,\n      let logStep := fun (numerator denominator : ℕ) =>\n        if numerator = denominator then ((0 : ℚ), (0 : ℚ)) else\n          let y : ℚ := ((numerator : ℚ) - denominator) / (numerator + denominator)\n          let series := ∑ k ∈ Finset.range terms, (2 : ℚ) * (1 / (2 * k + 1)) * y ^ (2 * k + 1)\n          (series, series + 2 / (2 * terms + 1) * y ^ (2 * terms + 1) / (1 - y ^ 2))\n      let logTwo := logStep 2 1\n      let remainder := logStep input (2 ^ scale)\n      let interval := ((scale : ℚ) * logTwo.1 + remainder.1, (scale : ℚ) * logTwo.2 + remainder.2)\n      (interval.1 : ℝ) ≤ Real.log (input : ℝ) ∧ Real.log (input : ℝ) ≤ (interval.2 : ℝ)",
+    "plain_statement": {
+      "zh": "用二进制分解及有理对数级数，对正整数的对数给出双侧有理包络。",
+      "en": "Certify a two-sided rational enclosure for the logarithm of a positive integer using dyadic reduction and rational logarithm steps."
+    },
+    "brief": {
+      "zh": "中等。对 log 2 与 log(input/2^scale) 分别应用已发布的有理对数步，利用对数恒等式合并两侧界。保留原始的唯一尺度条件 2^scale≤input，允许零截断项及等号。上游用这一组合界核验 42.83<log(4·10^18)。\n出处 [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [固定版本声明](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L89-L113) · [对数步引理](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L50-L62) · [交接点调用](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L48-L63)。\n编译并运行 `#print axioms`，不得使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. Apply the published rational log-step bound to log 2 and log(input/2^scale), then combine the bounds using the logarithm identity. Retain the sole scale condition 2^scale≤input and allow equality and zero terms. The upstream handoff uses the resulting integer-logarithm enclosure at 4·10^18.\nSources [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [pinned declaration](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L89-L113) · [log-step lemma](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L50-L62) · [handoff consumer](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L48-L63).\nCompile and audit with `#print axioms`. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-chen-binary-cutoff-log-bound",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean",
+    "statement": "(42.83 : ℝ) < Real.log (4000000000000000000 : ℝ)",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "严格证明 42.83 小于 4×10¹⁸ 的自然对数。该数值界把有限二元哥德巴赫验证上界接到 Chen 筛的对数区间。",
+      "en": "Prove that 42.83 is strictly less than the natural logarithm of 4×10¹⁸. This certificate connects the finite binary verification cutoff to the logarithmic Chen sieve range."
+    },
+    "brief": {
+      "zh": "入门。参考原证明的有理数对数下界，将 4×10¹⁸ 按 2⁶¹ 缩放并取 8 项，用 Lean 的有理数计算验证严格下界。这个结论结合对数单调性给出筛法入口。保留严格不等式和原始常数，用固定 Lean 与 Mathlib 编译并运行 #print axioms。禁止 sorry、admit、新公理和 native_decide。\n[固定源码](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L49-L67) · [衔接用例](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L80-L95)",
+      "en": "Introductory. The source rescales 4×10¹⁸ by 2⁶¹ and uses eight terms of a directed rational logarithm bound. Certify the strict rational comparison in Lean. Logarithm monotonicity transfers the result to the sieve range. Preserve the strict bound and original constants, compile with the pinned Lean and Mathlib, and audit with #print axioms. Do not use sorry, admit, new axioms or native_decide.\n[Pinned source](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L49-L67) · [Handoff use](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L80-L95)"
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-correction-grid-occupation-enumeration",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let compositions : ℕ → ℕ → List (List ℕ) := fun total width =>\n        (Nat.rec (motive := fun _ => ℕ → List (List ℕ))\n          (fun t => if t = 0 then [[]] else [])\n          (fun _ prev t => (List.range (t + 1)).flatMap (fun k => (prev (t - k)).map (k :: ·)))\n          width) total\n    let cases : List (ℕ × List ℕ) :=\n      (List.range 9).flatMap (fun k => (compositions (k + 3) 5).map (k + 3, ·))\n    show Prop from\n      (∀ (rank : ℕ) (v : List ℕ),\n        (rank, v) ∈ cases ↔ 3 ≤ rank ∧ rank ≤ 11 ∧ v.length = 5 ∧ v.sum = rank) ∧ cases.Nodup",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "证明 Wang 高秩修正清单恰好枚举秩 3 至 11 的五部分占用向量，且每项仅出现一次。保留上游递归枚举，以便复用有限清单和求和归约。",
+      "en": "Prove Wang's high-rank correction grid enumerates exactly the five-part occupation vectors of ranks three through eleven, each once. Retain the original recursive enumerator for downstream finite sums."
+    },
+    "brief": {
+      "zh": "移植上游 correctionGridCases_mem 和 correctionGridCases_nodup https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/ExactGridOccupations.lean#L129-L159。归约在 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L52 用覆盖定理确认余数所属项，并在 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L135 用无重复性质将列表求和转成有限集求和。可按向量长度归纳，区分不同首元素的递归分支。遵守上游许可及署名要求。用项目固定 Lean/Mathlib 和 #print axioms 验证。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port the upstream-proved correctionGridCases_mem and correctionGridCases_nodup at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/ExactGridOccupations.lean#L129-L159. The reduction at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L52 uses coverage to locate a remainder's case, and https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/CorrectionCounting.lean#L135 uses no duplicates to change a list sum into a finset sum. Induct on vector length and distinguish recursive branches by their first entry. Follow upstream licensing and attribution. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-binary-polynomial-frobenius-odd-product",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    let evenPart := fun F : Polynomial (ZMod 2) =>\n      ∑ i ∈ Finset.range (F.natDegree + 1), Polynomial.monomial i (F.coeff (2 * i))\n    let oddPart := fun F : Polynomial (ZMod 2) =>\n      ∑ i ∈ Finset.range (F.natDegree + 1), Polynomial.monomial i (F.coeff (2 * i + 1))\n    ∀ A B : Polynomial (ZMod 2),\n      oddPart (A * B) = evenPart A * oddPart B + oddPart A * evenPart B",
+    "plain_statement": {
+      "zh": "二元多项式乘积的奇 Frobenius 坐标。乘积的奇次系数提取多项式，等于两个因子的偶、奇坐标交叉乘积之和。",
+      "en": "Odd Frobenius coordinate of a binary polynomial product. The odd-coefficient component of the product is the sum of the two cross-products of even and odd components."
+    },
+    "brief": {
+      "zh": "移植上游 split1_mul_zmod2。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28b1DilatedLocalEngine.lean#L150 。题面内联 Part5 的 split0 与 split1。可将两因子展开成平方与 X 倍平方，再利用 Frobenius 分解唯一性比较奇坐标。上游在 chiDilSingleP_eq_undilated_mul_quad 中用它化简平方伸缩后的局部相位。保留二元系数域与任意多项式的范围，按上游 Apache 2.0 许可注明署名，用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、额外公理和 native_decide。",
+      "en": "Port split1_mul_zmod2. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28b1DilatedLocalEngine.lean#L150. The statement unfolds Part5 split0 and split1. Expand both factors into a square plus X times a square, then compare odd coordinates using uniqueness. The source uses this identity in chiDilSingleP_eq_undilated_mul_quad to simplify the local phase after square dilation. Retain the binary coefficient field and arbitrary polynomial inputs. Follow the upstream Apache 2.0 notice and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  }
+]

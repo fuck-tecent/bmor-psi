@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-char-two-shifted-prime-degree-band-density",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2] (d a b : ℕ) (v : Polynomial K),\n      v.natDegree < d → 1 ≤ a →\n        let q : ℝ := (Fintype.card K : ℝ)\n        let M := {f : Polynomial K // f.Monic ∧ f.natDegree = d}\n        let support := fun f : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n        (Nat.card {f : M // ∃ P ∈ support (f.1 + v), a ≤ P.natDegree ∧ P.natDegree ≤ b} : ℝ) /\n          q ^ d ≤ ((b + 1 - a : ℕ) : ℝ) / (a : ℝ)",
+  "plain_statement": {
+    "zh": "移位首一多项式含指定次数区间素因子的密度界。闭区间 [a,b] 内出现素因子的比例至多为自然数差 b+1−a 除以 a。",
+    "en": "Prime-degree band density for shifted monic polynomials. The fraction containing a prime divisor of degree in [a,b] is at most the natural-number difference (b+1−a) divided by a."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part29c1.card_monicDegK_exists_prime_band_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L934 。平移保持首一族。按素因子次数取并集界，以固定素多项式的倍数比例与该次数的素多项式个数配对。主证明用它分别删除顶部和中部次数带。 题面用相同筛选谓词的子类型 Nat.card 表示上游 Finset.filter 的基数。保留原始假设、常数及端点，在项目指定 Lean 模块提交。遵循上游许可与署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Char2Chowla.Part29c1.card_monicDegK_exists_prime_band_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L934. Translation preserves the monic family. Take a union bound by prime degree and combine the density of multiples of a fixed prime with the count of primes of that degree. The main proof removes two separate degree bands with this estimate. The statement expresses the upstream filtered Finset cardinality using Nat.card of the subtype with the same predicate. Keep the source hypotheses, constants and endpoints and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "L-goldbach-b22-moebius-log-saving-input",
+  "plain_statement": {
+    "zh": "普通 Möbius 部分和的任意对数幂节省",
+    "en": "Arbitrary logarithmic saving for ordinary Möbius partial sums"
+  },
+  "brief": {
+    "zh": "已知的无条件部分和界，用于 B22 两个主特征的原权抵消。",
+    "en": "The known unconditional partial-sum bound used for cancellation in the two principal-character inputs of B22."
+  },
+  "statement": "∀ K : ℕ, ∀ᶠ t : ℕ in Filter.atTop, |∑ r ∈ Finset.Icc 1 t, ((ArithmeticFunction.moebius r : ℤ) : ℝ)| ≤ (t : ℝ) / Real.log (t : ℝ) ^ K",
+  "depends_on": [
+    "L-goldbach-b22-zeta-zero-free-bounds-input"
+  ],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/751d3ad6a9256860add62082d81b7a4b498bbb8d/lean/Migrated/lixiang90/AnalyticNumberTheory-Lean/AnalyticNumberTheory/RiemannZeta/MertensCancellation.lean",
+  "program": "correlation",
+  "parallel": false,
+  "assumptions": [],
+  "role": "lemma"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-chen-binary-cutoff-log-bound",
+  "program": "foundation",
+  "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean",
+  "statement": "(42.83 : ℝ) < Real.log (4000000000000000000 : ℝ)",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "严格证明 42.83 小于 4×10¹⁸ 的自然对数。该数值界把有限二元哥德巴赫验证上界接到 Chen 筛的对数区间。",
+    "en": "Prove that 42.83 is strictly less than the natural logarithm of 4×10¹⁸. This certificate connects the finite binary verification cutoff to the logarithmic Chen sieve range."
+  },
+  "brief": {
+    "zh": "入门。参考原证明的有理数对数下界，将 4×10¹⁸ 按 2⁶¹ 缩放并取 8 项，用 Lean 的有理数计算验证严格下界。这个结论结合对数单调性给出筛法入口。保留严格不等式和原始常数，用固定 Lean 与 Mathlib 编译并运行 #print axioms。禁止 sorry、admit、新公理和 native_decide。\n[固定源码](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L49-L67) · [衔接用例](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L80-L95)",
+    "en": "Introductory. The source rescales 4×10¹⁸ by 2⁶¹ and uses eight terms of a directed rational logarithm bound. Certify the strict rational comparison in Lean. Logarithm monotonicity transfers the result to the sieve range. Preserve the strict bound and original constants, compile with the pinned Lean and Mathlib, and audit with #print axioms. Do not use sorry, admit, new axioms or native_decide.\n[Pinned source](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L49-L67) · [Handoff use](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L80-L95)"
+  },
+  "parallel": true,
+  "role": "lemma"
+}

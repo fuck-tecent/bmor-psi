@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "problem": "goldbach",
+  "base_revision": "8562db8abed730b591036e7cbf2a31aa0e3afaca",
+  "request_id": "b22-separated-dyadic-exceptional-saving",
+  "parent": {
+    "id": "L-goldbach-b22-separated-short-factor-residual",
+    "statement_sha256": "0dd0bd7c6df0431513ce2f7115bbe6834f1bf71692248dfa3d8bb4c1b79ff854"
+  },
+  "motivation": {
+    "zh": "把逐偶数估计限制到均方界给出的显式大值集合。",
+    "en": "Restrict the pointwise bound to the explicit large-value set controlled by the mean square."
+  },
+  "tasks": [
+    {
+      "id": "L-goldbach-b22-separated-dyadic-exceptional-saving",
+      "plain_statement": {
+        "zh": "B22 异尺度大值偶数的逐目标节省",
+        "en": "B22 separated pointwise saving on large-value even targets"
+      },
+      "brief": {
+        "zh": "在足够大的二进区间 [X,2X] 内，只对原异尺度系数已经达到 X/(1+log X) 的偶数证明统一的逐目标节省。",
+        "en": "In sufficiently large dyadic intervals [X,2X], obtain uniform pointwise saving on the even targets whose frozen separated coefficient reaches X/(1+log X)."
+      },
+      "statement": "by\n  classical\n  exact\n    let E := fun t : ℝ => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I)\n    let U := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 16 : ℝ)⌋₊\n    let B₁ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 4 : ℝ)⌋₊\n    let B₂ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 3 : ℝ)⌋₊\n    let B₃ := fun n : ℕ => ⌊(n : ℝ) ^ (2 / 3 : ℝ)⌋₊\n    let H : ℕ → ℕ := fun n => 256 * B₂ n * (Nat.log 2 (n + 2)) ^ 2\n    let W := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ q ≤ B₂ n ∧ a ≤ q ∧\n      Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (H n : ℝ) / ((q : ℝ) * (n : ℝ))}\n    let Λ := fun k : ℕ => ArithmeticFunction.vonMangoldt k\n    let μ := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ)\n    let A := fun (n lo hi : ℕ) => (Finset.range (n + 1)).sigma fun m =>\n      (m.divisors.filter (fun a => lo < a ∧ a ≤ hi ∧ U n < m / a)).sigma fun a =>\n        a.divisors.filter fun d => d ≤ U n\n    let I := fun (n : ℕ) (h : ℤ) =>\n      intervalIntegral (fun t => (W n)ᶜ.indicator (fun x => E ((h : ℝ) * x)) t)\n        (0 : ℝ) 1 MeasureTheory.volume\n    let weight := fun (r : Σ _ : ℕ, Σ _ : ℕ, ℕ) => -μ r.2.2 * Λ (r.1 / r.2.1)\n    let selected := fun (n : ℕ) (r t : Σ _ : ℕ, Σ _ : ℕ, ℕ) => (max r.2.1 t.2.1 : ℝ) ≤ Real.exp ((1 + Real.log n) ^ (3 / 50 : ℝ)) * (min r.2.1 t.2.1 : ℝ)\n    let F := fun n : ℕ =>\n      ∑ r ∈ A n (B₁ n) (B₂ n), ∑ t ∈ A n (B₁ n) (B₂ n),\n        if ¬ selected n r t then\n          (weight r : ℂ) * (weight t : ℂ) * I n ((r.1 : ℤ) + t.1 - n)\n        else 0\n    let bad := fun X : ℕ =>\n      ((Finset.Icc X (2 * X)).filter Even).filter fun n =>\n        (X : ℝ) / (1 + Real.log (X : ℝ)) ≤ ‖F n‖\n    ∀ e : ℝ, 0 < e → ∃ X₀ : ℕ, ∀ k n : ℕ, X₀ ≤ 2 ^ k →\n      n ∈ bad (2 ^ k) → ‖F n‖ ≤ e * (n : ℝ)",
+      "depends_on": [],
+      "source": "https://www.goldbach.tech/?lemma=L-goldbach-b22-separated-short-factor-residual",
+      "program": "correlation",
+      "parallel": true,
+      "assumptions": [],
+      "route": "frontier-type2-dyadic-matrix"
+    },
+    {
+      "id": "L-goldbach-b22-separated-dyadic-exceptional-recovery",
+      "plain_statement": {
+        "zh": "从二进例外集合接回 B22 异尺度题",
+        "en": "Recover the frozen B22 separated task from dyadic exceptions"
+      },
+      "brief": {
+        "zh": "每个充分大的偶数都有一个包含它的二进区间，低于指定阈值的目标已有所需节省。",
+        "en": "Each sufficiently large even target lies in a dyadic interval. Below the indicated threshold the required saving is automatic."
+      },
+      "statement": "(by\n  classical\n  exact\n    let E := fun t : ℝ => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I)\n    let U := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 16 : ℝ)⌋₊\n    let B₁ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 4 : ℝ)⌋₊\n    let B₂ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 3 : ℝ)⌋₊\n    let B₃ := fun n : ℕ => ⌊(n : ℝ) ^ (2 / 3 : ℝ)⌋₊\n    let H : ℕ → ℕ := fun n => 256 * B₂ n * (Nat.log 2 (n + 2)) ^ 2\n    let W := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ q ≤ B₂ n ∧ a ≤ q ∧\n      Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (H n : ℝ) / ((q : ℝ) * (n : ℝ))}\n    let Λ := fun k : ℕ => ArithmeticFunction.vonMangoldt k\n    let μ := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ)\n    let A := fun (n lo hi : ℕ) => (Finset.range (n + 1)).sigma fun m =>\n      (m.divisors.filter (fun a => lo < a ∧ a ≤ hi ∧ U n < m / a)).sigma fun a =>\n        a.divisors.filter fun d => d ≤ U n\n    let I := fun (n : ℕ) (h : ℤ) =>\n      intervalIntegral (fun t => (W n)ᶜ.indicator (fun x => E ((h : ℝ) * x)) t)\n        (0 : ℝ) 1 MeasureTheory.volume\n    let weight := fun (r : Σ _ : ℕ, Σ _ : ℕ, ℕ) => -μ r.2.2 * Λ (r.1 / r.2.1)\n    let selected := fun (n : ℕ) (r t : Σ _ : ℕ, Σ _ : ℕ, ℕ) => (max r.2.1 t.2.1 : ℝ) ≤ Real.exp ((1 + Real.log n) ^ (3 / 50 : ℝ)) * (min r.2.1 t.2.1 : ℝ)\n    let F := fun n : ℕ =>\n      ∑ r ∈ A n (B₁ n) (B₂ n), ∑ t ∈ A n (B₁ n) (B₂ n),\n        if ¬ selected n r t then\n          (weight r : ℂ) * (weight t : ℂ) * I n ((r.1 : ℤ) + t.1 - n)\n        else 0\n    let bad := fun X : ℕ =>\n      ((Finset.Icc X (2 * X)).filter Even).filter fun n =>\n        (X : ℝ) / (1 + Real.log (X : ℝ)) ≤ ‖F n‖\n    ∀ e : ℝ, 0 < e → ∃ X₀ : ℕ, ∀ k n : ℕ, X₀ ≤ 2 ^ k →\n      n ∈ bad (2 ^ k) → ‖F n‖ ≤ e * (n : ℝ)) → (by\n  classical\n  exact\n    let E := fun t : ℝ => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I)\n    let U := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 16 : ℝ)⌋₊\n    let B₁ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 4 : ℝ)⌋₊\n    let B₂ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 3 : ℝ)⌋₊\n    let B₃ := fun n : ℕ => ⌊(n : ℝ) ^ (2 / 3 : ℝ)⌋₊\n    let H : ℕ → ℕ := fun n => 256 * B₂ n * (Nat.log 2 (n + 2)) ^ 2\n    let W := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ q ≤ B₂ n ∧ a ≤ q ∧\n      Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (H n : ℝ) / ((q : ℝ) * (n : ℝ))}\n    let Λ := fun k : ℕ => ArithmeticFunction.vonMangoldt k\n    let μ := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ)\n    let A := fun (n lo hi : ℕ) => (Finset.range (n + 1)).sigma fun m =>\n      (m.divisors.filter (fun a => lo < a ∧ a ≤ hi ∧ U n < m / a)).sigma fun a =>\n        a.divisors.filter fun d => d ≤ U n\n    let I := fun (n : ℕ) (h : ℤ) =>\n      intervalIntegral (fun t => (W n)ᶜ.indicator (fun x => E ((h : ℝ) * x)) t)\n        (0 : ℝ) 1 MeasureTheory.volume\n    let weight := fun (r : Σ _ : ℕ, Σ _ : ℕ, ℕ) => -μ r.2.2 * Λ (r.1 / r.2.1)\n    let selected := fun (n : ℕ) (r t : Σ _ : ℕ, Σ _ : ℕ, ℕ) => (max r.2.1 t.2.1 : ℝ) ≤ Real.exp ((1 + Real.log n) ^ (3 / 50 : ℝ)) * (min r.2.1 t.2.1 : ℝ)\n    let F := fun n : ℕ =>\n      ∑ r ∈ A n (B₁ n) (B₂ n), ∑ t ∈ A n (B₁ n) (B₂ n),\n        if ¬ selected n r t then\n          (weight r : ℂ) * (weight t : ℂ) * I n ((r.1 : ℤ) + t.1 - n)\n        else 0\n    ∀ e : ℝ, 0 < e → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → Even n →\n      ‖F n‖ ≤ e * (n : ℝ))",
+      "depends_on": [],
+      "source": "https://www.goldbach.tech/?lemma=L-goldbach-b22-separated-short-factor-residual",
+      "program": "correlation",
+      "parallel": true,
+      "assumptions": [],
+      "route": "frontier-type2-dyadic-matrix"
+    }
+  ],
+  "links": [
+    {
+      "kind": "sufficient_reduction",
+      "inputs": [
+        "L-goldbach-b22-separated-dyadic-exceptional-saving"
+      ],
+      "output": "L-goldbach-b22-separated-short-factor-residual",
+      "bridge": "L-goldbach-b22-separated-dyadic-exceptional-recovery",
+      "explanation": {
+        "zh": "每个充分大的偶数都有一个包含它的二进区间，低于指定阈值的目标已有所需节省。",
+        "en": "Each sufficiently large even target lies in a dyadic interval. Below the indicated threshold the required saving is automatic."
+      }
+    }
+  ],
+  "route_note": {
+    "zh": "把逐偶数估计限制到均方界给出的显式大值集合。",
+    "en": "Restrict the pointwise bound to the explicit large-value set controlled by the mean square."
+  }
+}

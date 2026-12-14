@@ -1,0 +1,11 @@
+{
+  "id": "beal-theorems-and-closures",
+  "title": {
+    "zh": "Beal 相关定理与特定指数族",
+    "en": "Beal theorems and specific signatures"
+  },
+  "description": {
+    "zh": "核对广义 Fermat 方程的算术输入，证明 (5,5,p) 的预筛素数下密度。",
+    "en": "Verify arithmetic inputs for generalized Fermat equations and the lower density of prescreened primes for (5,5,p)."
+  }
+}

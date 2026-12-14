@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-char-two-shifted-squarefull-degree-tail",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2] (d hstar : ℕ) (v : Polynomial K),\n      v.natDegree < d →\n        let q : ℝ := (Fintype.card K : ℝ)\n        let M := {f : Polynomial K // f.Monic ∧ f.natDegree = d}\n        let support := fun f : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n        let mult := fun f P : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).count P\n        let squarefull := fun f : Polynomial K =>\n          ∏ P ∈ (support f).filter (fun P => 2 ≤ mult f P), P ^ mult f P\n        (Nat.card {f : M // hstar < (squarefull (f.1 + v)).natDegree} : ℝ) /\n          q ^ d ≤ (1 - q ^ (-(1 / 2 : ℝ)))⁻¹ ^ 2 * q ^ (-(hstar : ℝ) / 2)",
+  "plain_statement": {
+    "zh": "移位首一多项式的重复素因子部分次数尾界。取所有重数至少为 2 的素因子，保留各自全部重数，并控制其乘积次数大于 hstar 的比例。",
+    "en": "Squarefull-degree tail for shifted monic polynomials. Keep all multiplicities of primes occurring at least twice and bound the fraction where their product has degree above hstar."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part29c1.card_monicDegK_sqfull_shift_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L971 。展开上游平方饱满部分的有限乘积。先以平移双射回到未移位的首一族，再估计大平方饱满因子。这个尾界控制主证明中重复素因子造成的异常行与列。 题面用相同筛选谓词的子类型 Nat.card 表示上游 Finset.filter 的基数。保留原始假设、常数及端点，在项目指定 Lean 模块提交。遵循上游许可与署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Char2Chowla.Part29c1.card_monicDegK_sqfull_shift_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L971. Unfold the upstream squarefull product. Translate back to the unshifted monic family before bounding large squarefull divisors. This controls exceptional rows and columns due to repeated factors. The statement expresses the upstream filtered Finset cardinality using Nat.card of the subtype with the same predicate. Keep the source hypotheses, constants and endpoints and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

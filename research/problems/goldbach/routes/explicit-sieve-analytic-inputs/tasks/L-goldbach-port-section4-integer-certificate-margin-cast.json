@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-section4-integer-certificate-margin-cast",
+  "source": "https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Certificate.lean#L58-L74",
+  "program": "foundation",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (ordinary principal character endpoint : ℤ) (scale : ℕ),\n      0 < scale → 0 < ordinary - principal - character - endpoint →\n      0 < (ordinary : ℝ) / scale - (principal : ℝ) / scale -\n        (character : ℝ) / scale - (endpoint : ℝ) / scale",
+  "plain_statement": {
+    "zh": "把表中以整数计算的四项严格正余量转换为同一正尺度下的实数严格正余量。",
+    "en": "Convert a strictly positive integer margin between the four printed terms into a strictly positive real margin in one common positive scale."
+  },
+  "brief": {
+    "zh": "基础。保留四个项的整数符号和相同的正尺度，用整数嵌入实数及除法保序。第 4 节的具体组装从 2,019 行证书选定一行后调用此引理得到实数余量；表值控制实际筛和仍需解析估计。\n出处 [Zenodo 24603388](https://zenodo.org/records/24603388) · [固定版本声明](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Certificate.lean#L58-L74) · [具体调用](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Concrete.lean#L86-L106)。\n使用固定 Lean 与 Mathlib 编译，以 `#print axioms` 核验。不得使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+    "en": "Foundational. Use the integer-to-real cast and positivity of division by the common scale. The concrete Section 4 assembly calls this lemma after choosing a row from the 2,019-cell certificate. Actual analytic sieve bounds remain separate inputs.\nSources [Zenodo 24603388](https://zenodo.org/records/24603388) · [pinned Lean](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Certificate.lean#L58-L74) · [concrete consumer](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Concrete.lean#L86-L106).\nCompile with pinned Lean and Mathlib, audit with `#print axioms`, and do not use `sorry`, `admit`, new axioms or `native_decide`."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-sieve-s4-s5-s6-single-mark-upper-premises",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let interval : ℕ → ℕ → ℝ → ℝ → Finset ℕ := fun N m a b =>\n      m.primeFactors.filter (fun q => (N : ℝ) ^ a ≤ (q : ℝ) ∧ (q : ℝ) < (N : ℝ) ^ b)\n    let normalizedSieve : ℝ → ℝ → ℕ → ℝ := fun a b N =>\n      (∑ p ∈ Finset.range N,\n        @ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n          (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n            (Classical.propDecidable (hasSurvived N (N - p))))\n          ((interval N (N - p) a b).card : ℝ) 0) / H N\n    let upper : ℝ → ℝ → ℝ → Prop := fun a b c =>\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N → normalizedSieve a b N ≤ c + ε\n    show Prop from\n      upper (25 / 128) (1 / 4) (3259340659879813 / 1000000000000000) ∧\n      upper (1 / 4) (57 / 224) (272399240070581 / 1000000000000000) ∧\n      upper (57 / 224) (29 / 100) (459350772621713 / 200000000000000)",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "证明 Wang 符号筛中 S₄、S₅、S₆ 三个相邻半开区间的单标记渐近上界。统一使用原始筛除条件和归一化，分别保留每条上界的精确常数。",
+    "en": "Prove the exact S₄, S₅ and S₆ asymptotic upper bounds for single sieve marks in three adjacent half-open bands. Use the common original sifting predicate and normalization with the specified coefficient for each band."
+  },
+  "brief": {
+    "zh": "本题拆出上游 weightedLower_of_sieveBounds 的三条上界输入 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L264-L266，有理端点见 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L50-L52。可先证明统一的单标记上界接口，再对三个区间分别核对常数。证明需连接到实际筛计数。使用本项目固定 Lean/Mathlib 及 #print axioms 核查。禁止 sorry、admit、自设公理和 native_decide。 这三条是符号筛权下界总装的三项输入，父任务链接 https://www.goldbach.tech/?lemma=L-goldbach-port-wang-signed-weight-asymptotic-premise。",
+    "en": "Prove these three inputs to weightedLower_of_sieveBounds https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L264-L266, with exact rational coefficients from https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L50-L52. Use a common single-mark upper bound argument and check the three coefficient instances against the actual sieve count. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide. These three estimates feed the signed sieve-weight assembly https://www.goldbach.tech/?lemma=L-goldbach-port-wang-signed-weight-asymptotic-premise."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

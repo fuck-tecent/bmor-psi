@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-sieve-s2-second-cutoff-base-lower",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let interval : ℕ → ℕ → ℝ → ℝ → Finset ℕ := fun N m a b =>\n      m.primeFactors.filter (fun q => (N : ℝ) ^ a ≤ (q : ℝ) ∧ (q : ℝ) < (N : ℝ) ^ b)\n    let survivedAt : ℕ → ℕ → ℝ → Prop := fun N m t =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ t → ¬ q ∣ m\n    let normalized := fun (weight : ℕ → ℕ → ℝ) (N : ℕ) =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n        (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n          (Classical.propDecidable (hasSurvived N (N - p))))\n        (weight N (N - p)) 0)) / H N\n    let lower := fun (a : ℝ) (f : ℕ → ℝ) =>\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N → a - ε ≤ f N\n    let upper := fun (a : ℝ) (f : ℕ → ℝ) =>\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N → f N ≤ a + ε\n    show Prop from\n      lower (215509262438483 / 31000000000000)\n        (normalized fun N m => @ite ℝ (survivedAt N m (31 / 200))\n          (Classical.propDecidable _) 1 0)",
+  "depends_on": [],
+  "imports": [],
+  "plain_statement": {
+    "zh": "Wang 符号筛 S2 的第二截止基础计数下界",
+    "en": "Wang signed-sieve S2 lower bound at the second cutoff"
+  },
+  "brief": {
+    "zh": "固定上游前提 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L262 。将原始候选素数的补数从第一层筛传递到指数 31/200 的第二层筛。证明按 H(N) 归一化后的原始有理下端点。 这是待证的解析输入。保留计数对象、最终偶数范围和原归一化，不接受额外假设。用 Lean 4.36.0、固定 Mathlib 和 #print axioms 验收，禁止占位及新公理。",
+    "en": "Fixed upstream premise https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L262. Pass the original prime complements through the second sieve cutoff with exponent 31/200 and keep the exact rational lower bound after division by H(N). This is an outstanding analytic input. Preserve the count, the eventual even domain and the normalization. Submit a proof or separately marked formal refutation with Lean 4.36.0, locked Mathlib and #print axioms."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

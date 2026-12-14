@@ -1,0 +1,200 @@
+[
+  {
+    "id": "L-goldbach-port-linnik-fouradic-laplace-analytic-premise",
+    "desk": "goldbach",
+    "route": "linnik-all-range",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2611.38910",
+    "statement": "by\n  classical\n  exact\n    let grh : Prop :=\n        ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),\n          1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0\n    let goldbach : ℕ → Prop := fun N =>\n      Even N ∧ ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ N = p + q\n    let exceptional : ℝ → ℕ := fun X =>\n      ((Finset.range (Nat.floor X + 1)).filter\n        (fun N => 4 ≤ N ∧ Even N ∧ ¬ goldbach N)).card\n    show Prop from grh →\n      ∀ Y : ℝ, ((4 * 10 ^ 18 : ℕ) : ℝ) ≤ Y →\n        (exceptional Y : ℝ) - (exceptional (Y / 4) : ℝ) ≤\n          (777 / 100 : ℝ) * Real.sqrt Y * (Real.log Y) ^ 3",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "Linnik 论文定理 1A 的四倍区间解析前提。以原 Dirichlet L 函数无零假设为前提，证明每段 (Y/4,Y] 的二元 Goldbach 例外数满足系数 777/100 的显式上界。",
+      "en": "Analytic premise for Theorem 1A. Under the original Dirichlet L-function nonvanishing hypothesis, prove the binary Goldbach exceptional-count increment on every four-adic shell is bounded with coefficient 777/100."
+    },
+    "brief": {
+      "zh": "固定上游显式解析前提 https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/External/Premises.lean#L19 ，对应 OnePlusOne.External.FouradicLaplaceCirclePremise。上游主结论将此命题作为前提。本题提交这个前提本身的形式化证明，保留全部阈值、常数及原假设。按本项目固定 Lean/Mathlib 编译并用 #print axioms 检查；禁止 sorry、admit、自设公理和 native_decide。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Pinned external analytic premise https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/External/Premises.lean#L19 (OnePlusOne.External.FouradicLaplaceCirclePremise). The upstream main result takes it as an input. Submit a formal proof of this input itself, preserving original thresholds, constants, and hypotheses. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  },
+  {
+    "id": "L-goldbach-port-linnik-eighteen-above-bridge-analytic-premise",
+    "desk": "goldbach",
+    "route": "linnik-all-range",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2611.38910",
+    "statement": "by\n  classical\n  exact\n    let grh : Prop :=\n        ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),\n          1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0\n    show Prop from grh →\n      ∀ N : ℕ, ((2 ^ 19 - 2) * 2 ^ 61 + 4 * 10 ^ 18) < N → Even N →\n        ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ ∃ ks : List ℕ,\n          ks.length = 18 ∧ (∀ k ∈ ks, 1 ≤ k) ∧ N = p + q + (ks.map (2 ^ ·)).sum",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "Linnik 论文定理 3 的高区间解析前提。以原 Dirichlet L 函数无零假设为前提，证明严格大于二进制桥上端点的每个偶数恰可表示为两个素数加 18 个指数为正的二幂。",
+      "en": "High-range analytic premise for Theorem 3. Under the original Dirichlet L-function nonvanishing hypothesis, represent every even integer strictly above the binary bridge as two primes plus exactly eighteen positive-exponent powers of two."
+    },
+    "brief": {
+      "zh": "固定上游显式解析前提 https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/External/Premises.lean#L44 ，对应 OnePlusOne.External.LinnikCircleAboveBridgePremise。上游主结论将此命题作为前提。本题提交这个前提本身的形式化证明，保留全部阈值、常数及原假设。按本项目固定 Lean/Mathlib 编译并用 #print axioms 检查；禁止 sorry、admit、自设公理和 native_decide。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Pinned external analytic premise https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/External/Premises.lean#L44 (OnePlusOne.External.LinnikCircleAboveBridgePremise). The upstream main result takes it as an input. Submit a formal proof of this input itself, preserving original thresholds, constants, and hypotheses. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-excluded-semiprime-asymptotic-premise",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let b : ℝ := 37301 / 50000\n    let primeDefect : ℕ → ℝ := fun p =>\n      if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universalFactor : ℝ := ∏' p : ℕ, (1 - primeDefect p)\n    let divisorFactor : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let denominator : ℕ → ℝ := fun N =>\n      universalFactor * divisorFactor N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let excluded : ℕ → Finset (ℕ × ℕ × ℕ) := fun N =>\n      ((Finset.range N) ×ˢ ((Finset.range N) ×ˢ (Finset.range N))).filter\n        (fun (p, r, q) => p.Prime ∧ r.Prime ∧ q.Prime ∧ p + r * q = N ∧\n          (q : ℝ) ^ b < (r : ℝ) ∧ r ≤ q)\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        ((excluded N).card : ℝ) / denominator N ≤ (6783 / 1000 : ℝ) * Real.log (1 / b) + ε",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "Wang 论文主归约的排除半素数误差前提。固定指数 37301/50000，按原定义计数 p+rq=N 且 q 的该次方严格小于 r≤q 的素数三元组，保留全部奇素数因子归一化及原渐近误差系数。",
+      "en": "Excluded-semiprime analytic premise of Wang's main reduction. At exponent 37301/50000, count the original prime triples p+rq=N with q to that exponent strictly below r≤q. Keep the exact normalization factors and asymptotic coefficient."
+    },
+    "brief": {
+      "zh": "固定上游显式解析前提 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Reduction.lean#L112 ，对应 Goldbach1745928.AnalyticBounds.excludedSemiprimes。上游主结论将此命题作为前提。本题提交这个前提本身的形式化证明，保留全部阈值、常数及原假设。按本项目固定 Lean/Mathlib 编译并用 #print axioms 检查；禁止 sorry、admit、自设公理和 native_decide。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Pinned external analytic premise https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Reduction.lean#L112 (Goldbach1745928.AnalyticBounds.excludedSemiprimes). The upstream main result takes it as an input. Submit a formal proof of this input itself, preserving original thresholds, constants, and hypotheses. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  },
+  {
+    "id": "L-goldbach-port-shift-two-wu-count-lower",
+    "source": "https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/External/Premises.lean#L82-L104",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    let c₂ := ∏' p : {p : ℕ // p.Prime ∧ 2 < p}, (1 - 1 / ((p.val : ℝ) - 1) ^ 2)\n      let unit := fun x : ℕ => 2 * c₂ * (x : ℝ) / (Real.log (x : ℝ)) ^ 2\n      let chenCount := fun x : ℕ =>\n        (@Finset.filter ℕ (fun p =>\n          p.Prime ∧ ((p + 2).Prime ∨\n            ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ p + 2 = r * q))\n        (fun p => @instDecidableAnd _ _ (Nat.decidablePrime p) (Classical.propDecidable _))\n        (Finset.range (x + 1))).card\n      Filter.Eventually (fun x : ℕ => (1104 / 1000 : ℝ) * unit x ≤ (chenCount x : ℝ)) Filter.atTop",
+    "plain_statement": {
+      "zh": "形式化证明充分大的 x 下，p≤x 且 p+2 为素数或双素因子乘积的素数 p 的个数，至少为 1.104 乘以上游的归一化单位。",
+      "en": "Formalize the eventual lower bound for the count of primes p≤x with p+2 prime or a product of two primes, with Wu's coefficient 1.104 and the pinned normalization."
+    },
+    "brief": {
+      "zh": "研究级。这是 `ShiftTwoPremises.wu_lower`，独立于同一结构的上筛前提。先核对 Wu 2004 年论文定理 4 的计数约定，再逐段形式化其双重筛与常数计算。\n\n出处 [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [固定版本 Lean 声明](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/External/Premises.lean#L82-L104) · [Wu 原文](https://doi.org/10.4064/aa114-3-2)。\n\n使用平台固定的 Lean 和 Mathlib 编译，通过 `#print axioms` 审计传递公理。保留原假设和结论，不得使用 `sorry`、`admit`、新增未证明公理或 `native_decide`。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Research-level. This is the `ShiftTwoPremises.wu_lower` input. It is independent of the corresponding upper sieve input. Check the counting convention in Wu's Theorem 4, then formalize the double-sieve estimates and constants in smaller steps.\n\nSources [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [pinned Lean source](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/External/Premises.lean#L82-L104) · [Wu's original paper](https://doi.org/10.4064/aa114-3-2).\n\nCompile with the pinned Lean and Mathlib, and audit transitive axioms using `#print axioms`. Preserve the hypotheses and conclusion. Do not use `sorry`, `admit`, new unproved axioms or `native_decide`. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  },
+  {
+    "id": "L-goldbach-port-shift-two-wei-wedge-upper",
+    "source": "https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/External/Premises.lean#L86-L108",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    let c₂ := ∏' p : {p : ℕ // p.Prime ∧ 2 < p}, (1 - 1 / ((p.val : ℝ) - 1) ^ 2)\n      let unit := fun x : ℕ => 2 * c₂ * (x : ℝ) / (Real.log (x : ℝ)) ^ 2\n      let wedgeCount := fun x : ℕ =>\n        ((Finset.range (x + 1)).filter (fun p =>\n           p.Prime ∧ ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ p + 2 = r * q ∧\n             (q : ℝ) ^ (18 / 25 : ℝ) < (r : ℝ))).card\n      ∀ ε : ℝ, 0 < ε → Filter.Eventually (fun x : ℕ =>\n        (wedgeCount x : ℝ) ≤ (327 / 100 * Real.log (1 / (18 / 25 : ℝ)) + ε) * unit x) Filter.atTop",
+    "plain_statement": {
+      "zh": "形式化证明移位 2 后因子落入 q^(18/25)<r≤q 的排除计数上界。对每个正误差 ε，结论在充分大的 x 上成立，保留原系数 3.27。",
+      "en": "Formalize the eventual upper bound for the shifted-prime count with q^(18/25)<r≤q. Retain the original coefficient 3.27 and the quantified positive error allowance ε."
+    },
+    "brief": {
+      "zh": "研究级。这是 `ShiftTwoPremises.wei_upper`。上游注释指向 Wei §6 式 (6.1) 和表 1，可先核对计数口径及三阶上筛条件，再形式化筛上界与对数积分。此任务使用固定版本 Lean 的指数 18/25。\n\n出处 [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [固定版本 Lean 声明](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/External/Premises.lean#L86-L108)。\n\n使用平台固定的 Lean 和 Mathlib 编译，通过 `#print axioms` 审计传递公理。保留原假设和结论，不得使用 `sorry`、`admit`、新增未证明公理或 `native_decide`。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Research-level. This is `ShiftTwoPremises.wei_upper`. The pinned comments cite Wei §6, equation (6.1), and Table 1. Check the counting convention and rank-three sieve range, then formalize the sieve bound and logarithmic integral. The exponent 18/25 is from the pinned Lean variant.\n\nSources [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [pinned Lean source](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/External/Premises.lean#L86-L108).\n\nCompile with the pinned Lean and Mathlib, and audit transitive axioms using `#print axioms`. Preserve the hypotheses and conclusion. Do not use `sorry`, `admit`, new unproved axioms or `native_decide`. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  },
+  {
+    "id": "L-goldbach-port-chen-factor-cutoff-count-split",
+    "source": "https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Core/Split.lean#L71-L84",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (b : ℝ) (N : ℕ),\n      let d12 := (@Finset.filter ℕ (fun p =>\n        p.Prime ∧ ((N - p).Prime ∨\n          ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ N - p = r * q))\n        (fun p => @instDecidableAnd _ _ (Nat.decidablePrime p) (Classical.propDecidable _))\n        (Finset.range N)).card\n      let d := (@Finset.filter ℕ (fun p =>\n        p.Prime ∧ ((N - p).Prime ∨\n          ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ N - p = r * q ∧ (r : ℝ) ≤ (q : ℝ) ^ b))\n        (fun p => @instDecidableAnd _ _ (Nat.decidablePrime p) (Classical.propDecidable _))\n        (Finset.range N)).card\n      let bad := ((Finset.range N).filter (fun p =>\n        p.Prime ∧ ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ N - p = r * q ∧ (q : ℝ) ^ b < (r : ℝ))).card\n      d12 = d + bad",
+    "plain_statement": {
+      "zh": "证明 1+2 表示的计数精确拆为满足因子幂阈值的计数与超出阈值的双素数余项计数之和。",
+      "en": "Prove the exact decomposition of the 1+2 representation count into the count satisfying the prime-factor cutoff and the excluded two-prime remainder count."
+    },
+    "brief": {
+      "zh": "中等。先证明有序双素数分解唯一，再按 r≤q^b 与 q^b<r 拆成不交的有限集。该恒等式把 1+2 的下界和排除项上界接到 1+(1+b) 的计数。\n\n出处 [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [固定版本 Lean 声明](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Core/Split.lean#L71-L84)。\n\n使用平台固定的 Lean 和 Mathlib 编译，通过 `#print axioms` 审计传递公理。保留原假设和结论，不得使用 `sorry`、`admit`、新增未证明公理或 `native_decide`。",
+      "en": "Intermediate. Prove uniqueness of the ordered semiprime factorization, then partition into disjoint finite sets by comparing r with q^b. The identity connects a 1+2 lower bound and an exclusion upper bound to the 1+(1+b) count.\n\nSources [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [pinned Lean source](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Core/Split.lean#L71-L84).\n\nCompile with the pinned Lean and Mathlib, and audit transitive axioms using `#print axioms`. Preserve the hypotheses and conclusion. Do not use `sorry`, `admit`, new unproved axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-binary-polynomial-square-divisor-frobenius-gcd",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ D F : Polynomial (ZMod 2),\n      let even : Polynomial (ZMod 2) :=\n        ∑ i ∈ Finset.range (F.natDegree + 1), Polynomial.monomial i (F.coeff (2 * i))\n      let odd : Polynomial (ZMod 2) :=\n        ∑ i ∈ Finset.range (F.natDegree + 1), Polynomial.monomial i (F.coeff (2 * i + 1))\n      D ^ 2 ∣ F ↔ D ∣ EuclideanDomain.gcd even odd",
+    "plain_statement": {
+      "zh": "用 Frobenius 坐标刻画二元多项式平方因子。D² 整除 F，当且仅当 D 整除由偶次与奇次系数提取的两个多项式的最大公因子。",
+      "en": "Characterize squared divisors in binary Frobenius coordinates. D² divides F exactly when D divides the gcd of the polynomials formed from its even and odd coefficients."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part26.square_dvd_iff_dvd_frobeniusSquareRoot。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part26aLiouvilleSquareDivisors.lean#L66 。声明定义展开 split0、split1 与 frobeniusSquareRoot，保留 D 或 F 为零的情形。可用 Frobenius 分解的唯一性把平方整除改写成两个坐标的普通整除。 保留原假设和结论，在项目指定 Lean 模块提交。复用证明时保留文件标注的 Apache 2.0 许可与署名。使用固定 Lean 4.36.0 和 Mathlib 编译，并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part26.square_dvd_iff_dvd_frobeniusSquareRoot. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part26aLiouvilleSquareDivisors.lean#L66. The statement unfolds split0, split1, and frobeniusSquareRoot and includes zero inputs. Use uniqueness of the Frobenius splitting to convert squared divisibility to ordinary divisibility in both coordinates. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Preserve the file's Apache 2.0 notice and attribution when reusing its proof. Compile on the pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-binary-polynomial-square-divisor-crt-class",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (ι : Type*) (S : Finset ι) (d h : ι → Polynomial (ZMod 2))\n        (r F : Polynomial (ZMod 2)),\n      (∀ i ∈ S, d i ^ 2 ∣ r + h i) →\n      ((∀ i ∈ S, d i ^ 2 ∣ F + h i) ↔ (S.lcm d) ^ 2 ∣ F - r)",
+    "plain_statement": {
+      "zh": "有共同解时合并带移位的平方整除条件。给定解 r，把每个 dᵢ² 整除 F+hᵢ 的条件合并成模最小公倍数平方的单一同余类。",
+      "en": "Combine shifted square divisibility conditions given a common solution. If r is a solution, the simultaneous conditions dᵢ² dividing F+hᵢ form a single residue class modulo the square of the lcm."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part26.square_divisor_class_iff。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part26bLiouvilleTransport.lean#L31 。保留已知共同解 r 的前提。可先减去该解，再把各平方的整除条件归并为最小公倍数条件，以便展开 Liouville 和后的逐类求和。 保留原假设和结论，在项目指定 Lean 模块提交。复用证明时保留文件标注的 Apache 2.0 许可与署名。使用固定 Lean 4.36.0 和 Mathlib 编译，并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part26.square_divisor_class_iff. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part26bLiouvilleTransport.lean#L31. Keep the common-solution hypothesis on r. Subtract that solution, then combine the individual squared divisibility constraints using the lcm. This supports summing by classes after a Liouville expansion. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Preserve the file's Apache 2.0 notice and attribution when reusing its proof. Compile on the pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-binary-polynomial-square-class-affine-quotient",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (D d r h G : Polynomial (ZMod 2)),\n      d.Monic → d ∣ D → d ^ 2 ∣ r + h →\n      Polynomial.divByMonic (D ^ 2 * G + r + h) (d ^ 2) =\n        (Polynomial.divByMonic D d) ^ 2 * G + Polynomial.divByMonic (r + h) (d ^ 2)",
+    "plain_statement": {
+      "zh": "平方因子剩余类中的商为仿射多项式。除以 d² 后，重标号变量 G 的斜率是首一除法 D/d 的平方，常数项是 (r+h)/d²。",
+      "en": "Affine quotient in a square-divisor class. After division by d², the slope in G is the square of the monic quotient D/d and the constant term is (r+h)/d²."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part26.quotient_on_square_divisor_class。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part26bLiouvilleTransport.lean#L44 。显式保留 d 首一、d 整除 D 和 d² 整除 r+h。可先把整除前提写作乘积分解，再用首一除法消去因子。这个恒等式给出逐剩余类应用 Möbius 相关界所需的仿射输入。 保留原假设和结论，在项目指定 Lean 模块提交。复用证明时保留文件标注的 Apache 2.0 许可与署名。使用固定 Lean 4.36.0 和 Mathlib 编译，并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part26.quotient_on_square_divisor_class. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part26bLiouvilleTransport.lean#L44. Keep monicity of d and both divisibility assumptions. Expand the divisibilities as factorizations and use monic division cancellation. This supplies the affine inputs for estimating Möbius correlations on each class. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Preserve the file's Apache 2.0 notice and attribution when reusing its proof. Compile on the pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-signed-weight-asymptotic-premise",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let H := fun N : ℕ =>\n      (∏' p : ℕ, (1 - (if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0))) *\n        (∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)) *\n        (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let classify := fun (N q : ℕ) =>\n      (if (q : ℝ) < (N : ℝ) ^ (31 / 200 : ℝ) then 0\n       else if (q : ℝ) < (N : ℝ) ^ (25 / 128 : ℝ) then 1\n       else if (q : ℝ) < (N : ℝ) ^ (29 / 125 : ℝ) then 2\n       else if (q : ℝ) < (N : ℝ) ^ (29 / 100 : ℝ) then 3\n       else 4 : Fin 5)\n    let weight := fun (N p : ℕ) =>\n      let m := N - p\n      let classes := m.primeFactorsList.map (classify N)\n      let a := classes.count 0\n      let b := classes.count 1\n      let r : ℤ := a\n      let d₀ := r + (b : ℤ)\n      let s := d₀ + (classes.count 2 : ℤ)\n      let t := s + (classes.count 3 : ℤ)\n      let admissible := p.Prime ∧ ¬ p ∣ N ∧ 2 ≤ m ∧ Squarefree m ∧\n        (∀ q ∈ m.primeFactorsList, (N : ℝ) ^ (9 / 100 : ℝ) ≤ (q : ℝ))\n      @ite ℤ admissible (Classical.propDecidable admissible)\n        (6 + (if a = 0 then 1 else 0) - 2 * t - d₀ - s +\n          r * (d₀ + s - r - 1) + (b.choose 2 : ℤ)) 0\n    ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n      (520024 / 100000 : ℝ) - ε ≤\n        ((∑ p ∈ Finset.range N, weight N p : ℤ) : ℝ) / H N / 7",
+    "depends_on": [],
+    "imports": [],
+    "plain_statement": {
+      "zh": "Wang 主归约的带符号筛权渐近下界",
+      "en": "Asymptotic signed sieve-weight lower input to Wang's reduction"
+    },
+    "brief": {
+      "zh": "待证的解析输入 AnalyticBounds.signedWeight。固定源码 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Reduction.lean#L110 。用原文各标记项的筛估计组装带符号和，必须保留平方自由掩码、所有分段端点和 H(N) 的归一化。 可提交保持冻结声明的证明，或单独标记的形式化反证。用平台固定 Lean 和 Mathlib 编译并执行 #print axioms。禁止占位、附加公理和 native_decide。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Prove the outstanding analytic input AnalyticBounds.signedWeight. Fixed source https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Reduction.lean#L110. Assemble the signed sum from the paper's marked sieve terms. Preserve the squarefree mask, class boundaries and the normalization H(N). Submit a proof of the frozen proposition or a separately labelled formal refutation. Use platform Lean and Mathlib and audit with #print axioms. No placeholders, new axioms or native_decide. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-high-rank-correction-asymptotic-premise",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let H := fun N : ℕ =>\n      (∏' p : ℕ, (1 - (if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0))) *\n        (∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)) *\n        (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let classify := fun (N q : ℕ) =>\n      (if (q : ℝ) < (N : ℝ) ^ (31 / 200 : ℝ) then 0\n       else if (q : ℝ) < (N : ℝ) ^ (25 / 128 : ℝ) then 1\n       else if (q : ℝ) < (N : ℝ) ^ (29 / 125 : ℝ) then 2\n       else if (q : ℝ) < (N : ℝ) ^ (29 / 100 : ℝ) then 3\n       else 4 : Fin 5)\n    let weight := fun (N p : ℕ) =>\n      let m := N - p\n      let classes := m.primeFactorsList.map (classify N)\n      let a := classes.count 0\n      let b := classes.count 1\n      let r : ℤ := a\n      let d₀ := r + (b : ℤ)\n      let s := d₀ + (classes.count 2 : ℤ)\n      let t := s + (classes.count 3 : ℤ)\n      let admissible := p.Prime ∧ ¬ p ∣ N ∧ 2 ≤ m ∧ Squarefree m ∧\n        (∀ q ∈ m.primeFactorsList, (N : ℝ) ^ (9 / 100 : ℝ) ≤ (q : ℝ))\n      @ite ℤ admissible (Classical.propDecidable admissible)\n        (6 + (if a = 0 then 1 else 0) - 2 * t - d₀ - s +\n          r * (d₀ + s - r - 1) + (b.choose 2 : ℤ)) 0\n    ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n      ((∑ p ∈ Finset.range N,\n        if 3 ≤ (N - p).primeFactorsList.length then max (weight N p) 0 else 0 : ℤ) : ℝ) /\n          H N / 7 ≤ (6783 / 1000 : ℝ) * (473564 / 1000000 : ℝ) + ε",
+    "depends_on": [],
+    "imports": [],
+    "plain_statement": {
+      "zh": "Wang 主归约的高秩筛权修正渐近上界",
+      "en": "Asymptotic high-rank correction upper input to Wang's reduction"
+    },
+    "brief": {
+      "zh": "待证的解析输入 AnalyticBounds.highRankCorrection。固定源码 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Reduction.lean#L111 。只对按重数计至少三个素因子的补数保留非负部分。用原文高秩贡献上界控制这一修正，保持 K₀J₀ 和所有截止值。 可提交保持冻结声明的证明，或单独标记的形式化反证。用平台固定 Lean 和 Mathlib 编译并执行 #print axioms。禁止占位、附加公理和 native_decide。 难度为研究级。任务目标是补齐固定 Lean 版本中的显式解析输入。",
+      "en": "Prove the outstanding analytic input AnalyticBounds.highRankCorrection. Fixed source https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Reduction.lean#L111. Keep the positive part only for complements of prime-factor rank at least three, counted with multiplicity. Bound that contribution with the paper's high-rank estimates, preserving K₀J₀ and the original cutoffs. Submit a proof of the frozen proposition or a separately labelled formal refutation. Use platform Lean and Mathlib and audit with #print axioms. No placeholders, new axioms or native_decide. Research-level port of an explicit analytic input in the pinned Lean source."
+    }
+  }
+]

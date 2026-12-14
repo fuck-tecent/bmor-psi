@@ -1,0 +1,65 @@
+[
+  {
+    "checkout": "wang",
+    "repo": "WestriverOfJLU/goldbach-1745928",
+    "revision": "70e18424dccaf9bf10046fb1056d89d5220acc25",
+    "paths": [
+      "Goldbach1745928/",
+      "Goldbach1745928.lean"
+    ]
+  },
+  {
+    "checkout": "linnik",
+    "repo": "Visio-Vanitas/buchstab-switching",
+    "revision": "a477ae933c0384b8a8318d1736e60fd07f865898",
+    "paths": [
+      "1+1/"
+    ]
+  },
+  {
+    "checkout": "finite",
+    "repo": "Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem",
+    "revision": "7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b",
+    "paths": [
+      "FiniteRange.lean",
+      "lean-section4-low/src/",
+      "lean-section4-middle-high/src/"
+    ]
+  },
+  {
+    "checkout": "threshold",
+    "repo": "Nero-17/goldbach-below-two",
+    "revision": "42aa1e5976dce65dc63631490c0f67958089c104",
+    "paths": [
+      "lean/GoldbachBelowTwo/",
+      "lean/GoldbachBelowTwo.lean"
+    ]
+  },
+  {
+    "checkout": "global",
+    "repo": "Our-Proof/The-global-1-plus-2-Goldbach-conjecture",
+    "revision": "e4aa0464dba2d3c313ac80a23d45e551191ef868",
+    "paths": [
+      "section-2-3-lean/",
+      "section-4/zenodo-v1-numeric-lean/lean/Section4/"
+    ]
+  },
+  {
+    "checkout": "corradi",
+    "repo": "Goldbach-Proofs/binary-goldbach-chowla",
+    "revision": "631ef17a1a11c6d78557cf7d6fc6f5f2a9eeae6e",
+    "paths": [
+      "Conjectures/Goldbach/",
+      "Results.lean"
+    ]
+  },
+  {
+    "checkout": "chowla",
+    "repo": "CappuChira/fq-char2-full-chowla-collapse",
+    "revision": "03a02ca52a0803bdcc7486e4851c4c78e078e468",
+    "paths": [
+      "lean/Char2Chowla/",
+      "lean/Char2Chowla.lean"
+    ]
+  }
+]

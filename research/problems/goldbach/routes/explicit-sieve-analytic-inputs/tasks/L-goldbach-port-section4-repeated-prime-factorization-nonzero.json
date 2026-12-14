@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-section4-repeated-prime-factorization-nonzero",
+  "program": "foundation",
+  "source": "https://zenodo.org/records/24603388",
+  "statement": "by\n  classical\n  exact ∀ (z : ℝ) (m q : ℕ), m ≠ 0 →\n    (q ∈ m.primeFactors.filter (fun (p : ℕ) => z < (p : ℝ) ∧ p ^ 2 ∣ m) ↔\n      q.Prime ∧ z < (q : ℝ) ∧ 2 ≤ m.factorization q)",
+  "depends_on": [],
+  "imports": [],
+  "plain_statement": {
+    "zh": "用分解指数识别 Chen 筛中的重复素因子",
+    "en": "Recognize repeated-prime corrections by factorization exponents"
+  },
+  "brief": {
+    "zh": "移植 mem_repeatedPrimeFactors_iff_factorization。固定源码 https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/ArithmeticSieve.lean#L68 。保留严格下界 z 和 m 非零条件。先从有限集成员资格提取整除和区间条件，再用 Nat.Prime.pow_dvd_iff_le_factorization。该接口可用分解指数验证重复扣费，每个合格素数计一次。 用项目 Lean 和 Mathlib 编译原声明，使用 #print axioms 核验传递依赖。禁止 sorry、admit、额外公理及 native_decide。引用上游作者和固定版本，依据上游许可复用实现。\n更正：m ≠ 0 是整个双向蕴含的假设。旧题已由 Lean 形式化反驳，反例归档于 https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/e29e2af90a/lean/Conjectures/Cuts/Refutef9530b9c033941aa74e18550.lean 。修正版已经与固定版本原引理做过 Lean 对照。",
+    "en": "Port mem_repeatedPrimeFactors_iff_factorization from https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/ArithmeticSieve.lean#L68. Use the strict cutoff and the nonzero hypothesis on m when passing through prime-factor membership and Nat.Prime.pow_dvd_iff_le_factorization. This allows independent verification of the repeated-prime debit from factorization exponents, with each eligible prime counted once. Compile the frozen statement with the target Lean and Mathlib and audit transitive dependencies via #print axioms. No sorry, admit, added axioms, or native_decide. Credit upstream authors and the pinned revision and follow the source license.\nCorrection: m ≠ 0 is a hypothesis for the whole equivalence. The old task has a checked counterexample at https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/e29e2af90a/lean/Conjectures/Cuts/Refutef9530b9c033941aa74e18550.lean . The corrected statement was checked against the pinned source lemma."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

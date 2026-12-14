@@ -1,0 +1,18 @@
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianFromRationalCase.Vojta_Geometry_InvariantTheory_TensorInvariants
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianFromRationalCase.Vojta_Geometry_Slope_TangentTensorCriterion
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianFromRationalCase.Vojta_Geometry_Slope_TensorReduction
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianFromRationalCase.Vojta_Geometry_Slope_TensorSlopeBound
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianFromRationalCase.Vojta_Geometry_Slope_TangentSlopeBound
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from OpenAI/math 0a7d702ba75db81ba09de7600adeefcd637588c1.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+-/
+
+namespace OAI.NumberTheory.Vojta.Geometry
+
+theorem tensorBound (git : InvariantTheory.TensorPrinciple) (iso : DlogIsometry) : TensorBound :=
+  tensorReduction (slopeInequality git) (tangentBound_of_transfer iso)
+
+end OAI.NumberTheory.Vojta.Geometry

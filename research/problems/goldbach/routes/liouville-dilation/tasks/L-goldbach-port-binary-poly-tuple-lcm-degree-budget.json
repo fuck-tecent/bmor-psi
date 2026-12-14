@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-binary-poly-tuple-lcm-degree-budget",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (L : ℕ) (h d : Fin L → Polynomial (ZMod 2)),\n      Function.Injective h →\n      ((∀ i, (d i).Monic) ∧ ∃ r : Polynomial (ZMod 2), ∀ i, (d i) ^ 2 ∣ r + h i) →\n      let indices : Finset (Fin L) := Finset.univ\n      let support := fun f : Polynomial (ZMod 2) => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n      let mult := fun f P : Polynomial (ZMod 2) => (UniqueFactorizationMonoid.normalizedFactors f).count P\n      let D := ∏ P ∈ indices.biUnion (fun i => support (d i)), P ^ (indices.sup (fun i => mult (d i) P))\n      let B := ∑ p ∈ (indices ×ˢ indices).filter (fun p => p.1 < p.2),\n        (h p.1 + h p.2).natDegree / 2\n      (∑ i : Fin L, (d i).natDegree) ≤ D.natDegree + B",
+  "plain_statement": {
+    "zh": "相容平方除数元组的最小公倍数次数预算。各除数次数之和，至多为首一最小公倍数的次数加上由两两位移差控制的重合预算。",
+    "en": "Degree budget for an lcm of a compatible tuple of square divisors. The total factor degree is at most the monic lcm degree plus the pairwise shift-overlap budget."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part28a1.sum_deg_le_lcm_deg_add_budget。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28a1LiouvilleDecomp.lean#L405 。内联共同解、逐素因子最大重数和所有 i<j 的重合预算。用共同解推出两个除数的公共平方因子整除位移差，继而控制重复计入的次数。此界用于按 lcm 次数估计相容元组数量。 保留原假设和结论，在项目指定 Lean 模块提交。复用证明时保留文件标注的 Apache 2.0 许可与署名。使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Char2Chowla.Part28a1.sum_deg_le_lcm_deg_add_budget. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28a1LiouvilleDecomp.lean#L405. Unfold the common residue, prime-wise maximum multiplicity and all i<j overlap terms. A shared square divisor divides the shift difference, controlling the repeated degree. The bound limits the number of compatible tuples of a given lcm degree. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Preserve the file's Apache 2.0 notice and attribution when reusing its proof. Compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

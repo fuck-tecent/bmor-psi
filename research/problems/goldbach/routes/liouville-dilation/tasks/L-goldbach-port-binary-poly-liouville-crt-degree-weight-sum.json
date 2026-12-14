@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-binary-poly-liouville-crt-degree-weight-sum",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ L B : ℕ, ∃ A > (0 : ℝ), ∀ N : ℕ,\n      ∑ k ∈ Finset.range N, ((k + B + 1 : ℕ) : ℝ) ^ L *\n        ((k + 1 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ k ≤ A",
+  "plain_statement": {
+    "zh": "固定移位 Liouville 证明中的 CRT 次数权重可求和。给定元组长度和重合预算，按最小公倍数次数分层的所有部分和共享同一个正上界。",
+    "en": "Summable CRT degree weights in the fixed-shift Liouville proof. For fixed tuple length and shift-overlap budget, all finite sums over lcm degree share a positive upper bound."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part28c.sum_crt_weight_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28cCompleteLiouvilleChowla.lean#L177 。保留显式因子 (k+B+1)^L(k+1)2^(−k)。可先将 k+B+1 控制在 (B+1)(k+1)，再证明几何衰减压过固定次数多项式。Part28c 用该界汇总小 lcm 次数范围的各层贡献。 保留原假设和结论，在项目指定 Lean 模块提交。复用证明时保留文件标注的 Apache 2.0 许可与署名。使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Char2Chowla.Part28c.sum_crt_weight_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28cCompleteLiouvilleChowla.lean#L177. Retain the explicit weight (k+B+1)^L(k+1)2^(−k). Bound k+B+1 by (B+1)(k+1) and dominate a fixed polynomial by geometric decay. Part28c uses this to sum contributions in its small-lcm-degree range. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Preserve the file's Apache 2.0 notice and attribution when reusing its proof. Compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

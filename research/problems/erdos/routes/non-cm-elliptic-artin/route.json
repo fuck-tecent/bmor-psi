@@ -1,0 +1,11 @@
+{
+  "id": "non-cm-elliptic-artin",
+  "title": {
+    "zh": "非 CM 椭圆曲线 Artin 密度与约化商群",
+    "en": "Non-CM elliptic Artin densities and reduction quotients"
+  },
+  "description": {
+    "zh": "研究生成密度、秩六判据和有限点集。附录 B 讨论秩至少七时整个约化商群的分布，定理 E 保留统一 Dedekind 素理想估计。",
+    "en": "Study generating densities, the rank-six criterion and finite point sets. Appendix B treats the full quotient law in rank at least seven under the uniform Dedekind prime-ideal estimate."
+  }
+}

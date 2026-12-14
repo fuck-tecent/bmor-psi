@@ -1,0 +1,64 @@
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.FordStructureCount
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.FiberPropagationInput
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.CollisionInput
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.NormalityInput
+import Conjectures.EmberEdisonNumberTheory.OaiTotientRenewal
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.ConcentrationInput
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.ConditionalMain
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.SeedConsequences
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.PrimeNumberTheorem
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.MertensProduct
+import Conjectures.EmberEdisonNumberTheory.OaiTotientMain.TotientAsymptotic.PrimeBoxInput
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from openai/math at 0a7d702ba75db81ba09de7600adeefcd637588c1.
+https://github.com/openai/math
+Source OAI.NumberTheory.TotientAsymptotic.FordInputs
+
+-/
+
+namespace OAI
+
+noncomputable section
+open scoped Topology
+open Filter
+namespace TotientAsymptotic
+
+theorem main_from_ford_inputs (h10 : FordTheorem10Input)
+    :
+    TendstoUniformlyOn (fun H => AH H (fun _ => 1)) (A (fun _ => 1))
+      atTop (Set.Ico (0 : ℝ) 1) ∧
+    (∃ cMinus cPlus : ℝ, 0 < cMinus ∧ ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      cMinus ≤ A (fun _ => 1) s ∧ A (fun _ => 1) s ≤ cPlus) ∧
+    Tendsto (fun x => V x/mainTerm x) atTop (nhds 1) ∧
+    ∀ c : ℝ, 0 < c → Tendsto (fun x => V (c*x)/V x) atTop (nhds c) :=
+  conditional_main_theorem fordScaleBounds h10 (fordTheorem16_of_scale fordScaleBounds) primeNumberTheoremInput fordUnitPrimeBoxInput
+    fordRenewalInput mertensProductInput fordLemma26Input fordLemma51Input fordCoordinateConcentrationInput
+
+theorem companion_from_ford_inputs (h10 : FordTheorem10Input)
+    (k : ℕ) (hk : 1≤k) :
+    TendstoUniformlyOn (fun H => AH H (fk k)) (A (fk k)) atTop (Set.Ico (0 : ℝ) 1) ∧
+    Tendsto (fun x => normalizedCount (N k) x-A (fk k) (theta x)) atTop (nhds 0) ∧
+    ((∃ d : ℕ, IsTotient d ∧ k*d<ell d) →
+      ∃ cMinus cPlus : ℝ, 0<cMinus ∧ 0<cPlus ∧
+        (∀ s∈Set.Ico (0 : ℝ) 1, cMinus≤A (fk k) s ∧ A (fk k) s≤cPlus) ∧
+        Tendsto (fun x => N k x/(tupleNormalization x*A (fk k) (theta x))) atTop (nhds 1) ∧
+        ∀ᶠ x : ℝ in atTop, (cMinus/cPlus)*V x≤N k x ∧ N k x≤V x) ∧
+    ((¬∃ d : ℕ, IsTotient d ∧ k*d<ell d) →
+      (∀ x : ℝ, 0<x → N k x=0) ∧ (∀ s∈Set.Ico (0 : ℝ) 1, A (fk k) s=0)) :=
+  conditional_companion_theorem fordScaleBounds h10 (fordTheorem16_of_scale fordScaleBounds) primeNumberTheoremInput fordUnitPrimeBoxInput
+    fordRenewalInput mertensProductInput fordLemma26Input fordLemma51Input fordCoordinateConcentrationInput pptBoundedFiberPropagation k hk
+
+theorem companion_one_two_from_ford_inputs (h10 : FordTheorem10Input)
+    :
+    ∀ k∈({1,2} : Finset ℕ), ∃ c : ℝ, 0<c ∧
+      ∀ s∈Set.Ico (0 : ℝ) 1, c≤A (fk k) s :=
+  companion_one_two_without_seed_input fordScaleBounds h10 (fordTheorem16_of_scale fordScaleBounds) primeNumberTheoremInput fordUnitPrimeBoxInput
+    fordRenewalInput mertensProductInput fordLemma26Input fordLemma51Input fordCoordinateConcentrationInput pptBoundedFiberPropagation
+
+end TotientAsymptotic
+
+end
+
+end OAI

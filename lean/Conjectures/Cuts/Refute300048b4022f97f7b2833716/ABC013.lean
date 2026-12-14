@@ -1,0 +1,1846 @@
+import Mathlib.Algebra.BigOperators.Expect
+import Mathlib.Algebra.FiniteSupport.Basic
+import Mathlib.Algebra.Order.BigOperators.Expect
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.NumberTheory.ClassNumber.AdmissibleAbs
+import Mathlib.NumberTheory.ClassNumber.Finite
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import Mathlib.NumberTheory.NumberField.ProductFormula
+import Mathlib.NumberTheory.Padics.Complex
+import Mathlib.NumberTheory.Padics.ProperSpace
+import Mathlib.RingTheory.Valuation.Integral
+import Conjectures.Cuts.Refute300048b4022f97f7b2833716.ABC003
+import Conjectures.Cuts.Refute300048b4022f97f7b2833716.ABC012
+
+-- Adaptation of OpenAI math commit 0a7d702ba75db81ba09de7600adeefcd637588c1, Apache-2.0.
+
+-- OpenAI math · OAI.NumberTheory.Transcendence.Arith.Place.Value
+section
+section
+noncomputable section
+
+open NumberField
+open scoped Classical
+
+namespace OAI.NumberTheory.Transcendence.Arith
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+open IsDedekindDomain WithZero
+open scoped NNReal
+variable {p : ℕ}
+
+namespace FinPlace
+
+variable (v : FinPlace K)
+
+def step : ℝ := (v.resPrime.val : ℝ) ^ (v.e : ℝ)⁻¹
+
+lemma one_lt_step : 1 < v.step :=
+  Real.one_lt_rpow (by exact_mod_cast v.resPrime.property.one_lt)
+    (inv_pos.mpr (by exact_mod_cast v.e_pos))
+
+lemma step_pos : 0 < v.step := zero_lt_one.trans v.one_lt_step
+
+lemma step_pow_e : v.step ^ v.e = v.resPrime.val :=
+  Real.rpow_inv_natCast_pow (by positivity) v.e_pos.ne'
+
+lemma step_pow_deg : v.step ^ v.deg = v.asIdeal.absNorm := by
+  rw [deg, pow_mul, step_pow_e, absNorm_eq, Nat.cast_pow]
+
+lemma one_lt_step_nn : (1 : ℝ≥0) < ⟨v.step, v.step_pos.le⟩ := v.one_lt_step
+
+def valToReal : ℤᵐ⁰ → ℝ :=
+  fun z => (WithZeroMulInt.toNNReal v.one_lt_step_nn.ne_zero z : ℝ≥0)
+
+lemma valToReal_nonneg (z) : 0 ≤ v.valToReal z := NNReal.coe_nonneg _
+
+lemma valToReal_strictMono : StrictMono v.valToReal :=
+  fun _ _ h => WithZeroMulInt.toNNReal_strictMono v.one_lt_step_nn h
+
+private lemma toNNReal_exp {b : ℝ≥0} (hb : b ≠ 0) (n : ℤ) :
+    (WithZeroMulInt.toNNReal hb (exp n) : ℝ) = (b : ℝ) ^ n := by
+  rw [WithZeroMulInt.toNNReal_neg_apply _ (by simp), NNReal.coe_zpow]
+  rw [WithZero.log_exp]
+
+@[simp] lemma valToReal_zero : v.valToReal 0 = 0 := rfl
+
+@[simp] lemma valToReal_one : v.valToReal 1 = 1 := by simp [valToReal]
+
+@[simp] lemma valToReal_exp (n : ℤ) : v.valToReal (exp n) = v.step ^ n :=
+  toNNReal_exp v.one_lt_step_nn.ne_zero n
+
+lemma abv_eq_val (x : K) : v.abv x = v.valToReal (v.valuation K x) := by
+  apply (pow_left_inj₀ (v.abv.nonneg _) (v.valToReal_nonneg _) v.deg_pos.ne').mp
+  rw [abv_pow_deg, mathlib, FinitePlace.equivHeightOneSpectrum_symm_apply,
+    FinitePlace.norm_embedding']
+  generalize v.valuation K x = z
+  by_cases hz : z = 0
+  · simp [hz, zero_pow v.deg_pos.ne']
+  rw [← exp_log hz, toNNReal_exp, valToReal_exp, ← zpow_natCast, ← zpow_mul, mul_comm,
+    zpow_mul, zpow_natCast, step_pow_deg, NNReal.coe_natCast]
+
+lemma abv_eq_step {x : K} (hx : x ≠ 0) :
+    v.abv x = v.step ^ log (v.valuation K x) := by
+  rw [abv_eq_val, ← valToReal_exp, exp_log (by simpa)]
+
+lemma abv_eq_step_zpow_iff (x : K) (n : ℤ) :
+    v.abv x = v.step ^ n ↔ v.valuation K x = exp n := by
+  rw [abv_eq_val, ← valToReal_exp, v.valToReal_strictMono.injective.eq_iff]
+
+lemma abv_le_step_zpow_iff (x : K) (n : ℤ) :
+    v.abv x ≤ v.step ^ n ↔ v.valuation K x ≤ exp n := by
+  rw [abv_eq_val, ← valToReal_exp, v.valToReal_strictMono.le_iff_le]
+
+lemma exists_abv_eq_step_zpow (n : ℤ) : ∃ x, v.abv x = v.step ^ n := by
+  simp_rw [abv_eq_step_zpow_iff]
+  exact v.valuation_surjective K _
+
+lemma abv_le_iff (x y : K) : v.abv x ≤ v.abv y ↔ v.valuation K x ≤ v.valuation K y := by
+  rw [abv_eq_val, abv_eq_val, v.valToReal_strictMono.le_iff_le]
+
+lemma abv_le_one_iff (x : K) : v.abv x ≤ 1 ↔ v.valuation K x ≤ 1 := by
+  simpa using v.abv_le_iff x 1
+
+lemma abv_le_one (x : 𝓞 K) : v.abv (x:K) ≤ 1 :=
+  (v.abv_le_one_iff _).mpr (v.valuation_le_one x)
+
+lemma abv_eq_one_iff (x : 𝓞 K) : v.abv (x:K) = 1 ↔ x ∉ v.asIdeal := by
+  rw [← abv_lt_one_iff, not_lt, (v.abv_le_one x).ge_iff_eq]
+
+lemma mem_pow_iff (x : 𝓞 K) (n : ℕ) :
+    x ∈ v.asIdeal ^ n ↔ v.abv (x:K) ≤ v.step ^ (-(n:ℤ)) := by
+  rw [abv_le_step_zpow_iff, RingOfIntegers.coe_eq_algebraMap,
+    HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_le_pow_iff_mem]
+
+lemma isIntegral_iff (x : K) :
+    IsIntegral ℤ x ↔ ∀ v : FinPlace K, v.abv x ≤ 1 := by
+  refine ⟨fun h v => v.abv_le_one ⟨x,h⟩, ?_⟩
+  intro h
+  have hval : ∀ v : FinPlace K, v.valuation K x ≤ 1 := fun v => (v.abv_le_one_iff x).mp (h v)
+  obtain ⟨y, rfl⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one K x hval
+  exact y.property
+
+lemma valuation_resPrime :
+    v.valuation K v.resPrime.val = exp (-(v.e : ℤ)) := by
+  have hp := v.resPrime.property.ne_zero
+  have he : v.e = multiplicity v.asIdeal (Ideal.span {(v.resPrime.val : 𝓞 K)}) := by
+    rw [e, Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (v.asIdeal.under ℤ),
+      under_int, Ideal.map_span, Set.image_singleton, map_natCast]
+    apply Ideal.map_ne_bot_of_ne_bot
+    rw [under_int]
+    simpa
+  rw [← map_natCast (algebraMap (𝓞 K) K), HeightOneSpectrum.valuation_of_algebraMap,
+    v.intValuation_eq_exp_neg_multiplicity (by exact_mod_cast hp), he]
+
+lemma abv_resPrime :
+    v.abv v.resPrime.val = (v.resPrime.val : ℝ)⁻¹ := by
+  rw [abv_eq_val, valuation_resPrime, valToReal_exp, zpow_neg, zpow_natCast, step_pow_e]
+
+lemma abv_resPrime_lt_one : v.abv v.resPrime.val < 1 := by
+  rw [abv_resPrime]
+  exact inv_lt_one_of_one_lt₀ (by exact_mod_cast v.resPrime.property.one_lt)
+
+lemma isNontrivial : v.abv.IsNontrivial :=
+  ⟨_, by exact_mod_cast v.resPrime.property.ne_zero, v.abv_resPrime_lt_one.ne⟩
+
+end FinPlace
+
+lemma abv_le_one_of_isIntegral {R : Type*} [CommRing R] [Nontrivial R]
+    {w : AbsoluteValue R ℝ} (hw : IsNonarchimedean w)
+    {x : R} (hx : IsIntegral ℤ x) : w x ≤ 1 := by
+  let u : Valuation R ℝ≥0 :=
+    { toFun := fun x => ⟨w x, w.nonneg x⟩
+      map_zero' := Subtype.ext (map_zero w)
+      map_one' := Subtype.ext (map_one w)
+      map_mul' := fun x y => Subtype.ext (map_mul w x y)
+      map_add_le_max' := fun x y => by
+        rcases le_max_iff.mp (hw x y) with h | h
+        · exact le_max_iff.mpr (Or.inl (NNReal.coe_le_coe.mp h))
+        · exact le_max_iff.mpr (Or.inr (NNReal.coe_le_coe.mp h)) }
+  exact (Valuation.integer.integers u).isIntegral_iff_v_le_one.mp hx.tower_top
+
+namespace FinPlace
+
+variable (v : FinPlace K)
+
+lemma isEquiv_iff {w : AbsoluteValue K ℝ} (hw : IsNonarchimedean w) :
+    v.abv.IsEquiv w ↔ ∀ x : 𝓞 K, x ∈ v.asIdeal ↔ w x < 1 := by
+  refine ⟨fun h x => (v.abv_lt_one_iff x).symm.trans h.lt_one_iff, ?_⟩
+  intro h
+  refine AbsoluteValue.isEquiv_of_lt_one_imp v.isNontrivial ?_
+  intro x hx
+  obtain ⟨a, b, e⟩ := v.exists_primeCompl_mul_eq_of_integer x ((v.abv_le_one_iff x).mp hx.le)
+  change x * (b.val:K) = a at e
+  have hb : b.val ∉ v.asIdeal := b.property
+  have ha : a ∈ v.asIdeal := by
+    rw [← abv_lt_one_iff, ← e, map_mul, (v.abv_eq_one_iff _).mpr hb, mul_one]
+    exact hx
+  have bw : w (b.val:K) = 1 :=
+    (abv_le_one_of_isIntegral hw b.val.property).antisymm
+      (not_lt.mp ((h _).not.mp hb))
+  have aw := (h _).mp ha
+  rw [← e, map_mul, bw, mul_one] at aw
+  exact aw
+
+lemma eq_of_equiv {v v' : FinPlace K} (h : v.abv.IsEquiv v'.abv) : v = v' := by
+  apply HeightOneSpectrum.ext
+  exact Ideal.ext fun x =>
+    (v.abv_lt_one_iff x).symm.trans (h.lt_one_iff.trans (v'.abv_lt_one_iff x))
+
+lemma abv_injective : Function.Injective (abv (K := K)) := fun _ _ h =>
+  eq_of_equiv (h ▸ AbsoluteValue.IsEquiv.rfl)
+
+lemma exists_equiv {w : AbsoluteValue K ℝ} (hw : IsNonarchimedean w) (hn : w.IsNontrivial) :
+    ∃ v : FinPlace K, v.abv.IsEquiv w := by
+  have hle (x : 𝓞 K) := abv_le_one_of_isIntegral hw x.property
+  let I : Ideal (𝓞 K) :=
+    { add_mem' := by
+        intro x y hx hy
+        change w _ < 1
+        exact (hw x y).trans_lt (max_lt hx hy)
+      carrier := {x | w x < 1}
+      zero_mem' := by simp
+      smul_mem' := by
+        intro a x hx
+        change w (↑a * ↑x) < 1
+        rw [map_mul]
+        exact (mul_le_of_le_one_left (w.nonneg _) (hle a)).trans_lt hx }
+  have prime : I.IsPrime := by
+    constructor
+    · exact ((Ideal.eq_top_iff_one I).not).mpr (show ¬w ((1:𝓞 K) : K) < 1 by simp)
+    · intro x y h
+      change w (↑x * ↑y) < 1 at h
+      rw [map_mul] at h
+      by_contra! e
+      exact h.not_ge (one_le_mul_of_one_le_of_one_le (not_lt.mp e.1) (not_lt.mp e.2))
+  have bot : I ≠ ⊥ := by
+    intro he
+    have aux (x : 𝓞 K) (hx : x ≠ 0) : w x = 1 := by
+      refine (hle x).antisymm (not_lt.mp ?_)
+      change x ∉ I
+      rwa [he, Ideal.mem_bot]
+    obtain ⟨z, hz, wz⟩ := hn
+    obtain ⟨x, y, hy, rfl⟩ := IsFractionRing.div_surjective (𝓞 K) z
+    rw [map_div₀, ← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+      aux, aux, div_one] at wz
+    · exact wz rfl
+    · rintro rfl; simp at hz
+    · rintro rfl; simp at hz
+  let v : FinPlace K := ⟨I, prime, bot⟩
+  exact ⟨v, (v.isEquiv_iff hw).mpr fun _ => Iff.rfl⟩
+
+lemma abv_eq_of_equiv {w : AbsoluteValue K ℝ} (h : v.abv.IsEquiv w)
+    (hp : w v.resPrime.val = (v.resPrime.val : ℝ)⁻¹) : v.abv = w := by
+  obtain ⟨r, _, e⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h
+  have hr : r = 1 := by
+    apply (Real.rpow_right_inj
+      (v.abv.pos (by exact_mod_cast v.resPrime.property.ne_zero)) v.abv_resPrime_lt_one.ne).mp
+    rw [Real.rpow_one]
+    exact (congrFun e _).trans (hp.trans v.abv_resPrime.symm)
+  subst r
+  ext x
+  simpa using congrFun e x
+
+@[simp] lemma abv_comap (f : K →+* L) (w : FinPlace L) (x : K) :
+    (w.comap f).abv x = w.abv (f x) := by
+  let u := w.abv.comp f.injective
+  have hu : IsNonarchimedean u := by
+    intro x y
+    change w.abv (f (x+y)) ≤ _
+    rw [map_add]
+    exact w.isNonarchimedean ..
+  have e : (w.comap f).abv = u := by
+    apply abv_eq_of_equiv
+    · rw [isEquiv_iff _ hu]
+      intro y
+      rw [mem_comap_asIdeal, ← abv_lt_one_iff]
+      rfl
+    · rw [resPrime_comap]
+      change w.abv (f _) = _
+      rw [map_natCast, abv_resPrime]
+  rw [e]
+  rfl
+
+end FinPlace
+
+namespace PPlace
+
+lemma abv_p (v : PPlace K p) : v.val.abv p = (p : ℝ)⁻¹ := by
+  simpa only [v.property] using v.val.abv_resPrime
+
+@[simp] lemma abv_comap (f : K →+* L) (w : PPlace L p) (x : K) :
+    (w.comap f).val.abv x = w.val.abv (f x) :=
+  FinPlace.abv_comap ..
+
+lemma exists_abv_eq {w : AbsoluteValue K ℝ} (hw : IsNonarchimedean w)
+    (h : p.Prime) (hp : w p = (p : ℝ)⁻¹) :
+    ∃ v : PPlace K p, v.val.abv = w := by
+  have hl : w p < 1 := by rw [hp]; exact inv_lt_one_of_one_lt₀ (by exact_mod_cast h.one_lt)
+  obtain ⟨v, hv⟩ := FinPlace.exists_equiv hw ⟨p, by exact_mod_cast h.ne_zero, hl.ne⟩
+  have e : v.resPrime.val = p := by
+    rw [← v.prime_mem_iff p h, ← FinPlace.abv_lt_one_iff, hv.lt_one_iff]
+    simpa
+  exact ⟨⟨v, e⟩, v.abv_eq_of_equiv hv (by rwa [e])⟩
+
+lemma abv_injective :
+    Function.Injective (fun v : PPlace K p => v.val.abv) :=
+  FinPlace.abv_injective.comp Subtype.val_injective
+
+end PPlace
+
+lemma FinPlace.rat_resPrime_injective : Function.Injective (resPrime (K := ℚ)) := by
+  intro v w h
+  apply HeightOneSpectrum.ext
+  refine Ideal.ext fun x => ?_
+  let n := Rat.ringOfIntegersEquiv x
+  have e : x = (n : 𝓞 ℚ) := Rat.ringOfIntegersEquiv.injective (by rw [map_intCast]; rfl)
+  rw [e, intCast_mem, intCast_mem, h]
+
+instance : Subsingleton (PPlace ℚ p) :=
+  ⟨fun v w => Subtype.ext (FinPlace.rat_resPrime_injective
+    (Subtype.ext (v.property.trans w.property.symm)))⟩
+
+namespace Place
+
+variable (v : Place K)
+
+@[simp] lemma abv_comap (f : K →+* L) (w : Place L) (x : K) :
+    (w.comap f).abv x = w.abv (f x) := by
+  cases w with
+  | inf _ => rfl
+  | fin _ => exact FinPlace.abv_comap ..
+
+lemma isNontrivial : v.abv.IsNontrivial := by
+  obtain ⟨x, hx⟩ := v.exists_one_lt_abv
+  exact ⟨x, v.abv.pos_iff.mp (zero_lt_one.trans hx), hx.ne'⟩
+
+lemma not_isEquiv_fin_inf (w : FinPlace K) (z : InfinitePlace K) :
+    ¬w.abv.IsEquiv z.val := by
+  intro h
+  have hp : z w.resPrime.val < 1 := h.lt_one_iff.mp w.abv_resPrime_lt_one
+  rw [InfinitePlace.map_natCast] at hp
+  exact hp.not_ge (by exact_mod_cast w.resPrime.property.one_lt.le)
+
+lemma isEquiv_iff_eq (w : Place K) : v.abv.IsEquiv w.abv ↔ v = w := by
+  refine ⟨fun h => ?_, by rintro rfl; exact AbsoluteValue.IsEquiv.rfl⟩
+  cases v <;> cases w
+  · exact congrArg inf (InfinitePlace.eq_iff_isEquiv.mpr h)
+  · exact False.elim (not_isEquiv_fin_inf _ _ h.symm)
+  · exact False.elim (not_isEquiv_fin_inf _ _ h)
+  · exact congrArg fin (FinPlace.eq_of_equiv h)
+
+lemma abv_injective : Function.Injective (abv (K := K)) :=
+  fun v w h => (v.isEquiv_iff_eq w).mp (h ▸ AbsoluteValue.IsEquiv.rfl)
+
+lemma ext {v w : Place K} (h : ∀ x, v.abv x = w.abv x) : v = w :=
+  abv_injective (AbsoluteValue.ext h)
+
+@[simp] lemma comap_id : v.comap (RingHom.id K) = v :=
+  ext (by simp)
+
+lemma comap_comp {M : Type*} [Field M] [NumberField M]
+    (f : L →+* K) (g : M →+* L) : v.comap (f.comp g) = (v.comap f).comap g :=
+  ext (by simp)
+
+lemma rat_base_injective : Function.Injective (base (K := ℚ)) := by
+  intro v w h
+  cases v <;> cases w <;> simp at h
+  · exact congrArg inf (Subsingleton.elim ..)
+  · exact congrArg fin (FinPlace.rat_resPrime_injective h)
+
+lemma finite_isInf : {v : Place K | v.IsInf}.Finite := by
+  apply (Set.finite_range (inf (K := K))).subset
+  intro v h
+  cases v
+  · exact ⟨_,rfl⟩
+  · exact False.elim (not_isInf_fin _ h)
+
+open Filter
+
+lemma eventually_not_isInf : ∀ᶠ v : Place K in cofinite, ¬v.IsInf := by
+  simpa [eventually_cofinite] using finite_isInf (K := K)
+
+lemma eventually_iff_fin {P : Place K → Prop} :
+    (∀ᶠ v in cofinite, P v) ↔ ∀ᶠ w in cofinite, P (fin w) := by
+  rw [eventually_cofinite, eventually_cofinite]
+  refine ⟨fun h => h.preimage (f := fin) (fun _ _ _ _ => fin.inj), fun h => ?_⟩
+  apply (finite_isInf.union (h.image fin)).subset
+  intro v hv
+  cases v
+  · exact Or.inl (isInf_inf _)
+  · exact Or.inr ⟨_, hv, rfl⟩
+
+lemma eventually_one {x : K} (hx : x ≠ 0) :
+    ∀ᶠ v : Place K in cofinite, v.abv x = 1 := by
+  rw [eventually_iff_fin]
+  have h : ∀ᶠ w : FinPlace K in cofinite, w.mathlib x = 1 := by
+    rw [eventually_cofinite]
+    exact ((FinitePlace.hasFiniteMulSupport hx : {w : FinitePlace K | w x ≠ 1}.Finite).preimage
+      FinitePlace.equivHeightOneSpectrum.symm.injective.injOn)
+  filter_upwards [h] with w hw
+  apply (pow_left_inj₀ ((fin w).abv.nonneg _) zero_le_one w.deg_pos.ne').mp
+  rwa [abv_fin, w.abv_pow_deg, one_pow]
+
+lemma hasFiniteMulSupport {x : K} (hx : x ≠ 0) :
+    Function.HasFiniteMulSupport (fun v : Place K => v.abv x) :=
+  eventually_cofinite.mp (eventually_one hx)
+
+lemma eventually_le_one (x : K) :
+    ∀ᶠ v : Place K in cofinite, v.abv x ≤ 1 := by
+  by_cases hx : x = 0
+  · simp [hx]
+  exact (eventually_one hx).mono fun _ h => h.le
+
+lemma eventually_log (x : K) :
+    ∀ᶠ v : Place K in cofinite, Real.log (v.abv x) = 0 := by
+  by_cases hx : x = 0
+  · simp [hx]
+  filter_upwards [eventually_one hx] with v hv
+  rw [hv, Real.log_one]
+
+lemma hasFiniteSupport_log (x : K) :
+    Function.HasFiniteSupport (fun v : Place K => Real.log (v.abv x)) :=
+  eventually_cofinite.mp (eventually_log x)
+
+end Place
+
+lemma FinPlace.abv_lt_step_iff (v : FinPlace K) (x : K) :
+    v.abv x < v.step ↔ v.abv x ≤ 1 := by
+  refine ⟨?_, fun h => h.trans_lt v.one_lt_step⟩
+  by_cases hx : x = 0
+  · simp [hx]
+  rw [v.abv_eq_step hx]
+  generalize log (v.valuation K x) = n
+  intro h
+  rw [← zpow_zero v.step, zpow_le_zpow_iff_right₀ v.one_lt_step]
+  exact Int.le_of_lt_add_one ((zpow_lt_zpow_iff_right₀ v.one_lt_step).mp (by simpa using h))
+
+lemma FinPlace.finite_resPrime (K : Type*) [Field K] [NumberField K] (p : ℕ) :
+    {v : FinPlace K | v.resPrime.val = p}.Finite := by
+  by_cases h : p.Prime
+  · have hf := Place.eventually_iff_fin.mp
+      (Place.eventually_one (x := (p : K)) (by exact_mod_cast h.ne_zero))
+    apply (Filter.eventually_cofinite.mp hf).subset
+    rintro v rfl
+    exact v.abv_resPrime_lt_one.ne
+  · apply Set.finite_empty.subset
+    rintro v rfl
+    exact (h v.resPrime.property).elim
+
+instance : Fintype (PPlace K p) :=
+  (FinPlace.finite_resPrime K p).fintype
+
+lemma Place.finite_base (K : Type*) [Field K] [NumberField K] (b : Option Nat.Primes) :
+    {v : Place K | v.base = b}.Finite := by
+  cases b with
+  | none => exact finite_isInf
+  | some p =>
+    apply ((FinPlace.finite_resPrime K p.val).image fin).subset
+    rintro (_ | w) h
+    · cases h
+    · exact ⟨w, congrArg Subtype.val (Option.some.inj h), rfl⟩
+
+instance (b : Option Nat.Primes) : Finite {v : Place K // v.base = b} :=
+  (Place.finite_base K b).to_subtype
+
+lemma Place.finite_comap (f : K →+* L) (v : Place K) :
+    {w : Place L | w.comap f = v}.Finite := by
+  apply (finite_base L v.base).subset
+  rintro w rfl
+  exact (w.base_comap f).symm
+
+instance : Countable (Place K) :=
+  Countable.of_equiv _ (Equiv.sigmaFiberEquiv Place.base)
+
+end OAI.NumberTheory.Transcendence.Arith
+end
+end
+end
+
+-- OpenAI math · OAI.NumberTheory.Transcendence.Arith.Place.Padic
+section
+section
+noncomputable section
+
+open NumberField
+open scoped Classical
+
+namespace OAI.NumberTheory.Transcendence.Arith
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+namespace PPlace
+
+variable (p : ℕ) [Fact p.Prime]
+variable {F : Type*} [NormedField F] [NormedAlgebra ℚ_[p] F] [IsUltrametricDist F]
+
+lemma exists_place (σ : K →+* F) :
+    ∃ v : PPlace K p, v.val.abv = NumberField.place σ := by
+  refine exists_abv_eq ?_ Fact.out ?_
+  · intro x y
+    change ‖σ (x+y)‖ ≤ max ‖σ x‖ ‖σ y‖
+    rw [map_add]
+    exact IsUltrametricDist.norm_add_le_max ..
+  · change ‖σ p‖ = _
+    rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap', Padic.norm_p]
+
+def ofHom (σ : K →+* F) : PPlace K p :=
+  (exists_place p σ).choose
+
+@[simp] lemma abv_ofHom (σ : K →+* F) (x) :
+    (ofHom p σ).val.abv x = ‖σ x‖ := by
+  change _ = NumberField.place σ x
+  rw [ofHom, (exists_place p σ).choose_spec]
+
+variable {p}
+
+lemma ofHom_eq_iff (σ : K →+* F) (v : PPlace K p) :
+    ofHom p σ = v ↔ ∀ x, ‖σ x‖ = v.val.abv x := by
+  refine ⟨?_, fun h => abv_injective (AbsoluteValue.ext (by simpa))⟩
+  rintro rfl
+  simp
+
+@[simp] lemma comap_ofHom (σ : L →+* F) (f : K →+* L) :
+    (ofHom p σ).comap f = ofHom p (σ.comp f) :=
+  ((ofHom_eq_iff _ _).mpr (by simp)).symm
+
+abbrev ofEmb (σ : K →+* PadicAlgCl p) := ofHom p σ
+
+instance : Nonempty (PPlace K p) := ⟨ofEmb (Classical.arbitrary _)⟩
+
+variable (v : PPlace K p)
+
+lemma abv_ratCast (x : ℚ) : v.val.abv x = ‖(x : ℚ_[p])‖ := by
+  have h : v.comap (Rat.castHom K) = ofHom p (Rat.castHom ℚ_[p]) := Subsingleton.elim ..
+  simpa using ((ofHom_eq_iff _ _).mp h.symm x).symm
+
+lemma exists_padicMap :
+    ∃ f : ℚ_[p] →+* v.place.Completion, ∀ x, ‖f x‖ = ‖x‖ := by
+  let w := v.comap (Rat.castHom K)
+  let f := Rat.castHom ℚ_[p]
+  let g := (algebraMap K v.place.Completion).comp (Rat.castHom K)
+  have hf (x : ℚ) : ‖f x‖ = w.place.abv x := (v.abv_ratCast x).symm.trans
+    (v.abv_comap (Rat.castHom K) x).symm
+  have hg (x : ℚ) : ‖g x‖ = w.place.abv x := by simp only [w, g, RingHom.comp_apply,
+    Place.norm_algebraMap, abv_place, abv_comap]
+  have surj : Function.Surjective (w.place.extend f hf) := by
+    intro x
+    apply (w.place.extend_isometry f hf).isClosedEmbedding.isClosed_range.closure_subset
+    apply closure_mono _ (Padic.denseRange_ratCast p x)
+    rintro _ ⟨q, rfl⟩
+    exact ⟨_, w.place.extend_apply f hf q⟩
+  let e := RingEquiv.ofBijective _ ⟨(w.place.extend f hf).injective, surj⟩
+  refine ⟨(w.place.extend g hg).comp e.symm.toRingHom, ?_⟩
+  intro x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  change ‖w.place.extend g hg (e.symm (e y))‖ = _
+  rw [RingEquiv.symm_apply_apply, Place.norm_extend]
+  exact (w.place.norm_extend f hf y).symm
+
+instance : NormedAlgebra ℚ_[p] v.place.Completion where
+  toAlgebra := v.exists_padicMap.choose.toAlgebra
+  norm_smul_le x y := by
+    change ‖v.exists_padicMap.choose x * y‖ ≤ _
+    rw [norm_mul, v.exists_padicMap.choose_spec]
+
+variable (p) in
+open IntermediateField in
+omit [IsUltrametricDist F] in
+lemma exists_intermediate (σ : K →+* F) :
+    ∃ E : IntermediateField ℚ_[p] F, FiniteDimensional ℚ_[p] E ∧ ∀ x, σ x ∈ E := by
+  have : CharZero F := (RingHom.charZero_iff σ.injective).mp inferInstance
+  obtain ⟨α, hα⟩ := Field.exists_primitive_element ℚ K
+  have h : IsIntegral ℚ_[p] (σ α) :=
+    ((Algebra.IsIntegral.isIntegral (R := ℚ) α).map σ.toRatAlgHom).tower_top
+  let E := ℚ_[p]⟮σ α⟯
+  refine ⟨E, adjoin.finiteDimensional h, fun x => ?_⟩
+  have he : ⊤ ≤ (E.restrictScalars ℚ).comap σ.toRatAlgHom := by
+    rw [← hα, adjoin_le_iff, Set.singleton_subset_iff]
+    exact mem_adjoin_simple_self _ _
+  exact he (show x ∈ (⊤ : IntermediateField ℚ K) from mem_top)
+
+instance : FiniteDimensional ℚ_[p] v.place.Completion := by
+  obtain ⟨E, fd, h⟩ := exists_intermediate p (algebraMap K v.place.Completion)
+  let ι := E.val.toLinearMap
+  apply FiniteDimensional.of_surjective ι
+  intro x
+  refine v.place.denseRange_algebraMap.induction_on (p := fun x => x ∈ ι.range) x ?_ ?_
+  · exact ι.range.closed_of_finiteDimensional
+  · intro y
+    exact ⟨⟨_, h y⟩, rfl⟩
+
+instance proper : ProperSpace v.place.Completion :=
+  FiniteDimensional.proper ℚ_[p] _
+
+lemma continuous_algHom (τ : v.place.Completion →ₐ[ℚ_[p]] F) : Continuous τ :=
+  τ.toLinearMap.continuous_of_finiteDimensional
+
+lemma exists_extension (σ : K →+* F) (h : ofHom p σ = v) :
+    ∃ τ : v.place.Completion →ₐ[ℚ_[p]] F, ∀ x, τ (algebraMap K _ x) = σ x := by
+  obtain ⟨E, fd, hE⟩ := exists_intermediate p σ
+  have : CompleteSpace E := FiniteDimensional.complete ℚ_[p] _
+  let f := σ.codRestrict E hE
+  have hf (x) : ‖f x‖ = v.place.abv x := ((ofHom_eq_iff σ v).mp h x)
+  let g := E.val.toRingHom.comp (v.place.extend f hf)
+  have hg : Continuous g :=
+    continuous_subtype_val.comp (v.place.extend_isometry f hf).continuous
+  have : CharZero F := (RingHom.charZero_iff σ.injective).mp inferInstance
+  have comm (r : ℚ_[p]) : g (algebraMap ℚ_[p] _ r) = algebraMap ℚ_[p] F r := by
+    refine (Padic.denseRange_ratCast p).induction_on r ?_ ?_
+    · exact isClosed_eq (hg.comp (continuous_algebraMap ..)) (continuous_algebraMap ..)
+    · intro q
+      simp
+  refine ⟨{ g with commutes' := comm }, fun x => ?_⟩
+  exact congrArg Subtype.val (v.place.extend_apply f hf x)
+
+lemma ofHom_restrict (τ : v.place.Completion →ₐ[ℚ_[p]] F) :
+    ofHom p (τ.toRingHom.comp (algebraMap K _)) = v := by
+  symm
+  apply Subtype.ext
+  apply FinPlace.eq_of_equiv
+  apply AbsoluteValue.isEquiv_of_lt_one_imp v.val.isNontrivial
+  intro x hx
+  have hy : ‖algebraMap K v.place.Completion x‖ < 1 := by simpa
+  rw [← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one] at hy
+  rw [abv_ofHom, ← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one]
+  simpa [Function.comp_def] using ((v.continuous_algHom τ).tendsto 0).comp hy
+
+lemma norm_algHom (τ : v.place.Completion →ₐ[ℚ_[p]] F) (y) : ‖τ y‖ = ‖y‖ := by
+  refine v.place.denseRange_algebraMap.induction_on y ?_ ?_
+  · exact isClosed_eq (v.continuous_algHom τ).norm continuous_norm
+  · intro x
+    rw [Place.norm_algebraMap]
+    exact (ofHom_eq_iff _ _).mp (v.ofHom_restrict τ) x
+
+lemma algHom_ext {τ₁ τ₂ : v.place.Completion →ₐ[ℚ_[p]] F}
+    (h : ∀ x : K, τ₁ (algebraMap K _ x) = τ₂ (algebraMap K _ x)) :
+    τ₁ = τ₂ :=
+  DFunLike.coe_injective <| v.place.denseRange_algebraMap.equalizer
+    (v.continuous_algHom _) (v.continuous_algHom _) (funext h)
+
+def extension (σ : K →+* F) (h : ofHom p σ = v) :
+    v.place.Completion →ₐ[ℚ_[p]] F :=
+  (v.exists_extension σ h).choose
+
+@[simp] lemma extension_apply (σ : K →+* F) (h : ofHom p σ = v) (x) :
+    v.extension σ h (algebraMap K _ x) = σ x :=
+  (v.exists_extension σ h).choose_spec x
+
+variable (F) in
+def extensionEquiv :
+    {σ : K →+* F // ofHom p σ = v} ≃ (v.place.Completion →ₐ[ℚ_[p]] F) where
+  toFun σ := v.extension σ.val σ.property
+  invFun τ := ⟨_, v.ofHom_restrict τ⟩
+  left_inv _ := Subtype.ext (RingHom.ext (v.extension_apply _ _))
+  right_inv _ := v.algHom_ext (v.extension_apply _ _)
+
+def embedding : K →+* PadicAlgCl p :=
+  ((v.extensionEquiv _).symm IsAlgClosed.lift).val
+
+@[simp] lemma ofHom_embedding : ofHom p v.embedding = v :=
+  ((v.extensionEquiv _).symm IsAlgClosed.lift).property
+
+@[simp] lemma ofEmb_embedding : ofEmb v.embedding = v := v.ofHom_embedding
+
+@[simp] lemma norm_embedding (x : K) : ‖v.embedding x‖ = v.val.abv x :=
+  (ofHom_eq_iff _ _).mp v.ofHom_embedding x
+
+lemma ofHom_postcomp {F' : Type*} [NormedField F'] [NormedAlgebra ℚ_[p] F']
+    [IsUltrametricDist F'] (σ : K →+* F) (f : F →ₐ[ℚ_[p]] F') :
+    ofHom p (f.toRingHom.comp σ) = ofHom p σ := by
+  let u := ofHom p σ
+  let τ := f.comp (u.extension σ rfl)
+  have : f.toRingHom.comp σ = τ.toRingHom.comp (algebraMap K _) := by
+    ext x
+    change f (σ x) = f (u.extension σ _ _)
+    rw [extension_apply]
+  rw [this]
+  exact u.ofHom_restrict τ
+
+lemma ofHom_eq_iff_exists_aut [Normal ℚ_[p] F] (σ τ : K →+* F) :
+    ofHom p σ = ofHom p τ ↔ ∃ g : Gal(F/ℚ_[p]), ∀ x, g (σ x) = τ x := by
+  refine ⟨fun h => ?_, ?_⟩
+  · let u := ofHom p τ
+    let a := u.extension σ h
+    let b := u.extension τ rfl
+    let : Algebra u.place.Completion F := a.toRingHom.toAlgebra
+    let : IsScalarTower ℚ_[p] u.place.Completion F :=
+      IsScalarTower.of_algebraMap_eq (fun x => (a.commutes x).symm)
+    let f := b.liftNormal F
+    refine ⟨AlgEquiv.ofBijective f (AlgHom.normal_bijective _ _ _ _), fun x => ?_⟩
+    have e := b.liftNormal_commutes F (algebraMap K _ x)
+    change f (a _) = b _ at e
+    rw [show a _ = σ x from u.extension_apply .., show b _ = τ x from u.extension_apply ..] at e
+    exact e
+  · rintro ⟨g,h⟩
+    rw [show τ = g.toAlgHom.toRingHom.comp σ from (RingHom.ext h).symm,
+      ofHom_postcomp]
+
+end PPlace
+
+namespace FinPlace
+
+open scoped nonZeroDivisors
+
+theorem exists_common_principal_pow (K : Type*) [Field K] [NumberField K] :
+    ∃ n : ℕ, 0 < n ∧ ∀ w : FinPlace K, ∃ x : 𝓞 K, Ideal.span {x} = w.asIdeal ^ n := by
+  let : Fintype (ClassGroup (𝓞 K)) :=
+    ClassGroup.fintypeOfAdmissibleOfFinite ℚ K AbsoluteValue.absIsAdmissible
+  let n := Fintype.card (ClassGroup (𝓞 K))
+  refine ⟨n, Fintype.card_pos, fun w => ?_⟩
+  let I : (Ideal (𝓞 K))⁰ := ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩
+  have : Submodule.IsPrincipal (w.asIdeal ^ n) := by
+    apply (ClassGroup.mk0_eq_one_iff (I ^ n).property).mp
+    change ClassGroup.mk0 (I ^ n) = 1
+    rw [map_pow]
+    exact pow_card_eq_one
+  obtain ⟨x,h⟩ := Submodule.IsPrincipal.principal (w.asIdeal ^ n)
+  exact ⟨x,h.symm⟩
+
+open IsDedekindDomain
+
+lemma abv_of_span_eq_pow (v : FinPlace K) {x : 𝓞 K} {n : ℕ}
+    (h : Ideal.span {x} = v.asIdeal ^ n) :
+    v.abv x = (v.step ^ n)⁻¹ := by
+  have hx : x ≠ 0 :=
+    mt Ideal.span_singleton_eq_bot.mpr (h.symm ▸ pow_ne_zero _ v.ne_bot)
+  rw [← zpow_natCast, ← zpow_neg, abv_eq_step_zpow_iff, RingOfIntegers.coe_eq_algebraMap,
+    HeightOneSpectrum.valuation_of_algebraMap, v.intValuation_eq_exp_neg_multiplicity hx,
+    h, multiplicity_pow_self v.ne_bot v.irreducible.not_isUnit]
+
+lemma abv_of_span_eq_pow_ne {v w : FinPlace K} {x : 𝓞 K} {n : ℕ}
+    (h : Ideal.span {x} = v.asIdeal ^ n) (hw : w ≠ v) :
+    w.abv x = 1 := by
+  rw [abv_eq_one_iff, ← Ideal.span_singleton_le_iff_mem, h]
+  exact fun hle => hw.symm (HeightOneSpectrum.ext
+    (v.isMaximal.eq_of_le w.isPrime.ne_top (Ideal.IsPrime.le_of_pow_le hle)))
+
+end FinPlace
+
+namespace PPlace
+
+variable {p : ℕ} [Fact p.Prime] (v : PPlace K p)
+
+lemma card_fiber (F : Type*) [NormedField F] [NormedAlgebra ℚ_[p] F]
+    [IsUltrametricDist F] [IsAlgClosed F] :
+    Nat.card {σ : K →+* F // ofHom p σ = v} = v.val.deg := by
+  have : CharZero F :=
+    (RingHom.charZero_iff (algebraMap ℚ_[p] F).injective).mp inferInstance
+  obtain ⟨n, hn, h⟩ := FinPlace.exists_common_principal_pow K
+  obtain ⟨x, hx⟩ := h v.val
+  have hp : ‖(p : F)‖ = (p : ℝ)⁻¹ := by
+    rw [← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap', Padic.norm_p]
+  have hq : ‖(v.val.asIdeal.absNorm : F)‖ = (v.val.asIdeal.absNorm : ℝ)⁻¹ := by
+    rw [v.val.absNorm_eq, v.property, Nat.cast_pow, Nat.cast_pow, norm_pow, hp, inv_pow]
+  have hz (z : ℤ) : ‖(z : F)‖ = ‖(z.natAbs : F)‖ := by
+    rcases Int.natAbs_eq z with h | h
+    · exact congrArg norm (by conv => lhs; rw [h, Int.cast_natCast])
+    · calc ‖(z : F)‖ = ‖-(z.natAbs : F)‖ := congrArg norm (by
+              conv => lhs; rw [h, Int.cast_neg, Int.cast_natCast])
+           _ = _ := norm_neg _
+  rw [Nat.card_eq_fintype_card]
+  refine (pow_right_strictAnti₀ (a := v.val.abv x) ?_ ?_).injective ?_
+  · rw [v.val.abv_of_span_eq_pow hx]
+    exact inv_pos.mpr (pow_pos v.val.step_pos n)
+  · rw [v.val.abv_of_span_eq_pow hx]
+    exact inv_lt_one_of_one_lt₀ (one_lt_pow₀ v.val.one_lt_step hn.ne')
+  calc
+    _ = ∏ _ : {σ : K →+* F // ofHom p σ = v}, v.val.abv x := by simp
+    _ = ∏ σ : K →+* F, ‖σ x‖ := by
+      rw [← Fintype.prod_subtype_mul_prod_subtype (fun σ => ofHom p σ = v)]
+      have h1 (σ : {σ : K →+* F // ofHom p σ = v}) : ‖σ.val x‖ = v.val.abv x :=
+        (ofHom_eq_iff _ _).mp σ.property x
+      have h2 (σ : {σ : K →+* F // ¬ofHom p σ = v}) : ‖σ.val x‖ = 1 := by
+        rw [← abv_ofHom p]
+        exact FinPlace.abv_of_span_eq_pow_ne hx fun h => σ.property (Subtype.ext h)
+      simp_rw [h1, h2, Finset.prod_const_one, mul_one]
+    _ = ‖algebraMap ℚ F (Algebra.norm ℚ (x:K))‖ := by
+      rw [Algebra.norm_eq_prod_embeddings, norm_prod,
+        ← Equiv.prod_comp (RingHom.equivRatAlgHom K F)]
+      rfl
+    _ = _ := by
+      rw [← Algebra.coe_norm_int, map_intCast, hz, ← Ideal.absNorm_span_singleton, hx, map_pow,
+        Nat.cast_pow, norm_pow, hq, v.val.abv_of_span_eq_pow hx, inv_pow, inv_pow,
+        ← v.val.step_pow_deg, ← pow_mul, ← pow_mul, mul_comm]
+
+lemma finrank : Module.finrank ℚ_[p] v.place.Completion = v.val.deg := by
+  rw [← v.card_fiber (PadicAlgCl p), Nat.card_congr (v.extensionEquiv _),
+    Nat.card_eq_fintype_card, AlgHom.card]
+
+end PPlace
+
+end OAI.NumberTheory.Transcendence.Arith
+end
+end
+end
+
+-- OpenAI math · OAI.NumberTheory.Transcendence.Arith.Adelic.Defs
+section
+noncomputable section
+
+namespace OAI.NumberTheory.Transcendence.Arith
+
+section
+
+lemma primes_fact (p : Nat.Primes) : Fact p.val.Prime := ⟨p.2⟩
+local instance (p : Nat.Primes) : Fact p.val.Prime := primes_fact p
+
+abbrev closureAt : Option Nat.Primes → Type
+  | none => ℂ
+  | some p => PadicAlgCl p.val
+
+abbrev completedAt : Option Nat.Primes → Type
+  | none => ℂ
+  | some p => ℂ_[p.val]
+
+section
+variable (p : Option Nat.Primes)
+
+instance : NontriviallyNormedField (closureAt p) := by cases p <;> infer_instance
+instance : NontriviallyNormedField (completedAt p) := by cases p <;> infer_instance
+
+instance : CharZero (closureAt p) := by cases p <;> infer_instance
+instance : CharZero (completedAt p) := by cases p <;> infer_instance
+
+instance : IsAlgClosed (closureAt p) := by cases p <;> infer_instance
+instance : IsAlgClosed (completedAt p) := by cases p <;> infer_instance
+
+instance : CompleteSpace (completedAt p) := by cases p <;> infer_instance
+
+instance : NormedAlgebra (closureAt p) (completedAt p) := by cases p <;> infer_instance
+
+lemma closureAt.isUltrametricDist {p : Option Nat.Primes} (h : p ≠ none) :
+    IsUltrametricDist (closureAt p) := by
+  cases p with
+  | none => exact (h rfl).elim
+  | some _ => infer_instance
+
+lemma completedAt.isUltrametricDist {p : Option Nat.Primes} (h : p ≠ none) :
+    IsUltrametricDist (completedAt p) := by
+  cases p with
+  | none => exact (h rfl).elim
+  | some _ => infer_instance
+
+lemma closureAt.denseRange_algebraMap : DenseRange (algebraMap (closureAt p) (completedAt p)) := by
+  cases p with
+  | none => exact denseRange_id
+  | some _ => exact UniformSpace.Completion.denseRange_coe
+
+end
+
+structure Emb (K : Type*) [Field K] where
+  base : Option Nat.Primes
+  hom : K →+* closureAt base
+
+namespace Emb
+
+variable {K L : Type*} [Field K] [Field L] (v : Emb K)
+
+def cHom : K →+* completedAt v.base :=
+  (algebraMap _ _).comp v.hom
+
+lemma cHom_apply (x : K) : v.cHom x = algebraMap _ _ (v.hom x) := rfl
+
+def abv : AbsoluteValue K ℝ := NumberField.place v.hom
+
+@[simp] lemma norm_hom (x : K) : ‖v.hom x‖ = v.abv x := rfl
+
+@[simp] lemma norm_cHom (x : K) : ‖v.cHom x‖ = v.abv x := by
+  rw [cHom_apply, norm_algebraMap', norm_hom]
+
+lemma isNonarchimedean (h : v.base ≠ none) : IsNonarchimedean v.abv := by
+  have := closureAt.isUltrametricDist h
+  intro x y
+  rw [← norm_hom, ← norm_hom, ← norm_hom, map_add]
+  exact IsUltrametricDist.norm_add_le_max ..
+
+def arch (c : ℝ) : ℝ := if v.base = none then c else 0
+
+@[simp] lemma arch_zero : v.arch 0 = 0 := by simp [arch]
+
+lemma arch_nonneg {c : ℝ} (h : 0 ≤ c) : 0 ≤ v.arch c := by
+  unfold arch
+  split
+  · exact h
+  · exact le_rfl
+
+lemma arch_le {c : ℝ} (h : 0 ≤ c) : v.arch c ≤ c := by
+  unfold arch
+  split
+  · exact le_rfl
+  · exact h
+
+lemma arch_add (a b : ℝ) : v.arch (a + b) = v.arch a + v.arch b := by
+  unfold arch
+  split <;> simp
+
+lemma arch_mono : Monotone v.arch := by
+  intro a b h
+  unfold arch
+  split
+  · exact h
+  · exact le_rfl
+
+def comap (f : K →+* L) (w : Emb L) : Emb K := ⟨w.base, w.hom.comp f⟩
+
+section
+variable (f : K →+* L) (w : Emb L)
+
+@[simp] lemma base_comap : (w.comap f).base = w.base := rfl
+
+lemma hom_comap : (w.comap f).hom = w.hom.comp f := rfl
+
+lemma cHom_comap : (w.comap f).cHom = w.cHom.comp f := rfl
+
+@[simp] lemma abv_comap (x : K) : (w.comap f).abv x = w.abv (f x) := rfl
+
+@[simp] lemma arch_comap (c : ℝ) : (w.comap f).arch c = w.arch c := rfl
+
+end
+
+def light (f : Emb K → ℝ) : Prop :=
+  ∃ g : Option Nat.Primes → ℝ, Summable g ∧ ∀ w, |f w| ≤ g w.base
+
+end Emb
+
+end
+
+namespace Emb
+
+open Filter Topology
+
+section
+variable {ι : Type*} (l : Filter ι) [l.NeBot]
+
+lemma exists_limLinear :
+    ∃ m : (ι → ℝ) →ₗ[ℝ] ℝ, ∀ f x, Tendsto f l (𝓝 x) → m f = x := by
+  let C : Submodule ℝ (ι → ℝ) :=
+    { add_mem' := by
+        rintro f g ⟨x, hx⟩ ⟨y, hy⟩
+        exact ⟨_, hx.add hy⟩
+      carrier := {f | ∃ x, Tendsto f l (𝓝 x)}
+      zero_mem' := ⟨_, tendsto_const_nhds⟩
+      smul_mem' := by
+        rintro c f ⟨x, hx⟩
+        exact ⟨_, hx.const_smul c⟩ }
+  choose m₀ hm₀ using (fun f : C ↦ show ∃ x, Tendsto f.val l (𝓝 x) from f.property)
+  let m₁ : C →ₗ[ℝ] ℝ :=
+    { toFun := m₀
+      map_add' := fun f g ↦ tendsto_nhds_unique (hm₀ _) ((hm₀ f).add (hm₀ g))
+      map_smul' := fun c f ↦ tendsto_nhds_unique (hm₀ _) ((hm₀ f).const_smul c) }
+  obtain ⟨m, hm⟩ := m₁.exists_extend
+  refine ⟨m, fun f x h ↦ ?_⟩
+  have h' : f ∈ C := ⟨_, h⟩
+  exact (LinearMap.congr_fun hm ⟨f, h'⟩).trans (tendsto_nhds_unique (hm₀ _) h)
+
+def limLinear : (ι → ℝ) →ₗ[ℝ] ℝ := (exists_limLinear l).choose
+
+lemma limLinear_eq {f : ι → ℝ} {x : ℝ} (h : Tendsto f l (𝓝 x)) : limLinear l f = x :=
+  (exists_limLinear l).choose_spec _ _ h
+
+lemma limLinear_mem (U : Ultrafilter ι) {f : ι → ℝ} {S : Set ℝ} (hS : IsCompact S)
+    (h : ∀ i, f i ∈ S) : limLinear (U : Filter ι) f ∈ S := by
+  obtain ⟨x, hx, ht⟩ := hS.ultrafilter_le_nhds' (U.map f)
+    (show ∀ᶠ i in (U : Filter ι), f i ∈ S from .of_forall h)
+  rw [limLinear_eq _ (x := x) ht]
+  exact hx
+
+end
+
+open scoped BigOperators
+
+section
+
+variable {E F A : Type*} [Field E] [Field F] [Field A]
+
+lemma exists_comp_eq [CharZero E] [CharZero F] [Algebra.IsAlgebraic ℚ F] [IsAlgClosed A]
+    (i : E →+* F) (σ : E →+* A) : ∃ τ : F →+* A, τ.comp i = σ := by
+  let := i.toAlgebra
+  let := σ.toAlgebra
+  have : Algebra.IsAlgebraic E F := Algebra.IsAlgebraic.tower_top (K := ℚ) E
+  let τ : F →ₐ[E] A := IsAlgClosed.lift
+  exact ⟨τ.toRingHom, τ.comp_algebraMap⟩
+
+lemma card_fiber_comp [CharZero E] [Algebra E F] [FiniteDimensional E F] [IsAlgClosed A]
+    (σ : E →+* A) :
+    Nat.card {τ : F →+* A // τ.comp (algebraMap E F) = σ} = Module.finrank E F := by
+  let := σ.toAlgebra
+  let e : {τ : F →+* A // τ.comp (algebraMap E F) = σ} ≃ (F →ₐ[E] A) :=
+    { toFun := fun τ ↦ { τ.val with commutes' := RingHom.congr_fun τ.property }
+      invFun := fun τ ↦ ⟨τ.toRingHom, τ.comp_algebraMap⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, AlgHom.card]
+
+variable [NumberField E] [NumberField F] [CharZero A] [IsAlgClosed A]
+
+lemma expect_comp (i : E →+* F) (f : (E →+* A) → ℝ) :
+    𝔼 τ : F →+* A, f (τ.comp i) = 𝔼 σ, f σ := by
+  classical
+  let := i.toAlgebra
+  have fibers (σ : E →+* A) :
+      Fintype.card {τ : F →+* A // τ.comp i = σ} = Module.finrank E F := by
+    rw [Fintype.card_eq_nat_card]
+    exact card_fiber_comp σ
+  apply mul_left_cancel₀ (show (Fintype.card (F →+* A) : ℝ) ≠ 0 from by positivity)
+  rw [Fintype.card_mul_expect, ← Fintype.sum_fiberwise' (fun τ : F →+* A ↦ τ.comp i) f]
+  simp only [Finset.sum_const, Finset.card_univ, fibers, nsmul_eq_mul]
+  rw [← Finset.mul_sum, ← Fintype.card_mul_expect]
+  rw [NumberField.Embeddings.card, NumberField.Embeddings.card,
+    ← Module.finrank_mul_finrank ℚ E F, Nat.cast_mul,
+    ← mul_assoc, mul_comm (Module.finrank E F : ℝ)]
+
+end
+
+variable (K : Type*) [Field K] [CharZero K]
+
+structure Stage where
+  field : IntermediateField ℚ K
+  fd : FiniteDimensional ℚ field
+
+namespace Stage
+
+variable {K}
+
+instance (s : Stage K) : NumberField s.field :=
+  @NumberField.mk _ _ _ s.fd
+
+instance : Nonempty (Stage K) := ⟨⟨⊥, inferInstance⟩⟩
+
+instance : Preorder (Stage K) := Preorder.lift field
+
+instance : IsDirectedOrder (Stage K) :=
+  ⟨fun s t ↦ ⟨⟨s.field ⊔ t.field, inferInstance⟩,
+    show s.field ≤ s.field ⊔ t.field from le_sup_left,
+    show t.field ≤ s.field ⊔ t.field from le_sup_right⟩⟩
+
+lemma eventually_contains {E : Type*} [Field E] [NumberField E] (i : E →+* K) :
+    ∀ᶠ s : Stage K in atTop, ∀ x, i x ∈ s.field := by
+  let j := i.toRatAlgHom
+  let s₀ : Stage K := ⟨j.fieldRange, j.equivFieldRange.toLinearEquiv.finiteDimensional⟩
+  exact (eventually_ge_atTop s₀).mono fun _ hs x ↦
+    (show j.fieldRange ≤ _ from hs) (show i x ∈ j.fieldRange from ⟨x, rfl⟩)
+
+variable [Algebra.IsAlgebraic ℚ K]
+variable (s : Stage K) {A : Type*} [Field A] [IsAlgClosed A]
+
+def lift (σ : s.field →+* A) : K →+* A :=
+  (exists_comp_eq (algebraMap s.field K) σ).choose
+
+lemma lift_apply (σ : s.field →+* A) (x : s.field) : s.lift σ x = σ x :=
+  RingHom.congr_fun (exists_comp_eq (algebraMap s.field K) σ).choose_spec x
+
+variable [CharZero A]
+
+def approx : ((K →+* A) → ℝ) →ₗ[ℝ] ℝ where
+  toFun f := 𝔼 τ, f (s.lift τ)
+  map_add' f g := Finset.expect_add_distrib _ (fun τ ↦ f (s.lift τ)) (fun τ ↦ g (s.lift τ))
+  map_smul' a f := (Finset.smul_expect a Finset.univ (fun τ ↦ f (s.lift τ))).symm
+
+lemma approx_mem_Icc {f : (K →+* A) → ℝ} {a b : ℝ}
+    (h : ∀ σ, f σ ∈ Set.Icc a b) : s.approx f ∈ Set.Icc a b :=
+  ⟨Finset.le_expect Finset.univ_nonempty (fun _ _ ↦ (h _).1),
+   Finset.expect_le Finset.univ_nonempty (fun _ _ ↦ (h _).2)⟩
+
+lemma approx_comp {E : Type*} [Field E] [NumberField E] (i : E →+* K)
+    (f : (E →+* A) → ℝ) (h : ∀ x, i x ∈ s.field) :
+    s.approx (fun σ ↦ f (σ.comp i)) = 𝔼 τ, f τ := by
+  let j := i.codRestrict s.field h
+  rw [← expect_comp j f]
+  refine Finset.expect_congr rfl (fun τ _ ↦ congrArg f ?_)
+  exact RingHom.ext fun x ↦ s.lift_apply τ (j x)
+
+end Stage
+
+variable [Algebra.IsAlgebraic ℚ K]
+
+def localMean (p : Option Nat.Primes) : ((K →+* closureAt p) → ℝ) →ₗ[ℝ] ℝ :=
+  (limLinear (Ultrafilter.of (atTop : Filter (Stage K)) : Filter _)).comp
+    (LinearMap.pi (fun s : Stage K ↦ s.approx))
+
+variable {K} {p : Option Nat.Primes}
+
+lemma localMean_mem_Icc {f : (K →+* closureAt p) → ℝ} {a b : ℝ}
+    (h : ∀ σ, f σ ∈ Set.Icc a b) : localMean K p f ∈ Set.Icc a b :=
+  limLinear_mem _ isCompact_Icc (fun s : Stage K ↦ s.approx_mem_Icc h)
+
+lemma localMean_comp {E : Type*} [Field E] [NumberField E] (i : E →+* K)
+    (f : (E →+* closureAt p) → ℝ) :
+    localMean K p (fun σ ↦ f (σ.comp i)) = 𝔼 τ, f τ := by
+  rw [localMean, LinearMap.comp_apply]
+  apply limLinear_eq
+  refine tendsto_const_nhds.congr' ((Ultrafilter.of_le _) ?_)
+  exact (Stage.eventually_contains i).mono fun s hs ↦ (s.approx_comp i f hs).symm
+
+ def contribution (p : Option Nat.Primes) : (Emb K → ℝ) →ₗ[ℝ] ℝ :=
+  (localMean K p).comp (LinearMap.funLeft ℝ ℝ (mk p))
+
+lemma contribution_apply (p : Option Nat.Primes) (f : Emb K → ℝ) :
+    contribution p f = localMean K p (fun σ ↦ f ⟨p, σ⟩) := rfl
+
+variable (K) in
+
+def mean : (Emb K → ℝ) →ₗ[ℝ] ℝ :=
+  (limLinear atTop).comp (LinearMap.pi (fun s : Finset (Option Nat.Primes) ↦
+    ∑ p ∈ s, contribution p))
+
+lemma mean_eq_of_hasSum {f : Emb K → ℝ} {x : ℝ}
+    (h : HasSum (fun p ↦ contribution p f) x) : mean K f = x := by
+  rw [mean, LinearMap.comp_apply]
+  apply limLinear_eq
+  exact (show Tendsto (fun s : Finset _ ↦ ∑ p ∈ s, contribution p f) atTop (𝓝 x)
+    from h).congr (fun s ↦ (LinearMap.sum_apply ..).symm)
+
+end Emb
+end OAI.NumberTheory.Transcendence.Arith
+end
+end
+
+-- OpenAI math · OAI.NumberTheory.Transcendence.Arith.Place.Product
+section
+section
+noncomputable section
+
+open NumberField
+open scoped Classical BigOperators
+
+namespace OAI.NumberTheory.Transcendence.Arith
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+namespace Place
+
+omit [NumberField K] in
+lemma inf_injective : Function.Injective (inf (K := K)) := fun _ _ => inf.inj
+omit [NumberField K] in
+lemma fin_injective : Function.Injective (fin (K := K)) := fun _ _ => fin.inj
+
+
+lemma finprod_split {M : Type*} [CommMonoid M] {f : Place K → M}
+    (hf : Function.HasFiniteMulSupport f) :
+    ∏ᶠ v, f v = (∏ w : InfinitePlace K, f (inf w)) * ∏ᶠ w : FinPlace K, f (fin w) := by
+  have he : Set.range (inf (K := K)) ∪ Set.range fin = Set.univ := by
+    apply Set.eq_univ_of_forall
+    rintro (_ | _)
+    · exact Or.inl ⟨_,rfl⟩
+    · exact Or.inr ⟨_,rfl⟩
+  have hd : Disjoint (Set.range (inf (K := K))) (Set.range fin) := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨w,rfl⟩ ⟨u,h⟩
+    cases h
+  rw [← finprod_mem_univ f, ← he, finprod_mem_union' hd (hf.inter_of_right _)
+    (hf.inter_of_right _), finprod_mem_range inf_injective, finprod_mem_range fin_injective,
+    finprod_eq_prod_of_fintype]
+
+lemma finsum_split {M : Type*} [AddCommMonoid M] {f : Place K → M}
+    (hf : Function.HasFiniteSupport f) :
+    ∑ᶠ v, f v = (∑ w : InfinitePlace K, f (inf w)) + ∑ᶠ w : FinPlace K, f (fin w) := by
+  have he : Set.range (inf (K := K)) ∪ Set.range fin = Set.univ := by
+    apply Set.eq_univ_of_forall
+    rintro (_ | _)
+    · exact Or.inl ⟨_,rfl⟩
+    · exact Or.inr ⟨_,rfl⟩
+  have hd : Disjoint (Set.range (inf (K := K))) (Set.range fin) := by
+    rw [Set.disjoint_left]
+    rintro _ ⟨w,rfl⟩ ⟨u,h⟩
+    cases h
+  rw [← finsum_mem_univ f, ← he, finsum_mem_union' hd (hf.inter_of_right _)
+    (hf.inter_of_right _), finsum_mem_range inf_injective, finsum_mem_range fin_injective,
+    finsum_eq_sum_of_fintype]
+
+lemma finprod_abv_pow_deg {x : K} (hx : x ≠ 0) :
+    ∏ᶠ v : Place K, v.abv x ^ v.deg = 1 := by
+  have h : Function.HasFiniteMulSupport (fun v : Place K => v.abv x ^ v.deg) := by
+    refine (hasFiniteMulSupport hx).subset ?_
+    exact fun v hv (e : v.abv x = 1) => hv (by change v.abv x ^ _ = _; rw [e, one_pow])
+  have hf : (∏ᶠ v : FinPlace K, v.mathlib x) = ∏ᶠ v : FinitePlace K, v x :=
+    finprod_comp_equiv FinitePlace.equivHeightOneSpectrum.symm (f := fun v => v x)
+  rw [finprod_split h]
+  simp_rw [abv_fin, deg_fin, FinPlace.abv_pow_deg]
+  rw [hf]
+  exact prod_abs_eq_one hx
+
+lemma product_formula (x : K) :
+    ∑ᶠ v : Place K, v.weight * Real.log (v.abv x) = 0 := by
+  by_cases hx : x = 0
+  · simp [hx]
+  have h := congrArg Real.log (finprod_abv_pow_deg hx)
+  rw [Real.log_one, Real.log_finprod (fun v => pow_pos (v.abv.pos hx) _)] at h
+  calc
+    _ = (∑ᶠ v : Place K, Real.log (v.abv x ^ v.deg)) *
+        (Module.finrank ℚ K : ℝ)⁻¹ := by
+          rw [finsum_mul]
+          refine finsum_congr fun v => ?_
+          rw [weight, Real.log_pow]
+          ring
+    _ = 0 := by rw [h, zero_mul]
+
+end Place
+
+open Function
+
+section
+variable {α β M : Type*} [DecidableEq β] [AddCommMonoid M]
+variable (p : α → β) {f : α → M}
+
+lemma finsum_fiber (hf : HasFiniteSupport f) :
+    ∑ᶠ b, ∑ᶠ a, (if p a = b then f a else 0) = ∑ᶠ a, f a := by
+  rw [finsum_eq_sum f hf, ← finsum_sum_filter p]
+  refine finsum_congr fun b => ?_
+  rw [Finset.sum_filter]
+  apply finsum_eq_sum_of_support_subset
+  intro a h
+  change (if p a = b then f a else 0) ≠ 0 at h
+  exact (Set.Finite.mem_toFinset hf).mpr (fun h0 => h (by simp [h0]))
+
+lemma hasFiniteSupport_fiber (hf : HasFiniteSupport f) :
+    HasFiniteSupport fun b => ∑ᶠ a, if p a = b then f a else 0 := by
+  refine (hf.image p).subset ?_
+  intro b h
+  by_contra! hb
+  apply h
+  refine finsum_eq_zero_of_forall_eq_zero ?_
+  intro a
+  split
+  · exact not_not.mp fun h0 => hb ⟨a,h0,by assumption⟩
+  · rfl
+
+lemma hasSum_finsum [TopologicalSpace M] (hf : HasFiniteSupport f) :
+    HasSum f (∑ᶠ a, f a) := by
+  rw [finsum_eq_sum f hf]
+  apply hasSum_sum_of_ne_finset_zero
+  intro b h
+  exact notMem_support.mp (fun hb => h ((Set.Finite.mem_toFinset hf).mpr hb))
+
+lemma hasSum_fiber [TopologicalSpace M] (hf : HasFiniteSupport f) :
+    HasSum (fun b => ∑ᶠ a, if p a = b then f a else 0) (∑ᶠ a, f a) := by
+  rw [← finsum_fiber p hf]
+  exact hasSum_finsum (hasFiniteSupport_fiber p hf)
+
+end
+
+namespace Emb
+
+local instance (p : Nat.Primes) : Fact p.val.Prime := primes_fact p
+
+def place : Emb K → Place K
+  | ⟨none, σ⟩ => .inf (.mk σ)
+  | ⟨some _, σ⟩ => (PPlace.ofEmb σ).place
+
+lemma place_none (σ : K →+* ℂ) : place ⟨none, σ⟩ = .inf (.mk σ) := rfl
+
+lemma place_some (p : Nat.Primes) (σ : K →+* PadicAlgCl p.val) :
+    place ⟨some p, σ⟩ = (PPlace.ofEmb σ).place := rfl
+
+@[simp] lemma base_place (σ : Emb K) : σ.place.base = σ.base := by
+  rcases σ with ⟨(_ | p), σ⟩
+  · rfl
+  · exact congrArg some (Subtype.ext (PPlace.ofEmb σ).property)
+
+@[simp] lemma place_abv (σ : Emb K) : σ.place.abv = σ.abv := by
+  rcases σ with ⟨(_ | p), σ⟩
+  · rfl
+  · exact AbsoluteValue.ext (PPlace.abv_ofHom p.val σ)
+
+lemma place_comap (f : K →+* L) (σ : Emb L) :
+    (σ.comap f).place = σ.place.comap f :=
+  Place.ext (by simp)
+
+lemma card_place_fiber (v : Place K) :
+    Nat.card {σ : K →+* closureAt v.base // place ⟨v.base,σ⟩ = v} = v.deg := by
+  cases v with
+  | inf w =>
+    have h : Nat.card {σ : K →+* ℂ // InfinitePlace.mk σ = w} = w.mult := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      exact w.card_filter_mk_eq
+    exact (Nat.card_congr (Equiv.subtypeEquivRight fun σ => Place.inf.injEq _ _ |>.to_iff)).trans h
+  | fin w =>
+    let u : PPlace K w.resPrime.val := ⟨w,rfl⟩
+    refine Eq.trans ?_ (u.card_fiber (PadicAlgCl w.resPrime.val))
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun σ => ?_)
+    rw [Subtype.ext_iff]
+    exact (Place.fin.injEq _ _).to_iff
+
+lemma place_surjective : Surjective (place (K := K)) := by
+  intro v
+  have h := card_place_fiber v
+  have : 0 < _ := h.symm ▸ v.deg_pos
+  obtain ⟨σ⟩ := (Nat.card_pos_iff.mp this).1
+  exact ⟨_, σ.property⟩
+
+lemma expect_place (b : Option Nat.Primes) (f : Place K → ℝ) :
+    (𝔼 σ : K →+* closureAt b, f (place ⟨b,σ⟩)) =
+      ∑ᶠ v : Place K, if v.base = b then v.weight * f v else 0 := by
+  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, NumberField.Embeddings.card,
+    div_eq_mul_inv, ← finsum_sum_filter (fun σ => place ⟨b,σ⟩), finsum_mul]
+  refine finsum_congr fun v => ?_
+  split
+  · rename_i h
+    subst b
+    have h := card_place_fiber v
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at h
+    rw [Finset.sum_congr rfl (g := fun _ => f v), Finset.sum_const, h, nsmul_eq_mul,
+      Place.weight]
+    · ring
+    · intro σ hσ
+      rw [(Finset.mem_filter.mp hσ).2]
+  · rename_i h
+    rw [Finset.sum_eq_zero, zero_mul]
+    intro σ hσ
+    exact (h ((congrArg Place.base (Finset.mem_filter.mp hσ).2.symm).trans
+      (base_place _))).elim
+
+variable {E : Type*} [Field E]
+
+lemma light_comp_place (i : K →+* E) (f : Place K → ℝ) (hf : HasFiniteSupport f) :
+    light fun σ : Emb E => f (σ.comap i).place := by
+  have h : HasFiniteSupport fun v => |f v| :=
+    hf.subset fun v hv h0 => hv (by simp [h0])
+  refine ⟨_, (hasSum_fiber Place.base h).summable, fun σ => ?_⟩
+  refine le_trans ?_ (single_le_finsum (σ.comap i).place ?_ ?_)
+  · simp
+  · exact hf.subset fun v hv h0 => hv (by simp [h0])
+  · intro v
+    split <;> simp
+
+lemma light_place (f : Place K → ℝ) (hf : HasFiniteSupport f) :
+    light fun σ => f σ.place :=
+  light_comp_place (RingHom.id K) f hf
+
+variable [CharZero E] [Algebra.IsAlgebraic ℚ E]
+
+lemma contribution_comp_place (i : K →+* E) (f : Place K → ℝ) (b) :
+    contribution b (fun σ => f (σ.comap i).place) =
+      ∑ᶠ v : Place K, if v.base = b then v.weight * f v else 0 :=
+  (localMean_comp i (fun σ => f (place ⟨b,σ⟩))).trans (expect_place b f)
+
+lemma mean_comp_place (i : K →+* E) (f : Place K → ℝ) (hf : HasFiniteSupport f) :
+    mean E (fun σ => f (σ.comap i).place) =
+      ∑ᶠ v : Place K, v.weight * f v := by
+  apply mean_eq_of_hasSum
+  simp_rw [contribution_comp_place]
+  exact hasSum_fiber Place.base (hf.mul_right Place.weight)
+
+lemma mean_place (f : Place K → ℝ) (hf : HasFiniteSupport f) :
+    mean K (fun σ => f σ.place) = ∑ᶠ v, v.weight * f v :=
+  mean_comp_place (RingHom.id K) f hf
+
+end Emb
+
+namespace Place
+
+lemma hasFiniteSupport_comap (i : K →+* L) {M : Type*} [Zero M] {f : Place K → M}
+    (hf : HasFiniteSupport f) : HasFiniteSupport (fun w : Place L => f (w.comap i)) :=
+  hf.preimage' fun v _ => finite_comap i v
+
+lemma weighted_comap (i : K →+* L) {f : Place K → ℝ} (hf : HasFiniteSupport f) :
+    (∑ᶠ w : Place L, w.weight * f (w.comap i)) = ∑ᶠ v, v.weight * f v := by
+  rw [← Emb.mean_comp_place i f hf]
+  simp_rw [Emb.place_comap]
+  exact (Emb.mean_place _ (hasFiniteSupport_comap i hf)).symm
+
+lemma sum_weight_comap [DecidableEq (Place K)] (i : K →+* L) (v : Place K) :
+    (∑ᶠ w : Place L, if w.comap i = v then w.weight else 0) = v.weight := by
+  have hf : HasFiniteSupport (fun u => if u = v then (1 : ℝ) else 0) :=
+    (Set.finite_singleton v).subset fun u hu =>
+      of_not_not fun h => hu (ite_eq_right (show u ≠ v from h))
+  have hh := weighted_comap i hf
+  rw [finsum_eq_single (fun v' : Place K => _) v (by intros; simp_all)] at hh
+  simpa [mul_ite] using hh
+
+lemma comap_surjective (i : K →+* L) : Surjective (comap i) := by
+  intro v
+  by_contra! hv
+  exact v.weight_pos.ne' (by simpa [hv] using (sum_weight_comap i v).symm)
+
+lemma sum_weight_base (K : Type*) [Field K] [NumberField K] (b : Option Nat.Primes) :
+    (∑ᶠ v : Place K, if v.base = b then v.weight else 0) = 1 := by
+  simpa [Finset.expect_const] using (Emb.expect_place b (fun _ : Place K => 1)).symm
+
+lemma base_surjective : Surjective (base (K := K)) := by
+  intro b
+  by_contra! h
+  simpa [h] using sum_weight_base K b
+
+lemma hasFiniteSupport_base {M : Type*} [Zero M] {f : Option Nat.Primes → M}
+    (hf : HasFiniteSupport f) : HasFiniteSupport (fun v : Place K => f v.base) :=
+  hf.preimage' fun b _ => finite_base K b
+
+lemma weighted_base (K : Type*) [Field K] [NumberField K]
+    {f : Option Nat.Primes → ℝ} (hf : HasFiniteSupport f) :
+    (∑ᶠ v : Place K, v.weight * f v.base) = ∑ᶠ b, f b := by
+  rw [← finsum_fiber (f := fun v : Place K => v.weight * f v.base) base
+    ((hasFiniteSupport_base (K := K) hf).mul_right weight)]
+  refine finsum_congr fun b => ?_
+  calc _ = (∑ᶠ v : Place K, if v.base = b then v.weight else 0) * f b := by
+          rw [finsum_mul]
+          refine finsum_congr fun v => ?_
+          change (if _ then v.weight * _ else _) = _
+          split <;> simp_all
+       _ = _ := by rw [sum_weight_base, one_mul]
+
+lemma weight_le_one (v : Place K) : v.weight ≤ 1 := by
+  rw [← sum_weight_base K v.base]
+  refine le_trans ?_ (single_le_finsum v ?_ ?_)
+  · simp
+  · exact (finite_base K v.base).subset fun u hu => of_not_not fun h => hu (ite_eq_right h)
+  · intro u
+    split
+    · exact u.weight_pos.le
+    · exact le_rfl
+
+lemma inv_finrank_le_weight (v : Place K) : (Module.finrank ℚ K : ℝ)⁻¹ ≤ v.weight := by
+  rw [weight, ← one_div]
+  exact div_le_div_of_nonneg_right (by exact_mod_cast v.deg_pos) (by positivity)
+
+lemma deg_le_finrank (v : Place K) : v.deg ≤ Module.finrank ℚ K := by
+  have hd : 0 < (Module.finrank ℚ K : ℝ) := by exact_mod_cast Module.finrank_pos
+  exact_mod_cast (div_le_one hd).mp v.weight_le_one
+
+@[simp] lemma rat_deg (v : Place ℚ) : v.deg = 1 :=
+  Nat.le_antisymm (by simpa using v.deg_le_finrank) v.deg_pos
+
+@[simp] lemma rat_weight (v : Place ℚ) : v.weight = 1 := by simp [weight]
+
+lemma sum_weight_inf (K : Type*) [Field K] [NumberField K] :
+    (∑ v : InfinitePlace K, (inf v).weight) = 1 := by
+  have hf : HasFiniteSupport (fun w : Place K => if w.base = none then w.weight else 0) :=
+    (finite_base K none).subset fun w hw => of_not_not fun h => hw (ite_eq_right h)
+  rw [← sum_weight_base K none, finsum_split hf]
+  simp
+
+end Place
+
+end OAI.NumberTheory.Transcendence.Arith
+end
+end
+end
+
+-- OpenAI math · OAI.NumberTheory.Transcendence.Arith.Gauge.NFLaws
+section
+section
+noncomputable section
+
+namespace OAI.NumberTheory.Transcendence.Arith.Gauge
+
+open Real
+open Module (Basis finrank)
+open scoped Classical TensorProduct
+
+variable {P K : Type*} [Field K] [GaugeCollection P K]
+variable {V W : Type*} [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+theorem Good.height_scale [Laws P] {g : P → V → ℝ} (hg : Good g)
+    {E : P → ℝ} (hE : Light E) {x : V} (hx : x ≠ 0) :
+    height (fun v x => exp (E v) * g v x) x = height g x + mean E := by
+  have h v : log (exp (E v) * g v x) = log (g v x) + E v := by
+    rw [log_mul (exp_pos _).ne' (hg.pos v hx).ne', log_exp, add_comm]
+  unfold height
+  simp_rw [h]
+  exact mean_add (hg.light_log x) hE
+
+theorem Good.height_le_add [Laws P] {g : P → V → ℝ} {h : P → W → ℝ}
+    (hg : Good g) (hh : Good h)
+    {E : P → ℝ} (hE : Light E) {x : V} (hx : x ≠ 0) {y : W}
+    (hle : ∀ v, g v x ≤ exp (E v) * h v y) :
+    height g x ≤ height h y + mean E :=
+  (hg.hasMean_height x).le ((hh.hasMean_height y).add hE.hasMean)
+    (fun v => log_le_of_le_exp_mul (hg.pos v hx) (hle v))
+
+open Filter
+
+variable [NumberField K]
+
+theorem light_iff_eventually {f : Place K → ℝ} :
+    Light f ↔ ∀ᶠ v in cofinite, f v = 0 := Iff.rfl
+
+theorem Light.hasFiniteSupport {f : Place K → ℝ} (hf : Light f) :
+    Function.HasFiniteSupport f := hf
+
+theorem Light.hasSum {f : Place K → ℝ} (hf : Light f) :
+    HasSum (fun v => v.weight * f v) (mean f) :=
+  hasSum_finsum (hf.hasFiniteSupport.mul_right _)
+
+instance : Laws (Place K) where
+  light_arch c := Place.finite_isInf.subset fun v hv =>
+    of_not_not fun h => hv (arch_eq_zero h c)
+  light_log x := Place.hasFiniteSupport_log x
+  light_of_le {f g} hg h := light_iff_eventually.mpr
+    ((light_iff_eventually.mp hg).mono fun v hv =>
+      abs_nonpos_iff.mp ((h v).trans_eq (by rw [hv, abs_zero])))
+  light_add hf hg := hf.hasFiniteSupport.add hg.hasFiniteSupport
+  light_mul c {_} hf := hf.hasFiniteSupport.mul_right (fun _ => c)
+  mean_arch c := by
+    rw [mean_place]
+    refine Eq.trans ?_ ((congrArg (· * c) (Place.sum_weight_base K none)).trans (one_mul _))
+    rw [finsum_mul]
+    apply finsum_congr
+    intro v
+    by_cases h : v.base = none
+    · rw [ite_eq_left h, arch_eq h]
+    · rw [ite_eq_right h, arch_eq_zero h, mul_zero, zero_mul]
+  product_formula := Place.product_formula
+  mean_mono hf hg h := hasSum_le
+    (fun v => mul_le_mul_of_nonneg_left (h v) v.weight_pos.le) hf.hasSum hg.hasSum
+  mean_add hf hg := by
+    simp only [mean_place, mul_add]
+    exact finsum_add_distrib (hf.hasFiniteSupport.mul_right _) (hg.hasFiniteSupport.mul_right _)
+  mean_mul c {_} _ := by
+    rw [mean_place, mean_place, mul_finsum]
+    exact finsum_congr fun _ => mul_left_comm ..
+
+theorem Light.eventually {f : Place K → ℝ} (hf : Light f) :
+    ∀ᶠ v in cofinite, f v = 0 := hf
+
+theorem exists_light_of_eventually {R : Place K → ℝ → Prop}
+    (h : ∀ v, ∃ c, R v c) (he : ∀ᶠ v in cofinite, R v 0) :
+    ∃ E, Light E ∧ ∀ v, R v (E v) := by
+  choose c hc using h
+  exact ⟨fun v => if R v 0 then 0 else c v, light_iff_eventually.mpr
+    (he.mono fun v hv => ite_eq_left hv), fun v => by beta_reduce; split <;> [assumption; exact hc v]⟩
+
+theorem good_of_eventuallyEq {g h : Place K → V → ℝ}
+    (hg : ∀ v, IsGauge v (g v)) (hh : Good h) (he : g =ᶠ[cofinite] h) : Good g where
+  seminorm v := (hg v).toIsSeminorm
+  upper x := by
+    apply exists_light_of_eventually (R := fun v c => g v x ≤ exp c)
+      (fun _ => ⟨_, le_exp_log _⟩)
+    obtain ⟨E, hE, hbound⟩ := hh.upper x
+    filter_upwards [he, hE.eventually] with v he' hE'
+    rw [he', ← hE']
+    exact hbound _
+  lower f := by
+    apply exists_light_of_eventually (R := fun v c => ∀ x, abv v (f x) ≤ exp c * g v x)
+      (fun v => (hg v).bound_exp _)
+    obtain ⟨E, hE, hbound⟩ := hh.lower f
+    filter_upwards [he, hE.eventually] with v he' hE'
+    rw [he', ← hE']
+    exact hbound _
+
+theorem Good.eventuallyEq [FiniteDimensional K V] {g h : Place K → V → ℝ}
+    (hg : Good g) (hh : Good h) : g =ᶠ[cofinite] h := by
+  obtain ⟨E, hE, he⟩ := hg.bound_map hh LinearMap.id
+  obtain ⟨F, hF, hf⟩ := hh.bound_map hg LinearMap.id
+  filter_upwards [hE.eventually, hF.eventually] with v he' hf'
+  funext x
+  exact le_antisymm (by simpa [hf'] using hf v x) (by simpa [he'] using he v x)
+
+variable {ι : Type*} {v : Place K}
+
+theorem isSeminorm_completion (v : Place K) : IsSeminorm v (fun x : v.Completion => ‖x‖) where
+  nonneg := norm_nonneg
+  subadditive := norm_add_le
+  smul a x := by rw [Algebra.smul_def, norm_mul, Place.norm_algebraMap, abv_place]
+  nonarch hv := by
+    have := v.isUltrametricDist hv
+    exact IsUltrametricDist.isNonarchimedean_norm
+
+variable [Fintype ι] [DecidableEq ι]
+variable {g : V → ℝ}
+
+theorem denseRange_evalMatrix (b : Basis ι K V) (f : ι → V →ₗ[K] v.Completion)
+    (hd : (evalMatrix f b).det ≠ 0) :
+    DenseRange (evalMatrix (κ := ι) f) := by
+  have h₁ : Function.Surjective (evalMatrix f b * ·) :=
+    fun M => ⟨_, Matrix.mul_nonsing_inv_cancel_left _ M (isUnit_iff_ne_zero.mpr hd)⟩
+  have h₂ : DenseRange (fun M : Matrix ι ι K => M.map (algebraMap K v.Completion)) := by
+    exact DenseRange.piMap (fun _ => DenseRange.piMap (fun _ => v.denseRange_algebraMap))
+  have h := h₁.denseRange.comp h₂ (continuous_const.mul continuous_id)
+  apply Dense.mono ?_ h
+  rintro _ ⟨M, rfl⟩
+  obtain ⟨x, rfl⟩ := b.toMatrixEquiv.surjective M
+  exact ⟨x, (evalMatrix_mul b f x).symm⟩
+
+theorem exists_basis_evalMatrix (b : Basis ι K V) (f : ι → V →ₗ[K] v.Completion)
+    (hd : (evalMatrix f b).det ≠ 0) (w : ι → ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ a : Basis ι K V, exp (-ε) < ‖(evalMatrix f a).det‖ ∧
+      ∀ i j, ‖f i (a j)‖ ≤ exp (-w i) * exp (w j + ε) := by
+  let U : Set (Matrix ι ι v.Completion) :=
+    {M | exp (-ε) < ‖M.det‖ ∧ ∀ i j, ‖M i j‖ < exp (-w i) * exp (w j + ε)}
+  have hop : IsOpen U := by
+    simp only [U, Set.ofPred_and, Set.ofPred_forall]
+    refine (isOpen_lt continuous_const continuous_id.matrix_det.norm).inter ?_
+    exact isOpen_iInter_of_finite fun i => isOpen_iInter_of_finite fun j =>
+      isOpen_lt (continuous_id.matrix_elem i j).norm continuous_const
+  have hm : (1 : Matrix ι ι v.Completion) ∈ U := by
+    refine ⟨by simpa, fun i j => ?_⟩
+    by_cases hij : i = j
+    · subst j
+      rw [Matrix.one_apply_eq, norm_one, ← exp_add, neg_add_cancel_left, one_lt_exp_iff]
+      exact hε
+    · rw [Matrix.one_apply_ne hij, norm_zero]
+      positivity
+  obtain ⟨x, hxdet, hx⟩ := (denseRange_evalMatrix b f hd).exists_mem_open hop ⟨1, hm⟩
+  have hb : b.det x ≠ 0 := by
+    intro h
+    rw [← det_evalMatrix_mul b, h, map_zero, mul_zero, norm_zero] at hxdet
+    exact (exp_pos _).not_gt hxdet
+  obtain ⟨a, rfl⟩ := exists_basis_det b hb
+  exact ⟨a, hxdet, fun i j => (hx i j).le⟩
+
+theorem le_logDet_weighted
+    (b : Basis ι K V) (f : ι → V →ₗ[K] v.Completion)
+    (hd : (evalMatrix f b).det ≠ 0) (w : ι → ℝ)
+    (h : ∀ x i, ‖f i x‖ ≤ exp (-w i) * g x) :
+    log ‖(evalMatrix f b).det‖ + (∑ i, w i) -
+      finrank K V * arch v (log (finrank K V)) ≤ logDet v g b :=
+  tests_le_logDet (α := NormedField.toAbsoluteValue _)
+    (isSeminorm_completion v) f w h b hd
+
+theorem IsGauge.logDet_le_weighted (hg : IsGauge v g)
+    (b : Basis ι K V) (f : ι → V →ₗ[K] v.Completion)
+    (hd : (evalMatrix f b).det ≠ 0) (w : ι → ℝ)
+    (h : ∀ x (t : ℝ), 0 < t → (∀ i, ‖f i x‖ ≤ exp (-w i) * t) → g x ≤ t) :
+    logDet v g b ≤ log ‖(evalMatrix f b).det‖ + (∑ i, w i) := by
+  refine le_of_forall_pos_le_add (fun ε hε => ?_)
+  let δ := ε / (1 + Fintype.card ι)
+  have hδ : 0 < δ := by unfold δ; positivity
+  have eδ : δ * (1 + Fintype.card ι) = ε := div_mul_cancel₀ ε (by positivity)
+  obtain ⟨a, ha, hf⟩ := exists_basis_evalMatrix b f hd w hδ
+  have hdet := (le_log_iff_exp_le ((exp_pos _).trans ha)).mpr ha.le
+  rw [← det_evalMatrix_mul b f a, norm_mul, Place.norm_algebraMap, ← abv_place,
+    log_mul (norm_ne_zero_iff.mpr hd) (det_pos ..).ne'] at hdet
+  have hu := hg.logDet_le_of_basis a (fun i => w i + δ)
+    (fun i => h _ _ (exp_pos _) (fun j => hf j i))
+  rw [hg.logDet_change b a, Finset.sum_add_distrib, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul] at hu
+  linear_combination hu + hdet + eδ
+
+theorem isGauge_of_weighted (hg : IsSeminorm v g)
+    (b : Basis ι K V) (f : ι → V →ₗ[K] v.Completion)
+    (hd : (evalMatrix f b).det ≠ 0) (w : ι → ℝ)
+    (h : ∀ x i, ‖f i x‖ ≤ exp (-w i) * g x) : IsGauge v g := by
+  let M := evalMatrix f b
+  obtain ⟨c, hc⟩ := exists_exp_upper (fun ij : ι × ι => ‖M⁻¹ ij.1 ij.2‖ * exp (-w ij.2))
+  refine isGauge_of_basis hg b (arch v (log (Fintype.card ι)) + c) (fun x i => ?_)
+  have e : algebraMap K v.Completion (b.repr x i) = ∑ j, M⁻¹ i j * f j x := by
+    have hmat := Matrix.nonsing_inv_mul_cancel_left M
+      ((b.toMatrix (fun _ : Unit => x)).map (algebraMap K v.Completion))
+      (isUnit_iff_ne_zero.mpr hd)
+    unfold M at hmat
+    rw [evalMatrix_mul] at hmat
+    exact congrArg (fun N => N i ()) hmat.symm
+  rw [abv_place, ← Place.norm_algebraMap, e, exp_add, mul_assoc]
+  refine (isSeminorm_completion v).sum_bound' (mul_nonneg (exp_pos _).le (hg.nonneg _))
+    (fun j => ?_)
+  rw [norm_mul]
+  refine (mul_le_mul_of_nonneg_left (h x j) (norm_nonneg _)).trans ?_
+  rw [← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (hc (i,j)) (hg.nonneg _)
+
+theorem IsGauge.logDet_weighted (hg : IsGauge v g)
+    (b : Basis ι K V) (f : ι → V →ₗ[K] v.Completion)
+    (hd : (evalMatrix f b).det ≠ 0) (w : ι → ℝ) (c : ℝ)
+    (hl : ∀ x i, ‖f i x‖ ≤ exp (-w i) * g x)
+    (hu : ∀ x (t : ℝ), 0 < t → (∀ i, ‖f i x‖ ≤ exp (-w i) * t) → g x ≤ exp c * t) :
+    logDet v g b - (log ‖(evalMatrix f b).det‖ + (∑ i, w i)) ∈
+      Set.Icc (-(finrank K V * arch v (log (finrank K V)))) (finrank K V * c) := by
+  constructor
+  · linear_combination le_logDet_weighted b f hd w hl
+  have h := (hg.scale (exp_pos (-c))).logDet_le_weighted b f hd w (by
+    intro x t ht hx
+    rw [exp_neg]
+    exact (inv_mul_le_iff₀ (exp_pos _)).mpr (hu _ _ ht hx))
+  rw [hg.logDet_scale] at h
+  linear_combination h
+
+universe u
+
+theorem exists_roundBudget
+    (s : Set (Place K)) (hs : s.Finite) :
+    ∃ E, Light E ∧ (∀ v, 0 ≤ E v) ∧
+      ∀ {X : Type u} (g : Place K → X → ℝ), (∀ v x, 0 ≤ g v x) →
+        (∀ v ∉ s, ¬ v.IsInf → ∀ x, ∃ a : K, v.abv a = g v x) → Rounds g E := by
+  let step : Place K → ℝ
+    | .inf _ => 0
+    | .fin w => log w.step
+  let E := s.indicator step
+  have hE : Light E := hs.subset (Set.support_indicator_subset ..)
+  have hEn (v) : 0 ≤ E v := by
+    by_cases hv : v ∈ s
+    · rw [show E v = step v from Set.indicator_of_mem hv _]
+      cases v with
+      | inf => exact le_rfl
+      | fin w => exact log_nonneg w.one_lt_step.le
+    · simp [E, hv]
+  refine ⟨E, hE, hEn, fun {_} g h0 hg => ⟨hE, hEn, fun v hv x => ?_⟩⟩
+  by_cases hm : v ∈ s
+  · rcases (h0 v x).eq_or_lt with e | e
+    · exact ⟨0, by simp [← e]⟩
+    cases v with
+    | inf => exact (hv rfl).elim
+    | fin w =>
+      rw [show E _ = log w.step from Set.indicator_of_mem hm step, exp_log w.step_pos]
+      obtain ⟨n, h1, h2⟩ := exists_mem_Ico_zpow e w.one_lt_step
+      obtain ⟨a, ha⟩ := w.exists_abv_eq_step_zpow (n+1)
+      refine ⟨a, ?_⟩
+      rw [Place.abv_fin, ha]
+      refine ⟨h2.le, ?_⟩
+      rw [zpow_add_one₀ w.step_pos.ne', mul_comm]
+      exact mul_le_mul_of_nonneg_left h1 w.step_pos.le
+  · obtain ⟨a, ha⟩ := hg v hm hv x
+    exact ⟨a, by simp [ha, E, hm]⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem sup_mem_value [Finite ι] (v : Place K) (x : ι → K) :
+    ∃ a : K, v.abv a = sup v x := by
+  cases isEmpty_or_nonempty ι with
+  | inl h => exact ⟨0, by simp [sup]⟩
+  | inr h =>
+    obtain ⟨i, hi⟩ := Finite.exists_max (fun j => v.abv (x j))
+    exact ⟨x i, le_antisymm (le_sup v x i) (sup_le (v.abv.nonneg _) hi)⟩
+
+theorem Good.eventually_mem_value [FiniteDimensional K V]
+    {g : Place K → V → ℝ} (hg : Good g) :
+    ∀ᶠ v in cofinite, ∀ x, ∃ a : K, v.abv a = g v x := by
+  filter_upwards [hg.eventuallyEq (good_repr (Module.finBasis K V))] with v hv x
+  rw [hv]
+  exact sup_mem_value _ _
+
+theorem Good.exists_rounds [FiniteDimensional K V]
+    {g : Place K → V → ℝ} (hg : Good g) : ∃ E, Rounds g E := by
+  obtain ⟨E, -, -, h⟩ := exists_roundBudget _ (eventually_cofinite.mp hg.eventually_mem_value)
+  refine ⟨E, h g hg.nonneg (fun v hv _ => ?_)⟩
+  exact of_not_not hv
+
+end OAI.NumberTheory.Transcendence.Arith.Gauge
+end
+end
+end
+
+-- OpenAI math · OAI.NumberTheory.ABC.Rational.Transfer
+section
+namespace OAI.NumberTheory.ABC.Rational
+open Real NumberField OAI.NumberTheory.Transcendence.Arith
+open OAI.NumberTheory.Transcendence.Arith.Gauge
+
+variable {K : Type} [Field K] [NumberField K]
+
+private lemma choose_divisor {d : Fin 3 → ℕ}
+    (hc : Pairwise fun i j => (d i).Coprime (d j)) (v : FinPlace K) :
+    ∃ i, ∀ j ≠ i, v.abv (d j) = 1 := by
+  obtain ⟨i, hi⟩ : ∃ i, ∀ j ≠ i, ¬ v.resPrime.val ∣ d j := by
+    by_cases h : ∃ i, v.resPrime.val ∣ d i
+    · obtain ⟨i, hi⟩ := h
+      refine ⟨i, fun j hji hj => ?_⟩
+      exact Nat.not_coprime_of_dvd_of_dvd v.resPrime.property.one_lt hj hi (hc hji)
+    · exact ⟨0, fun j _ hj => h ⟨j, hj⟩⟩
+  refine ⟨i, fun j hji => ?_⟩
+  have hn : (d j : 𝓞 K) ∉ v.asIdeal := mt (v.natCast_mem _).mp (hi j hji)
+  simpa only [map_natCast] using (v.abv_eq_one_iff _).mpr hn
+
+private lemma inf_abv_int (v : InfinitePlace K) (n : ℤ) :
+    (Place.inf v).abv n = |(n : ℝ)| :=
+  (v.map_intCast n).trans (Int.norm_eq_abs n)
+
+private lemma fin_abv_le_one (v : FinPlace K) (n : ℤ) : v.abv n ≤ 1 := by
+  simpa only [map_intCast] using v.abv_le_one (n : 𝓞 K)
+
+section
+variable {Row Col : Type} {M : Fin 3 → Matrix Row Col ℤ} {s h : ℝ}
+
+lemma Saving.place (hs : Saving s M) :
+    ∃ f : Place K → ℝ, HasMean f (-s) ∧
+      ∀ v, ∃ i, ∀ r c, v.abv (M i r c) ≤ exp (f v) := by
+  obtain ⟨d, -, hc, hdiv, hbound⟩ := hs
+  have hm : HasMean (fun v : Place K => ∑ i, log (v.abv (d i))) 0 := by
+    simpa only [Finset.sum_const_zero] using
+      hasMean_sum (s := Finset.univ)
+        (f := fun i (v : Place K) => log (v.abv (d i)))
+        (m := fun _ => 0) (fun i _ => hasMean_log _)
+  refine ⟨fun v => (∑ i, log (v.abv (d i))) - arch v s, ?_, ?_⟩
+  · simpa only [zero_sub] using hm.sub (hasMean_arch s)
+  intro v
+  cases v with
+  | inf w =>
+    refine ⟨0, fun r c => ?_⟩
+    have he (i) : (Place.inf w).abv (d i) = d i := w.map_natCast _
+    simpa only [he, arch_eq (v := Place.inf w) rfl, inf_abv_int] using hbound r c
+  | fin w =>
+    obtain ⟨i, hi⟩ := choose_divisor hc w
+    refine ⟨i, fun r c => ?_⟩
+    dsimp only
+    rw [Place.abv_fin, arch_eq_zero (v := Place.fin w) (Place.not_isInf_fin w), sub_zero,
+      Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
+    · obtain ⟨k, hk⟩ := hdiv i r c
+      refine le_trans ?_ (le_exp_log _)
+      rw [hk, Int.cast_mul, Int.cast_natCast, map_mul]
+      exact mul_le_of_le_one_right (w.abv.nonneg _) (fin_abv_le_one w k)
+    · intro j _ hji
+      rw [hi j hji, log_one]
+
+lemma place_upper {b : ℝ} {n : ℤ} (h : |(n : ℝ)| ≤ exp b) (v : Place K) :
+    v.abv n ≤ exp (arch v b) := by
+  cases v with
+  | inf w =>
+    rw [inf_abv_int, arch_eq (v := Place.inf w) rfl]
+    exact h
+  | fin w =>
+    rw [arch_eq_zero (v := Place.fin w) (Place.not_isInf_fin w), exp_zero]
+    exact fin_abv_le_one w _
+
+private lemma GoodProbe.upper (hs : GoodProbe s h M) (v : Place K) (i r c) :
+    v.abv (M i r c) ≤ exp (arch v (3 * h)) :=
+  place_upper (hs.1 i r c) v
+
+end
+
+private noncomputable def mkData (K : Type) [Field K] [NumberField K]
+    {σ : Scale} (seed : Seed σ) {T : ℕ} (hT : 0 < T)
+    {Row Col : Type} [Fintype Row] [Fintype Col] [DecidableEq Col]
+    [Nonempty Row] [Nonempty Col]
+    (M : Fin σ.N → Fin 3 → Matrix Row Col ℤ)
+    (aspect : log (Fintype.card Row) ≤ σ.n + log (Fintype.card Col))
+    (hM : ∀ i, GoodProbe (σ.zeta * (T * seed.H i)) (T * seed.H i) (M i)) :
+    ProbeData K σ where
+  Row := Row
+  Col := Col
+  Alt := Fin 3
+  rowDec := Classical.typeDecidableEq Row
+  first := 0
+  another := ⟨1, by decide⟩
+  halt := le_trans (by norm_num) σ.hS
+  h i := T * seed.H i
+  h_pos i :=
+    have hk : 0 < seed.k := (exp_pos _).trans_le seed.k_lo
+    mul_pos (Nat.cast_pos.mpr hT) ((pow_pos hk _).trans_le (seed.H_ge_sq i))
+  h_sep i j hij := by
+    rw [mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (seed.H_sep i j hij) (Nat.cast_nonneg _)
+  probe i l := (M i l).map Int.cast
+  upper i l v r c := by simpa only [Matrix.map_apply, map_intCast] using (hM i).upper v l r c
+  saving i := by
+    obtain ⟨f, hf, h⟩ := (hM i).2.1.place (K := K)
+    refine ⟨f, hf.light, ?_, ?_⟩
+    · rw [hf.eq, neg_mul]
+    · simpa only [Matrix.map_apply, map_intCast] using h
+  disjoint i l hl r c h c' := by
+    apply (mul_eq_zero.mp ?_).resolve_left h
+    rw [Matrix.map_apply, Matrix.map_apply, ← Int.cast_mul,
+      (hM i).2.2 l hl r c c', Int.cast_zero]
+  aspect := aspect
+
+open Filter
+
+theorem integerObstruction_of_finiteObstruction :
+    FiniteObstruction → IntegerObstruction := by
+  rintro h σ seed ⟨growth, hT⟩
+  apply h σ seed ℚ
+  refine ⟨growth, (hT.and_eventually (eventually_gt_atTop 0)).mono ?_⟩
+  rintro T ⟨⟨Row, Col, _, _, _, _, _, M, hr, hc, ha, hM, hp⟩, hTpos⟩
+  let d := mkData ℚ seed hTpos M ha hM
+  refine ⟨d, fun _ => rfl, hr, hc, hp.mono ?_⟩
+  rintro p ⟨hp, hcert⟩
+  let red : 𝓞 ℚ →+* ZMod p :=
+    (Int.castRingHom _).comp Rat.ringOfIntegersEquiv.toRingHom
+  refine ⟨hp, red, fun target => ?_⟩
+  have hprobe : (fun i l => (d.probe i l).map red) =
+      fun i l => (M i l).map Int.cast := by
+    funext i l r c
+    exact map_intCast red _
+  rw [hprobe, mul_assoc, mul_assoc]
+  exact hcert target
+
+end OAI.NumberTheory.ABC.Rational
+end

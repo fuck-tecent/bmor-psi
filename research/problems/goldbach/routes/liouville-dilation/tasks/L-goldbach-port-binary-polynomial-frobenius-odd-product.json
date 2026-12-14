@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-binary-polynomial-frobenius-odd-product",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    let evenPart := fun F : Polynomial (ZMod 2) =>\n      ∑ i ∈ Finset.range (F.natDegree + 1), Polynomial.monomial i (F.coeff (2 * i))\n    let oddPart := fun F : Polynomial (ZMod 2) =>\n      ∑ i ∈ Finset.range (F.natDegree + 1), Polynomial.monomial i (F.coeff (2 * i + 1))\n    ∀ A B : Polynomial (ZMod 2),\n      oddPart (A * B) = evenPart A * oddPart B + oddPart A * evenPart B",
+  "plain_statement": {
+    "zh": "二元多项式乘积的奇 Frobenius 坐标。乘积的奇次系数提取多项式，等于两个因子的偶、奇坐标交叉乘积之和。",
+    "en": "Odd Frobenius coordinate of a binary polynomial product. The odd-coefficient component of the product is the sum of the two cross-products of even and odd components."
+  },
+  "brief": {
+    "zh": "移植上游 split1_mul_zmod2。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28b1DilatedLocalEngine.lean#L150 。题面内联 Part5 的 split0 与 split1。可将两因子展开成平方与 X 倍平方，再利用 Frobenius 分解唯一性比较奇坐标。上游在 chiDilSingleP_eq_undilated_mul_quad 中用它化简平方伸缩后的局部相位。保留二元系数域与任意多项式的范围，按上游 Apache 2.0 许可注明署名，用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、额外公理和 native_decide。",
+    "en": "Port split1_mul_zmod2. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28b1DilatedLocalEngine.lean#L150. The statement unfolds Part5 split0 and split1. Expand both factors into a square plus X times a square, then compare odd coordinates using uniqueness. The source uses this identity in chiDilSingleP_eq_undilated_mul_quad to simplify the local phase after square dilation. Retain the binary coefficient field and arbitrary polynomial inputs. Follow the upstream Apache 2.0 notice and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

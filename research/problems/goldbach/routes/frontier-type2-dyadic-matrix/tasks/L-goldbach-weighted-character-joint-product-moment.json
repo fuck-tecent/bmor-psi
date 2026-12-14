@@ -1,0 +1,19 @@
+{
+  "id": "L-goldbach-weighted-character-joint-product-moment",
+  "plain_statement": {
+    "zh": "长短复权特征和的联合乘积二阶矩",
+    "en": "Weighted joint product moment of two character sums"
+  },
+  "brief": {
+    "zh": "长短变量都是模 q 的单位。乘积窗宽小于 q 时，特征二阶矩精确等于整数乘积能量。一般窗口的误差由长窗、乘积窗及短轴权控制。",
+    "en": "Assume both finite sets consist of units modulo q. A product span smaller than q gives exact equality with integer product energy. In a wider window the error is bounded in terms of the two spans and the weights."
+  },
+  "statement": "by\n  classical\n  exact\n    let moment := fun (q : ℕ) (X U : Finset ℤ) (f g : ℤ → ℂ) =>\n      (∑ χ : DirichletCharacter ℂ q,\n        ‖∑ x ∈ X, f x * χ (x : ZMod q)‖ ^ 2 *\n          ‖∑ u ∈ U, g u * χ (u : ZMod q)‖ ^ 2) / (q.totient : ℝ)\n    let energy := fun (X U : Finset ℤ) (f g : ℤ → ℂ) =>\n      ∑ z ∈ (U ×ˢ X).image (fun p => p.1 * p.2),\n        ‖∑ p ∈ (U ×ˢ X).filter (fun p => p.1 * p.2 = z), f p.2 * g p.1‖ ^ 2\n    ∀ (q : ℕ), 0 < q → ∀ (X U : Finset ℤ) (f g : ℤ → ℂ),\n      (∀ x ∈ X, IsUnit (x : ZMod q)) → (∀ u ∈ U, IsUnit (u : ZMod q)) →\n      ((∀ u ∈ U, ∀ v ∈ U, ∀ x ∈ X, ∀ y ∈ X, |u * x - v * y| < (q : ℤ)) →\n        moment q X U f g = energy X U f g) ∧\n      (∀ (B L Y H : ℤ) (M : ℝ), 0 < B → B ≤ Y → 0 ≤ H → 0 ≤ M →\n        (∀ x ∈ X, L ≤ x ∧ x < L + Y) → (∀ u ∈ U, B ≤ u) →\n        (∀ u ∈ U, ∀ v ∈ U, ∀ x ∈ X, ∀ y ∈ X, |u * x - v * y| ≤ H) →\n        (∀ x ∈ X, ‖f x‖ ≤ M) →\n        |moment q X U f g - energy X U f g| ≤\n          (4 * H * Y / ((q : ℝ) * B)) * M ^ 2 * (∑ u ∈ U, ‖g u‖) ^ 2)",
+  "depends_on": [],
+  "source": "https://www.goldbach.tech/?lemma=L-goldbach-b22-separated-short-factor-residual",
+  "program": "correlation",
+  "parallel": true,
+  "assumptions": [],
+  "role": "lemma",
+  "imports": []
+}

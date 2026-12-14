@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-b22-separated-vaughan-bilateral",
+  "statement": "by\n  classical\n  exact\n    let E := fun t : ℝ => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I)\n    let U := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 16 : ℝ)⌋₊\n    let B₁ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 4 : ℝ)⌋₊\n    let B₂ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 3 : ℝ)⌋₊\n    let H : ℕ → ℕ := fun n => 256 * B₂ n * (Nat.log 2 (n + 2)) ^ 2\n    let W := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ q ≤ B₂ n ∧ a ≤ q ∧\n      Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (H n : ℝ) / ((q : ℝ) * (n : ℝ))}\n    let μ := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ)\n    let A := fun (n lo hi : ℕ) => (Finset.range (n + 1)).sigma fun m =>\n      (m.divisors.filter (fun a => lo < a ∧ a ≤ hi ∧ U n < m / a)).sigma fun a =>\n        a.divisors.filter fun d => d ≤ U n\n    let I := fun (n : ℕ) (h : ℤ) =>\n      intervalIntegral (fun t => (W n)ᶜ.indicator (fun x => E ((h : ℝ) * x)) t)\n        (0 : ℝ) 1 MeasureTheory.volume\n    let selected := fun (n : ℕ) (r t : Σ _ : ℕ, Σ _ : ℕ, ℕ) => (max r.2.1 t.2.1 : ℝ) ≤ Real.exp ((1 + Real.log n) ^ (3 / 50 : ℝ)) * (min r.2.1 t.2.1 : ℝ)\n    let M := (ArithmeticFunction.moebius : ArithmeticFunction ℝ)\n    let mangoldt : ArithmeticFunction ℝ := ArithmeticFunction.vonMangoldt\n    let zeta : ArithmeticFunction ℝ := (ArithmeticFunction.zeta : ArithmeticFunction ℝ)\n    let trunc : ArithmeticFunction ℝ → ℕ → ArithmeticFunction ℝ := fun f D =>\n      ⟨fun k => if k ≤ D then f k else 0, by simp⟩\n    let cap := fun n : ℕ => U n * ⌊(n : ℝ) ^ (111 / 256 : ℝ)⌋₊\n    let D := fun (n a : ℕ) => Nat.sqrt (cap n / a)\n    let R := fun (n a k : ℕ) =>\n      (show ArithmeticFunction ℝ from\n        (M - trunc M (D n a)) * (mangoldt - trunc mangoldt (D n a)) * zeta) k\n    let G := fun (n : ℕ) (u v : ℕ → ℕ → ℝ) =>\n      ∑ r ∈ A n (B₁ n) (B₂ n), ∑ t ∈ A n (B₁ n) (B₂ n),\n        if ¬ selected n r t then\n          ((-μ r.2.2 * u r.2.1 (r.1 / r.2.1) : ℝ) : ℂ) *\n            ((-μ t.2.2 * v t.2.1 (t.1 / t.2.1) : ℝ) : ℂ) * I n ((r.1 : ℤ) + t.1 - n)\n        else 0\n    let F := fun n : ℕ => G n (R n) (R n)\n    ∀ e : ℝ, 0 < e → ∃ N : ℕ, ∀ n : ℕ, N ≤ n → Even n →\n      ‖F n‖ ≤ e * (n : ℝ)",
+  "plain_statement": {
+    "zh": "B22 异尺度的双 Vaughan 余项",
+    "en": "B22 separated bilateral Vaughan remainder"
+  },
+  "brief": {
+    "zh": "在同一偶数目标上估计两份二次 Vaughan 余项的带符号深弧相关，保留两侧原短权和锐门。",
+    "en": "Bound the signed deep-arc correlation of both secondary Vaughan remainders at the same even target, with the original short weights and sharp gate."
+  },
+  "source": "https://www.goldbach.tech/?lemma=L-goldbach-b22-separated-short-factor-residual",
+  "program": "correlation",
+  "parallel": true,
+  "assumptions": [],
+  "depends_on": [],
+  "role": "lemma"
+}

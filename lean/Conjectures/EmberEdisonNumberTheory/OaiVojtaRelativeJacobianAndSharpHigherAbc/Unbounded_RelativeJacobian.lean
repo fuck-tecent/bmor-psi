@@ -1,0 +1,18 @@
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcRelativeJacobianTransfer.Unbounded_Transfer_JacobianInequalities
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcUniformLinearForms.Unbounded_LinearForms_Bounds
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianAndSharpHigherAbc.Compatible_Vojta_Unbounded_Switch_RationalJacobianBound
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaRelativeJacobianAndSharpHigherAbc.Compatible_Vojta_Unbounded_Transfer_RelativeBound
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from OpenAI/math 0a7d702ba75db81ba09de7600adeefcd637588c1.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+-/
+
+namespace OAI.NumberTheory.Vojta.Unbounded
+
+ 
+theorem relativeJacobianBound : RelativeJacobianBound :=
+  relativeJacobianBound_of_rationalJacobian (rationalJacobianBound_of_jointRadical LinearForms.jointRadicalBound)
+
+end OAI.NumberTheory.Vojta.Unbounded

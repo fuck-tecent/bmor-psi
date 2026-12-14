@@ -1,0 +1,2 @@
+import Conjectures.Goldbach.AntParamBanerjeeRahamanZneg2Chen.Zneg2Siegel1
+import Conjectures.Goldbach.AntParamBanerjeeRahamanZneg2Chen.Zneg2Siegel2

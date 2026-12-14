@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-corradi-reflected-moebius-all-targets",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01196v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ δ : ℝ, 0 < δ → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →\n      |∑ n ∈ Finset.range N,\n        (ArithmeticFunction.moebius n : ℝ) *\n        (ArithmeticFunction.moebius (N - n) : ℝ)| ≤ δ * (N : ℝ)",
+  "plain_statement": {
+    "zh": "全整数目标的反射 Möbius 相关界。对任意 δ>0，存在阈值 N₀，使得所有 N≥N₀ 的反射 Möbius 和的绝对值至多为 δN，奇偶目标均适用。",
+    "en": "Reflected Möbius cancellation on all natural-integer targets. For every δ>0 there is a threshold N₀ such that the absolute reflected Möbius sum is at most δN for every N≥N₀, including both parity classes."
+  },
+  "brief": {
+    "zh": "移植 Conjectures.Goldbach.KcTargetThm15TwoMoebiusAllN。固定 Lean 源码 https://github.com/Goldbach-Proofs/binary-goldbach-chowla/blob/631ef17a1a11c6d78557cf7d6fc6f5f2a9eeae6e/Conjectures/Goldbach/KcTargetThm15TwoMoebiusAllN.lean#L114 。请保留 Finset.range N 和所有自然数目标的原始量词。上游证明以典型项抵消、反射和的三路分解和例外计数的偶数倍增来取得全范围界。仓库证明经辅助模块调用随附的 Dirichlet GRH 定理 New.grh，论文公开陈述这一依赖。参与者可移植或独立证明，按上游 Apache 2.0 许可注明署名。用平台锁定的 Lean 4.36.0 和 Mathlib 编译，执行 #print axioms 检查最终证明的传递依赖。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Conjectures.Goldbach.KcTargetThm15TwoMoebiusAllN from https://github.com/Goldbach-Proofs/binary-goldbach-chowla/blob/631ef17a1a11c6d78557cf7d6fc6f5f2a9eeae6e/Conjectures/Goldbach/KcTargetThm15TwoMoebiusAllN.lean#L114. Retain Finset.range N and the original quantifiers over all natural-integer targets. The source combines cancellation on typical pairs, a reflected three-way partition, and transfer of the exceptional-pair count from doubled even targets. Via its auxiliary modules, the repository proof uses its vendored Dirichlet GRH theorem New.grh, a dependence documented in the paper. Participants may port the source proof or supply an independent proof. Preserve the upstream Apache 2.0 notice and attribution. Compile on the platform's pinned Lean 4.36.0 and Mathlib and use #print axioms to check transitive dependencies. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

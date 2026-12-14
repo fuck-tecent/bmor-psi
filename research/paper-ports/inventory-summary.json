@@ -1,0 +1,37 @@
+[
+  {
+    "source": "wang",
+    "lean_files": 67,
+    "declaration_candidates": 272
+  },
+  {
+    "source": "linnik",
+    "lean_files": 13,
+    "declaration_candidates": 50
+  },
+  {
+    "source": "finite",
+    "lean_files": 1914,
+    "declaration_candidates": 17601
+  },
+  {
+    "source": "threshold",
+    "lean_files": 357,
+    "declaration_candidates": 2484
+  },
+  {
+    "source": "global",
+    "lean_files": 394,
+    "declaration_candidates": 1959
+  },
+  {
+    "source": "corradi",
+    "lean_files": 15,
+    "declaration_candidates": 1188
+  },
+  {
+    "source": "chowla",
+    "lean_files": 137,
+    "declaration_candidates": 2326
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": "L-goldbach-port-wang-sieve-s1-base-count-lower-premise",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let normalizedSieve : ℕ → ℝ := fun N =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n      (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n        (Classical.propDecidable (hasSurvived N (N - p))))\n        1 0)) / H N\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        (9356847524533 / 750000000000 : ℝ) - ε ≤ normalizedSieve N",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "证明 Wang 符号筛中 S₁ 未加标记筛后计数的精确渐近下界，保留原筛除条件、归一化及常数。",
+      "en": "Prove the exact asymptotic lower bound for the unmarked sifted count S₁ in Wang's signed sieve, retaining the original sifting predicate, normalization and coefficient."
+    },
+    "brief": {
+      "zh": "本题是上游组合引理 weightedLower_of_sieveBounds 的 s1 输入 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L261 。精确常数来自 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57 。上游的数值端点及组合引理可参考，本题需证明它们是实际筛计数的相应渐近界。用固定 Lean/Mathlib 检查并运行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Prove the s1 analytic input to weightedLower_of_sieveBounds https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L261. The exact transcript coefficient is recorded at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57. Use the upstream numeric endpoint and assembly as guides, and supply the analytic connection to the actual sifted count. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-sieve-s3-single-mark-upper-premise",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let interval : ℕ → ℕ → ℝ → ℝ → Finset ℕ := fun N m a b =>\n      m.primeFactors.filter (fun q => (N : ℝ) ^ a ≤ (q : ℝ) ∧ (q : ℝ) < (N : ℝ) ^ b)\n    let normalizedSieve : ℕ → ℝ := fun N =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n      (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n        (Classical.propDecidable (hasSurvived N (N - p))))\n        ((interval N (N - p) (9 / 100) (25 / 128)).card : ℝ) 0)) / H N\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        normalizedSieve N ≤ (4849867909025793 / 500000000000000 - 4271466465703 / 1000000000000000 : ℝ) + ε",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "证明 Wang 符号筛的单标记 S₃ 精确渐近上界。保留从 N^(9/100) 到 N^(25/128) 的半开区间，并计入上游单独列出的节省量。",
+      "en": "Prove the exact asymptotic upper bound for the S₃ single-mark sieve count, retaining the half-open band from N^(9/100) to N^(25/128) and the separately transcribed saving."
+    },
+    "brief": {
+      "zh": "本题是上游组合引理 weightedLower_of_sieveBounds 的 s3 输入 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L263 。精确常数来自 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57 。上游的数值端点及组合引理可参考，本题需证明它们是实际筛计数的相应渐近界。用固定 Lean/Mathlib 检查并运行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Prove the s3 analytic input to weightedLower_of_sieveBounds https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L263. The exact transcript coefficient is recorded at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57. Use the upstream numeric endpoint and assembly as guides, and supply the analytic connection to the actual sifted count. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-sieve-sbb-same-band-pair-lower-premise",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let interval : ℕ → ℕ → ℝ → ℝ → Finset ℕ := fun N m a b =>\n      m.primeFactors.filter (fun q => (N : ℝ) ^ a ≤ (q : ℝ) ∧ (q : ℝ) < (N : ℝ) ^ b)\n    let normalizedSieve : ℕ → ℝ := fun N =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n      (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n        (Classical.propDecidable (hasSurvived N (N - p))))\n        (((interval N (N - p) (31 / 200) (25 / 128)).powersetCard 2).card : ℝ) 0)) / H N\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        (228061287264107 / 1000000000000000 : ℝ) - ε ≤ normalizedSieve N",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "证明 Wang 符号筛的 S_BB 同带无序双标记渐近下界。保留两个不同素数、半开区间和原归一化，按二元素子集计数。",
+      "en": "Prove the S_BB asymptotic lower bound for unordered same-band marker pairs. Keep distinct primes, the original half-open band and normalization, counting two-element subsets."
+    },
+    "brief": {
+      "zh": "本题是上游组合引理 weightedLower_of_sieveBounds 的 sBB 输入 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L271 。精确常数来自 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57 。上游的数值端点及组合引理可参考，本题需证明它们是实际筛计数的相应渐近界。用固定 Lean/Mathlib 检查并运行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Prove the sBB analytic input to weightedLower_of_sieveBounds https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L271. The exact transcript coefficient is recorded at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57. Use the upstream numeric endpoint and assembly as guides, and supply the analytic connection to the actual sifted count. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-all-even-weighted-cutoff-conversion",
+    "source": "https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Main/AllEvenCells.lean#L40",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (b : ℝ) (N : ℕ) (f : ℝ → ℝ) (s : ℝ),\n      (∀ x : ℝ, 0 ≤ x → x ≤ 1 → 0 ≤ f x ∧ f x ≤ s) →\n      let available := fun m : ℕ =>\n        m.Prime ∨ ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r < q ∧ m = r * q\n      let admissible := fun m : ℕ =>\n        m.Prime ∨ ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r ≤ q ∧ m = r * q ∧ (r : ℝ) ≤ (q : ℝ) ^ b\n      let excluded := fun m : ℕ =>\n        ∃ r q : ℕ, r.Prime ∧ q.Prime ∧ r < q ∧ m = r * q ∧ (q : ℝ) ^ b < (r : ℝ)\n      let primesFor := fun P : ℕ → Prop => (Finset.range N).filter (fun p => p.Prime ∧ P (N - p))\n      let weight := fun p : ℕ => Real.log (p : ℝ) * f (((N - p : ℕ) : ℝ) / (N : ℝ))\n      (∑ p ∈ primesFor available, weight p) ≤\n        ((primesFor admissible).card : ℝ) * (Real.log (N : ℝ) * s) + ∑ p ∈ primesFor excluded, weight p",
+    "plain_statement": {
+      "zh": "证明全偶数归约所用的加权计数上界。可用的素数或无平方半素数余项分入满足阈值的计数及排除条带的加权和。",
+      "en": "Prove the all-even weighted-count conversion from available prime or squarefree semiprime remainders to the factor-cutoff count and the weighted exclusion strip."
+    },
+    "brief": {
+      "zh": "中等。以 r 与 q^b 的比较覆盖每个可用余项，再用非负性及 log p≤log N 控制被计数项。数值下界和排除条带上界仍需各自证明。\n出处 [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [固定版本](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Main/AllEvenCells.lean#L40)。\n用固定 Lean 与 Mathlib 编译，以 `#print axioms` 审计。保留所有前提，不使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. Cover each available remainder by comparing r with q^b, then bound the counted weights using nonnegativity and log p≤log N. Numerical lower bounds and exclusion-strip estimates remain separate inputs.\nSources [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [pinned Lean](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Main/AllEvenCells.lean#L40).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Preserve all premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-all-even-quadratic-exponential-tail",
+    "source": "https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Main/AllEvenCells.lean#L718",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ {κ L₀ L : ℝ}, 0 < L₀ → 2 ≤ κ * L₀ → L₀ ≤ L →\n      L ^ 2 * Real.exp (-κ * L) ≤ L₀ ^ 2 * Real.exp (-κ * L₀)",
+    "plain_statement": {
+      "zh": "证明二次因子乘指数衰减在给定阈值后的左端点上界，用于把桥接区间的数值比较延伸至后续半直线。",
+      "en": "Prove the left-endpoint bound for the quadratic factor times exponential decay used to propagate the all-even bridge and half-line estimates."
+    },
+    "brief": {
+      "zh": "中等。以 u=L/L₀≥1 归一化，并用 1+(u−1)≤exp(u−1) 抵消二次增长。保留 2≤κL₀ 和正起点两个条件。\n出处 [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [固定版本](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Main/AllEvenCells.lean#L718)。\n用固定 Lean 与 Mathlib 编译，以 `#print axioms` 审计。保留所有前提，不使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. Normalize by u=L/L₀≥1 and use 1+(u−1)≤exp(u−1) to absorb the quadratic growth. Keep both the positive starting point and the cutoff 2≤κL₀.\nSources [arXiv:2612.04463](https://arxiv.org/abs/2612.04463) · [pinned Lean](https://github.com/Nero-17/goldbach-below-two/blob/42aa1e5976dce65dc63631490c0f67958089c104/lean/GoldbachBelowTwo/Main/AllEvenCells.lean#L718).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Preserve all premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-char-two-shifted-prime-degree-band-density",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2] (d a b : ℕ) (v : Polynomial K),\n      v.natDegree < d → 1 ≤ a →\n        let q : ℝ := (Fintype.card K : ℝ)\n        let M := {f : Polynomial K // f.Monic ∧ f.natDegree = d}\n        let support := fun f : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n        (Nat.card {f : M // ∃ P ∈ support (f.1 + v), a ≤ P.natDegree ∧ P.natDegree ≤ b} : ℝ) /\n          q ^ d ≤ ((b + 1 - a : ℕ) : ℝ) / (a : ℝ)",
+    "plain_statement": {
+      "zh": "移位首一多项式含指定次数区间素因子的密度界。闭区间 [a,b] 内出现素因子的比例至多为自然数差 b+1−a 除以 a。",
+      "en": "Prime-degree band density for shifted monic polynomials. The fraction containing a prime divisor of degree in [a,b] is at most the natural-number difference (b+1−a) divided by a."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part29c1.card_monicDegK_exists_prime_band_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L934 。平移保持首一族。按素因子次数取并集界，以固定素多项式的倍数比例与该次数的素多项式个数配对。主证明用它分别删除顶部和中部次数带。 题面用相同筛选谓词的子类型 Nat.card 表示上游 Finset.filter 的基数。保留原始假设、常数及端点，在项目指定 Lean 模块提交。遵循上游许可与署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part29c1.card_monicDegK_exists_prime_band_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L934. Translation preserves the monic family. Take a union bound by prime degree and combine the density of multiples of a fixed prime with the count of primes of that degree. The main proof removes two separate degree bands with this estimate. The statement expresses the upstream filtered Finset cardinality using Nat.card of the subtype with the same predicate. Keep the source hypotheses, constants and endpoints and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-char-two-shifted-squarefull-degree-tail",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2] (d hstar : ℕ) (v : Polynomial K),\n      v.natDegree < d →\n        let q : ℝ := (Fintype.card K : ℝ)\n        let M := {f : Polynomial K // f.Monic ∧ f.natDegree = d}\n        let support := fun f : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n        let mult := fun f P : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).count P\n        let squarefull := fun f : Polynomial K =>\n          ∏ P ∈ (support f).filter (fun P => 2 ≤ mult f P), P ^ mult f P\n        (Nat.card {f : M // hstar < (squarefull (f.1 + v)).natDegree} : ℝ) /\n          q ^ d ≤ (1 - q ^ (-(1 / 2 : ℝ)))⁻¹ ^ 2 * q ^ (-(hstar : ℝ) / 2)",
+    "plain_statement": {
+      "zh": "移位首一多项式的重复素因子部分次数尾界。取所有重数至少为 2 的素因子，保留各自全部重数，并控制其乘积次数大于 hstar 的比例。",
+      "en": "Squarefull-degree tail for shifted monic polynomials. Keep all multiplicities of primes occurring at least twice and bound the fraction where their product has degree above hstar."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part29c1.card_monicDegK_sqfull_shift_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L971 。展开上游平方饱满部分的有限乘积。先以平移双射回到未移位的首一族，再估计大平方饱满因子。这个尾界控制主证明中重复素因子造成的异常行与列。 题面用相同筛选谓词的子类型 Nat.card 表示上游 Finset.filter 的基数。保留原始假设、常数及端点，在项目指定 Lean 模块提交。遵循上游许可与署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part29c1.card_monicDegK_sqfull_shift_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L971. Unfold the upstream squarefull product. Translate back to the unshifted monic family before bounding large squarefull divisors. This controls exceptional rows and columns due to repeated factors. The statement expresses the upstream filtered Finset cardinality using Nat.card of the subtype with the same predicate. Keep the source hypotheses, constants and endpoints and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-char-two-shifted-smooth-squarefree-rankin-tail",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2] (d j₀ D₀ : ℕ) (v : Polynomial K),\n      v.natDegree < d → ∀ α : ℝ, 0 < α →\n        let q : ℝ := (Fintype.card K : ℝ)\n        let M := {f : Polynomial K // f.Monic ∧ f.natDegree = d}\n        let support := fun f : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n        let mult := fun f P : Polynomial K => (UniqueFactorizationMonoid.normalizedFactors f).count P\n        let squarefreePart := fun f : Polynomial K =>\n          ∏ P ∈ (support f).filter (fun P => mult f P = 1), P\n        let smallSquarefreePart := fun f : Polynomial K =>\n          ∏ P ∈ (support (squarefreePart f)).filter (fun P => P.natDegree ≤ j₀), P\n        (Nat.card {f : M // D₀ < (smallSquarefreePart (f.1 + v)).natDegree} : ℝ) /\n          q ^ d ≤ q ^ (-α * (D₀ : ℝ)) * Real.exp ((j₀ : ℝ) * q ^ (α * (j₀ : ℝ)))",
+    "plain_statement": {
+      "zh": "移位首一多项式的光滑平方自由部分 Rankin 尾界。只取重数恰为 1 且次数至多为 j₀ 的素因子，估计其乘积次数超过 D₀ 的比例。",
+      "en": "Rankin tail for the smooth squarefree part of shifted monic polynomials. Use prime factors of multiplicity exactly one and degree at most j₀ and bound the fraction where their product has degree above D₀."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part29c1.card_monicDegK_rankin_shift_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L994 。对首一族进行移位后，可应用 Rankin 权重：每个尾部多项式贡献至少 q^(αD₀)，再用有限素多项式 Euler 乘积控制平均权重。主证明用它剔除小素因子总次数过大的异常。 题面用相同筛选谓词的子类型 Nat.card 表示上游 Finset.filter 的基数。保留原始假设、常数及端点，在项目指定 Lean 模块提交。遵循上游许可与署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part29c1.card_monicDegK_rankin_shift_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part29c1GoodSetsAndPackingFq.lean#L994. After the shift bijection, use a Rankin weight: each tail polynomial contributes at least q^(αD₀), and the mean weight is controlled by a finite Euler product over prime polynomials. The main proof uses it to remove cases with excessive total small-prime degree. The statement expresses the upstream filtered Finset cardinality using Nat.card of the subtype with the same predicate. Keep the source hypotheses, constants and endpoints and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  }
+]

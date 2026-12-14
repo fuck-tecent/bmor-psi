@@ -1,0 +1,11 @@
+{
+  "id": "fouvry-iwaniec-bv-artin",
+  "title": {
+    "zh": "Fouvry–Iwaniec 素数分布与 Artin 原根",
+    "en": "Fouvry–Iwaniec prime distribution and Artin primitive roots"
+  },
+  "description": {
+    "zh": "研究对角二次型与可分解模的分布，补全 §6.2 有限域圆锥算子的相关和输入。",
+    "en": "Study diagonal forms and factored moduli, including the correlation estimate for the finite-field conic operator in §6.2."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-b22-zeta-zero-free-bounds-input",
+  "plain_statement": {
+    "zh": "ζ 函数无零区域及倒数界",
+    "en": "Zeta zero-free region and inverse bounds"
+  },
+  "brief": {
+    "zh": "整理已迁入的无条件 ζ 无零区域、对数导数和倒数界，供普通 Möbius 部分和证明引用。",
+    "en": "Package the unconditional zero-free region, logarithmic derivative and inverse bounds for the ordinary Möbius partial sum."
+  },
+  "statement": "∃ c C : ℝ, 0 < c ∧ c < 1 / 4 ∧ 0 < C ∧\n      ∀ ⦃σ t : ℝ⦄, 1 - c / Real.log (|t| + 2) ≤ σ →\n        riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) ≠ 0 ∧\n        ((σ : ℂ) + (t : ℂ) * Complex.I ≠ 1 →\n          ‖deriv riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) /\n            riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) +\n            1 / ((σ : ℂ) + (t : ℂ) * Complex.I - 1)‖ ≤ C * (Real.log (|t| + 2)) ^ 2) ∧\n        (1 ≤ |t| →\n          ‖deriv riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I) /\n            riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I)‖ ≤ C * (Real.log (|t| + 2)) ^ 2) ∧\n        ‖(riemannZeta ((σ : ℂ) + (t : ℂ) * Complex.I))⁻¹‖ ≤ C * (Real.log (|t| + 2)) ^ 2",
+  "depends_on": [],
+  "source": "https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/751d3ad6a9256860add62082d81b7a4b498bbb8d/lean/Migrated/lixiang90/AnalyticNumberTheory-Lean/AnalyticNumberTheory/RiemannZeta/ZeroFreeRegion.lean",
+  "program": "correlation",
+  "parallel": false,
+  "assumptions": [],
+  "role": "lemma"
+}

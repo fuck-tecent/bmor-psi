@@ -1,0 +1,12 @@
+{
+  "id": "higher-uniformity-multiplicative",
+  "title": {
+    "zh": "乘性函数的高阶一致性与显式模型",
+    "en": "Higher uniformity and explicit models for multiplicative functions"
+  },
+  "description": {
+    "zh": "手稿 02。先建立定理 D(ii) 的二阶逐窗线性逆界，连接区间 Fourier 分析、素数带分解与等差列逆估计。",
+    "en": "Manuscript 02. Prove the linear order-two inverse bound on every window in Theorem D(ii) via Fourier analysis, prime bands and progression sums."
+  },
+  "feeds": []
+}

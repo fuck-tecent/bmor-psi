@@ -1,0 +1,9 @@
+import Conjectures.Goldbach.Fgkmt2018JacobsthalSieveCoveringThreshold.Input1211Part3
+import Conjectures.Goldbach.Fgkmt2018JacobsthalSieveCoveringThreshold.Input1211Part4
+import Conjectures.Goldbach.Fgkmt2018JacobsthalSieveCoveringThreshold.CharactersFinish
+
+namespace FgkmtInput1211
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_fgkmt_R1_H1_R1_H2_R1_H1_R1.H1 :=
+  OMA.R_Erdos687_erdos_687_variants_fgkmt_R1_H1_R1_H2_R1_H1_R1_H1_R1.main erdos687LandauPageProof erdos687VaughanProof erdos687CharacterProof
+
+end FgkmtInput1211

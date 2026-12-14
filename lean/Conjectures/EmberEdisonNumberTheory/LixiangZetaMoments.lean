@@ -1,0 +1,48 @@
+import Mathlib
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.CompletionLogDerivative
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.CriticalMeanSquare
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.CriticalSecondMomentError
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.CriticalSecondMomentExpansion
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.FourthMomentAsymptotic
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.FourthMomentDiscrete
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.FourthMomentIngham
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.HorizontalLogZeta
+import Conjectures.EmberEdisonNumberTheory.LixiangBombieriVinogradovZeroDensity.AnalyticNumberTheory.RiemannZeta.HurwitzCriticalSecondMoment
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.HurwitzMomentAllHeights
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.HurwitzPoleStrips
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.HurwitzStripMeanSquare
+import Conjectures.EmberEdisonNumberTheory.LixiangBombieriVinogradovZeroDensity.AnalyticNumberTheory.RiemannZeta.HurwitzVinogradovStrips
+import Conjectures.EmberEdisonNumberTheory.LixiangBombieriVinogradovZeroDensity.AnalyticNumberTheory.RiemannZeta.HurwitzWeyl
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.IntegratedArgument
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.Littlewood
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.LocalPoissonExpansion
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.LogDerivativeLeft
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.MoebiusBoundary
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.MoebiusDirichletSeries
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.MontgomeryDetectorKernel
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.OneLineUnderRH
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.PoissonZeroAsymptotic
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.ReflectedSecondMoment
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.RiemannUnbalancedApproximation
+import Conjectures.EmberEdisonNumberTheory.LixiangBombieriVinogradovZeroDensity.AnalyticNumberTheory.RiemannZeta.RieszDetectorBound
+import Conjectures.EmberEdisonNumberTheory.LixiangBombieriVinogradovZeroDensity.AnalyticNumberTheory.RiemannZeta.RieszDetectorShift
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.TrivialZeroBounds
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.TuranDetection
+import Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments.AnalyticNumberTheory.RiemannZeta.VinogradovKorobov
+import Conjectures.EmberEdisonNumberTheory.LixiangBombieriVinogradovZeroDensity.AnalyticNumberTheory.RiemannZeta.WeightedHardyEnergy
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Copyright lixiang90 and contributors.
+Upstream project AnalyticNumberTheory by lixiang90 (GitHub).
+-/
+
+/- The zeta alias from the upstream root module (ee0c5f6412e1e6b564f60fda355415ff90173ee3). -/
+noncomputable def LixiangAnalyticNumberTheory.zetaFn (s : ℂ) : ℂ := riemannZeta s
+
+theorem Conjectures.EmberEdisonNumberTheory.LixiangZetaMoments :
+    (∃ C : ℝ, 0 < C ∧ ∀ T : ℝ, 2 ≤ T →
+      |intervalIntegral (fun t : ℝ => ‖riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * Complex.I)‖ ^ 4)
+        0 T MeasureTheory.volume - T * (Real.log T) ^ 4 / (2 * Real.pi ^ 2)| ≤
+        C * T * (Real.log T) ^ 3) := by
+  exact LixiangAnalyticNumberTheory.RiemannZeta.fourthMoment_riemannZeta_sharp_remainder

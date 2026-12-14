@@ -1,0 +1,29 @@
+import Mathlib.NumberTheory.Height.NumberField
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from OpenAI/math 0a7d702ba75db81ba09de7600adeefcd637588c1.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+-/
+
+section
+noncomputable section
+namespace OAI.NumberTheory.Vojta.Unbounded
+open NumberField IsDedekindDomain
+
+variable {ι E : Type} [Field E] [NumberField E]
+
+
+
+def tupleHeight (a : ι → E) : ℝ :=
+  Height.logHeight a / Module.finrank ℚ E
+
+open Classical in
+
+
+def radical (a : ι → E) : ℝ :=
+  ∑ᶠ v : HeightOneSpectrum (𝓞 E),
+    if ∀ i j, v.valuation E (a i) = v.valuation E (a j)
+    then 0 else Real.log (Ideal.absNorm v.asIdeal) / Module.finrank ℚ E
+
+end OAI.NumberTheory.Vojta.Unbounded

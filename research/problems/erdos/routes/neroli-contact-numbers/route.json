@@ -1,0 +1,12 @@
+{
+  "id": "neroli-contact-numbers",
+  "title": {
+    "zh": "高维等球堆积的接触数",
+    "en": "Contact numbers of congruent balls in high dimensions"
+  },
+  "description": {
+    "zh": "Ziyu Neroli 的 Erdős 1084 加强版。以平移窗口证明定理 2.1 的一致增量界。",
+    "en": "Ziyu Neroli on Erdős 1084. Prove the uniform increment bound of Theorem 2.1 via translated windows."
+  },
+  "feeds": []
+}

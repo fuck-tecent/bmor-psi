@@ -1,0 +1,19 @@
+{
+  "id": "L-goldbach-short-modular-dilation-lift",
+  "plain_statement": {
+    "zh": "窄窗模伸缩的整数提升与唯一性",
+    "en": "Exact and unique lifts of modular dilations in short windows"
+  },
+  "brief": {
+    "zh": "固定整数线性目标后，将模伸缩提升为精确的整数平移。误差窗由模数除以公因子决定，更窄的窗给出原有序对的唯一性。",
+    "en": "Lift a modular dilation to an exact integer translation at a fixed linear target. The window is controlled by the modulus divided by the common factor, and a finer window gives uniqueness."
+  },
+  "statement": "(∀ q c a u l p p' w j : ℤ,\n  0 < q → a * p + u * l = c * q → u * p' - w * p = q * j →\n  (a * (p' - p) + (w - u) * l).natAbs < (q / (Int.gcd u q : ℤ)).natAbs →\n  (a * p' + w * l = c * q ∧ c * (p' - p) = j * l ∧ c * (w - u) = -(j * a)) ∧\n  (c ≠ 0 → (c * (p' - p)).natAbs < l.natAbs → j = 0 ∧ p' = p ∧ w = u)) ∧\n(∀ q a u l p p' w : ℤ,\n  0 < q → a * p + u * l = q → Int.ModEq q (w * p) (u * p') →\n  (a * (p' - p) + (w - u) * l).natAbs < (q / (Int.gcd u q : ℤ)).natAbs →\n  ∃ j : ℤ, a * p' + w * l = q ∧ p' = p + j * l ∧ w = u - j * a)",
+  "depends_on": [],
+  "source": "https://www.goldbach.tech/?lemma=L-goldbach-b22-separated-short-factor-residual",
+  "program": "correlation",
+  "parallel": true,
+  "assumptions": [],
+  "role": "lemma",
+  "imports": []
+}

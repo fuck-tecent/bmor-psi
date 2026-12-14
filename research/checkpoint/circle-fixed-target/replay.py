@@ -37,6 +37,7 @@ CERTIFICATES = (
     "B13Residue",
     "B23Trusted",
     "B22Exact",
+    "B22SeparatedVaughan",
     "CatalogueInterface",
     "AuditB22",
 )
@@ -81,7 +82,11 @@ def build_trusted(module, seen, env):
 
 def check_literal_recoveries(env):
     source = CHECKPOINT / "CircleFixedTarget" / "Audit.lean"
-    lines = [source.read_text(encoding="utf-8"), "open Finset MeasureTheory", "set_option autoImplicit false"]
+    lines = [
+        "import CircleFixedTarget.B22SeparatedVaughan\n" + source.read_text(encoding="utf-8"),
+        "open Finset MeasureTheory",
+        "set_option autoImplicit false",
+    ]
     plans = CHECKPOINT.parent.parent / "change-sets"
     for plan_file in sorted(plans.glob("circle-fixed-target-b*.json")):
         plan = json.loads(plan_file.read_text(encoding="utf-8"))
@@ -89,6 +94,11 @@ def check_literal_recoveries(env):
         statement = next(task["statement"] for task in plan["tasks"] if task["id"] == bridge_id)
         cell = plan_file.stem.rsplit("-", 1)[-1]
         lines.append(f"example : ({statement}) := CircleFixedTarget.{cell}_catalogue_bridge")
+    separated = json.loads((plans / "b22-separated-vaughan.json").read_text(encoding="utf-8"))
+    separated_bridge_id = separated["links"][0]["bridge"]
+    separated_statement = next(task["statement"] for task in separated["tasks"]
+                               if task["id"] == separated_bridge_id)
+    lines.append(f"example : ({separated_statement}) := CircleFixedTarget.b22Separated_recovery")
     literal = OUTPUT / "LiteralRecoveries.lean"
     literal.write_text("\n\n".join(lines) + "\n", encoding="utf-8")
     print("Checking literal catalogue recovery types", flush=True)

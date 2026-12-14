@@ -1,4 +1,4 @@
-"""Audit the six frozen parents, proposal graph, and emitted catalogue leaves."""
+"""Audit the fixed-target cuts, the separated B22 follow-up, and emitted catalogue leaves."""
 
 import argparse
 import hashlib
@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[3]
 RESEARCH = ROOT / "research"
 ROUTE = RESEARCH / "problems/goldbach/routes/frontier-type2-dyadic-matrix/tasks"
 LEAN = Path(__file__).resolve().parent / "CircleFixedTarget"
+SEPARATED_PLAN = "b22-separated-vaughan.json"
+SEPARATED_PARENT = "L-goldbach-b22-separated-short-factor-residual"
 
 
 def read(path):
@@ -41,7 +43,6 @@ def check_plan(plan_file, validator, live, catalogue, frozen, published, interfa
     statement = old[parent]["statement"]
     assert digest(statement) == plan["parent"]["statement_sha256"], parent
     assert catalogue[parent]["statement"] == statement, parent
-    lean_parent = frozen[" ".join(statement.split())]
     if live is not None:
         parent_live = live[parent]
         assert parent_live["proved"] is False, parent
@@ -67,9 +68,14 @@ def check_plan(plan_file, validator, live, catalogue, frozen, published, interfa
     assert set(tasks) == set((*inputs, bridge)) and bridge not in inputs, parent
     assert statements[bridge] == " → ".join(f"({statements[key]})" for key in [*inputs, parent]), parent
     assert bridge not in catalogue, bridge
-    lean_inputs = [published[" ".join(statements[key].split())] for key in inputs]
-    lean_type = " → ".join((*lean_inputs, f"Frozen.{lean_parent}"))
-    assert f"theorem {lean_parent.lower()}_catalogue_bridge :\n    {lean_type} :=" in interface, parent
+    if plan_file.name == SEPARATED_PLAN:
+        assert parent == SEPARATED_PARENT, parent
+        # replay.py checks this literal bridge against b22Separated_recovery.
+    else:
+        lean_parent = frozen[" ".join(statement.split())]
+        lean_inputs = [published[" ".join(statements[key].split())] for key in inputs]
+        lean_type = " → ".join((*lean_inputs, f"Frozen.{lean_parent}"))
+        assert f"theorem {lean_parent.lower()}_catalogue_bridge :\n    {lean_type} :=" in interface, parent
     for key in inputs:
         candidate = tasks[key]
         source = read(ROUTE / f"{key}.json")
@@ -93,6 +99,7 @@ def main():
     validator = Draft202012Validator(read(RESEARCH / "schema/change-set.v1.json"))
     plans = sorted((RESEARCH / "change-sets").glob("circle-fixed-target-b*.json"))
     assert len(plans) == 6, "expected the six Type-II plans"
+    plans.append(RESEARCH / "change-sets" / SEPARATED_PLAN)
     frozen = prop_definitions("Frozen.lean", "B[0-9]+")
     published = prop_definitions("CatalogueInterface.lean", "Published[A-Za-z0-9]+")
     interface = (LEAN / "CatalogueInterface.lean").read_text(encoding="utf-8")

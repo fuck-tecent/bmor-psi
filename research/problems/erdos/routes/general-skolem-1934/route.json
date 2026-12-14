@@ -1,0 +1,11 @@
+{
+  "id": "general-skolem-1934",
+  "title": {
+    "zh": "一般 Skolem 可判定性",
+    "en": "General Skolem decidability"
+  },
+  "description": {
+    "zh": "合并尾部指数项，区分活跃零点和公共根，给出整数递推的有效周期界。",
+    "en": "Merge exponential terms and separate active zeros from common roots for an effective period bound over integers."
+  }
+}

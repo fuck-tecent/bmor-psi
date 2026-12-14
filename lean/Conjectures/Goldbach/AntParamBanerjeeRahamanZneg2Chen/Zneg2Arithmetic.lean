@@ -1,0 +1,2 @@
+import Conjectures.Goldbach.AntParamBanerjeeRahamanZneg2Chen.Zneg2ArithmeticCore
+import Conjectures.Goldbach.AntParamBanerjeeRahamanZneg2Chen.Zneg2ArithmeticLattice

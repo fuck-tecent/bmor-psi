@@ -1,0 +1,11 @@
+{
+  "id": "all-g-merel",
+  "title": {
+    "zh": "全维 Merel 一致扭点定理",
+    "en": "Uniform torsion in all dimensions"
+  },
+  "description": {
+    "zh": "从局部矩阵单位与中心格出发，补足公共 Morita 重数格的构造。定理 6.6 的几何和算术输入仍需验证。",
+    "en": "Construct the common Morita multiplicity lattice from local matrix units and central lattices. Geometric and arithmetic inputs to Theorem 6.6 remain open."
+  }
+}

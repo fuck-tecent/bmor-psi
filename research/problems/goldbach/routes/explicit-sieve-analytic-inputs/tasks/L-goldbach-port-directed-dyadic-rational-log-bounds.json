@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-directed-dyadic-rational-log-bounds",
+  "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L89-L113",
+  "program": "foundation",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ {input scale : ℕ}, 2 ^ scale ≤ input → ∀ terms : ℕ,\n      let logStep := fun (numerator denominator : ℕ) =>\n        if numerator = denominator then ((0 : ℚ), (0 : ℚ)) else\n          let y : ℚ := ((numerator : ℚ) - denominator) / (numerator + denominator)\n          let series := ∑ k ∈ Finset.range terms, (2 : ℚ) * (1 / (2 * k + 1)) * y ^ (2 * k + 1)\n          (series, series + 2 / (2 * terms + 1) * y ^ (2 * terms + 1) / (1 - y ^ 2))\n      let logTwo := logStep 2 1\n      let remainder := logStep input (2 ^ scale)\n      let interval := ((scale : ℚ) * logTwo.1 + remainder.1, (scale : ℚ) * logTwo.2 + remainder.2)\n      (interval.1 : ℝ) ≤ Real.log (input : ℝ) ∧ Real.log (input : ℝ) ≤ (interval.2 : ℝ)",
+  "plain_statement": {
+    "zh": "用二进制分解及有理对数级数，对正整数的对数给出双侧有理包络。",
+    "en": "Certify a two-sided rational enclosure for the logarithm of a positive integer using dyadic reduction and rational logarithm steps."
+  },
+  "brief": {
+    "zh": "中等。对 log 2 与 log(input/2^scale) 分别应用已发布的有理对数步，利用对数恒等式合并两侧界。保留原始的唯一尺度条件 2^scale≤input，允许零截断项及等号。上游用这一组合界核验 42.83<log(4·10^18)。\n出处 [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [固定版本声明](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L89-L113) · [对数步引理](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L50-L62) · [交接点调用](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L48-L63)。\n编译并运行 `#print axioms`，不得使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+    "en": "Intermediate. Apply the published rational log-step bound to log 2 and log(input/2^scale), then combine the bounds using the logarithm identity. Retain the sole scale condition 2^scale≤input and allow equality and zero terms. The upstream handoff uses the resulting integer-logarithm enclosure at 4·10^18.\nSources [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [pinned declaration](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L89-L113) · [log-step lemma](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedLog.lean#L50-L62) · [handoff consumer](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L48-L63).\nCompile and audit with `#print axioms`. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

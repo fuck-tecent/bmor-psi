@@ -1,0 +1,23 @@
+import Conjectures.Goldbach.Ingham1926FourthMomentRiemannZeta.DirichletSeriesPerronRectangle
+import Conjectures.Goldbach.Ingham1926FourthMomentRiemannZeta.AnalyticToolsSummationAbel
+import Conjectures.Goldbach.Ingham1926FourthMomentRiemannZeta.DirichletSeriesPerron
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.NumberTheory.Chebyshev
+import Mathlib.NumberTheory.LSeries.Dirichlet
+import Mathlib.NumberTheory.LSeries.DirichletContinuation
+import Mathlib.NumberTheory.LSeries.Nonvanishing
+import Mathlib.NumberTheory.LSeries.PrimesInAP
+import Mathlib.NumberTheory.LSeries.WeakPNT
+
+/- Adapted from AnalyticNumberTheory.PrimeDistribution.ArithmeticProgressions, lixiang90 and contributors, Apache 2.0. -/
+namespace AnalyticNumberTheory.PrimeDistribution
+
+open Finset MeasureTheory Set Filter Asymptotics
+open Complex (I reProdIm)
+open scoped Topology ArithmeticFunction.vonMangoldt
+open AnalyticNumberTheory.AnalyticTools.Summation
+open Classical
+
+end AnalyticNumberTheory.PrimeDistribution

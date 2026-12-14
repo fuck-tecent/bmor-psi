@@ -1,0 +1,146 @@
+[
+  {
+    "id": "L-goldbach-port-finite-chen-two-missing-sieve-intervals",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.02559",
+    "statement": "by\n  classical\n  exact\n    let grh : Prop := RiemannHypothesis ∧\n      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive →\n        ∀ ρ : ℂ, 0 < ρ.re → ρ.re < 1 → χ.LFunction ρ = 0 → ρ.re = 1 / 2\n    let scale := fun N : ℕ =>\n      ((N : ℝ) / 6) *\n        ∏ p ∈ (Finset.range (⌊Real.exp ((3 / 32) * Real.log (N : ℝ))⌋₊ + 1)).filter\n          (fun p : ℕ => p.Prime ∧ 2 < p ∧ ¬ p ∣ N),\n          (1 - 1 / ((p : ℝ) - 1))\n    let ramp := fun (length : ℝ) (p : ℕ) =>\n      min 1 (max 0 ((Real.log (p : ℝ) / length - 31 / 96) / (65 / 192 - 31 / 96)))\n    let mark := fun (length : ℝ) (p : ℕ) =>\n      (1 - ramp length p) / 2 +\n        if (p : ℝ) ≤ Real.exp ((3 / 32) * length) then 1 / 2 else 0\n    let square := fun (length : ℝ) (p : ℕ) =>\n      if (p : ℝ) ≤ Real.exp ((31 / 96) * length) then (1 : ℝ) / 2 else 1\n    let point := fun (length : ℝ) (m : ℕ) =>\n      1 - (∑ p ∈ m.primeFactors, mark length p) -\n        ∑ p ∈ m.primeFactors.filter (fun p : ℕ => p * p ∣ m), square length p\n    let charge := fun (length : ℝ) (m : ℕ) =>\n      if Squarefree m ∧ m.primeFactors.card = 3 ∧\n          (∀ p ∈ m.primeFactors, Real.exp ((3 / 32) * length) < (p : ℝ)) then\n        (∑ q ∈ m.primeFactors, ∑ r ∈ m.primeFactors, ∑ s ∈ m.primeFactors,\n          if q ≠ r ∧ q ≠ s ∧ r ≠ s then\n            (1 - ramp length q / 3) * ramp length r * ramp length s else 0) / 4\n      else 0\n    let inputs := fun N : ℕ =>\n      (Finset.range N).filter (fun p : ℕ => p.Prime ∧ p.Coprime N ∧ 2 ≤ N - p ∧\n        ∀ q ∈ (N - p).primeFactors, Real.exp ((3 / 32) * Real.log (N : ℝ)) < (q : ℝ))\n    let weight := fun (N p : ℕ) =>\n      Real.log (p : ℝ) * ((p : ℝ) / N) * (1 - (p : ℝ) / N)\n    let margin := fun left right : ℝ =>\n      ∀ N : ℕ, Even N → left ≤ Real.log (N : ℝ) → Real.log (N : ℝ) ≤ right →\n        (3 / 10000 : ℝ) * scale N <\n          (∑ p ∈ inputs N, weight N p * point (Real.log (N : ℝ)) (N - p)) -\n          ∑ p ∈ inputs N, weight N p * charge (Real.log (N : ℝ)) (N - p)\n    grh → margin 60 (121 / 2) ∧ margin (123 / 2) 62 ∧ margin (249 / 4) 65",
+    "depends_on": [],
+    "imports": [],
+    "plain_statement": {
+      "zh": "补齐有限陈筛两个组装缺口中尚未验收的实际筛差",
+      "en": "Complete the actual finite Chen sieve margins on all unresolved cells in the two assembly bands"
+    },
+    "brief": {
+      "zh": "固定声明 https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L14 。缺口记录 https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-low/checkpoints/2026-12-07/partial/README.md#L17 。在显式 RH 和原始 Dirichlet 特征的临界线假设下，第一段的第 75、76 行已有整行验收。本题保留未验收闭区间 [60,121/2]、[123/2,62] 和 [249/4,65]。沿用已验收行的普通下界、对角项与切换谱上界组装，先按所缺证书分支分别推进。声明保留实际筛权、平方扣减、移动截止及严格 0.00030 归一化边际。证明三个未覆盖部分后可补全原有限筛组装的这两段缺口。可提交证明或单独标记的形式化反证。用固定 Lean 4.36.0、Mathlib 和 #print axioms 验收，禁止占位与额外公理。",
+      "en": "Frozen definition https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L14. Published checkpoint gaps https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-low/checkpoints/2026-12-07/partial/README.md#L17. Complete the unverified subintervals [60,121/2], [123/2,62], and [249/4,65] under the explicit RH and primitive Dirichlet zero-line hypotheses. Follow the accepted rows' separation of the ordinary lower score, diagonal term and switched spectrum bound. The frozen target keeps the actual scores, square deductions, moving cutoffs and strict 0.00030 normalized margin. Together with the accepted rows 75 and 76, these supply the missing input for the original finite-sieve assembly. Submit a proof or separately labelled formal refutation under Lean 4.36.0 and locked Mathlib with #print axioms. No placeholders or additional axioms."
+    }
+  },
+  {
+    "id": "L-goldbach-port-marked-prime-band-real-integer-bridge",
+    "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandReciprocal.lean#L68-L93",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ {cap edgeLower edgeUpper prime : ℕ} {lower upper : ℝ},\n      0 ≤ lower → 0 ≤ upper → ⌊lower⌋₊ = edgeLower → ⌊upper⌋₊ = edgeUpper →\n      let first := max cap edgeLower + 1\n      let primes := (List.range' first (edgeUpper + 1 - first)).filter (fun candidate => decide candidate.Prime)\n      prime ∈ primes ↔ cap < prime ∧ lower < (prime : ℝ) ∧ (prime : ℝ) ≤ upper ∧ prime.Prime",
+    "plain_statement": {
+      "zh": "用已核验的端点下取整将实数标记素数区间精确转为有限整数素数扫描。",
+      "en": "Transport the physical prime band exactly to the finite integer scan using certified floors."
+    },
+    "brief": {
+      "zh": "中等。先核验整数扫描的素性判定，再应用自然数下取整比较。保留严格下端与闭上端。82、84 行恢复源调用此桥接。\n出处 [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [固定版本](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandReciprocal.lean#L68-L93)。\n用平台固定的 Lean 和 Mathlib 编译并以 `#print axioms` 审计。保留显式前提，不使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. Verify the scan's primality test and apply the natural-floor comparisons. Preserve the strict lower edge and closed upper edge. Recovered row 82 and 84 sources call this bridge.\nSources [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [pinned Lean source](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandReciprocal.lean#L68-L93).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Retain the explicit premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-marked-band-reciprocal-ticks-upper",
+    "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandReciprocal.lean#L95-L119",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (cap edgeLower edgeUpper : ℕ),\n      let first := max cap edgeLower + 1\n      let primes := (List.range' first (edgeUpper + 1 - first)).filter (fun candidate => decide candidate.Prime)\n      let scale : ℕ := 10 ^ 14\n      let ticks := fun prime : ℕ => (scale + prime - 2) / (prime - 1)\n      (primes.map (fun prime : ℕ => 1 / ((prime : ℝ) - 1))).sum ≤\n        ((primes.map ticks).sum : ℝ) / scale",
+    "plain_statement": {
+      "zh": "证明标记素数区间的实数倒数和由向上取整的整数刻度和除以 10^14 控制。",
+      "en": "Bound the reciprocal mass of a marked-prime band by the sum of upward-rounded ticks divided by 10^14."
+    },
+    "brief": {
+      "zh": "中等。用自然数除法和余数逐项证明上界，再对扫描结果求和。具体行的枚举、计数和刻度和仍需证书。\n出处 [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [固定版本](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandReciprocal.lean#L95-L119)。\n用平台固定的 Lean 和 Mathlib 编译并以 `#print axioms` 审计。保留显式前提，不使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. Prove the termwise bounds from natural quotient and remainder, then sum over the scan. Concrete row enumerations, counts and tick sums require their own certificates.\nSources [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [pinned Lean source](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandReciprocal.lean#L95-L119).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Retain the explicit premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-row074-spectral-window-block-assembly",
+    "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-low/checkpoints/2026-12-07/partial/artifacts/row074-sub8/SprintChordRow074OrdinaryLowSub8MarkedSpectralCertificate293.lean#L31-L225",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (windowCheck : Fin 384 → Prop),\n      (∀ (block : Fin 24) (localIndex : Fin 16),\n        windowCheck ⟨16 * block.val + localIndex.val, by omega⟩) →\n      ∀ index : Fin 384, windowCheck index",
+    "plain_statement": {
+      "zh": "证明第 74 行频谱检查的组装接口。24 个连续块各覆盖 16 个索引时，可合并得到完整的 384 个全局索引。",
+      "en": "Assemble the row 74 spectral checks over all 384 indices from 24 consecutive blocks of 16."
+    },
+    "brief": {
+      "zh": "基础。按除以 16 的商与余数确定块号和块内编号。接口从公开的第 74 行 Sub8 频谱证明提炼，具体块的频谱不等式仍需证书。\n出处 [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [固定版本](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-low/checkpoints/2026-12-07/partial/artifacts/row074-sub8/SprintChordRow074OrdinaryLowSub8MarkedSpectralCertificate293.lean#L31-L225)。\n用平台固定的 Lean 和 Mathlib 编译并以 `#print axioms` 审计。保留显式前提，不使用 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Foundational. Divide by 16 to recover the block and local indices. This interface is factored out of the published row 74 Sub8 spectral proof. The numerical inequalities for each block remain explicit inputs.\nSources [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [pinned Lean source](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-low/checkpoints/2026-12-07/partial/artifacts/row074-sub8/SprintChordRow074OrdinaryLowSub8MarkedSpectralCertificate293.lean#L31-L225).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Retain the explicit premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-linnik-fejer-short-interval-analytic-premise",
+    "desk": "goldbach",
+    "route": "linnik-all-range",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2611.38910",
+    "statement": "by\n  classical\n  exact\n    let goldbach : ℕ → Prop := fun N =>\n        Even N ∧ ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ N = p + q\n    let indicator : ℕ → ℝ := fun N =>\n      @ite ℝ (goldbach N) (Classical.propDecidable (goldbach N)) 1 0\n    show Prop from RiemannHypothesis →\n      ∀ X : ℝ, ((4 * 10 ^ 18 : ℕ) : ℝ) ≤ X →\n        ∃ W : ℕ → ℝ, (∀ N, 0 ≤ W N) ∧\n          0 < ∑ N ∈ Finset.Icc (Nat.ceil X) (Nat.floor (X + 8 * (Real.log X) ^ 2)),\n            W N * indicator N",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "Linnik 论文定理 1B 的 Fejér 短区间前提。仅以黎曼假设为前提，对每个实数 X≥4·10¹⁸，证明在 [X, X+8(log X)²] 对应的整数索引上，存在使 Goldbach 指示函数加权和严格为正的非负权。",
+      "en": "Fejér short-interval premise for Linnik's Theorem 1B. Under RH, for every real X≥4·10¹⁸, prove that a nonnegative weight gives a strictly positive sum of Goldbach indicators on the integer indices of [X, X+8(log X)²]."
+    },
+    "brief": {
+      "zh": "固定上游显式前提 https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/External/Premises.lean#L31 ，对应 OnePlusOne.External.FejerShortIntervalPositivityPremise。上游正式命题对权函数作存在量化。可沿论文的 Fejér–Mellin 估计路线构造权，也可先严格证明该区间内存在 Goldbach 偶数，再取集中在该整数上的权。须覆盖全部无界高区间。 用本项目固定 Lean/Mathlib 编译验证，并用 #print axioms 核对传递依赖。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Pinned upstream premise https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/External/Premises.lean#L31 (OnePlusOne.External.FejerShortIntervalPositivityPremise). The frozen premise quantifies existentially over the weight. Follow the paper's Fejér–Mellin estimates, or first prove short-interval Goldbach existence and then take the point mass at the witness. Cover the entire unbounded high range. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, additional axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-linnik-empirical-goldbach-base-certificate",
+    "desk": "goldbach",
+    "route": "linnik-all-range",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2611.38910",
+    "statement": "by\n  classical\n  exact\n    ∀ N : ℕ, 4 ≤ N → N ≤ 4 * 10 ^ 18 → Even N →\n      Even N ∧ ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ N = p + q",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "Linnik 论文的有限 Goldbach 核验前提。形式化验证每个介于 4 和 4·10¹⁸ 之间的偶整数均为两素数之和，含右端点。",
+      "en": "Finite Goldbach verification premise of the Linnik paper. Formally check that every even integer from 4 through 4·10¹⁸ is the sum of two primes, including the upper endpoint."
+    },
+    "brief": {
+      "zh": "固定上游显式前提 https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/Core/Defs.lean#L79 ，对应 OnePlusOne.EmpiricalGoldbachBase。参照 Oliveira e Silva、Herzog、Pardi 的数值核验。提交经 Lean 内核检查的已核验覆盖、区间合并或证书回放以及素性验证。保留全部区间及端点，仅引用论文的计算结论不能完成本题。 用本项目固定 Lean/Mathlib 编译验证，并用 #print axioms 核对传递依赖。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Pinned upstream premise https://github.com/Visio-Vanitas/buchstab-switching/blob/a477ae933c0384b8a8318d1736e60fd07f865898/1%2B1/OnePlusOne/Core/Defs.lean#L79 (OnePlusOne.EmpiricalGoldbachBase). Refer to the computation of Oliveira e Silva, Herzog and Pardi. Submit Lean kernel-checked interval coverage or certificate replay and prime verification. Preserve the entire inclusive interval and discharge the premise within Lean. Verify using project Lean/Mathlib and #print axioms. No sorry, admit, additional axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-char-two-moving-shift-degree-split",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "(by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2]\n        (m : ℕ), 1 ≤ m → ∀ p : Polynomial K, p.natDegree < 2 * m →\n        let sqrtK : K →+* K :=\n          (RingEquiv.ofBijective (frobenius K 2)\n            ((Finite.injective_iff_bijective).mp (frobenius_inj K 2))).symm.toRingHom\n        let u := ∑ j ∈ Finset.range (p.natDegree / 2 + 1),\n          Polynomial.C (sqrtK (p.coeff (2 * j))) * Polynomial.X ^ j\n        let v := ∑ j ∈ Finset.range ((p.natDegree + 1) / 2),\n          Polynomial.C (sqrtK (p.coeff (2 * j + 1))) * Polynomial.X ^ j\n        u.natDegree < m ∧ v.natDegree < m) ∧\n(by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] [Fintype K] [CharP K 2]\n        (m : ℕ), 1 ≤ m → ∀ p : Polynomial K, p.natDegree < 2 * m + 1 →\n        let sqrtK : K →+* K :=\n          (RingEquiv.ofBijective (frobenius K 2)\n            ((Finite.injective_iff_bijective).mp (frobenius_inj K 2))).symm.toRingHom\n        let u := ∑ j ∈ Finset.range (p.natDegree / 2 + 1),\n          Polynomial.C (sqrtK (p.coeff (2 * j))) * Polynomial.X ^ j\n        let v := ∑ j ∈ Finset.range ((p.natDegree + 1) / 2),\n          Polynomial.C (sqrtK (p.coeff (2 * j + 1))) * Polynomial.X ^ j\n        u.natDegree ≤ m ∧ v.natDegree < m)",
+    "plain_statement": {
+      "zh": "特征二多项式移动位移的 Frobenius 偶奇次数界",
+      "en": "Even and odd Frobenius degree bounds for moving shifts in characteristic two"
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part30b.splitK_natDegree_lt_of_even。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30bUniformMovingShiftFq.lean#L69 。声明内联逆 Frobenius 与两项有限和。注意非零两项的最高次数分别为偶数和奇数，另需处理零坐标。该界直接用于 Part30b 的偶数目标次数分支。 保留原假设和结论，在项目指定 Lean 模块提交。遵循上游许可和署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译，并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。\n\n移植 Char2Chowla.Part30b.splitK_natDegree_of_odd。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30bUniformMovingShiftFq.lean#L101 。声明内联逆 Frobenius 并保留一项非严格界与一项严格界。该端点区别是 Part30b 奇数目标次数纤维估计的输入。 保留原假设和结论，在项目指定 Lean 模块提交。遵循上游许可和署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译，并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part30b.splitK_natDegree_lt_of_even. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30bUniformMovingShiftFq.lean#L69. The statement unfolds inverse Frobenius and both finite sums. Nonzero summands have leading degrees of opposite parity, and zero coordinates must be handled. Part30b uses this directly in the even-degree headline branch. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on the pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide.\n\nPort Char2Chowla.Part30b.splitK_natDegree_of_odd. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30bUniformMovingShiftFq.lean#L101. The statement unfolds inverse Frobenius and retains one inclusive and one strict inequality. This endpoint distinction supplies the odd-degree fibre estimate in Part30b. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on the pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-corradi-reflected-open-interval-involution",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01196v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (H : ℕ) (f : ℕ → ℝ) (P : ℕ → Prop) [DecidablePred P],\n      (∑ n ∈ (Finset.Ioo 0 H).filter (fun n => P n), f n * f (H - n)) =\n        ∑ n ∈ (Finset.Ioo 0 H).filter (fun n => P (H - n)), f n * f (H - n)",
+    "plain_statement": {
+      "zh": "开区间反射相关和的筛选对合。通过 n↦H−n，可在同一个反射乘积和中把任意筛选条件从 n 换到 H−n。",
+      "en": "Filtered involution for a reflected correlation sum on an open interval. The change n↦H−n moves an arbitrary filter from n to H−n while preserving the reflected product sum."
+    },
+    "brief": {
+      "zh": "移植 KcLiouvilleParityAllN.sum_Ioo_involution。固定 Lean 源码 https://github.com/Goldbach-Proofs/binary-goldbach-chowla/blob/631ef17a1a11c6d78557cf7d6fc6f5f2a9eeae6e/Conjectures/Goldbach/KcTargetThm15TwoLiouvilleAllN.lean#L1431 。可对两个筛选有限集使用 Finset.sum_bij。保留任意实函数、任意可判定筛选以及所有 H。该变换在全整数 Liouville 与 Möbius 包装中用于对称合并一侧选中项。 保留原假设和结论，在项目指定 Lean 模块提交。遵循上游许可和署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译，并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port KcLiouvilleParityAllN.sum_Ioo_involution. Pinned Lean source https://github.com/Goldbach-Proofs/binary-goldbach-chowla/blob/631ef17a1a11c6d78557cf7d6fc6f5f2a9eeae6e/Conjectures/Goldbach/KcTargetThm15TwoLiouvilleAllN.lean#L1431. Use Finset.sum_bij on the two filtered sets. Keep arbitrary real weights, arbitrary decidable filters, and all H. Both integer wrappers use the transformation to combine the symmetric one-sided parts. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on the pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  }
+]

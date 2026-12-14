@@ -1,0 +1,11 @@
+{
+  "id": "morton-silverman-1d",
+  "title": {
+    "zh": "一维 Morton–Silverman 与动力 Lang",
+    "en": "Morton–Silverman and dynamical Lang in dimension one"
+  },
+  "description": {
+    "zh": "从数域上的高度比较与联合截断计数出发，证明小点一致界和预周期点界。",
+    "en": "From height estimates over number fields and joint truncated counts to uniform bounds for small and preperiodic points."
+  }
+}

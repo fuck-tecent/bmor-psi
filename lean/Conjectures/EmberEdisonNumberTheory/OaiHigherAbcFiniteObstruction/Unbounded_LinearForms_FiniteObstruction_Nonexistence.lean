@@ -1,0 +1,20 @@
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcFiniteObstruction.Unbounded_LinearForms_FiniteObstruction_Lists
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcFiniteObstruction.Unbounded_LinearForms_Encoding_Existence
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaCentralAlgebraicTransport.Unbounded_LinearForms_Central_Transport
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaHorizontalPacketExistence.Unbounded_LinearForms_HorizontalPacket_Existence
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaHighDegreeTransportObstruction.Unbounded_LinearForms_TransportPrice_Obstruction
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcFiniteObstruction.Unbounded_LinearForms_FiniteObstruction_Exclusion
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from OpenAI/math 0a7d702ba75db81ba09de7600adeefcd637588c1.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+-/
+
+namespace OAI.NumberTheory.Vojta.Unbounded.LinearForms.FiniteObstruction
+
+theorem listObstruction : ListObstruction :=
+  combine Encoding.constantJetBoundForListObstruction Central.shiftBound
+    HorizontalPacket.robustPacketExistence TransportPrice.noTransport
+
+end OAI.NumberTheory.Vojta.Unbounded.LinearForms.FiniteObstruction

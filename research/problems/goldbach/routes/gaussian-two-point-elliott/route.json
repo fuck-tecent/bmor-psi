@@ -1,0 +1,12 @@
+{
+  "id": "gaussian-two-point-elliott",
+  "title": {
+    "zh": "高斯整数的二点 Elliott 相关与局部极限",
+    "en": "Gaussian two-point Elliott correlations and local limits"
+  },
+  "description": {
+    "zh": "手稿 05。修复中心化公式的局部计数，证明命题 3.2 所需的一式与四式粗糙点筛界。",
+    "en": "Manuscript 05. Repair the local count and prove the one-form and four-form rough-point sieve bounds used in Proposition 3.2."
+  },
+  "feeds": []
+}

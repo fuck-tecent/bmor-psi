@@ -1,0 +1,36 @@
+import Conjectures.Tfc.Tf080.MellinLift
+import Conjectures.Tfc.Tf080.MellinKinetic
+
+open MeasureTheory Real TfcTf000 TF082Q
+open Tf086LocalProof.TF086compact (ν ampl_sq polar3)
+noncomputable section
+namespace TF080
+
+lemma mellin_potential (e t Q m : ℝ) (f g : X → ℝ) (F G : ℝ → ℝ)
+    (hf : ∀ᵐ x, f x = F ‖x‖) (hg : ∀ᵐ x, g x = G ‖x‖)
+    (hs : Integrable (fun x => sec e t (f x) (g x)*(f x-g x)^2) volume)
+    (hi : MemLp (liftM (e^2) (fun r => F r-G r)) 2 volume) :
+    let H := liftM (e^2) (fun r => F r-G r)
+    let V := fun s => pot e t Q m s (F (exp s)) (G (exp s))
+    Integrable (fun s => V s*H s^2) volume ∧
+      (∫ s,V s*H s^2) = (2*Q*(∫ x, sec e t (f x) (g x)*(f x-g x)^2) -
+        2*m*(∫ s,H s^2))/e^2 := by
+  intro H V
+  let P := fun r => sec e t (F r) (G r) * (F r-G r)^2
+  have hP : (fun x => sec e t (f x) (g x)*(f x-g x)^2) =ᵐ[volume] (fun x => P ‖x‖) := by
+    filter_upwards [hf,hg] with x hx hy
+    simp only [P,hx,hy]
+  let W := fun s => 4*Real.pi * exp s ^ 3 * P (exp s)
+  have hW : Integrable W volume := (polar3 P).2 (hs.congr hP)
+  have hh : (fun s => V s*H s^2) = fun s => (2*Q*W s - 2*m*H s^2)/e^2 := by
+    funext s
+    unfold V pot H W P
+    rw [lift_sq,ampl_sq]
+    have hp := Real.exp_pos (e^2*s)
+    rw [neg_mul,exp_neg]
+    field_simp
+  rw [hh,integral_congr_ae hP,(polar3 P).1]
+  refine ⟨((hW.const_mul (2*Q)).sub (hi.integrable_sq.const_mul (2*m))).div_const _,?_⟩
+  rw [integral_div,integral_sub (hW.const_mul _) (hi.integrable_sq.const_mul _),
+    integral_const_mul,integral_const_mul]
+end TF080

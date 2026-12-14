@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-cn1084-power-sum",
+  "statement": "by\n  classical\n  exact\n    ∀ d : ℕ, 2 ≤ d →\n    ∀ m : ℕ, 1 ≤ m →\n      (∑ i ∈ Finset.Icc 1 m, (i : ℝ)^(-1/(d : ℝ))) ≤\n        (d : ℝ) / (d - 1 : ℝ) * (m : ℝ)^(1 - 1/(d : ℝ))",
+  "plain_statement": {
+    "zh": "增量误差的幂和。对所有整数 d≥2、m≥1，证明从 1 到 m 的 i^(−1/d) 之和至多 d/(d−1) 乘 m^(1−1/d)。",
+    "en": "Power sum for the increment error. For integers d≥2 and m≥1, bound the sum of i^(−1/d) from 1 through m by d/(d−1) times m^(1−1/d)."
+  },
+  "brief": {
+    "zh": "第 4 页最后一步用递减函数积分比较。建议逐区间对原函数应用凹性或均值定理，单列 i=1，再望远镜求和。指数在实数域计算。 先读原文。仅 PDF，无 TeX、中文稿或配套 Lean。旧题仅供比较。核对受信导入，保留冻结声明，不增设假设，缺口另报，依 CONTRIBUTING.md 本地验证提交。\n∅ → L-erdos-cn1084-power-sum → L-erdos-cn1084-increments\nZiyu Neroli · Contact numbers of congruent balls in high dimensions · Def. 1.1, Thm. 2.1, (2.1) · pp. 2–4\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero/blob/ee2ee21bd4c36ef7533072a0280c80b0212f4bea/Erd%C5%91s%20Problem%201084%EF%BC%9A%20Contact%20numbers%20of%20congruent%20balls%20in%20high%20dimensions/paper.pdf#page=4\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero/commit/ee2ee21bd4c36ef7533072a0280c80b0212f4bea\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero/blob/ee2ee21bd4c36ef7533072a0280c80b0212f4bea/README.md#L6-L10\nL-erdos-p1084 · https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/894441ffbd1a27655683d3111b9ef38fc1902cd4/lean/Conjectures/Erdos/P1084.lean#L6440-L6460\nMathlib · Finset.sum_le_sum\nlean/Conjectures/Erdos/Cn1084PowerSum.lean\nimport Mathlib\ntheorem Conjectures.Erdos.Cn1084PowerSum : (\nby\n  classical\n  exact\n    ∀ d : ℕ, 2 ≤ d →\n    ∀ m : ℕ, 1 ≤ m →\n      (∑ i ∈ Finset.Icc 1 m, (i : ℝ)^(-1/(d : ℝ))) ≤\n        (d : ℝ) / (d - 1 : ℝ) * (m : ℝ)^(1 - 1/(d : ℝ))\n)",
+    "en": "Use the decreasing integral comparison on p. 4. Alternatively use concavity or the mean-value theorem on each interval, isolate i=1 and telescope. Use real exponents throughout. Read the PDF. No TeX, Chinese notes or companion Lean. The old task is for comparison. Check trusted imports. Preserve the signature without extra hypotheses. Report gaps and validate per CONTRIBUTING.md.\n∅ → L-erdos-cn1084-power-sum → L-erdos-cn1084-increments\nZiyu Neroli · Contact numbers of congruent balls in high dimensions · Def. 1.1, Thm. 2.1, (2.1) · pp. 2–4\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero/blob/ee2ee21bd4c36ef7533072a0280c80b0212f4bea/Erd%C5%91s%20Problem%201084%EF%BC%9A%20Contact%20numbers%20of%20congruent%20balls%20in%20high%20dimensions/paper.pdf#page=4\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero/commit/ee2ee21bd4c36ef7533072a0280c80b0212f4bea\nhttps://github.com/OurGoldbachProofs/Our-Proof-Nero/blob/ee2ee21bd4c36ef7533072a0280c80b0212f4bea/README.md#L6-L10\nL-erdos-p1084 · https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/894441ffbd1a27655683d3111b9ef38fc1902cd4/lean/Conjectures/Erdos/P1084.lean#L6440-L6460\nMathlib · Finset.sum_le_sum\nlean/Conjectures/Erdos/Cn1084PowerSum.lean\nimport Mathlib\ntheorem Conjectures.Erdos.Cn1084PowerSum : (\nby\n  classical\n  exact\n    ∀ d : ℕ, 2 ≤ d →\n    ∀ m : ℕ, 1 ≤ m →\n      (∑ i ∈ Finset.Icc 1 m, (i : ℝ)^(-1/(d : ℝ))) ≤\n        (d : ℝ) / (d - 1 : ℝ) * (m : ℝ)^(1 - 1/(d : ℝ))\n)"
+  },
+  "depends_on": [],
+  "imports": [],
+  "source": "https://github.com/OurGoldbachProofs/Our-Proof-Nero/blob/ee2ee21bd4c36ef7533072a0280c80b0212f4bea/Erd%C5%91s%20Problem%201084%EF%BC%9A%20Contact%20numbers%20of%20congruent%20balls%20in%20high%20dimensions/paper.pdf#page=4",
+  "role": "lemma",
+  "program": "foundation",
+  "parallel": true,
+  "points_base": 19
+}

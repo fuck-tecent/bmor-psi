@@ -1,0 +1,13 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.SelbergAsymptoticBridge.CouplingAndJOdd
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.SelbergAsymptoticBridge.TwoPrimePartition
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.SelbergAsymptoticBridge.DiscreteJFull
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.SelbergAsymptoticBridge.MonotoneVJ
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2Ray.BuchstabSwitching.Sieve.SelbergAsymptoticBridge.UniformRayVJ
+
+/-
+Proof by Zhengwang Luo, Xidan Song and contributors to Buchstab Switching.
+https://github.com/Visio-Vanitas/buchstab-switching/blob/9cd39507d69a9b9029674950f834f6fdfc7be926/k2/BuchstabSwitching/Sieve/SelbergAsymptoticBridge.lean
+Directory layout and source formatting adapted for Goldbach Proofs.
+-/
+
+

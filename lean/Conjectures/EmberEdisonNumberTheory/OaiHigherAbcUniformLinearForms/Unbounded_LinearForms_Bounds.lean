@@ -1,0 +1,25 @@
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcExceptionalDegreeComputable.Unbounded_LinearForms_JetCount_Degree
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaJointRadicalFromForms.Unbounded_LinearForms_UniformBound
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaJointRadicalFiniteSupport.Unbounded_LinearForms_JointRadical
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcUniformLinearForms.Unbounded_LinearForms_UniformBoundOfObstruction
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcWittPolynomialBound.Unbounded_LinearForms_JetCount_WittPolynomial
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaLinearFormsProbeSavings.Unbounded_LinearForms_ProbePlan_SavingsBound
+import Conjectures.EmberEdisonNumberTheory.OaiHigherAbcFiniteObstruction.Unbounded_LinearForms_FiniteObstruction_Nonexistence
+import Conjectures.EmberEdisonNumberTheory.OaiVojtaJointRadicalFromForms.Unbounded_LinearForms_JointRadicalBound
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Adapted from OpenAI/math 0a7d702ba75db81ba09de7600adeefcd637588c1.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+-/
+
+namespace OAI.NumberTheory.Vojta.Unbounded.LinearForms
+
+theorem uniformFormsBound : UniformFormsBound JetCount.exceptionalDegree :=
+  uniformFormsBound_of_listObstruction JetCount.wittPolynomialBound
+    ProbePlan.savingsBound FiniteObstruction.listObstruction
+
+theorem jointRadicalBound : JointRadicalBound :=
+  JointRadicalBound.of_forms uniformFormsBound
+
+end OAI.NumberTheory.Vojta.Unbounded.LinearForms

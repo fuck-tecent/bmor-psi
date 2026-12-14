@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-binary-poly-compatible-tuple-lcm-cardinality",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (L : ℕ) (h : Fin L → Polynomial (ZMod 2)), Function.Injective h → ∀ k : ℕ,\n      let indices : Finset (Fin L) := Finset.univ\n      let support := fun f : Polynomial (ZMod 2) => (UniqueFactorizationMonoid.normalizedFactors f).toFinset\n      let mult := fun f P : Polynomial (ZMod 2) => (UniqueFactorizationMonoid.normalizedFactors f).count P\n      let tupleLcm := fun d : Fin L → Polynomial (ZMod 2) =>\n        ∏ P ∈ indices.biUnion (fun i => support (d i)), P ^ (indices.sup (fun i => mult (d i) P))\n      let B := ∑ p ∈ (indices ×ˢ indices).filter (fun p => p.1 < p.2),\n        (h p.1 + h p.2).natDegree / 2\n      Nat.card {d : Fin L → Polynomial (ZMod 2) //\n        ((∀ i, (d i).Monic) ∧ ∃ r : Polynomial (ZMod 2), ∀ i, (d i) ^ 2 ∣ r + h i) ∧\n          (tupleLcm d).natDegree = k} ≤\n        (k + B + 1) ^ L * 2 ^ (k + B)",
+  "plain_statement": {
+    "zh": "给定最小公倍数次数的相容平方除数元组计数。对固定、互异的二元多项式位移，若首一除数元组有共同平方整除剩余类，则按最小公倍数次数分层的元组数至多为 (k+B+1)^L·2^(k+B)，其中 B 是两两位移差的重合预算。",
+    "en": "Count compatible tuples of square divisors by lcm degree. For fixed distinct binary polynomial shifts, the number of monic divisor tuples with a common square-divisibility residue class and lcm degree k is at most (k+B+1)^L·2^(k+B), where B is the pairwise shift-overlap budget."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part28a1.card_compatTupleFinset_le。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28a1LiouvilleDecomp.lean#L495 。题面用 Nat.card 表示上游有限集，其成员由 mem_compatTupleFinset 刻画。使用次数预算将各分量次数和限制在 k+B，按次数向量求和，并用二元域首一多项式个数计算每层。主证明 Part28c 在固定移位 Liouville 的 1/n 估计中使用此界。保留原假设与常数，按文件 Apache 2.0 许可注明上游署名，用固定工具链编译并执行 #print axioms。禁止 sorry、admit、额外公理和 native_decide。",
+    "en": "Port Char2Chowla.Part28a1.card_compatTupleFinset_le. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28a1LiouvilleDecomp.lean#L495. The statement uses Nat.card for the finite set characterized by mem_compatTupleFinset. Bound the sum of component degrees by k+B, count feasible degree vectors, and use the cardinalities of binary monic polynomial families. Part28c uses this count for its fixed-shift Liouville 1/n estimate. Preserve assumptions, constants and the source file's Apache 2.0 notice and attribution. Compile on the pinned toolchain and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

@@ -1,0 +1,1800 @@
+import Conjectures.EmberEdisonNumberTheory.FrontierDs6CertificateGeometry
+import Conjectures.EmberEdisonNumberTheory.FrontierDs7CertificateGeometry
+import Conjectures.EmberEdisonNumberTheory.FrontierDs7CertificateD7.Goldbach.DoubleSieve7Witness150D7Data004
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Copyright 2026 the Goldbach Frontier authors.
+https://github.com/2batsloverandomartifactromps-dotcom/goldbach-frontier
+Source Goldbach.DoubleSieve7Witness150D7Data005 (v0.2.0).
+Adapted for Goldbach Proofs.
+-/
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150MassD7Chunk0061 : List MassRow := [
+  ⟨⟨54000, [[6840, 7320, 6840, 6840, 6840, 6840, 6840], [6840, 7320, 7416, 6840, 6840, 6840, 6840], [6840, 7320, 7416, 7560, 7545, 6840, 6840], [6840, 7320, 7416, 7560, 7545, 7780, 6840], [6840, 7320, 7416, 7560, 7545, 7780, 8250], [9720, 7320, 7416, 7560, 7545, 7780, 8250], [10080, 10080, 10080, 10080, 10140, 10140, 10140]], 2209, 2491129687500000000⟩, 5, 7723781156633, 7723783763300⟩,
+  ⟨⟨54000, [[6840, 7320, 6840, 6840, 6840, 6840, 6840], [6840, 7320, 7416, 6840, 6840, 6840, 6840], [6840, 7320, 7416, 7560, 6840, 6840, 6840], [6840, 7320, 7416, 7560, 7800, 7780, 6840], [6840, 7320, 7416, 7560, 7800, 7780, 8250], [9720, 7320, 7416, 7560, 7800, 7780, 8250], [10080, 10080, 10080, 10080, 10080, 10140, 10140]], 47, 51898535156250000⟩, 5, 7892744899160, 7892747624808⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150MassD7Chunk0061_checked :
+    w150MassD7Chunk0061.all (MassRow.check 7) = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150MassD7Chunk0062 : List MassRow := [
+  ⟨⟨18000, [[2280, 2440, 2280, 2280, 2280, 2280, 2280], [2280, 2440, 2472, 2280, 2280, 2280, 2280], [2280, 2440, 2472, 2520, 2280, 2280, 2280], [2280, 2440, 2472, 2520, 2600, 2280, 2280], [2280, 2440, 2472, 2520, 2600, 2760, 2750], [3240, 2440, 2472, 2520, 2600, 2760, 2750], [3360, 3360, 3360, 3360, 3360, 3360, 3380]], 1, 1081219482421875⟩, 5, 8068749899660, 8068752786040⟩,
+  ⟨⟨36000, [[4560, 4560, 4690, 4560, 4560, 4560, 4560], [4560, 4560, 4690, 4716, 4560, 4560, 4560], [4560, 4560, 4690, 4716, 4755, 4560, 4560], [4560, 4560, 4690, 4716, 4755, 4820, 4560], [4560, 4560, 4690, 4716, 4755, 4820, 4950], [6440, 5340, 4690, 4716, 4755, 4820, 4950], [6760, 7860, 7860, 7860, 7860, 7860, 7860]], 4084223, 14511882240000000000000⟩, 5, 2615630959145, 2615631989700⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150MassD7Chunk0062_checked :
+    w150MassD7Chunk0062.all (MassRow.check 7) = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150MassD7Chunk0063 : List MassRow := [
+  ⟨⟨108000, [[13680, 14620, 14070, 13680, 13680, 13680, 13680], [13680, 14620, 14070, 14148, 13680, 13680, 13680], [13680, 14620, 14070, 14148, 14265, 13680, 13680], [13680, 14620, 14070, 14148, 14265, 14460, 13680], [13680, 14620, 14070, 14148, 14265, 14460, 14850], [19320, 14620, 14070, 14148, 14265, 14460, 14850], [20280, 20280, 23580, 23580, 23580, 23580, 23580]], 14766037, 21767823360000000000000⟩, 5, 6216574065315, 6216577627370⟩,
+  ⟨⟨108000, [[13680, 14620, 13680, 13680, 13680, 13680, 13680], [13680, 14620, 14808, 14148, 13680, 13680, 13680], [13680, 14620, 14808, 14148, 14265, 13680, 13680], [13680, 14620, 14808, 14148, 14265, 14460, 13680], [13680, 14620, 14808, 14148, 14265, 14460, 14850], [19320, 14620, 14808, 14148, 14265, 14460, 14850], [20280, 20280, 20280, 23580, 23580, 23580, 23580]], 53384903, 32651735040000000000000⟩, 5, 14810960945339, 14810969043502⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150MassD7Chunk0063_checked :
+    w150MassD7Chunk0063.all (MassRow.check 7) = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150MassD7Chunk0064 : List MassRow := [
+  ⟨⟨108000, [[13680, 14620, 13680, 13680, 13680, 13680, 13680], [13680, 14620, 14808, 13680, 13680, 13680, 13680], [13680, 14620, 14808, 15090, 14265, 13680, 13680], [13680, 14620, 14808, 15090, 14265, 14460, 13680], [13680, 14620, 14808, 15090, 14265, 14460, 14850], [19320, 14620, 14808, 15090, 14265, 14460, 14850], [20280, 20280, 20280, 20280, 23580, 23580, 23580]], 193006957, 48977602560000000000000⟩, 5, 35318272585707, 35318291902755⟩,
+  ⟨⟨54000, [[6840, 7310, 6840, 6840, 6840, 6840, 6840], [6840, 7310, 7404, 6840, 6840, 6840, 6840], [6840, 7310, 7404, 7545, 6840, 6840, 6840], [6840, 7310, 7404, 7545, 7780, 7230, 6840], [6840, 7310, 7404, 7545, 7780, 7230, 7425], [9660, 7310, 7404, 7545, 7780, 7230, 7425], [10140, 10140, 10140, 10140, 10140, 11790, 11790]], 697794383, 73466403840000000000000⟩, 5, 84311894741649, 84311935862948⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150MassD7Chunk0064_checked :
+    w150MassD7Chunk0064.all (MassRow.check 7) = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150MassD7Chunk0065 : List MassRow := [
+  ⟨⟨54000, [[6840, 7310, 6840, 6840, 6840, 6840, 6840], [6840, 7310, 7404, 6840, 6840, 6840, 6840], [6840, 7310, 7404, 7545, 6840, 6840, 6840], [6840, 7310, 7404, 7545, 7780, 6840, 6840], [6840, 7310, 7404, 7545, 7780, 8250, 7425], [9660, 7310, 7404, 7545, 7780, 8250, 7425], [10140, 10140, 10140, 10140, 10140, 10140, 11790]], 2522795077, 110199605760000000000000⟩, 5, 201572591843405, 201572700264699⟩,
+  ⟨⟨36000, [[4560, 4560, 4690, 4560, 4560, 4560, 4560], [4560, 4560, 4690, 4716, 4560, 4560, 4560], [4560, 4560, 4690, 4716, 4755, 4560, 4560], [4560, 4560, 4690, 4716, 4755, 4820, 4560], [4560, 4560, 4690, 4716, 4755, 4820, 4950], [4560, 5340, 4690, 4716, 4755, 4820, 4950], [8640, 7860, 7860, 7860, 7860, 7860, 7860]], 4826809, 24186470400000000000000⟩, 3, 1890444815118, 1890447651081⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150MassD7Chunk0065_checked :
+    w150MassD7Chunk0065.all (MassRow.check 7) = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0001 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8078, 8146, 8180, 8248, 8265, 8316, 8367], 16⟩, [⟨![3600, 3600, 3600, 3600, 3600, 3600, 3600], 7⟩, ⟨![1014, 1014, 1014, 1014, 1014, 1065, 1065], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![1504, 1504, 1504, 1572, 1572, 1572, 1572], 3⟩, ⟨![507, 507, 507, 507, 524, 524, 524], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885422976977536935927709126852543428010231679111502896225288135914806344259588459507732754084122398854330714216266663533131325034577132519424⟩,
+  ⟨⟨⟨![6962, 7030, 7064, 7132, 7353, 7404, 7455], 14⟩, [⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![1014, 1014, 1014, 1014, 1014, 1065, 1065], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![1504, 1504, 1504, 1572, 1572, 1572, 1572], 3⟩, ⟨![507, 507, 507, 507, 524, 524, 524], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957204403139786185281421010515076214087939182666903507943793049543966595102961971063068464553561763924263924767157650113582596096⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0001_fast : w150D7Packet0001.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0001_checked : w150D7Packet0001.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0001_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0001_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0001) 431982454579200000000000000000 109488012984000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0002 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8939, 9007, 9041, 9211, 9415, 9568, 9619], 18⟩, [⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![1014, 1014, 1014, 1014, 1014, 1065, 1065], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![1504, 1504, 1504, 1572, 1572, 1572, 1572], 3⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980035286829259004241160004738424576437141830936443301603924690985595621752044601667580928799367583546187264670212416339968⟩,
+  ⟨⟨⟨![8415, 8483, 8517, 8721, 8925, 9027, 9112], 17⟩, [⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![1504, 1504, 1504, 1572, 1572, 1572, 1572], 3⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980035286829259004814534658735942454339847054761965036803065938277665902686418975551228352463391852988180711025561714032640⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0002_fast : w150D7Packet0002.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0002_checked : w150D7Packet0002.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0002_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0002_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0002) 431982454579200000000000000000 178830421207200 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0003 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8364, 8432, 8466, 8772, 8976, 9078, 9112], 17⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![1504, 1504, 1504, 1572, 1572, 1572, 1572], 3⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980035286829259004814534658735942454332076379193062120521073087317068742047016036637958521295486924875633879664809855680512⟩,
+  ⟨⟨⟨![10831, 10899, 11137, 11239, 11443, 11800, 11851], 22⟩, [⟨![1014, 1014, 1014, 1014, 1014, 1065, 1065], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨5, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436028013499686674764679287437548495128073476607195379412228420654242245281552817953746045326922671707914240⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0003_fast : w150D7Packet0003.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0003_checked : w150D7Packet0003.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0003_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0003_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0003) 431982454579200000000000000000 302916835922400 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0004 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![10307, 10375, 10613, 10749, 10953, 11259, 11344], 21⟩, [⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601388153684192642581992661374016863272617854487449693162795028125892705216842223188038773278021005606912⟩,
+  ⟨⟨⟨![10256, 10324, 10562, 10800, 11004, 11310, 11344], 21⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601388153684192642574221985805113946990625003526852532523392089212622874048937295075491941917269147254784⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0004_fast : w150D7Packet0004.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0004_checked : w150D7Packet0004.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0004_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0004_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0004) 431982454579200000000000000000 394156846742400 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0005 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8786, 8854, 9143, 9177, 9432, 9636, 9772], 18⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨8, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601396902687091774629690151382925333758079267165173264515963054581473756788265751990257855203054173814784⟩,
+  ⟨⟨⟨![8735, 8803, 9092, 9228, 9483, 9687, 9772], 18⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0001 w150MassD7Chunk0001_checked ⟨9, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601396902687091774621919475814022417476086416204576103876560115668203925620360823877711023842302315462656⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0005_fast : w150D7Packet0005.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0005_checked : w150D7Packet0005.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0005_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0005_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0005) 431982454579200000000000000000 492696058428000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0006 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8701, 8769, 9109, 9211, 9517, 9721, 9772], 18⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0002 w150MassD7Chunk0002_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601396902687091265362925392192500850364664339571044549153306107855534744043850125637633983532811134435328⟩,
+  ⟨⟨⟨![6758, 6826, 7183, 7217, 7268, 7472, 7676], 14⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0002 w150MassD7Chunk0002_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601396902687093811665666485869011602203767670115582138948395618349876023564064696282745643408589016006656⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0006_fast : w150D7Packet0006.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0006_checked : w150D7Packet0006.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0006_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0006_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0006) 431982454579200000000000000000 766416090888000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0007 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6707, 6775, 7132, 7268, 7319, 7523, 7676], 14⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0002 w150MassD7Chunk0002_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601396902687093811657895810300108685921774819154984978308992679436606192396159768170198812047837157654528⟩,
+  ⟨⟨⟨![6673, 6741, 7149, 7251, 7353, 7557, 7676], 14⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0002 w150MassD7Chunk0002_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601396902687093302398901726678587118810352742521453423585738671623937010819649069930121771738345976627200⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0007_fast : w150D7Packet0007.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0007_checked : w150D7Packet0007.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0007_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0007_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0007) 431982454579200000000000000000 1368600162300000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0008 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6166, 6234, 6659, 6761, 6812, 7050, 7118], 13⟩, [⟨![456, 456, 524, 524, 524, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0002 w150MassD7Chunk0002_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980196677446639436601394715436368519386977354176360001188987389352022536359612952360708953828942945360093796735868649603072⟩,
+  ⟨⟨⟨![5050, 5118, 5747, 5849, 5900, 5934, 6002], 11⟩, [⟨![2280, 2280, 2688, 2688, 2688, 2688, 2688], 5⟩, ⟨![456, 456, 524, 524, 524, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![490, 490, 524, 524, 524, 524, 524], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980156329792294328654681341699305972326440952523347044571599410299576588740518939217042865944816496864904337531962595999744⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0008_fast : w150D7Packet0008.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0008_checked : w150D7Packet0008.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0008_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0008_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0008) 431982454579200000000000000000 2627712311616000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0009 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![10797, 10916, 11120, 11222, 11426, 11834, 11885], 22⟩, [⟨![1014, 1014, 1014, 1014, 1014, 1065, 1065], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578339680896151316366977108318824323455520623294368073880159968998197615043411890597765385065706734235942912⟩,
+  ⟨⟨⟨![10273, 10392, 10596, 10732, 10936, 11293, 11378], 21⟩, [⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913055550148834244879813542649845190719764541660144161094343372081262467075914867207378512062083533635584⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0009_fast : w150D7Packet0009.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0009_checked : w150D7Packet0009.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0009_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0009_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0009) 431982454579200000000000000000 344887240899600 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0010 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![10222, 10341, 10545, 10783, 10987, 11344, 11378], 21⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913055550148834244872042867080942274437771690699547000454940433167992635908009939094831680701331675283456⟩,
+  ⟨⟨⟨![8752, 8871, 9126, 9160, 9415, 9670, 9806], 18⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064299151733376927511032658753661205225954337867732447511398536843518647338396009597593987116701843456⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0010_fast : w150D7Packet0010.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0010_checked : w150D7Packet0010.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0010_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0010_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0010) 431982454579200000000000000000 640504875956400 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0011 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8701, 8820, 9075, 9211, 9466, 9721, 9806], 18⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨5, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064299151733376919740357089850744923233103377270571808108459623573687479433467897050762626364843491328⟩,
+  ⟨⟨⟨![8667, 8786, 9092, 9194, 9500, 9755, 9806], 18⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0003 w150MassD7Chunk0003_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064299151732867660746273468329177811811026743739017084854451810904505902922769656973722316873662464000⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0011_fast : w150D7Packet0011.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0011_checked : w150D7Packet0011.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0011_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0011_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0011) 431982454579200000000000000000 1231740146070000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0012 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6724, 6843, 7166, 7200, 7251, 7506, 7710], 14⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0004 w150MassD7Chunk0004_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064299151735413963487367144839929650914357288276606879943962305245785423137340302085382192651544035328⟩,
+  ⟨⟨⟨![6673, 6792, 7115, 7251, 7302, 7557, 7710], 14⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0004 w150MassD7Chunk0004_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064299151735413955716691575937013368921506327679446240541023391975954255232412189538550831899685683200⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0012_fast : w150D7Packet0012.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0012_checked : w150D7Packet0012.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0012_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0012_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0012) 431982454579200000000000000000 1231740146070000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0013 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6639, 6758, 7132, 7234, 7336, 7591, 7710], 14⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0004 w150MassD7Chunk0004_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064299151734904696722607954415446257499429694147891517287015579306772678721713949461510522408504655872⟩,
+  ⟨⟨⟨![6132, 6251, 6642, 6744, 6795, 7084, 7152], 13⟩, [⟨![456, 456, 524, 524, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0004 w150MassD7Chunk0004_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913062111901010121684798235452188328636134076524717004291161296316078715688015589379433535519931177631744⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0013_fast : w150D7Packet0013.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0013_checked : w150D7Packet0013.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0013_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0013_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0013) 431982454579200000000000000000 2874060340830000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0014 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7636, 7959, 8010, 8044, 8503, 8554, 8894], 16⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0004 w150MassD7Chunk0004_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327525951662072350979100959918059787981139707030070501217294654216097220922550489669729546928128⟩,
+  ⟨⟨⟨![7585, 7908, 7959, 8095, 8554, 8605, 8894], 16⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0004 w150MassD7Chunk0004_checked ⟨5, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327525951654301675410198043636066937020542546390667562304024823048192292810003658308977688576000⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0014_fast : w150D7Packet0014.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0014_checked : w150D7Packet0014.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0014_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0014_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0014) 431982454579200000000000000000 1034661722698800 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0015 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7551, 7874, 7976, 8078, 8588, 8639, 8894], 16⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0005 w150MassD7Chunk0005_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327525442395307591788676476524644860387010991667413554491355641471681594569926617999486507548672⟩,
+  ⟨⟨⟨![5608, 5931, 6050, 6084, 6339, 6390, 6798], 12⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0005 w150MassD7Chunk0005_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327527988698048685465187228363748190931548581462503064985696920991896165215038277875264389120000⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0015_fast : w150D7Packet0015.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0015_checked : w150D7Packet0015.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0015_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0015_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0015) 431982454579200000000000000000 1609473790864800 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0016 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![5557, 5880, 5999, 6135, 6390, 6441, 6798], 12⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0005 w150MassD7Chunk0005_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327527988690278009896284312081755339970951420823100126072427089823991237102491446514512530767872⟩,
+  ⟨⟨⟨![5523, 5846, 6016, 6118, 6424, 6475, 6798], 12⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0005 w150MassD7Chunk0005_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327527479431283926274762744970333263337419866099846118259757908247480538862414406205021349740544⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0016_fast : w150D7Packet0016.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0016_checked : w150D7Packet0016.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0016_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0016_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0016) 431982454579200000000000000000 2874060340830000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0017 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7044, 7401, 7452, 7554, 8081, 8132, 8336], 15⟩, [⟨![456, 490, 490, 490, 558, 558, 558], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0005 w150MassD7Chunk0005_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327395072092822184679155296000586660285137325456405826792687559254245576824379451561715322322944⟩,
+  ⟨⟨⟨![5101, 5458, 5526, 5594, 5798, 5849, 6274], 11⟩, [⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327527996655220468021773502849862515776124701863759322774077842688814812769724596495935049039872⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0017_fast : w150D7Packet0017.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0017_checked : w150D7Packet0017.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0017_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0017_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0017) 431982454579200000000000000000 2145965054486400 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0018 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![5050, 5407, 5475, 5645, 5849, 5900, 6274], 11⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327527996647449792452870586567869664815527541224356383860808011520909884657177765135183190687744⟩,
+  ⟨⟨⟨![5067, 5475, 5543, 5577, 5781, 5832, 6325], 11⟩, [⟨![456, 507, 507, 507, 507, 507, 609], 1⟩, ⟨![456, 524, 524, 524, 524, 524, 524], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197307878738578913064333327527996655341884827537610808955195476698612616756412853440078714344473355170988089345933574144⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0018_fast : w150D7Packet0018.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0018_checked : w150D7Packet0018.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0018_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0018_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0018) 431982454579200000000000000000 2682456318108000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0019 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![17252, 17303, 17558, 17677, 17915, 19020, 19275], 35⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2790, 2790], 5⟩, ⟨![1014, 1014, 1014, 1014, 1014, 1065, 1065], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![490, 490, 490, 507, 507, 558, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 2, 3, 4, 5, 6], ![0, 7, 8, 4, 9, 5, 6], ![0, 7, 8, 4, 9, 10, 6], ![0, 7, 8, 3, 4, 5, 6]], [
+      ⟨⟨![⟨0, 2⟩, ⟨0, 3⟩, ⟨0, 3⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩], ⟨0, 6084⟩⟩, [0], [1, 2, 3, 4]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 2⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩], ⟨0, 2484⟩⟩, [1], [2, 3, 4]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 3⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨0, 2484⟩⟩, [2], [3]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨2, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩], ⟨2484, 0⟩⟩, [2, 3], [4]⟩]⟩,
+    [[0, 0, 0, 0], [1, 1, 1], [2, 3], [3], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨6, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744774734160108430356467120722123904062725986069962316367284405690769694825322519157906421332480561597156163584⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0019_fast : w150D7Packet0019.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0019_checked : w150D7Packet0019.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0019_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0019_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0019) 431982454579200000000000000000 270982832135400 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0020 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![17640, 17691, 17946, 18303, 18541, 19493, 19986], 36⟩, [⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![490, 490, 490, 507, 507, 558, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 2, 3, 4, 5, 6], ![0, 7, 8, 4, 9, 10, 6], ![0, 7, 8, 4, 9, 5, 6], ![0, 7, 8, 3, 4, 5, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨1, 0⟩], ⟨0, 0⟩⟩, [0], [1, 2, 3, 4]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨2, 0⟩], ⟨1572, 0⟩⟩, [1], [2, 3, 4]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 2⟩], ⟨0, 1572⟩⟩, [2], [3]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 2⟩], ⟨0, 1572⟩⟩, [2, 3], [4]⟩]⟩,
+    [[0, 0, 0, 0], [1, 1, 1], [2, 3], [3], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨8, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0006 w150MassD7Chunk0006_checked ⟨9, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307534762427874345023427347729584461185211209608437565340065143578472746183182175863325926916946453856256⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0020_fast : w150D7Packet0020.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0020_checked : w150D7Packet0020.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0020_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0020_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0020) 431982454579200000000000000000 344887240899600 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0021 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![15105, 15156, 15411, 15870, 16108, 16856, 17094], 31⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2586, 2586, 2688, 2688], 5⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![490, 490, 490, 507, 507, 558, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 7, 8, 6], ![0, 1, 2, 3, 7, 5, 6], ![0, 1, 9, 2, 4, 5, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨0, 1014⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨2, 0⟩, ⟨0, 0⟩], ⟨2028, 0⟩⟩, [0, 1, 2], [3]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩], ⟨3042, 0⟩⟩, [1], [2]⟩]⟩,
+    [[0, 0, 1], [2, 1], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307534762427874345015656672160681544903218358647840404700662204665202915015277247750779095556194595504128⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0021_fast : w150D7Packet0021.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0021_checked : w150D7Packet0021.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0021_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0021_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0021) 431982454579200000000000000000 566600467192200 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0022 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![17065, 17116, 17490, 17728, 18085, 18952, 19564], 35⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 2, 3, 4, 5, 6], ![0, 7, 8, 4, 9, 10, 6], ![0, 7, 8, 4, 9, 5, 6], ![0, 7, 8, 3, 4, 5, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩], ⟨0, 456⟩⟩, [0], [1, 2, 3, 4]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨2, 0⟩], ⟨1572, 0⟩⟩, [1], [2, 3, 4]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩], ⟨2484, 0⟩⟩, [2], [3]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩, ⟨0, 1⟩], ⟨456, 0⟩⟩, [2, 3], [4]⟩]⟩,
+    [[0, 0, 0, 0], [1, 1, 1], [2, 3], [3], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0007 w150MassD7Chunk0007_checked ⟨7, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430773477071124837738492931670672622286161136693233170034053797754605704665545008841979622064128⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0022_fast : w150D7Packet0022.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0022_checked : w150D7Packet0022.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0022_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0022_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0022) 431982454579200000000000000000 410580048690000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0023 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![14530, 14581, 14955, 15295, 15652, 16315, 16672], 30⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 7, 3, 4, 5, 6], ![0, 1, 7, 4, 8, 9, 6], ![0, 1, 7, 4, 8, 5, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨1, 0⟩], ⟨0, 0⟩⟩, [0], [1, 2, 3]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 2⟩, ⟨0, 0⟩], ⟨0, 2028⟩⟩, [1], [2, 3]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩], ⟨4056, 0⟩⟩, [2], [3]⟩]⟩,
+    [[0, 0, 0], [1, 1], [2], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨6, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0008 w150MassD7Chunk0008_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430773477063354162169590015388679771325563976053830231120783966586700776552998177481227763712000⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0023_fast : w150D7Packet0023.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0023_checked : w150D7Packet0023.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0023_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0023_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0023) 431982454579200000000000000000 656928077904000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0024 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![11100, 11151, 11576, 11678, 12086, 12545, 12664], 23⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 4, 7, 6], ![0, 1, 8, 2, 3, 7, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩], ⟨3042, 0⟩⟩, [0], [1]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩], ⟨4056, 0⟩⟩, [0, 1], [2]⟩]⟩,
+    [[0, 1], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430772967804360078548068448277257694692032421330576223308114785010190078312921137171736582684672⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0024_fast : w150D7Packet0024.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0024_checked : w150D7Packet0024.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0024_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0024_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0024) 431982454579200000000000000000 780102092511000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0025 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![14547, 14598, 15040, 15278, 15397, 16230, 16910], 30⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 7, 5, 6], ![0, 1, 2, 3, 7, 8, 6], ![0, 9, 1, 2, 4, 5, 6]], [
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩], ⟨0, 2484⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩], ⟨456, 0⟩⟩, [0, 1, 2], [3]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨0, 2484⟩⟩, [1], [2]⟩]⟩,
+    [[0, 0, 1], [2, 1], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0009 w150MassD7Chunk0009_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430775514107101172224579200116361025236570011125665733802456064530404648958032797047514464256000⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0025_fast : w150D7Packet0025.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0025_checked : w150D7Packet0025.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0025_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0025_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0025) 431982454579200000000000000000 574812068166000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0026 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![12012, 12063, 12505, 12845, 12964, 13593, 14018], 25⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 7, 8, 6], ![0, 1, 2, 3, 7, 5, 6]], [
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 1⟩], ⟨0, 4056⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩], ⟨4056, 0⟩⟩, [1], [2]⟩]⟩,
+    [[0, 0], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0010 w150MassD7Chunk0010_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0010 w150MassD7Chunk0010_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0010 w150MassD7Chunk0010_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430775514099330496655676283834368174275972850486262794889186233362499720845485965686762605903872⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0026_fast : w150D7Packet0026.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0026_checked : w150D7Packet0026.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0026_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0026_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0026) 431982454579200000000000000000 821160097380000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0027 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8582, 8633, 9126, 9228, 9398, 9823, 10010], 18⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 4, 7, 6]], [
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 1⟩], ⟨0, 4056⟩⟩, [0], [1]⟩]⟩,
+    [[0], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0010 w150MassD7Chunk0010_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0010 w150MassD7Chunk0010_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430775004840336413034154716722946097642441295763008787076517051785989022605408925377271424876544⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0027_fast : w150D7Packet0027.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0027_checked : w150D7Packet0027.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0027_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0027_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0027) 431982454579200000000000000000 821160097380000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0028 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6639, 6690, 7132, 7234, 7285, 7676, 7744], 14⟩, [⟨![456, 456, 524, 524, 524, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3600, 3600, 3600, 3804, 3804], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307541324180050221828412040531927599101580744473010408536883067813288994795282898035380950374794097852416⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0028_fast : w150D7Packet0028.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0028_checked : w150D7Packet0028.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0028_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0028_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0028) 431982454579200000000000000000 615870073035000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0029 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![14986, 15241, 15360, 15598, 16159, 16720, 17536], 31⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 2, 3, 4, 5, 6], ![0, 7, 3, 4, 8, 9, 6], ![0, 7, 3, 4, 8, 5, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩], ⟨0, 456⟩⟩, [0], [1, 2, 3]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨0, 2484⟩⟩, [1], [2, 3]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩], ⟨2484, 0⟩⟩, [2], [3]⟩]⟩,
+    [[0, 0, 0], [1, 1], [2], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606566051805686156058840230383506455929433111275792272714504933323364529578497904524592467148800⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0029_fast : w150D7Packet0029.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0029_checked : w150D7Packet0029.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0029_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0029_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0029) 431982454579200000000000000000 509119260375600 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0030 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![12451, 12706, 12825, 13165, 13726, 14083, 14644], 26⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 4, 7, 6], ![0, 1, 8, 2, 3, 7, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩], ⟨4056, 0⟩⟩, [0], [1]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩], ⟨4056, 0⟩⟩, [0, 1], [2]⟩]⟩,
+    [[0, 1], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨6, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0011 w150MassD7Chunk0011_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606566051797915480489937314101513604968835950636389333801235102155459601465951073163840608796672⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0030_fast : w150D7Packet0030.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0030_checked : w150D7Packet0030.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0030_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0030_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0030) 431982454579200000000000000000 755467289589600 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0031 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![9021, 9276, 9446, 9548, 10160, 10313, 10636], 19⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 7, 2, 3, 4, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩], ⟨4056, 0⟩⟩, [0], [1]⟩]⟩,
+    [[0], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606565542538921396868415746990091528335304395913135325988565920578948903225874032854349427769344⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0031_fast : w150D7Packet0031.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0031_checked : w150D7Packet0031.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0031_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0031_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0031) 431982454579200000000000000000 804736895432400 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0032 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![12468, 12723, 12910, 13148, 13471, 13998, 14882], 26⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 4, 7, 6], ![0, 8, 1, 2, 3, 7, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩], ⟨2484, 0⟩⟩, [0], [1]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩], ⟨456, 0⟩⟩, [0, 1], [2]⟩]⟩,
+    [[0, 1], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606568088841662490544926498829194858879841985708224836482907200099163473870985692730127309340672⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0032_fast : w150D7Packet0032.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0032_checked : w150D7Packet0032.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0032_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0032_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0032) 431982454579200000000000000000 673351279851600 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0033 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![9933, 10188, 10375, 10715, 11038, 11361, 11990], 21⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 4, 7, 6]], [
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 1⟩], ⟨0, 4056⟩⟩, [0], [1]⟩]⟩,
+    [[0], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0012 w150MassD7Chunk0012_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606568088833891814976023582547202007919244825068821897569637368931258545758438861369375450988544⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0033_fast : w150D7Packet0033.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0033_checked : w150D7Packet0033.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0033_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0033_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0033) 431982454579200000000000000000 821160097380000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0034 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6503, 6758, 6996, 7098, 7472, 7591, 7982], 14⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606567579574897731354502015435779931285713270345567889756968187354747847518361821059884269961216⟩,
+  ⟨⟨⟨![7078, 7367, 7418, 7520, 8081, 8166, 8370], 15⟩, [⟨![456, 490, 490, 490, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606435172236435989758894566466033328233430729702127598289897838361512885480326866416578242543616⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0034_fast : w150D7Packet0034.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0034_checked : w150D7Packet0034.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0034_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0034_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0034) 431982454579200000000000000000 1264586549965200 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0035 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![10525, 10814, 10882, 11154, 11358, 11817, 12650], 22⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 1, 2, 3, 4, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩], ⟨456, 0⟩⟩, [0], [1]⟩]⟩,
+    [[0], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606568096798834273101512773315309183724418106109481094271288121796082121425672011350797969260544⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0035_fast : w150D7Packet0035.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0035_checked : w150D7Packet0035.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0035_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0035_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0035) 431982454579200000000000000000 722620885694400 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0036 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7990, 8279, 8347, 8721, 8925, 9180, 9758], 17⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606568096791063597532609857033316332763820945470078155358018290628177193313125179990046110908416⟩,
+  ⟨⟨⟨![7095, 7435, 7503, 7537, 7741, 7996, 8693], 15⟩, [⟨![456, 507, 507, 507, 507, 507, 609], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨5, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606568096798955689907276881274401863424992016862478184350650357821611782011118402944208853794816⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0036_fast : w150D7Packet0036.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0036_checked : w150D7Packet0036.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0036_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0036_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0036) 431982454579200000000000000000 1346702559703200 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0037Packet : ChamberPacket 6 :=
+  ⟨⟨⟨![21761, 21965, 22186, 22475, 23733, 24243, 25637], 45⟩, [⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![3396, 3396, 3396, 3396, 3804, 3804, 4008], 7⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![2382, 2382, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 7, 5, 6], ![0, 1, 2, 3, 7, 8, 6], ![0, 1, 9, 2, 7, 5, 6], ![0, 1, 9, 2, 7, 8, 6], ![0, 1, 9, 10, 2, 8, 6], ![0, 11, 9, 2, 7, 5, 6], ![0, 11, 9, 2, 7, 8, 6], ![0, 11, 9, 10, 2, 8, 6], ![0, 11, 12, 10, 2, 8, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩], ⟨2484, 0⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩], ⟨2484, 0⟩⟩, [0, 1, 2], [3, 4, 5]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨456, 0⟩⟩, [0, 1, 2, 3, 4, 5], [6, 7, 8, 9]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨1, 0⟩], ⟨0, 0⟩⟩, [1, 3, 6], [2, 4, 7]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨1, 0⟩], ⟨0, 0⟩⟩, [3, 4, 6, 7], [5, 8]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 0⟩], ⟨0, 2028⟩⟩, [6, 7, 8], [9]⟩]⟩,
+    [[0, 0, 1, 1, 1, 2, 2, 2, 2], [3, 1, 1, 1, 2, 2, 2, 2], [1, 1, 1, 2, 2, 2, 2], [3, 4, 2, 2, 2, 2], [4, 2, 2, 2, 2], [2, 2, 2, 2], [3, 4, 5], [4, 5], [5], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨6, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0013 w150MassD7Chunk0013_checked ⟨7, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨6, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742553087726596238453861936553058570532131503650281579106113107757475654122403979591065819676672⟩
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_misc : w150D7Packet0037Packet.miscTest witness150Geometry = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_vertices01 : sliceAll w150D7Packet0037Packet.geometry.vertices (fastVertexTest w150D7Packet0037Packet witness150Geometry) 0 4 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_vertices02 : sliceAll w150D7Packet0037Packet.geometry.vertices (fastVertexTest w150D7Packet0037Packet witness150Geometry) 4 4 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_vertices03 : sliceAll w150D7Packet0037Packet.geometry.vertices (fastVertexTest w150D7Packet0037Packet witness150Geometry) 8 4 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_vertices04 : sliceAll w150D7Packet0037Packet.geometry.vertices (fastVertexTest w150D7Packet0037Packet witness150Geometry) 12 1 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_vertices_all : sliceLedger w150D7Packet0037Packet.geometry.vertices (fastVertexTest w150D7Packet0037Packet witness150Geometry) 0 [4, 4, 4, 1] = true := by
+  simp only [sliceLedger, Nat.reduceAdd, Bool.true_and, Bool.and_self, w150D7Packet0037_vertices01, w150D7Packet0037_vertices02, w150D7Packet0037_vertices03, w150D7Packet0037_vertices04] <;> decide
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_vertices_all_standard : sliceLedger w150D7Packet0037Packet.geometry.vertices (w150D7Packet0037Packet.vertexTest witness150Geometry) 0 [4, 4, 4, 1] = true := by
+  simpa only [fastVertexTest_eq] using w150D7Packet0037_vertices_all
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_planes01 : sliceAll w150D7Packet0037Packet.geometry.planes (fun G => G.check w150D7Packet0037Packet.geometry) 0 3 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_planes02 : sliceAll w150D7Packet0037Packet.geometry.planes (fun G => G.check w150D7Packet0037Packet.geometry) 3 3 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_planes_all : sliceLedger w150D7Packet0037Packet.geometry.planes (fun G => G.check w150D7Packet0037Packet.geometry) 0 [3, 3] = true := by
+  simp only [sliceLedger, Nat.reduceAdd, Bool.true_and, Bool.and_self, w150D7Packet0037_planes01, w150D7Packet0037_planes02] <;> decide
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_pairs01 : sliceAll (List.range w150D7Packet0037Packet.geometry.faces.length) w150D7Packet0037Packet.pairTests 0 4 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_pairs02 : sliceAll (List.range w150D7Packet0037Packet.geometry.faces.length) w150D7Packet0037Packet.pairTests 4 4 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_pairs03 : sliceAll (List.range w150D7Packet0037Packet.geometry.faces.length) w150D7Packet0037Packet.pairTests 8 2 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_pairs_all : sliceLedger (List.range w150D7Packet0037Packet.geometry.faces.length) w150D7Packet0037Packet.pairTests 0 [4, 4, 2] = true := by
+  simp only [sliceLedger, Nat.reduceAdd, Bool.true_and, Bool.and_self, w150D7Packet0037_pairs01, w150D7Packet0037_pairs02, w150D7Packet0037_pairs03] <;> decide
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_volumes01 : sliceAll (List.finRange w150D7Packet0037Packet.masses.length) (w150D7Packet0037Packet.massTest witness150Geometry [3, 4, 5]) 0 3 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_volumes02 : sliceAll (List.finRange w150D7Packet0037Packet.masses.length) (w150D7Packet0037Packet.massTest witness150Geometry [3, 4, 5]) 3 3 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_volumes03 : sliceAll (List.finRange w150D7Packet0037Packet.masses.length) (w150D7Packet0037Packet.massTest witness150Geometry [3, 4, 5]) 6 3 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_volumes04 : sliceAll (List.finRange w150D7Packet0037Packet.masses.length) (w150D7Packet0037Packet.massTest witness150Geometry [3, 4, 5]) 9 1 = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_volumes_all : sliceLedger (List.finRange w150D7Packet0037Packet.masses.length) (w150D7Packet0037Packet.massTest witness150Geometry [3, 4, 5]) 0 [3, 3, 3, 1] = true := by
+  simp only [sliceLedger, Nat.reduceAdd, Bool.true_and, Bool.and_self, w150D7Packet0037_volumes01, w150D7Packet0037_volumes02, w150D7Packet0037_volumes03, w150D7Packet0037_volumes04] <;> decide
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0037 : List (ChamberPacket 6) := [w150D7Packet0037Packet]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_checked : w150D7Packet0037.all (fun row => row.check witness150Geometry [3, 4, 5]) = true :=
+  Bool.and_eq_true_iff.mpr ⟨ChamberPacket.check_of_slices w150D7Packet0037_misc w150D7Packet0037_vertices_all_standard w150D7Packet0037_planes_all w150D7Packet0037_pairs_all w150D7Packet0037_volumes_all, rfl⟩
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0037_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0037) 431982454579200000000000000000 558388866218400 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0038 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![18736, 18940, 19161, 19552, 20776, 21082, 22153], 39⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![3396, 3396, 3396, 3396, 3804, 3804, 4008], 7⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![2382, 2382, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 7, 5, 6], ![0, 1, 2, 3, 7, 8, 6], ![0, 1, 9, 10, 2, 8, 6], ![0, 1, 9, 2, 7, 5, 6], ![0, 1, 9, 2, 7, 8, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩], ⟨4056, 0⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩], ⟨4056, 0⟩⟩, [0, 1, 2], [3, 4, 5]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨2, 0⟩], ⟨1572, 0⟩⟩, [1, 4], [2, 5]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 2⟩], ⟨0, 1572⟩⟩, [3], [4, 5]⟩]⟩,
+    [[0, 0, 1, 1, 1], [2, 1, 1, 1], [1, 1, 1], [3, 3], [2], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨8, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0014 w150MassD7Chunk0014_checked ⟨9, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0015 w150MassD7Chunk0015_checked ⟨0, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0015 w150MassD7Chunk0015_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0015 w150MassD7Chunk0015_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0015 w150MassD7Chunk0015_checked ⟨3, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742553087718825562884959020271065719571534343010878640192843276589570726009857148230313961324544⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0038_fast : w150D7Packet0038.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0038_checked : w150D7Packet0038.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0038_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0038_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0038) 431982454579200000000000000000 656928077904000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0039 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![14343, 14547, 14819, 14921, 16145, 16247, 16978], 30⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![3396, 3396, 3396, 3396, 3804, 3804, 4008], 7⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![2382, 2382, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 7, 2, 3, 5, 6], ![0, 1, 7, 8, 2, 3, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨2, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩], ⟨4056, 0⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨2, 0⟩], ⟨1572, 0⟩⟩, [1], [2]⟩]⟩,
+    [[0, 0], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0015 w150MassD7Chunk0015_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0015 w150MassD7Chunk0015_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742552578459831479263437453159643642938002788287624632380174095013060027769780107920822780297216⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0039_fast : w150D7Packet0039.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0039_checked : w150D7Packet0039.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0039_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0039_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0039) 431982454579200000000000000000 558388866218400 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0040 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![15847, 16051, 16340, 16629, 17241, 17717, 18975], 33⟩, [⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![2382, 2382, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 7, 5, 6], ![0, 1, 2, 3, 7, 8, 6], ![0, 9, 1, 2, 7, 5, 6], ![0, 9, 1, 2, 7, 8, 6], ![0, 9, 10, 1, 2, 8, 6]], [
+      ⟨⟨![⟨1, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩], ⟨2484, 0⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨456, 0⟩⟩, [0, 1, 2], [3, 4, 5]⟩,
+      ⟨⟨![⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨1, 0⟩], ⟨0, 0⟩⟩, [1, 3], [2, 4]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 0⟩], ⟨0, 2028⟩⟩, [3, 4], [5]⟩]⟩,
+    [[0, 0, 1, 1, 1], [2, 1, 1, 1], [1, 1, 1], [2, 3], [3], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨5, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555124762572572939948204998746973482540378082714142874515374533274598414891767796600661868544⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0040_fast : w150D7Packet0040.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0040_checked : w150D7Packet0040.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0040_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0040_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0040) 431982454579200000000000000000 624081674008800 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0041 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![12822, 13026, 13315, 13706, 14284, 14556, 15491], 27⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![2382, 2382, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 1, 2, 3, 4, 7, 6], ![0, 1, 2, 3, 8, 5, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨0, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨2, 0⟩], ⟨1572, 0⟩⟩, [0], [1]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 1⟩, ⟨0, 2⟩], ⟨0, 4056⟩⟩, [0, 1], [2]⟩]⟩,
+    [[0, 1], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨7, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0016 w150MassD7Chunk0016_checked ⟨8, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555124754801897371045288716754122521943217443311203961245543365369670302344936435848803516416⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0041_fast : w150D7Packet0041.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0041_checked : w150D7Packet0041.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0041_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0041_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0041) 431982454579200000000000000000 525542462323200 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0042 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8429, 8633, 8973, 9075, 9653, 9721, 10316], 18⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![2382, 2382, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 1014, 1014, 1065, 1065, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742554615495807813749523721605332045888411662720057196148576361788858972062267896126357622489088⟩,
+  ⟨⟨⟨![10018, 10256, 10307, 10409, 11378, 11412, 11820], 21⟩, [⟨![456, 490, 490, 490, 558, 558, 558], 1⟩, ⟨![3396, 3396, 3396, 3396, 3804, 3804, 4008], 7⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨2, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742422208157346072153916272635585442836129122076616904681506012795624010024232941483051595071488⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0042_fast : w150D7Packet0042.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0042_checked : w150D7Packet0042.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0042_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0042_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0042) 431982454579200000000000000000 624081674008800 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0043 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![11522, 11760, 11828, 12151, 12440, 12848, 13851], 24⟩, [⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 1, 2, 3, 5, 6], ![0, 7, 8, 1, 2, 3, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨456, 0⟩⟩, [0], [1, 2]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 0⟩], ⟨0, 2028⟩⟩, [1], [2]⟩]⟩,
+    [[0, 0], [1], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨4, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨5, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555132719744355496534479484861298327116498483970400662896296230193245969578086417271321788416⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0043_fast : w150D7Packet0043.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0043_checked : w150D7Packet0043.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0043_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0043_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0043) 431982454579200000000000000000 591235270113600 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0044 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8497, 8735, 8803, 9228, 9483, 9687, 10367], 18⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555132711973679927631563202868447366519337844567461749626465062288317857031255056519463436288⟩,
+  ⟨⟨⟨![7129, 7418, 7486, 7520, 7758, 7962, 8727], 15⟩, [⟨![456, 507, 507, 507, 507, 507, 609], 1⟩, ⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0017 w150MassD7Chunk0017_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555132719865772302298587443953978027690409236967490742258532255722906555024478010682206322688⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0044_fast : w150D7Packet0044.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0044_checked : w150D7Packet0044.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0044_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0044_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0044) 431982454579200000000000000000 788313693484800 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0045 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8701, 8735, 8786, 8888, 9806, 9840, 10044], 18⟩, [⟨![963, 963, 963, 963, 1116, 1116, 1116], 2⟩, ⟨![456, 490, 490, 490, 558, 558, 558], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![2484, 2484, 2484, 2484, 2688, 2688, 2688], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![3396, 3396, 3396, 3396, 3804, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547740336283317579558401577384250654239605489520176889666724690394398692789989377640140383830671360⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0045_fast : w150D7Packet0045.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0045_checked : w150D7Packet0045.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0045_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0045_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0045) 431982454579200000000000000000 246348029214000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0046 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![14074, 14108, 14176, 14839, 14924, 15332, 16947], 29⟩, [⟨![3396, 3396, 3396, 3600, 3600, 3600, 4212], 7⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![1436, 1436, 1436, 1572, 1572, 1572, 1776], 3⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6], ![0, 7, 1, 2, 4, 5, 6], ![0, 7, 8, 1, 2, 5, 6], ![0, 7, 8, 9, 1, 2, 6]], [
+      ⟨⟨![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩], ⟨456, 0⟩⟩, [0], [1, 2, 3]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 2⟩, ⟨0, 1⟩, ⟨0, 0⟩], ⟨0, 2028⟩⟩, [1], [2, 3]⟩,
+      ⟨⟨![⟨0, 1⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 1⟩, ⟨0, 2⟩, ⟨0, 0⟩], ⟨0, 2028⟩⟩, [2], [3]⟩]⟩,
+    [[0, 0, 0], [1, 1], [2], []],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨1, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨2, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨3, by decide⟩,
+      VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨4, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555133217067591906321121640217218401020199287752071953323096062577499088887446151991119577088⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0046_fast : w150D7Packet0046.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0046_checked : w150D7Packet0046.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0046_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0046_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0046) 431982454579200000000000000000 474448056264000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0047 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7653, 7687, 7755, 8316, 8367, 8571, 9251], 16⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩, ⟨![1436, 1436, 1436, 1572, 1572, 1572, 1776], 3⟩, ⟨![490, 490, 490, 524, 524, 524, 558], 1⟩, ⟨![963, 963, 963, 1014, 1065, 1065, 1167], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨5, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555133209296916337418205358224367440423038648349133040053264894672570976340614791239261224960⟩,
+  ⟨⟨⟨![8245, 8330, 8398, 8636, 8670, 8874, 10047], 17⟩, [⟨![456, 507, 507, 507, 507, 507, 609], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3600, 4212], 7⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![456, 490, 490, 524, 524, 524, 592], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨6, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555133217189008712085229599309898101594110040749162032685332088107159674333837745402004111360⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0047_fast : w150D7Packet0047.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0047_checked : w150D7Packet0047.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0047_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0047_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0047) 431982454579200000000000000000 510944060592000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0048 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![8752, 8803, 8922, 9126, 9160, 9364, 10673], 18⟩, [⟨![963, 963, 1014, 1014, 1014, 1014, 1218], 2⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 507, 609], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3600, 4212], 7⟩, ⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨7, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555133217196597262445484628056590552026692552789268365144016395334806523962741549635031007232⟩,
+  ⟨⟨⟨![10780, 10831, 10882, 11086, 11120, 11324, 13177], 22⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2484, 3096], 5⟩, ⟨![456, 507, 507, 507, 507, 507, 609], 1⟩, ⟨![507, 507, 507, 507, 507, 507, 558], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1014, 1218], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3600, 4212], 7⟩, ⟨![490, 490, 490, 490, 524, 524, 592], 1⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0018 w150MassD7Chunk0018_checked ⟨8, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543547742555133217196626905219887669236424390116458952518493072631133928344981720364717173845895675904⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0048_fast : w150D7Packet0048.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0048_checked : w150D7Packet0048.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0048_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0048_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0048) 431982454579200000000000000000 394156846742400 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0049 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7823, 7874, 7925, 7942, 7976, 8928, 9132], 16⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2790, 2790], 5⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![490, 490, 490, 507, 507, 558, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0019 w150MassD7Chunk0019_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744774734160108430356467120722123904062725986069962316367284405690769694814688695191627094349250105114913406976⟩,
+  ⟨⟨⟨![8735, 8786, 8837, 9058, 9092, 9942, 10350], 18⟩, [⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩, ⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![490, 490, 490, 507, 507, 558, 558], 1⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0019 w150MassD7Chunk0019_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307534762427874345023427347729584461185211209608437565340065143578462112359215896536342696460464211099648⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0049_fast : w150D7Packet0049.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0049_checked : w150D7Packet0049.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0049_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0049_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0049) 431982454579200000000000000000 418791649663800 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0050 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![6707, 6758, 6809, 7132, 7166, 7812, 8016], 14⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![490, 490, 490, 507, 507, 558, 558], 1⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0020 w150MassD7Chunk0020_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307534762427874345015656672160681544903218358647840404700662204665192281191310968423795865099712352747520⟩,
+  ⟨⟨⟨![9681, 9732, 9851, 10055, 10157, 11024, 11500], 20⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0020 w150MassD7Chunk0020_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430773477071124837738492931670672622286161136693233170034043163930639425338561778385497379307520⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0050_fast : w150D7Packet0050.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0050_checked : w150D7Packet0050.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0050_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0050_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0050) 431982454579200000000000000000 944334111987000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0051 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![7653, 7704, 7823, 8129, 8231, 8894, 9166], 16⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0021 w150MassD7Chunk0021_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430773477063354162169590015388679771325563976053830231120773332762734497226014947024745520955392⟩,
+  ⟨⟨⟨![4713, 4764, 4934, 5036, 5189, 5648, 5716], 10⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0021 w150MassD7Chunk0021_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430772967804360078548068448277257694692032421330576223308104151186223798985937906715254339928064⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0051_fast : w150D7Packet0051.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0051_checked : w150D7Packet0051.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0051_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0051_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0051) 431982454579200000000000000000 2258190267795000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0052 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![9647, 9698, 9885, 10089, 10157, 10990, 11534], 20⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0022 w150MassD7Chunk0022_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430775514107101172224579200116361025236570011125665733802445430706438369631049566591032221499392⟩,
+  ⟨⟨⟨![7619, 7670, 7857, 8163, 8231, 8860, 9200], 16⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0022 w150MassD7Chunk0022_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430775514099330496655676283834368174275972850486262794889175599538533441518502735230280363147264⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0052_fast : w150D7Packet0052.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0052_checked : w150D7Packet0052.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0052_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0052_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0052) 431982454579200000000000000000 2299248272664000 = true := by decide +kernel
+
+end Goldbach.DS7.Finite
+
+namespace Goldbach.DS7.Finite
+
+open DS6 DS6.Finite
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0053 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![4679, 4730, 4968, 5070, 5189, 5614, 5750], 10⟩, [⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0023 w150MassD7Chunk0023_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543511430775004840336413034154716722946097642441295763008787076506417962022743278425694920789182119936⟩,
+  ⟨⟨⟨![3699, 3750, 3988, 4090, 4141, 4532, 4600], 8⟩, [⟨![456, 456, 524, 524, 524, 558, 558], 1⟩, ⟨![456, 456, 524, 524, 524, 524, 592], 1⟩, ⟨![456, 456, 507, 507, 558, 558, 558], 1⟩, ⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![963, 963, 1014, 1014, 1014, 1116, 1116], 2⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0023 w150MassD7Chunk0023_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307541324180050221828412040531927599101580744473010408536883067813278360971316618708397719918311855095808⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0053_fast : w150D7Packet0053.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0053_checked : w150D7Packet0053.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0053_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0053_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0053) 431982454579200000000000000000 7185150852075000 = true := by decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+def w150D7Packet0054 : List (ChamberPacket 6) := [
+  ⟨⟨⟨![10998, 11253, 11321, 11525, 11831, 12596, 13276], 23⟩, [⟨![2484, 2484, 2484, 2484, 2484, 2688, 2892], 5⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0024 w150MassD7Chunk0024_checked ⟨0, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606566051805686156058840230383506455929433111275792272714494299499398250251514674068110224392192⟩,
+  ⟨⟨⟨![8970, 9225, 9293, 9599, 9905, 10466, 10942], 19⟩, [⟨![456, 456, 456, 558, 558, 558, 558], 1⟩, ⟨![490, 490, 490, 490, 524, 558, 558], 1⟩, ⟨![2280, 2484, 2484, 2484, 2688, 2688, 2892], 5⟩, ⟨![456, 507, 507, 507, 507, 558, 558], 1⟩, ⟨![456, 456, 456, 456, 456, 660, 660], 1⟩, ⟨![1436, 1436, 1504, 1504, 1572, 1640, 1708], 3⟩, ⟨![3396, 3396, 3396, 3600, 3600, 3804, 4008], 7⟩], [![0, 1, 2, 3, 4, 5, 6]], []⟩,
+    [[]],
+    [VerifiedMassRow.fromChunk w150MassD7Chunk0024 w150MassD7Chunk0024_checked ⟨1, by decide⟩],
+    627057007700867851772084343025250797564169146420930936174684345885423022404957214980197347280744775307543545606566051797915480489937314101513604968835950636389333801224468331493322138967842707358366040064⟩]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0054_fast : w150D7Packet0054.all (fun row => fastPacketCheck row witness150Geometry [3, 4, 5]) = true := by
+  decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0054_checked : w150D7Packet0054.all (fun row => row.check witness150Geometry [3, 4, 5]) = true := by
+  simpa only [fastPacketCheck_eq] using w150D7Packet0054_fast
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
+theorem w150D7Packet0054_volume :
+    volumeSumCheck (packetsToGeometry w150D7Packet0054) 431982454579200000000000000000 1839398618131200 = true := by decide +kernel
+
+end Goldbach.DS7.Finite

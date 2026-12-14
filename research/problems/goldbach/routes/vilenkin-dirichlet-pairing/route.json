@@ -1,0 +1,12 @@
+{
+  "id": "vilenkin-dirichlet-pairing",
+  "title": {
+    "zh": "Vilenkin–Dirichlet 跨基配对",
+    "en": "Vilenkin–Dirichlet cross-basis pairing"
+  },
+  "description": {
+    "zh": "逐位配对与限制数字指数和，补全推论 6.4 的逆元差异度估计。",
+    "en": "Digit pairing and restricted-digit sums, including the inverse discrepancy estimate in Corollary 6.4."
+  },
+  "feeds": []
+}

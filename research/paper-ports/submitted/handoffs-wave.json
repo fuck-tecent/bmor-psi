@@ -1,0 +1,200 @@
+[
+  {
+    "id": "L-goldbach-port-wang-physical-moduli-from-log-bounds",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let θ : ℝ := 7 / 32\n    show Prop from\n      ∀ (ε x a U Q₁ Q₂ Q₃ : ℝ), 1 < x → 0 < a → 0 < U → 0 < Q₁ → 0 < Q₂ → 0 < Q₃ →\n        let aExp := Real.log a / Real.log x\n        let u := Real.log U / Real.log x\n        let q₁ := Real.log Q₁ / Real.log x\n        let q₂ := Real.log Q₂ / Real.log x\n        let q₃ := Real.log Q₃ / Real.log x\n        (q₁ < u - ε ∧\n          2 * u + q₂ + 2 * q₃ < 1 - 8 * ε ∧\n          aExp * θ + u + q₁ + 5 * q₂ + 2 * q₃ < 2 - 15 * ε ∧\n          (1 + 2 * θ) * u + q₁ + (5 - 2 * θ) * q₂ + (2 + 2 * θ) * q₃ < 2 - 15 * ε) →\n        (Q₁ < U / x ^ ε ∧\n          U ^ 2 * Q₂ * Q₃ ^ 2 < x ^ (1 - 8 * ε) ∧\n          a ^ θ * U * Q₁ * Q₂ ^ 5 * Q₃ ^ 2 < x ^ (2 - 15 * ε) ∧\n          (U * Q₃ / Q₂) ^ (2 * θ) * U * Q₁ * Q₂ ^ 5 * Q₃ ^ 2 < x ^ (2 - 15 * ε))",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "把 Wang 模数分布的对数尺度条件转换为实际模数条件。保留四条严格不等式、指数 7/32、实际尺度的正性和舍入后可直接使用的对数比。",
+      "en": "Convert Wang's logarithmic size conditions into the four physical modulus inequalities. Preserve all strict endpoints, exponent 7/32 and positivity of actual scales, using their log ratios directly."
+    },
+    "brief": {
+      "zh": "仓库移植任务。固定上游源码 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/PhysicalDistribution.lean#L42 ，对应上游已证引理 Goldbach1745928.ModulusFactorization.physicalDistribution_of_logBounds。提交时保留所有原假设，遵守上游许可及署名要求。使用本项目固定 Lean/Mathlib 和 #print axioms 检查。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Repository port of the upstream-proved Goldbach1745928.ModulusFactorization.physicalDistribution_of_logBounds at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/PhysicalDistribution.lean#L42. Preserve original hypotheses and follow upstream licensing and attribution. Check using the project's Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-excluded-semiprime-truncation-reduction",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let e : ℝ → ℕ → Finset (ℕ × ℕ × ℕ) := fun b N =>\n      ((Finset.range N) ×ˢ ((Finset.range N) ×ˢ (Finset.range N))).filter\n        (fun (p, r, q) => p.Prime ∧ r.Prime ∧ q.Prime ∧ p + r * q = N ∧\n          (q : ℝ) ^ b < (r : ℝ) ∧ r ≤ q)\n    let upper : (ℕ → ℝ) → ℝ → Prop := fun f c =>\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N → f N ≤ c + ε\n    show Prop from\n      ∀ (a b : ℝ) (B : ℕ), 3 ≤ B →\n        upper (fun N =>\n          (((e b N).filter (fun x => (N : ℝ) / Real.log (N : ℝ) ^ B ≤\n             (x.2.1 : ℝ) * x.2.2)).card : ℝ) / H N) a →\n        upper (fun N => ((e b N).card : ℝ) / H N) a",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "把排除半素数的渐近上界归约到大乘积。保留 N/(log N)^B 截断、B≥3 和偶数序列上的原同一上界常数。",
+      "en": "Reduce the full excluded-semiprime asymptotic upper bound to the large-product part. Preserve the cutoff N/(log N)^B with B≥3 and the identical upper coefficient along the even sequence."
+    },
+    "brief": {
+      "zh": "仓库移植任务。固定上游源码 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/ExcludedTruncation.lean#L51 ，对应上游已证引理 Goldbach1745928.excludedUpper_of_largeExcluded。提交时保留所有原假设，遵守上游许可及署名要求。使用本项目固定 Lean/Mathlib 和 #print axioms 检查。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Repository port of the upstream-proved Goldbach1745928.excludedUpper_of_largeExcluded at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/ExcludedTruncation.lean#L51. Preserve original hypotheses and follow upstream licensing and attribution. Check using the project's Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-rough-repeated-prime-loss",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let roughRepeated : ℕ → Finset ℕ := fun N =>\n      ((Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)).filter\n        (fun p => ¬ Squarefree (N - p) ∧\n          ∀ q ∈ (N - p).primeFactorsList, (N : ℝ) ^ (9 / 100 : ℝ) ≤ (q : ℝ))\n    show Prop from\n      Filter.Tendsto (fun N => ((roughRepeated N).card : ℝ) / H N)\n        Filter.atTop (nhds (0 : ℝ))",
+    "imports": [],
+    "depends_on": [],
+    "plain_statement": {
+      "zh": "剔除带有重复素因子的粗糙余数时的归一化损失趋于零。按原筛法限制候选素数不整除 N，并保留 N^(9/100) 的全部素因子下界和归一化。",
+      "en": "Vanishing normalized loss from discarding rough remainders with a repeated prime factor. Keep the sieve restriction that the prime summand does not divide N and the original cutoff N^(9/100)."
+    },
+    "brief": {
+      "zh": "仓库移植任务。固定上游源码 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L113 ，对应上游已证引理 Goldbach1745928.roughRepeatedPrimes_normalized_tendsto_zero。提交时保留所有原假设，遵守上游许可及署名要求。使用本项目固定 Lean/Mathlib 和 #print axioms 检查。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Repository port of the upstream-proved Goldbach1745928.roughRepeatedPrimes_normalized_tendsto_zero at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L113. Preserve original hypotheses and follow upstream licensing and attribution. Check using the project's Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-section4-all-odd-prime-normalization-lower",
+    "source": "https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Normalization.lean#L143-L151",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (N : ℕ) (z : ℝ),\n      let primes := (Finset.range (⌊z⌋₊ + 1)).filter (fun q : ℕ => q.Prime ∧ 3 ≤ q ∧ (q : ℝ) ≤ z)\n      let factor := fun q : ℕ => 1 - 1 / ((q : ℝ) - 1)\n      (∏ q ∈ primes, factor q) ≤ ∏ q ∈ primes.filter (fun q => ¬ q ∣ N), factor q",
+    "plain_statement": {
+      "zh": "证明同一实数截点下，所有奇素数的 Euler 乘积给出实际归一化因子 V_N(z) 的统一下界。",
+      "en": "Prove that the all-odd-prime Euler product is a uniform lower bound for the normalization factor V_N(z) at the same real cutoff."
+    },
+    "brief": {
+      "zh": "中等。证明每个局部因子在 (0,1]，再比较去掉 N 的素因子前后的有限乘积。具体截点的数值下界仍需独立证明。\n出处 [Zenodo 24603388](https://zenodo.org/records/24603388) · [固定版本](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Normalization.lean#L143-L151)。\n用固定的 Lean 和 Mathlib 编译并以 `#print axioms` 审计。保留全部显式前提，禁止 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. Show each local factor lies in (0,1], then compare the finite products before and after removing prime divisors of N. A numerical lower bound at a concrete cutoff still requires a certificate.\nSources [Zenodo 24603388](https://zenodo.org/records/24603388) · [pinned Lean](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Normalization.lean#L143-L151).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Preserve all premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-section4-four-factor-medium-cutoff",
+    "source": "https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Weights.lean#L259-L274",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ {α : Type*} [DecidableEq α] (s : Finset α) (f : α → ℝ) {z y N b : ℝ},\n      0 < z → z < y →\n      (∀ i ∈ s, 1 ≤ f i) → (∀ i ∈ s, z < f i) →\n      4 ≤ s.card → (∏ i ∈ s, f i) ≤ N →\n      N ≤ Real.exp b → Real.exp b < z * y ^ 3 →\n      2 ≤ (s.filter (fun i => f i ≤ y)).card",
+    "plain_statement": {
+      "zh": "证明至少四个筛后因子满足该乘积上界时，至少两个因子不超过 y。",
+      "en": "Under the original finite-product hypotheses, prove that at least two of the surviving factors are at most y."
+    },
+    "brief": {
+      "zh": "中等。反设至多一个因子不超过 y，再从有限集中挑出四项，利用其余因子至少为一来控制全乘积。结论是排除至少四个不同素因子的组合步骤。\n出处 [Zenodo 24603388](https://zenodo.org/records/24603388) · [固定版本](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Weights.lean#L259-L274)。\n用固定的 Lean 和 Mathlib 编译并以 `#print axioms` 审计。保留全部显式前提，禁止 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Intermediate. If at most one factor is at most y, select four factors and use the lower bound of one for every remaining factor. This yields the combinatorial step used to exclude complements with at least four distinct prime factors.\nSources [Zenodo 24603388](https://zenodo.org/records/24603388) · [pinned Lean](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Weights.lean#L259-L274).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Preserve all premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-section4-normalized-budget-from-raw-comparison",
+    "source": "https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Bounds.lean#L119-L132",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ {scale ordinary principal character endpoint desired B M R E : ℝ},\n      0 < scale → B ≤ ordinary / scale →\n      principal / scale ≤ M → character / scale ≤ R → endpoint / scale ≤ E →\n      0 < B - M - R - E →\n      ordinary - principal - character - endpoint ≤ desired →\n      0 < desired",
+    "plain_statement": {
+      "zh": "把原始加权筛差不等式与同一正归一化尺度下的三项误差界合并，推出所求的原始权重严格为正。",
+      "en": "Combine a raw weighted sieve comparison with normalized error bounds in one positive scale to deduce positive raw desired weight."
+    },
+    "brief": {
+      "zh": "基础。先除以正尺度，再使用严格余量推出归一化权重大于零。普通项下界、三项损失上界及具体原始比较均作为显式前提。\n出处 [Zenodo 24603388](https://zenodo.org/records/24603388) · [固定版本](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Bounds.lean#L119-L132)。\n用固定的 Lean 和 Mathlib 编译并以 `#print axioms` 审计。保留全部显式前提，禁止 `sorry`、`admit`、新增公理或 `native_decide`。",
+      "en": "Foundational. Divide by the positive scale and use the strict margin to derive positivity. Keep the ordinary lower bound, all three loss bounds, and the raw comparison as explicit inputs.\nSources [Zenodo 24603388](https://zenodo.org/records/24603388) · [pinned Lean](https://github.com/Our-Proof/The-global-1-plus-2-Goldbach-conjecture/blob/e4aa0464dba2d3c313ac80a23d45e551191ef868/section-4/zenodo-v1-numeric-lean/lean/Section4/Bounds.lean#L119-L132).\nCompile with pinned Lean and Mathlib and audit with `#print axioms`. Preserve all premises. Do not use `sorry`, `admit`, new axioms or `native_decide`."
+    }
+  },
+  {
+    "id": "L-goldbach-port-boolean-anf-quadratic-cube-equivalence",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (K : Type*) [Field K] (Φ : Polynomial K → ZMod 2),\n      (∀ x a b c : Polynomial K,\n        Φ x + Φ (x + a) + Φ (x + b) + Φ (x + c) +\n        Φ (x + a + b) + Φ (x + a + c) + Φ (x + b + c) + Φ (x + a + b + c) = 0) ↔\n      (∀ (ds : Fin 3 → Polynomial K) (x : Polynomial K),\n        (∑ ε : Fin 3 → Bool, Φ (x + ∑ i, if ε i then ds i else 0)) = 0)",
+    "plain_statement": {
+      "zh": "二次布尔相位的两种判据等价。多项式上的八项三阶差分消失，当且仅当三维布尔立方体求和恒为零。",
+      "en": "Equivalence of the two quadratic Boolean phase tests. The explicit eight-term third-difference expression on polynomials vanishes exactly when every three-dimensional Boolean cube sum vanishes."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part30a.hasANFDegLeTwoK_iff_anfDegreeLeK。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30aGlobalWalshU2Fq.lean#L117 。枚举 Fin 3 → Bool 的八个点，将有限和整理为八项表达式。域 K 保留任意域，值域保持 ZMod 2。Part30b 的偶次数移动位移证明借此进入适合做拉回的统一差分表示。 保留原始假设和结论，在项目指定 Lean 模块提交。遵循上游许可和署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part30a.hasANFDegLeTwoK_iff_anfDegreeLeK. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30aGlobalWalshU2Fq.lean#L117. Enumerate the eight points in Fin 3 → Bool and identify their sum with the explicit expression. Retain an arbitrary field K and codomain ZMod 2. The moving-shift even-degree proof uses this form before pulling back its quadratic phase. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-boolean-anf-additive-pullback",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (V W : Type*) [AddCommGroup V] [AddCommGroup W] (D : ℕ)\n      (T : V →+ W) (Φ : W → ZMod 2),\n      (∀ (ds : Fin (D + 1) → W) (x : W),\n        (∑ ε : Fin (D + 1) → Bool, Φ (x + ∑ i, if ε i then ds i else 0)) = 0) →\n      ∀ (ds : Fin (D + 1) → V) (x : V),\n        (∑ ε : Fin (D + 1) → Bool, (Φ ∘ T) (x + ∑ i, if ε i then ds i else 0)) = 0",
+    "plain_statement": {
+      "zh": "加法同态拉回保持布尔代数正规形次数上界。若目标空间上的布尔相位所有 D+1 重差分消失，沿任意加法同态拉回后也消失。",
+      "en": "Additive pullback preserves a Boolean algebraic normal form degree bound. If every (D+1)-fold difference of the phase on the target vanishes, the same holds after precomposition by any additive homomorphism."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part30a.anf_comp_addHom。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30aGlobalWalshU2Fq.lean#L212 。将各差分方向和基点一起经 T 推送，再用同态保持有限和。此步骤用于 Part30b 的 Frobenius 范数坐标变换。 保留原始假设和结论，在项目指定 Lean 模块提交。遵循上游许可和署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part30a.anf_comp_addHom. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30aGlobalWalshU2Fq.lean#L212. Send all directions and the basepoint through T and use preservation of finite sums. Part30b uses this step for the Frobenius norm coordinate change. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-boolean-anf-translation-invariance",
+    "desk": "goldbach",
+    "route": "liouville-dilation",
+    "program": "foundation",
+    "source": "https://hexagonmath.org/2612.01205v1",
+    "depends_on": [],
+    "imports": [],
+    "statement": "by\n  classical\n  exact\n    ∀ (V : Type*) [AddCommGroup V] (D : ℕ) (Φ : V → ZMod 2),\n      (∀ (ds : Fin (D + 1) → V) (x : V),\n        (∑ ε : Fin (D + 1) → Bool, Φ (x + ∑ i, if ε i then ds i else 0)) = 0) →\n      ∀ (c : V) (ds : Fin (D + 1) → V) (x : V),\n        (∑ ε : Fin (D + 1) → Bool, (fun y => Φ (y + c)) (x + ∑ i, if ε i then ds i else 0)) = 0",
+    "plain_statement": {
+      "zh": "平移保持布尔代数正规形次数上界。任意平移后的相位仍满足相同阶数的差分消失条件。",
+      "en": "Translation preserves a Boolean algebraic normal form degree bound. Translating the input by an arbitrary constant retains vanishing of the same order of differences."
+    },
+    "brief": {
+      "zh": "移植 Char2Chowla.Part30a.anf_comp_add_const。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30aGlobalWalshU2Fq.lean#L224 。把平移并入差分基点。Part30b 将此步与加法拉回合用，控制偶次数 Frobenius 纤维上的仿射相位。 保留原始假设和结论，在项目指定 Lean 模块提交。遵循上游许可和署名要求，使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+      "en": "Port Char2Chowla.Part30a.anf_comp_add_const. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part30aGlobalWalshU2Fq.lean#L224. Absorb the translation into each difference basepoint. Part30b uses it with additive pullback to control the affine phase on an even-degree Frobenius fibre. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Follow upstream licensing and attribution, compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-wang-sieve-normalization-growth",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.04863",
+    "statement": "by\n  classical\n  exact\n    let universal := ∏' p : ℕ,\n      (1 - (if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0))\n    let localFactor := fun N : ℕ =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H := fun N : ℕ => (universal * localFactor N) * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    0 < universal ∧ Filter.Tendsto H Filter.atTop Filter.atTop",
+    "depends_on": [],
+    "imports": [],
+    "plain_statement": {
+      "zh": "Wang 的实际归一化因子为正并趋向无穷",
+      "en": "Positivity and divergence of Wang's exact sieve normalization"
+    },
+    "brief": {
+      "zh": "固定上游源码 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Normalization.lean#L91 。先用素数亏损的可和性证明无限积严格为正，再用每个局部因子至少为 1 把 H(N) 从下方控制为常数乘以 N/log²N。保留素数条件、奇素数筛选、空积约定和全体自然数上的极限。 保持冻结声明，用项目 Lean 4.36.0、固定 Mathlib 和 #print axioms 验收；禁止占位、额外公理和 native_decide。",
+      "en": "Fixed upstream source https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Normalization.lean#L91. Prove positivity of the universal Euler product by summability of prime defects. Every finite correction factor is at least one, so H(N) dominates a positive constant times N/log²N. Preserve the odd-prime filters, the original infinite product, and the limit over all natural numbers. Keep the frozen type and use target Lean 4.36.0, locked Mathlib and #print axioms. No placeholders, additional axioms or native_decide."
+    }
+  },
+  {
+    "id": "L-goldbach-port-chen-global-handoff-assembly",
+    "desk": "goldbach",
+    "route": "explicit-sieve-analytic-inputs",
+    "program": "foundation",
+    "source": "https://arxiv.org/abs/2612.02559",
+    "statement": "by\n  classical\n  exact\n    let target := fun N : ℕ =>\n      (∃ p q : ℕ, p.Prime ∧ q.Prime ∧ N = p + q) ∨\n        ∃ p q r : ℕ, p.Prime ∧ q.Prime ∧ r.Prime ∧ q ≠ r ∧ N = p + q * r\n    ∀ handoff : ℝ,\n      (∀ N : ℕ, Even N → 4 ≤ N → N ≤ 4000000000000000000 →\n        ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ N = p + q) →\n      (∀ N : ℕ, Even N → (42.83 : ℝ) ≤ Real.log (N : ℝ) →\n        Real.log (N : ℝ) ≤ handoff → target N) →\n      (∀ N : ℕ, Even N → handoff ≤ Real.log (N : ℝ) → target N) →\n      ∀ N : ℕ, 4 ≤ N → Even N → target N",
+    "depends_on": [],
+    "imports": [],
+    "plain_statement": {
+      "zh": "有限二元核验、有限陈筛与半直线的三段组装",
+      "en": "Assemble global 1+2 from the finite binary check and the analytic handoff"
+    },
+    "brief": {
+      "zh": "固定上游源码 https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L82 。保留任意实数交接点，使已有有限区间和半直线估计能复用。下端的关键是严格证明 42.83 < log(4·10^18)。保持完整有限核验作为输入；最终表示允许第二项为两个不同素数之积。 保持冻结声明，用项目 Lean 4.36.0、固定 Mathlib 和 #print axioms 验收；禁止占位、额外公理和 native_decide。",
+      "en": "Fixed upstream source https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/SprintGlobal.lean#L82. Keep the handoff a real parameter. Use the exact lower endpoint inequality 42.83 < log(4·10^18), then apply the finite or half-line hypothesis at the given handoff. Keep the complete bounded binary prime-pair check as an input and the distinct-semiprime option in the conclusion. Keep the frozen type and use target Lean 4.36.0, locked Mathlib and #print axioms. No placeholders, additional axioms or native_decide."
+    }
+  }
+]

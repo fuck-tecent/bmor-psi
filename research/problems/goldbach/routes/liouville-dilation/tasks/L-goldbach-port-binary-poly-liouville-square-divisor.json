@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-binary-poly-liouville-square-divisor",
+  "program": "foundation",
+  "source": "https://hexagonmath.org/2612.01205v1",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ (f : Polynomial (ZMod 2)), f.Monic → ∀ N : ℕ, f.natDegree / 2 ≤ N →\n      letI : Fintype (Polynomial.degreeLT (ZMod 2) (N + 1)) :=\n        Fintype.ofEquiv (Fin (N + 1) → ZMod 2)\n          (Polynomial.degreeLTEquiv (ZMod 2) (N + 1)).toEquiv.symm\n      let monicDegLE := ((Finset.univ : Finset (Polynomial.degreeLT (ZMod 2) (N + 1))).image\n          Subtype.val).filter Polynomial.Monic\n      (if f = 0 then (0 : ℤ) else (-1 : ℤ) ^ (UniqueFactorizationMonoid.normalizedFactors f).card) =\n        ∑ D ∈ monicDegLE, if D ^ 2 ∣ f then\n          UniqueFactorizationMonoid.moebius (Polynomial.divByMonic f (D ^ 2)) else 0",
+  "plain_statement": {
+    "zh": "二元首一多项式的 Liouville 有界平方因子展开。只要 N 至少是原次数的一半向下取整，Liouville 值就等于各首一平方因子约去后的 Möbius 值之和。",
+    "en": "Bounded square-divisor expansion of Liouville on a binary monic polynomial. Once N is at least half the polynomial degree rounded down, its Liouville value equals the sum of Möbius values of the quotients by monic square divisors."
+  },
+  "brief": {
+    "zh": "移植 Char2Chowla.Part28a1.lambdaZMod2_eq_sum_sqDiv。固定 Lean 源码 https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28a1LiouvilleDecomp.lean#L124 。题面以 degreeLT 的首一筛选枚举与上游 monicDegLeFinset 相同的有限集。可识别唯一给出平方自由商的平方因子，再证明其余项为零。此展开经逐位乘积进入最终固定移位 Liouville 估计。 保留原假设和结论，在项目指定 Lean 模块提交。复用证明时保留文件标注的 Apache 2.0 许可与署名。使用固定 Lean 4.36.0 和 Mathlib 编译并执行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Port Char2Chowla.Part28a1.lambdaZMod2_eq_sum_sqDiv. Pinned Lean source https://github.com/CappuChira/fq-char2-full-chowla-collapse/blob/14025b636c5397ba9719350473e1b0e2361b17de/lean/Char2Chowla/Part28a1LiouvilleDecomp.lean#L124. The statement enumerates the same finite set as upstream monicDegLeFinset using a monic filter on degreeLT. Identify the unique square divisor yielding a squarefree quotient and show all other terms vanish. The product expansion then feeds the fixed-shift Liouville estimate. Keep the source hypotheses and conclusion and submit in the assigned Lean module. Preserve the file's Apache 2.0 notice and attribution when reusing its proof. Compile on pinned Lean 4.36.0 and Mathlib, and run #print axioms. No sorry, admit, added axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

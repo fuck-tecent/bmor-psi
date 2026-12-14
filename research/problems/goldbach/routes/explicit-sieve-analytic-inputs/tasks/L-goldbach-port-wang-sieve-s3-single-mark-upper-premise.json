@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-sieve-s3-single-mark-upper-premise",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let interval : ℕ → ℕ → ℝ → ℝ → Finset ℕ := fun N m a b =>\n      m.primeFactors.filter (fun q => (N : ℝ) ^ a ≤ (q : ℝ) ∧ (q : ℝ) < (N : ℝ) ^ b)\n    let normalizedSieve : ℕ → ℝ := fun N =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n      (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n        (Classical.propDecidable (hasSurvived N (N - p))))\n        ((interval N (N - p) (9 / 100) (25 / 128)).card : ℝ) 0)) / H N\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        normalizedSieve N ≤ (4849867909025793 / 500000000000000 - 4271466465703 / 1000000000000000 : ℝ) + ε",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "证明 Wang 符号筛的单标记 S₃ 精确渐近上界。保留从 N^(9/100) 到 N^(25/128) 的半开区间，并计入上游单独列出的节省量。",
+    "en": "Prove the exact asymptotic upper bound for the S₃ single-mark sieve count, retaining the half-open band from N^(9/100) to N^(25/128) and the separately transcribed saving."
+  },
+  "brief": {
+    "zh": "本题是上游组合引理 weightedLower_of_sieveBounds 的 s3 输入 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L263 。精确常数来自 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57 。上游的数值端点及组合引理可参考，本题需证明它们是实际筛计数的相应渐近界。用固定 Lean/Mathlib 检查并运行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Prove the s3 analytic input to weightedLower_of_sieveBounds https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L263. The exact transcript coefficient is recorded at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57. Use the upstream numeric endpoint and assembly as guides, and supply the analytic connection to the actual sifted count. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

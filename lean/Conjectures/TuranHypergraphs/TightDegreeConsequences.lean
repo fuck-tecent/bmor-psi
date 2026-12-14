@@ -1,0 +1,267 @@
+import Mathlib
+
+theorem Conjectures.TuranHypergraphs.TightDegreeConsequences : (by
+  classical
+  exact ∀ (n : ℕ),
+    let V : Type := Fin (2*n)
+    let Block : Type := Finset V
+    let Fam : Type := Finset Block
+    let All : Fam := (Finset.univ : Block).powersetCard 3
+    let Wins : Fam := (Finset.univ : Block).powersetCard 5
+    let Part : Block → Block → Prop := fun A B => Disjoint A B ∧ A ∪ B = Finset.univ ∧ A.card = n ∧ B.card = n
+    let Base : Block → Block → Fam := fun A B => A.powersetCard 3 ∪ B.powersetCard 3
+    let Cover : Fam → Prop := fun C => C ⊆ All ∧ ∀ S ∈ Wins, ∃ e ∈ C, e ⊆ S
+    let Pack : Block → Block → Fam → Fam → Fam := fun A B H X => (Base A B \ H) ∪ X
+    let Split : Block → Block → Fam → Fam → Prop := fun A B H X => Part A B ∧ H ⊆ Base A B ∧ X ⊆ All \ Base A B
+    let Legal : Block → Block → Fam → Fam → Prop := fun A B H X => Split A B H X ∧ Cover (Pack A B H X)
+    let First : Block → Fam → Block → Fam := fun B X h => X.filter (fun x => ∃ b ∈ B, ∃ p ∈ h.powersetCard 2, x = insert b p)
+    let Second : Block → Fam → Block → Fam := fun B X h => X.filter (fun x => ∃ a ∈ h, ∃ q ∈ B.powersetCard 2, x = insert a q)
+    let Opp : Block → Block → Block → Block := fun A B h => if h ⊆ A then B else A
+    let Adj : Block → Block → Fam → Block → Fam := fun A B X h => First (Opp A B h) X h ∪ Second (Opp A B h) X h
+    let DoubleOn : Block → Fam → Fam := fun A X => X.filter (fun x => (x ∩ A).card = 2)
+    (∀ A B H X, Legal A B H X → ∀ h ∈ H, h ⊆ A → X.card + 1 ≤ n → Adj A B X h = X ∧ X.card + 1 = n ∧ 1 + (DoubleOn B X).card ≤ 2 ∧ n ≤ (DoubleOn A X).card + 2)) := by
+  classical
+  intro n V Block Fam All Wins Part Base Cover Pack Split Legal First Second Opp Adj DoubleOn
+    A B H X ⟨⟨⟨hDisj, hABuniv, hAcard, hBcard⟩, hHsub, hXsub⟩, ⟨_, hCov⟩⟩ h hhH hhA hXle
+  have hBase := hHsub hhH
+  have hhCard : h.card = 3 := by
+    rcases Finset.mem_union.mp hBase with hhA' | hhB'
+    · exact (Finset.mem_powersetCard.mp hhA').2
+    · have hcard : h.card = 3 := (Finset.mem_powersetCard.mp hhB').2
+      obtain ⟨z, hz⟩ := Finset.card_pos.mp (by omega : 0 < h.card)
+      exact absurd ((Finset.mem_powersetCard.mp hhB').1 hz) ((Finset.disjoint_left.mp hDisj) (hhA hz))
+  have hOpp : Opp A B h = B := by dsimp only [Opp]; simp [hhA]
+  let F1 : Fam := First B X h
+  let F2 : Fam := Second B X h
+  have hF1_sub : F1 ⊆ X := Finset.filter_subset _ _
+  have hF2_sub : F2 ⊆ X := Finset.filter_subset _ _
+  have hF1_chars : ∀ x ∈ F1, (x ∩ A).card = 2 ∧ (x ∩ B).card = 1 ∧ x ∩ A ⊆ h := by
+    intro x hx
+    obtain ⟨_, b, hbB, p, hp, rfl⟩ := Finset.mem_filter.mp hx
+    obtain ⟨hp_sub, hp_card⟩ := Finset.mem_powersetCard.mp hp
+    have hpA : p ⊆ A := hp_sub.trans hhA
+    have hb_not_p : b ∉ p := fun hb => (Finset.disjoint_left.mp hDisj) (hpA hb) hbB
+    have hinterA : insert b p ∩ A = p := by
+      refine Finset.ext fun z => ?_
+      rw [Finset.mem_inter, Finset.mem_insert]
+      constructor
+      · rintro ⟨rfl | hzp, hzA⟩
+        · exact absurd hbB ((Finset.disjoint_left.mp hDisj) hzA)
+        · exact hzp
+      · intro hzp; exact ⟨Or.inr hzp, hpA hzp⟩
+    have hinterB : insert b p ∩ B = {b} := by
+      refine Finset.ext fun z => ?_
+      rw [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton]
+      constructor
+      · rintro ⟨rfl | hzp, _⟩
+        · rfl
+        · exact absurd hbB (fun _ => (Finset.disjoint_left.mp hDisj) (hpA hzp) ‹_›)
+      · rintro rfl; exact ⟨Or.inl rfl, hbB⟩
+    rw [hinterA, hinterB, hp_card, Finset.card_singleton]
+    exact ⟨rfl, rfl, hp_sub⟩
+  have hF2_chars : ∀ x ∈ F2, (x ∩ A).card = 1 ∧ (x ∩ B).card = 2 := by
+    intro x hx
+    obtain ⟨_, a, hah, q, hq, rfl⟩ := Finset.mem_filter.mp hx
+    obtain ⟨hqB, hq_card⟩ := Finset.mem_powersetCard.mp hq
+    have haA : a ∈ A := hhA hah
+    have ha_not_q : a ∉ q := fun ha => (Finset.disjoint_left.mp hDisj) haA (hqB ha)
+    have hinterA : insert a q ∩ A = {a} := by
+      refine Finset.ext fun z => ?_
+      rw [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton]
+      constructor
+      · rintro ⟨rfl | hzq, _⟩
+        · rfl
+        · exact absurd (hqB hzq) ((Finset.disjoint_left.mp hDisj) ‹_›)
+      · rintro rfl; exact ⟨Or.inl rfl, haA⟩
+    have hinterB : insert a q ∩ B = q := by
+      refine Finset.ext fun z => ?_
+      rw [Finset.mem_inter, Finset.mem_insert]
+      constructor
+      · rintro ⟨rfl | hzq, hzB⟩
+        · exact absurd hzB ((Finset.disjoint_left.mp hDisj) haA)
+        · exact hzq
+      · intro hzq; exact ⟨Or.inr hzq, hqB hzq⟩
+    rw [hinterA, hinterB, Finset.card_singleton, hq_card]
+    exact ⟨rfl, rfl⟩
+  have hDisjF : Disjoint F1 F2 := by
+    refine Finset.disjoint_left.mpr fun x hx1 hx2 => ?_
+    have h1 := (hF1_chars x hx1).1
+    have h2 := (hF2_chars x hx2).1
+    omega
+  let M1 : Block := F1.biUnion (fun x => x ∩ B)
+  have hM1_sub : M1 ⊆ B := by
+    intro z hz
+    obtain ⟨_, _, hzB⟩ := Finset.mem_biUnion.mp hz
+    exact (Finset.mem_inter.mp hzB).2
+  have hM1_le : M1.card ≤ F1.card := by
+    calc M1.card ≤ ∑ x ∈ F1, (x ∩ B).card := Finset.card_biUnion_le
+      _ = ∑ _x ∈ F1, 1 := Finset.sum_congr rfl (fun x hx => (hF1_chars x hx).2.1)
+      _ = F1.card := by rw [Finset.sum_const, smul_eq_mul, mul_one]
+  let U : Block := B \ M1
+  have hU_card : U.card = n - M1.card := by
+    dsimp only [U]
+    rw [Finset.card_sdiff_of_subset hM1_sub, hBcard]
+  have hU_pairs : U.powersetCard 2 ⊆ F2.image (fun x => x ∩ B) := by
+    intro q hq
+    obtain ⟨hqU, hqcard⟩ := Finset.mem_powersetCard.mp hq
+    have hqB : q ⊆ B := hqU.trans Finset.sdiff_subset
+    have hdisj_hq : Disjoint h q := hDisj.mono hhA hqB
+    let S : Block := h ∪ q
+    have hScard : S.card = 5 := by
+      dsimp only [S]
+      rw [Finset.card_union_of_disjoint hdisj_hq, hhCard, hqcard]
+    obtain ⟨x, hxPack, hxS⟩ := hCov S (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hScard⟩)
+    have hxX : x ∈ X := by
+      rcases Finset.mem_union.mp hxPack with hxBase | hxX
+      · have hxB : x ∈ Base A B := (Finset.mem_sdiff.mp hxBase).1
+        have hxH : x ∉ H := (Finset.mem_sdiff.mp hxBase).2
+        rcases Finset.mem_union.mp hxB with hxA | hxB'
+        · obtain ⟨hxAsub, hxcard⟩ := Finset.mem_powersetCard.mp hxA
+          have hx_h : x ⊆ h := fun z hz => by
+            rcases Finset.mem_union.mp (hxS hz) with hzh | hzq
+            · exact hzh
+            · exact absurd (hqB hzq) ((Finset.disjoint_left.mp hDisj) (hxAsub hz))
+          have hxeq : x = h := Finset.eq_of_subset_of_card_le hx_h (by rw [hxcard, hhCard])
+          exact absurd (hxeq ▸ hhH) hxH
+        · obtain ⟨hxBsub, hxcard⟩ := Finset.mem_powersetCard.mp hxB'
+          have hx_q : x ⊆ q := fun z hz => by
+            rcases Finset.mem_union.mp (hxS hz) with hzh | hzq
+            · exact absurd (hxBsub hz) ((Finset.disjoint_left.mp hDisj) (hhA hzh))
+            · exact hzq
+          have hle := (Finset.card_le_card hx_q).trans hqcard.le
+          omega
+      · exact hxX
+    have hxAll := (Finset.mem_sdiff.mp (hXsub hxX)).1
+    have hxNotBase := (Finset.mem_sdiff.mp (hXsub hxX)).2
+    have hxCard : x.card = 3 := (Finset.mem_powersetCard.mp hxAll).2
+    have hxA_sub : x ∩ A ⊆ h := fun z hz => by
+      rcases Finset.mem_union.mp (hxS (Finset.mem_inter.mp hz).1) with hzh | hzq
+      · exact hzh
+      · exact absurd (hqB hzq) ((Finset.disjoint_left.mp hDisj) (Finset.mem_inter.mp hz).2)
+    have hxB_sub : x ∩ B ⊆ q := fun z hz => by
+      rcases Finset.mem_union.mp (hxS (Finset.mem_inter.mp hz).1) with hzh | hzq
+      · exact absurd (Finset.mem_inter.mp hz).2 ((Finset.disjoint_left.mp hDisj) (hhA hzh))
+      · exact hzq
+    have hsplit : x = (x ∩ A) ∪ (x ∩ B) := by
+      refine Finset.ext fun z => ?_
+      rw [Finset.mem_union, Finset.mem_inter, Finset.mem_inter]
+      constructor
+      · intro hzx
+        have hzu : z ∈ A ∪ B := hABuniv ▸ Finset.mem_univ z
+        rcases Finset.mem_union.mp hzu with hzA | hzB
+        · exact Or.inl ⟨hzx, hzA⟩
+        · exact Or.inr ⟨hzx, hzB⟩
+      · rintro (⟨hzx, _⟩ | ⟨hzx, _⟩) <;> exact hzx
+    have hdisj_x : Disjoint (x ∩ A) (x ∩ B) := hDisj.mono Finset.inter_subset_right Finset.inter_subset_right
+    have hsum_card : (x ∩ A).card + (x ∩ B).card = 3 := by
+      rw [← Finset.card_union_of_disjoint hdisj_x, ← hsplit, hxCard]
+    have hxA_pos : 0 < (x ∩ A).card := by
+      by_contra h0
+      have h0' : (x ∩ A).card = 0 := by omega
+      have hxB3 : (x ∩ B).card = 3 := by omega
+      have hle := (Finset.card_le_card hxB_sub).trans hqcard.le
+      omega
+    have hxB_pos : 0 < (x ∩ B).card := by
+      by_contra h0
+      have h0' : (x ∩ B).card = 0 := by omega
+      have hxBemp : x ∩ B = ∅ := Finset.card_eq_zero.mp h0'
+      have hx_sub_A : x ⊆ A := by
+        rw [hsplit, hxBemp, Finset.union_empty]
+        exact Finset.inter_subset_right
+      exact hxNotBase (Finset.mem_union_left _ (Finset.mem_powersetCard.mpr ⟨hx_sub_A, hxCard⟩))
+    have hxB_le2 : (x ∩ B).card ≤ 2 := (Finset.card_le_card hxB_sub).trans hqcard.le
+    rcases (by omega : (x ∩ B).card = 1 ∨ (x ∩ B).card = 2) with hxB1 | hxB2
+    · obtain ⟨b, hb⟩ := Finset.card_eq_one.mp hxB1
+      have hb_mem : b ∈ x ∩ B := hb ▸ Finset.mem_singleton_self b
+      have hbB : b ∈ B := (Finset.mem_inter.mp hb_mem).2
+      have hbU : b ∈ U := hqU (hxB_sub hb_mem)
+      have hx_in_F1 : x ∈ F1 := by
+        refine Finset.mem_filter.mpr ⟨hxX, b, hbB, x ∩ A, Finset.mem_powersetCard.mpr ⟨hxA_sub, by omega⟩, ?_⟩
+        conv_lhs => rw [hsplit, hb, Finset.union_comm, Finset.singleton_union]
+      have hb_in_M1 : b ∈ M1 := Finset.mem_biUnion.mpr ⟨x, hx_in_F1, hb_mem⟩
+      exact absurd hb_in_M1 (Finset.mem_sdiff.mp hbU).2
+    · have hxq : x ∩ B = q := Finset.eq_of_subset_of_card_le hxB_sub (by rw [hxB2, hqcard])
+      have hxA1 : (x ∩ A).card = 1 := by omega
+      obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hxA1
+      have ha_mem : a ∈ x ∩ A := ha ▸ Finset.mem_singleton_self a
+      have hah : a ∈ h := hxA_sub ha_mem
+      have hx_in_F2 : x ∈ F2 := by
+        refine Finset.mem_filter.mpr ⟨hxX, a, hah, q, Finset.mem_powersetCard.mpr ⟨hqB, hqcard⟩, ?_⟩
+        conv_lhs => rw [hsplit, ha, hxq, Finset.singleton_union]
+      exact Finset.mem_image.mpr ⟨x, hx_in_F2, hxq⟩
+  have hchoose_le : U.card.choose 2 ≤ F2.card := by
+    calc U.card.choose 2 = (U.powersetCard 2).card := (Finset.card_powersetCard 2 U).symm
+      _ ≤ (F2.image (fun x => x ∩ B)).card := Finset.card_le_card hU_pairs
+      _ ≤ F2.card := Finset.card_image_le
+  have hsumF_le : F1.card + F2.card ≤ X.card := by
+    rw [← Finset.card_union_of_disjoint hDisjF]
+    exact Finset.card_le_card (Finset.union_subset hF1_sub hF2_sub)
+  have hU_lb : n - F1.card ≤ U.card := by omega
+  have hch_mul : U.card * (U.card - 1) ≤ 2 * F2.card := by
+    rw [Nat.choose_two_right] at hchoose_le
+    obtain ⟨t, ht⟩ := Nat.even_mul_pred_self U.card
+    rw [ht, ← two_mul, Nat.mul_div_cancel_left _ (by decide)] at hchoose_le
+    omega
+  have hU_le2 : U.card ≤ 2 := by
+    by_contra hge3
+    have hU3 : 3 ≤ U.card := by omega
+    have hF2_ub : F2.card ≤ U.card - 1 := by omega
+    have h1 : U.card * (U.card - 1) ≤ 2 * (U.card - 1) := hch_mul.trans (by omega)
+    have hpos : 0 < U.card - 1 := by omega
+    nlinarith
+  have hU_ne0 : U.card ≠ 0 := by
+    intro h0
+    have hM1n : M1.card = n := by omega
+    omega
+  have hF2_le1 : F2.card ≤ 1 := by
+    rcases (by omega : U.card = 1 ∨ U.card = 2) with h1 | h2
+    · rw [h1] at hU_lb
+      omega
+    · rw [h2] at hch_mul hU_lb
+      omega
+  have hF1_ge : n - 2 ≤ F1.card := by omega
+  have hsum_ge : n - 1 ≤ F1.card + F2.card := by
+    rcases (by omega : U.card = 1 ∨ U.card = 2) with h1 | h2
+    · rw [h1] at hU_lb
+      omega
+    · rw [h2] at hch_mul hU_lb
+      omega
+  have hXeq : X.card + 1 = n := by omega
+  have hAdj_sub : Adj A B X h ⊆ X := by
+    dsimp only [Adj]; rw [hOpp]; exact Finset.union_subset hF1_sub hF2_sub
+  have hAdj_eq : Adj A B X h = X := by
+    refine Finset.eq_of_subset_of_card_le hAdj_sub ?_
+    dsimp only [Adj]; rw [hOpp, Finset.card_union_of_disjoint hDisjF]
+    omega
+  have hDB : DoubleOn B X = F2 := by
+    refine Finset.ext fun x => ?_
+    rw [Finset.mem_filter]
+    constructor
+    · rintro ⟨hxX, hxB2⟩
+      have hxAdj : x ∈ F1 ∪ F2 := by
+        have := hAdj_eq.symm ▸ hxX
+        dsimp only [Adj] at this; rw [hOpp] at this
+        exact this
+      rcases Finset.mem_union.mp hxAdj with hx1 | hx2
+      · have := (hF1_chars x hx1).2.1
+        omega
+      · exact hx2
+    · intro hx2
+      exact ⟨hF2_sub hx2, (hF2_chars x hx2).2⟩
+  have hDA : DoubleOn A X = F1 := by
+    refine Finset.ext fun x => ?_
+    rw [Finset.mem_filter]
+    constructor
+    · rintro ⟨hxX, hxA2⟩
+      have hxAdj : x ∈ F1 ∪ F2 := by
+        have := hAdj_eq.symm ▸ hxX
+        dsimp only [Adj] at this; rw [hOpp] at this
+        exact this
+      rcases Finset.mem_union.mp hxAdj with hx1 | hx2
+      · exact hx1
+      · have := (hF2_chars x hx2).1
+        omega
+    · intro hx1
+      exact ⟨hF1_sub hx1, (hF1_chars x hx1).1⟩
+  rw [hDB, hDA]
+  refine ⟨hAdj_eq, hXeq, by omega, by omega⟩

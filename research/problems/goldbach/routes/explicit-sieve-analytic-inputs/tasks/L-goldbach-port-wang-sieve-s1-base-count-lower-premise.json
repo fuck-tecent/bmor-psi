@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-sieve-s1-base-count-lower-premise",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let normalizedSieve : ℕ → ℝ := fun N =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n      (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n        (Classical.propDecidable (hasSurvived N (N - p))))\n        1 0)) / H N\n    show Prop from\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N →\n        (9356847524533 / 750000000000 : ℝ) - ε ≤ normalizedSieve N",
+  "imports": [],
+  "depends_on": [],
+  "plain_statement": {
+    "zh": "证明 Wang 符号筛中 S₁ 未加标记筛后计数的精确渐近下界，保留原筛除条件、归一化及常数。",
+    "en": "Prove the exact asymptotic lower bound for the unmarked sifted count S₁ in Wang's signed sieve, retaining the original sifting predicate, normalization and coefficient."
+  },
+  "brief": {
+    "zh": "本题是上游组合引理 weightedLower_of_sieveBounds 的 s1 输入 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L261 。精确常数来自 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57 。上游的数值端点及组合引理可参考，本题需证明它们是实际筛计数的相应渐近界。用固定 Lean/Mathlib 检查并运行 #print axioms。禁止 sorry、admit、自设公理和 native_decide。",
+    "en": "Prove the s1 analytic input to weightedLower_of_sieveBounds https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L261. The exact transcript coefficient is recorded at https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/Certificate.lean#L45-L57. Use the upstream numeric endpoint and assembly as guides, and supply the analytic connection to the actual sifted count. Verify with project Lean/Mathlib and #print axioms. No sorry, admit, extra axioms or native_decide."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

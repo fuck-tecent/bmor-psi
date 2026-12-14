@@ -1,0 +1,5 @@
+import Conjectures.Goldbach.FcxBelow.Core
+namespace Fcx
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 100000000 in
+theorem Cert23tf : run 2 3 true false (pool 7) = true := by decide +kernel

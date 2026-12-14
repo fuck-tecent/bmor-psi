@@ -1,0 +1,83 @@
+import Conjectures.Vizing.ThirteenCriticalIntersectingRemainder.Stage501
+
+namespace Vizing13Inter
+
+def pack502K0 : List ℕ := [
+0x7f7fffedffffffffffffffffffffffff,
+0x6c3feec1ffffffdfff5fffffffffffff,
+0x8030440030c56841f00bd5b339ffcff,
+0x328000bfea74018f17fdd33f8bfcff,
+0x408800010991a60003265c3e05f3f,
+0x0,
+0x2a800000050528000182d417,
+0x420e0138000c386fc0067c3,
+0x0,
+0x0,
+0x7ffffffff7fffffffefeffffff7f7ffa,
+0x31d83f3ff83f01fdffff03f8ffff87fc,
+0x0,
+0x0,
+0x0,
+0x7fdfffffc03fffff78f803ffea7c03a0,
+0x1a0303fffc001e1fffffc00fffff800,
+0x0,
+0x0,
+0x0,
+0x0,
+0x3fc03fff000001fe50e0000080500200,
+0x403fc037fffffe01ffffffff00000000,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x1c0003e000000000080000000000000,
+0x7e3fffc7fffffffe0000000000000000,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x7ffffff8000000000000000000000000,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x7fc00000000000000000000000000000,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0,
+0x0]
+
+def deck502 : Deck := sample 127 (pack502K0)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 5000 in
+theorem arc502K0 : links 5 1 deck501 deck502 0 9 :=
+  checked (n := 0) (len := 9) (base := 0) (by decide) (by decide) (by decide +kernel)
+
+theorem cov502 : Covered 5 2 deck502 :=
+  cov501.push arc502K0 (by decide)
+
+end Vizing13Inter

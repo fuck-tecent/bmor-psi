@@ -1,0 +1,23 @@
+{
+  "id": "L-goldbach-b22-separated-mean-square",
+  "plain_statement": {
+    "zh": "B22 原异尺度系数的均方与大值目标",
+    "en": "B22 separated mean square and large values"
+  },
+  "brief": {
+    "zh": "保留原双边权、严格异尺度门和宽弧补集。在充分大的 [X,2X] 上，对任意目标子集给出无条件均方界及相应的对数阈值例外数。",
+    "en": "Keep the frozen weights, strict scale cutoff, and wide-arc complement. Bound the mean square and the large-value count at every fixed logarithmic threshold on any subset of a sufficiently large target interval."
+  },
+  "statement": "by\n  classical\n  exact\n    let E := fun t : ℝ => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I)\n    let U := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 16 : ℝ)⌋₊\n    let B₁ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 4 : ℝ)⌋₊\n    let B₂ := fun n : ℕ => ⌊(n : ℝ) ^ (1 / 3 : ℝ)⌋₊\n    let B₃ := fun n : ℕ => ⌊(n : ℝ) ^ (2 / 3 : ℝ)⌋₊\n    let H : ℕ → ℕ := fun n => 256 * B₂ n * (Nat.log 2 (n + 2)) ^ 2\n    let W := fun n : ℕ => {t : ℝ | ∃ q a : ℕ, 1 ≤ q ∧ q ≤ B₂ n ∧ a ≤ q ∧\n      Nat.Coprime a q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ (H n : ℝ) / ((q : ℝ) * (n : ℝ))}\n    let Λ := fun k : ℕ => ArithmeticFunction.vonMangoldt k\n    let μ := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ)\n    let A := fun (n lo hi : ℕ) => (Finset.range (n + 1)).sigma fun m =>\n      (m.divisors.filter (fun a => lo < a ∧ a ≤ hi ∧ U n < m / a)).sigma fun a =>\n        a.divisors.filter fun d => d ≤ U n\n    let I := fun (n : ℕ) (h : ℤ) =>\n      intervalIntegral (fun t => (W n)ᶜ.indicator (fun x => E ((h : ℝ) * x)) t)\n        (0 : ℝ) 1 MeasureTheory.volume\n    let weight := fun (r : Σ _ : ℕ, Σ _ : ℕ, ℕ) => -μ r.2.2 * Λ (r.1 / r.2.1)\n    let selected := fun (n : ℕ) (r t : Σ _ : ℕ, Σ _ : ℕ, ℕ) => (max r.2.1 t.2.1 : ℝ) ≤ Real.exp ((1 + Real.log n) ^ (3 / 50 : ℝ)) * (min r.2.1 t.2.1 : ℝ)\n    let F := fun n : ℕ =>\n      ∑ r ∈ A n (B₁ n) (B₂ n), ∑ t ∈ A n (B₁ n) (B₂ n),\n        if ¬ selected n r t then\n          (weight r : ℂ) * (weight t : ℂ) * I n ((r.1 : ℤ) + t.1 - n)\n        else 0\n    ∃ C : ℝ, 0 < C ∧ ∃ X₀ : ℕ, ∀ X : ℕ, X₀ ≤ X →\n      ∀ T ⊆ Finset.Icc X (2 * X),\n        (∑ n ∈ T, ‖F n‖ ^ 2) ≤ C * (X : ℝ) ^ (8 / 3 : ℝ) * (1 + Real.log (X : ℝ)) ^ 111 ∧\n        ∀ J : ℕ, ((T.filter fun n => (X : ℝ) / (1 + Real.log (X : ℝ)) ^ J ≤ ‖F n‖).card : ℝ) ≤\n          C * (X : ℝ) ^ (2 / 3 : ℝ) * (1 + Real.log (X : ℝ)) ^ (111 + 2 * J)",
+  "depends_on": [
+    "L-goldbach-b13-bilateral-vaughan-reduction"
+  ],
+  "source": "https://www.goldbach.tech/?lemma=L-goldbach-b22-separated-short-factor-residual",
+  "program": "correlation",
+  "parallel": true,
+  "assumptions": [],
+  "role": "lemma",
+  "imports": [
+    "Conjectures.Goldbach.B13BilateralVaughanReduction"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "small-field-polynomial-goldbach",
+  "title": {
+    "zh": "小有限域的多项式孪生素数与二元 Goldbach",
+    "en": "Twin primes and binary Goldbach over small finite fields"
+  },
+  "description": {
+    "zh": "手稿 17。先形式化定理 C 的二元域例外集，分离 Hayes 输入、有限 Fourier 分析与局部乘积。",
+    "en": "Manuscript 17. Formalize Theorem C over the binary field via Hayes characters, finite Fourier analysis and local products."
+  },
+  "feeds": []
+}

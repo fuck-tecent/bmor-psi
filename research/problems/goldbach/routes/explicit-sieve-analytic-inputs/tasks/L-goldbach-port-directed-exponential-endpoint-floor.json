@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-directed-exponential-endpoint-floor",
+  "source": "https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedExp.lean#L33-L49",
+  "program": "foundation",
+  "depends_on": [],
+  "imports": [],
+  "statement": "by\n  classical\n  exact\n    ∀ {argument : ℚ} {scale terms index : ℕ},\n      0 ≤ argument → argument ≤ (scale : ℚ) → 0 < scale → 0 < terms →\n      let reduced := argument / scale\n      let series := ∑ k ∈ Finset.range terms, reduced ^ k / k.factorial\n      let lower := series ^ scale\n      let upper := (series + reduced ^ terms * (terms + 1) / ((terms.factorial : ℚ) * terms)) ^ scale\n      (index : ℚ) ≤ lower → upper < (index : ℚ) + 1 →\n      ⌊Real.exp (argument : ℝ)⌋₊ = index",
+  "plain_statement": {
+    "zh": "由两个有理泰勒界之间的相邻整数比较，核验实数指数端点的自然数下取整。",
+    "en": "Certify the natural floor of an exponential endpoint by comparing its directed rational Taylor bounds to adjacent integers."
+  },
+  "brief": {
+    "zh": "中等。可复用有理指数包络，再由 index ≤ exp(argument) < index+1 得出向下取整。每个标记窗口仍有两项具体有理比较待核验。上游已用该接口验证标记窗口端点。\n出处 [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [固定版本声明](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedExp.lean#L33-L49) · [端点证书实例](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandGeometry73.lean#L6-L22)。\n保留原前提和端点严格性，使用固定 Lean 和 Mathlib，并以 `#print axioms` 审计。禁用 `sorry`、`admit`、新增公理和 `native_decide`。",
+    "en": "Intermediate. Reuse the directed exponential enclosure and conclude from index ≤ exp(argument) < index+1. The two rational comparisons for each marked window still require certificates. Upstream uses this bridge to verify marked-window endpoints.\nSources [arXiv:2612.02559](https://arxiv.org/abs/2612.02559) · [pinned Lean](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/OrdinaryDirectedExp.lean#L33-L49) · [endpoint certificate examples](https://github.com/Nero-17/Improved-sieve-for-the-finite-range-of-the-1-plus-2-Goldbach-problem/blob/7403b9ed8d6842ffe3c2a7c703322b8fec0f0d6b/lean-section4-middle-high/src/PilotMarkedBandGeometry73.lean#L6-L22).\nPreserve the hypotheses and the strict upper comparison. Compile with pinned Lean and Mathlib, audit with `#print axioms`, and do not use `sorry`, `admit`, new axioms or `native_decide`."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

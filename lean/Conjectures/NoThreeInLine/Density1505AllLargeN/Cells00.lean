@@ -1,0 +1,786 @@
+import Conjectures.NoThreeInLine.Density1505AllLargeN.Quick
+
+namespace Radial1505.Wavefront.Quick
+open BoxCover
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b0x0y0 : check tested 5 ⟨0,0,0⟩ = true :=
+  tile _ 3 _ (by decide) (by decide) (by decide)
+    (result ⟨297470356488,1253326860178,1253326860178,19786202104712⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x0y2 : check tested 4 ⟨1,0,2⟩ = true :=
+  tile _ 2 _ (by decide) (by decide) (by decide)
+    (result ⟨2296903521204,7025626243780,6761118629969,19341900107193⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x0y3 : check tested 4 ⟨1,0,3⟩ = true :=
+  tile _ 3 _ (by decide) (by decide) (by decide)
+    (result ⟨4737146403444,11794264416929,9394824598352,30588995367685⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x1y2 : check tested 4 ⟨1,1,2⟩ = true :=
+  tile _ 4 _ (by decide) (by decide) (by decide)
+    (result ⟨6225670409462,16444225933088,13339053855370,43415133581254⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x1y3 : check tested 4 ⟨1,1,3⟩ = true :=
+  tile _ 6 _ (by decide) (by decide) (by decide)
+    (result ⟨19051293237386,43152258962971,31552294192785,70719000584090⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x0y4 : check tested 4 ⟨1,0,4⟩ = true :=
+  tile _ 4 _ (by decide) (by decide) (by decide)
+    (result ⟨8138029167314,27058988658961,15223211196638,49527961252018⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x0y5 : check tested 4 ⟨1,0,5⟩ = true :=
+  tile _ 6 _ (by decide) (by decide) (by decide)
+    (result ⟨26950332199272,48624034469713,34517041455794,73858864977031⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x1y4 : check tested 4 ⟨1,1,4⟩ = true :=
+  tile _ 15 _ (by decide) (by decide) (by decide)
+    (merge 7 8
+    (result ⟨30328318592182,42979108313745,52451815101197,70632499026373⟩ (by decide +kernel))
+    (merge 7 1
+    (result ⟨45175641971918,79731601678170,59555327427130,107772841112010⟩ (by decide +kernel))
+    (result ⟨5681686165249,10417009569877,3527844701811,9910765551402⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x2y10 : check tested 3 ⟨2,2,10⟩ = true :=
+  tile _ 7 _ (by decide) (by decide) (by decide)
+    (result ⟨54757092644778,74288406923281,64073055437736,88332167986517⟩ (by decide +kernel))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x2y11 : check tested 3 ⟨2,2,11⟩ = true :=
+  tile _ 11 _ (by decide) (by decide) (by decide)
+    (merge 7 4
+    (result ⟨65895104310720,82433223166847,80815559879978,101751346628402⟩ (by decide +kernel))
+    (result ⟨25053685247787,38573336196063,22206586733307,35237119716115⟩ (by decide +kernel)))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x3y10 : check tested 3 ⟨2,3,10⟩ = true :=
+  tile _ 14 _ (by decide) (by decide) (by decide)
+    (merge 7 7
+    (result ⟨62766815060642,65772800005521,76371498582744,81277941087490⟩ (by decide +kernel))
+    (result ⟨72870222590126,90451131473046,74291521550737,95113564139625⟩ (by decide +kernel)))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x3y11 : check tested 3 ⟨2,3,11⟩ = true :=
+  tile _ 25 _ (by decide) (by decide) (by decide)
+    (merge 14 11
+    (merge 7 7
+    (result ⟨73278894234836,72845263621700,85201713702464,84528956872676⟩ (by decide +kernel))
+    (result ⟨82344395926765,85827722159387,100122501781381,105368509345740⟩ (by decide +kernel)))
+    (merge 7 4
+    (result ⟨81616324496016,98527507800582,74934896595709,94630057320950⟩ (by decide +kernel))
+    (result ⟨21807078084130,32241210502772,20140191289057,31591617616275⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x0y6 : check tested 4 ⟨1,0,6⟩ = true :=
+  tile _ 14 _ (by decide) (by decide) (by decide)
+    (merge 7 7
+    (result ⟨46398586326093,78530585422506,67922392363666,117187091185055⟩ (by decide +kernel))
+    (result ⟨19246290618698,56672782847237,18580421172379,58414900601378⟩ (by decide +kernel)))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b1x0y7 : check tested 4 ⟨1,0,7⟩ = true :=
+  tile _ 29 _ (by decide) (by decide) (by decide)
+    (merge 14 15
+    (merge 7 7
+    (result ⟨55961064129194,95541115267119,80265579124786,134259811753018⟩ (by decide +kernel))
+    (result ⟨78625517231038,128833571748568,89001122765421,159222714289567⟩ (by decide +kernel)))
+    (merge 7 8
+    (result ⟨45874909096364,70182226817916,23839693878612,52342538034179⟩ (by decide +kernel))
+    (merge 7 1
+    (result ⟨9539421977486,21032489841161,3456965154737,18607630760953⟩ (by decide +kernel))
+    (result ⟨425853687953,1846580989960,34928667041,1798088359864⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x2y12 : check tested 3 ⟨2,2,12⟩ = true :=
+  tile _ 15 _ (by decide) (by decide) (by decide)
+    (merge 7 8
+    (result ⟨73041427467590,87901601519225,87814154821702,106931272727370⟩ (by decide +kernel))
+    (merge 7 1
+    (result ⟨61300943632254,77085502174522,59130561373069,77199854544767⟩ (by decide +kernel))
+    (result ⟨2603552058733,5310593827848,2461642552778,5689544598941⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x2y13 : check tested 3 ⟨2,2,13⟩ = true :=
+  tile _ 24 _ (by decide) (by decide) (by decide)
+    (merge 14 10
+    (merge 7 7
+    (result ⟨76243197263754,90265780793432,91307346619421,110098598565528⟩ (by decide +kernel))
+    (result ⟨99441543228780,119379338805993,106555387899819,126009463477691⟩ (by decide +kernel)))
+    (merge 7 3
+    (result ⟨43518986359218,57618035771995,36447266287591,51241921532296⟩ (by decide +kernel))
+    (result ⟨8118701641597,13653824244870,6481188684619,12957447292763⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x3y12 : check tested 3 ⟨2,3,12⟩ = true :=
+  tile _ 73 _ (by decide) (by decide) (by decide)
+    (merge 35 38
+    (merge 14 21
+    (merge 7 7
+    (result ⟨83877422956544,88195005939712,95483833876480,98962891603968⟩ (by decide +kernel))
+    (result ⟨93311520936088,76319421366272,101768119521432,86222944862208⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨86737342074324,71913512077209,95898524161954,82979274711578⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨86668206781192,86902940956482,104211321537563,108060156847690⟩ (by decide +kernel))
+    (result ⟨97904679283922,102546489076518,110797587856790,124555910085469⟩ (by decide +kernel)))))
+    (merge 21 17
+    (merge 7 14
+    (result ⟨104626679523382,114282710781788,114376688857803,134840403977204⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨88577704074990,107187458751587,77577665626524,95978321099044⟩ (by decide +kernel))
+    (result ⟨61831861447720,79982112719868,55966462248810,70488150472023⟩ (by decide +kernel))))
+    (merge 7 10
+    (result ⟨40024805490826,61480107601309,35449346215063,55642844768042⟩ (by decide +kernel))
+    (merge 7 3
+    (result ⟨33793917928710,50663029216995,29080163002356,47072796634511⟩ (by decide +kernel))
+    (result ⟨14317602303690,20679862486818,11427744642658,19848991874879⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x6y26 : check tested 2 ⟨3,6,26⟩ = true :=
+  tile _ 23 _ (by decide) (by decide) (by decide)
+    (merge 14 9
+    (merge 7 7
+    (result ⟨91654615514922,90743975396617,98066651435337,97761686034621⟩ (by decide +kernel))
+    (result ⟨113897308471851,119315003081810,116823065113571,124093839440327⟩ (by decide +kernel)))
+    (merge 7 2
+    (result ⟨52081196736086,61420095329525,49407261351015,58184562856884⟩ (by decide +kernel))
+    (result ⟨8754089868982,11085932325082,8494165354286,10858372807035⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x6y27 : check tested 2 ⟨3,6,27⟩ = true :=
+  tile _ 33 _ (by decide) (by decide) (by decide)
+    (merge 14 19
+    (merge 7 7
+    (result ⟨91115821069888,96661146680720,97039930684992,103794956909968⟩ (by decide +kernel))
+    (result ⟨113020286682098,110616588604735,121947967446560,120720561433773⟩ (by decide +kernel)))
+    (merge 7 12
+    (result ⟨107229880722035,113106337482177,104678780667967,112821336845757⟩ (by decide +kernel))
+    (merge 7 5
+    (result ⟨48383208148665,57091860272839,45371414222040,54019665252439⟩ (by decide +kernel))
+    (result ⟨20971520140245,27201793091872,20402082246051,26628362040337⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x7y26 : check tested 2 ⟨3,7,26⟩ = true :=
+  tile _ 36 _ (by decide) (by decide) (by decide)
+    (merge 21 15
+    (merge 7 14
+    (result ⟨98163035141696,86222944862208,103125743171136,92505777373184⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨100564191982423,93046243374311,106164879394971,100420276157548⟩ (by decide +kernel))
+    (result ⟨120122276662476,123108478329418,123126827909663,127484746069259⟩ (by decide +kernel))))
+    (merge 7 8
+    (result ⟨73633953402774,83737947408632,69223709630192,78649822476513⟩ (by decide +kernel))
+    (merge 7 1
+    (result ⟨41785120771837,51810488327349,40492601214897,50689316217500⟩ (by decide +kernel))
+    (result ⟨5149008591834,6474345632085,5047311845629,6358819659384⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x7y27 : check tested 2 ⟨3,7,27⟩ = true :=
+  tile _ 55 _ (by decide) (by decide) (by decide)
+    (merge 28 27
+    (merge 14 14
+    (merge 7 7
+    (result ⟨106960759190068,95140202938368,112506653520436,101757975789568⟩ (by decide +kernel))
+    (result ⟨95575924589201,83329596158961,98921177639910,88517645613401⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨110956866694944,103709168538572,118473225971472,111698854020915⟩ (by decide +kernel))
+    (result ⟨125850628999615,129994884212954,132853979090755,136335984060756⟩ (by decide +kernel))))
+    (merge 14 13
+    (merge 7 7
+    (result ⟨100211022273285,106837294958130,92813404333101,100674747815708⟩ (by decide +kernel))
+    (result ⟨62204242076501,72426090911541,58185626519324,67873108715993⟩ (by decide +kernel)))
+    (merge 7 6
+    (result ⟨42537054993020,52637231412279,41055604472071,51510866821488⟩ (by decide +kernel))
+    (result ⟨30551766427281,38491029307329,29891032210391,37752294629423⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b2x2y14 : check tested 3 ⟨2,2,14⟩ = true :=
+  tile _ 42 _ (by decide) (by decide) (by decide)
+    (merge 21 21
+    (merge 7 14
+    (result ⟨77742129283072,92926299954832,90401948041216,111462313582224⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨112181868983500,118398164928399,130342237426170,134951612386546⟩ (by decide +kernel))
+    (result ⟨115753227339100,130805213375980,120127073853522,139548966171615⟩ (by decide +kernel))))
+    (merge 7 14
+    (result ⟨66576962238655,83695416517956,57645540605489,77470115985628⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨27942979638281,43370424038618,24035624931328,38270049702713⟩ (by decide +kernel))
+    (result ⟨14648590798013,28704752587404,15066663471843,27814381603760⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x4y30 : check tested 2 ⟨3,4,30⟩ = true :=
+  tile _ 16 _ (by decide) (by decide) (by decide)
+    (merge 7 9
+    (result ⟨119966708307529,127630595118786,127412373752810,135276820400287⟩ (by decide +kernel))
+    (merge 7 2
+    (result ⟨53240816802261,60540889037867,49689586234478,57581514354097⟩ (by decide +kernel))
+    (result ⟨4727053738024,6531496230396,4640826149107,6557941553410⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x4y31 : check tested 2 ⟨3,4,31⟩ = true :=
+  tile _ 17 _ (by decide) (by decide) (by decide)
+    (merge 7 10
+    (result ⟨126713233482491,134658314456118,134196781118554,142432672891200⟩ (by decide +kernel))
+    (merge 7 3
+    (result ⟨58790435050022,65533083182015,53855932185409,61509933331193⟩ (by decide +kernel))
+    (result ⟨7400979915800,9911183193571,7160611732225,9807353347814⟩ (by decide +kernel))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x5y30 : check tested 2 ⟨3,5,30⟩ = true :=
+  tile _ 30 _ (by decide) (by decide) (by decide)
+    (merge 14 16
+    (merge 7 7
+    (result ⟨105623406936257,112848344470233,114054138286868,122246534190833⟩ (by decide +kernel))
+    (result ⟨136707094073150,140454923699685,141297135732505,146097509441954⟩ (by decide +kernel)))
+    (merge 7 9
+    (result ⟨69207856278781,76049399142356,63185539595319,71253140881752⟩ (by decide +kernel))
+    (merge 7 2
+    (result ⟨26050598528463,33786830815037,25490359870223,32692214265193⟩ (by decide +kernel))
+    (result ⟨5392387279385,7590042089318,5421577278735,7514001907835⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x5y31 : check tested 2 ⟨3,5,31⟩ = true :=
+  tile _ 33 _ (by decide) (by decide) (by decide)
+    (merge 14 19
+    (merge 7 7
+    (result ⟨112357159504341,118733144981464,119976866339216,127446934456321⟩ (by decide +kernel))
+    (result ⟨145793728961008,148000402086525,149165680631686,152187779001358⟩ (by decide +kernel)))
+    (merge 7 12
+    (result ⟨81421113188794,88424226354415,74966826168863,82480350992756⟩ (by decide +kernel))
+    (merge 7 5
+    (result ⟨31212589918533,38165416697007,29283871264455,36521766570899⟩ (by decide +kernel))
+    (result ⟨14291811479759,19439566178801,13958070205236,19192551055628⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x6y28 : check tested 2 ⟨3,6,28⟩ = true :=
+  tile _ 41 _ (by decide) (by decide) (by decide)
+    (merge 21 20
+    (merge 7 14
+    (result ⟨98899679866408,101022802416400,105009117457960,108190155346704⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨115164960168194,105255516146766,122766834886334,113719205605570⟩ (by decide +kernel))
+    (result ⟨126386077992474,133516656581688,130786933396505,139526335507324⟩ (by decide +kernel))))
+    (merge 7 13
+    (result ⟨79165847687182,85866896304401,73137156179117,80501426676600⟩ (by decide +kernel))
+    (merge 7 6
+    (result ⟨39717663082805,48789692330006,37560844872579,46396342340387⟩ (by decide +kernel))
+    (result ⟨24005006774198,31065793926042,23460568846020,30717093038454⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b3x6y29 : check tested 2 ⟨3,6,29⟩ = true :=
+  tile _ 67 _ (by decide) (by decide) (by decide)
+    (merge 35 32
+    (merge 14 21
+    (merge 7 7
+    (result ⟨91431201017104,108317257910737,98165628374288,117448550943185⟩ (by decide +kernel))
+    (result ⟨116732350635796,104252139684700,122048093576404,109661356616392⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨120992896013217,111058665381410,128462563323560,120722023543376⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨131267694899145,136781379218772,138294182328617,145139561919164⟩ (by decide +kernel))
+    (result ⟨122915723507027,131038910613793,118699145487580,125902402336602⟩ (by decide +kernel)))))
+    (merge 14 18
+    (merge 7 7
+    (result ⟨78581495223757,84852153029283,71953857527870,78902699771385⟩ (by decide +kernel))
+    (result ⟨49584388385422,56746499031928,45789658805794,54339062391898⟩ (by decide +kernel)))
+    (merge 7 11
+    (result ⟨33926883338182,42990212201221,32943299677883,41891466627203⟩ (by decide +kernel))
+    (merge 7 4
+    (result ⟨27904053973958,35953222687342,26944223921987,35114568026689⟩ (by decide +kernel))
+    (result ⟨14182221914016,18907326726956,13877218426301,18499496816948⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 11000000 in
+theorem b3x7y28 : check tested 2 ⟨3,7,28⟩ = true :=
+  tile _ 110 _ (by decide) (by decide) (by decide)
+    (merge 56 54
+    (merge 28 28
+    (merge 14 14
+    (merge 7 7
+    (result ⟨113230231670416,109920561135616,120095100046992,117046146760704⟩ (by decide +kernel))
+    (result ⟨110810416608817,92641639268352,115115146884657,98977873657856⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨102310033928105,86919132217344,104902739161001,91630962999296⟩ (by decide +kernel))
+    (result ⟨95835593032430,87883461115946,100878600707801,93794359442273⟩ (by decide +kernel))))
+    (merge 14 14
+    (merge 7 7
+    (result ⟨107273253443021,100788571226931,115437492776895,108617315235779⟩ (by decide +kernel))
+    (result ⟨125857603824441,120839067039793,134491458412565,128884571895549⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨130954338791959,136414484222848,139089524372714,143797723610949⟩ (by decide +kernel))
+    (result ⟨128719926735503,132103118520656,126744319545426,130833857709186⟩ (by decide +kernel)))))
+    (merge 28 26
+    (merge 14 14
+    (merge 7 7
+    (result ⟨101261269050701,110159007467095,96365180841146,104016947986361⟩ (by decide +kernel))
+    (result ⟨80272355838374,87108886995045,74424760510226,80082751579952⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨63985303281403,70700181803581,57182372757329,67606909590851⟩ (by decide +kernel))
+    (result ⟨50284492297404,61040721643309,48200178863298,59033225528342⟩ (by decide +kernel))))
+    (merge 14 12
+    (merge 7 7
+    (result ⟨42246587325080,52447320864451,40803382652611,51213441209643⟩ (by decide +kernel))
+    (result ⟨37895935343843,47324019817464,36495601581907,46386999907659⟩ (by decide +kernel)))
+    (merge 7 5
+    (result ⟨34473926711541,43862150890789,33705266250074,43097336415328⟩ (by decide +kernel))
+    (result ⟨23726864120826,30080301849469,23249105277019,29508821594988⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b4x14y58 : check tested 1 ⟨4,14,58⟩ = true :=
+  tile _ 56 _ (by decide) (by decide) (by decide)
+    (merge 28 28
+    (merge 14 14
+    (merge 7 7
+    (result ⟨109265602515728,106482978070816,112320310137616,110030568562976⟩ (by decide +kernel))
+    (result ⟨102460383546566,97556684199419,104961710870743,100689912536516⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨124530594285764,121579841266245,128712223759609,125691844303174⟩ (by decide +kernel))
+    (result ⟨137166746025864,139907815182303,137864012882270,140773796041878⟩ (by decide +kernel))))
+    (merge 14 14
+    (merge 7 7
+    (result ⟨89453208262182,93694463979536,86778664214891,90645210929433⟩ (by decide +kernel))
+    (result ⟨56305085588286,60061162224008,53954118474735,58390543728811⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨40934354716488,45885067197563,40346121079530,45312128098520⟩ (by decide +kernel))
+    (result ⟨34387610895697,38897973183386,33912656130826,38494736401074⟩ (by decide +kernel)))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b4x14y59 : check tested 1 ⟨4,14,59⟩ = true :=
+  tile _ 72 _ (by decide) (by decide) (by decide)
+    (merge 35 37
+    (merge 14 21
+    (merge 7 7
+    (result ⟨110908421270148,112577387001408,113894680464004,116185914078784⟩ (by decide +kernel))
+    (result ⟨107410754380481,100254933347265,109354509215457,103167966194625⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨109454903738092,105636204520663,113336954416279,109446942802792⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨134786441374339,133142694549131,138691348361455,136960995095495⟩ (by decide +kernel))
+    (result ⟨139773204390942,141127284499343,139943856996816,141263289826124⟩ (by decide +kernel)))))
+    (merge 21 16
+    (merge 7 14
+    (result ⟨96123485884998,101045475309340,93348154121474,97579384427897⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨63947015731364,67124931176027,61203007871306,64778534969305⟩ (by decide +kernel))
+    (result ⟨48133773282598,52715957662060,46846810755621,51930185140432⟩ (by decide +kernel))))
+    (merge 7 9
+    (result ⟨38658103026398,43507599613650,38151388747999,42954857252209⟩ (by decide +kernel))
+    (merge 7 2
+    (result ⟨33995416603198,38376365448760,33539372315134,37996080218211⟩ (by decide +kernel))
+    (result ⟨9201553876040,10435774531855,9107332147621,10331423513009⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+theorem b4x15y58 : check tested 1 ⟨4,15,58⟩ = true :=
+  tile _ 68 _ (by decide) (by decide) (by decide)
+    (merge 35 33
+    (merge 14 21
+    (merge 7 7
+    (result ⟨115036340332498,102143499436032,117348751239122,105205974695936⟩ (by decide +kernel))
+    (result ⟨96682229742260,91630962999296,99152400923316,94046156488704⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨105220994972096,101868420413651,109126092120317,105615160807430⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨135005024982783,132685790395481,138570183298200,136169176972042⟩ (by decide +kernel))
+    (result ⟨133549063306762,135324639698070,132740368038260,134439733555962⟩ (by decide +kernel)))))
+    (merge 14 19
+    (merge 7 7
+    (result ⟨91276877599737,95487576632916,88509968823666,92371186711234⟩ (by decide +kernel))
+    (result ⟨62343749295312,66136138395267,59762003186257,64044670718101⟩ (by decide +kernel)))
+    (merge 7 12
+    (result ⟨49515534011202,54902623656903,48540551369712,54192502654257⟩ (by decide +kernel))
+    (merge 7 5
+    (result ⟨41149564416027,46054216202594,40612841823399,45604743492543⟩ (by decide +kernel))
+    (result ⟨26773263797013,30085670961331,26512063094058,29806955225634⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+theorem b4x15y59 : check tested 1 ⟨4,15,59⟩ = true :=
+  tile _ 87 _ (by decide) (by decide) (by decide)
+    (merge 42 45
+    (merge 21 21
+    (merge 7 14
+    (result ⟨120951127163280,108056490803200,123492506124688,111214621360128⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨101154860513172,94046156488704,103512138545044,96500868710400⟩ (by decide +kernel))
+    (result ⟨98843701015308,95137572670754,101950352478489,98119163573417⟩ (by decide +kernel))))
+    (merge 7 14
+    (result ⟨115106321322770,111743672005164,119349355269503,115861465152887⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨139009589142489,136606340322658,142597484778132,140110419310177⟩ (by decide +kernel))
+    (result ⟨139997301840762,140213104908684,139713682189890,140118976202289⟩ (by decide +kernel)))))
+    (merge 21 24
+    (merge 7 14
+    (result ⟨104646774450569,109298662825128,101842421409506,106211602197754⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨74734698729265,78468334348289,72103349280093,76033643775887⟩ (by decide +kernel))
+    (result ⟨57025207207456,61147445212890,55342849915660,59293151350187⟩ (by decide +kernel))))
+    (merge 14 10
+    (merge 7 7
+    (result ⟨49207542864120,54192126380786,48007868375939,53633162684667⟩ (by decide +kernel))
+    (result ⟨41869223005040,46898485335265,41317909336207,46317397969916⟩ (by decide +kernel)))
+    (merge 7 3
+    (result ⟨38101059431569,42699728224957,37585386146175,42288469653526⟩ (by decide +kernel))
+    (result ⟨15539064494578,17460250790911,15382373832733,17293055997140⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 11000000 in
+theorem b3x6y30 : check tested 2 ⟨3,6,30⟩ = true :=
+  tile _ 101 _ (by decide) (by decide) (by decide)
+    (merge 49 52
+    (merge 21 28
+    (merge 7 14
+    (result ⟨87915027759104,109296384040818,94450994905088,119198234632050⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨124904933338688,120202500324924,131567652396864,127026434276924⟩ (by decide +kernel))
+    (result ⟨118791604957461,105959101289552,124285135075517,112729130277456⟩ (by decide +kernel))))
+    (merge 14 14
+    (merge 7 7
+    (result ⟨124835716167954,113575533698831,131760234099814,122785042521005⟩ (by decide +kernel))
+    (result ⟨134246062638977,132306506954506,140053695137740,138963941328581⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨138889596065110,145261642691061,148328904345253,153917607837735⟩ (by decide +kernel))
+    (result ⟨129170423297653,137331182139261,121513530569534,128352213002748⟩ (by decide +kernel)))))
+    (merge 28 24
+    (merge 14 14
+    (merge 7 7
+    (result ⟨89765845599638,98807699890366,84298919872236,92300643387250⟩ (by decide +kernel))
+    (result ⟨66590892360968,72765876233528,61258356064026,67569728657079⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨50666116540380,54967571277293,44450053572970,51650824872808⟩ (by decide +kernel))
+    (result ⟨37866769654163,46735432580481,35955670042687,46146610886604⟩ (by decide +kernel))))
+    (merge 14 10
+    (merge 7 7
+    (result ⟨31095838948176,39747550860030,30296552110480,39175205386291⟩ (by decide +kernel))
+    (result ⟨27216106338093,35266237773017,26638132384458,34553884206911⟩ (by decide +kernel)))
+    (merge 7 3
+    (result ⟨25011395410873,33099303761965,25113266309498,32861379704443⟩ (by decide +kernel))
+    (result ⟨9773892138850,13319933386005,9965255554579,13034798871152⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 18000000 in
+theorem b3x6y31 : check tested 2 ⟨3,6,31⟩ = true :=
+  tile _ 171 _ (by decide) (by decide) (by decide)
+    (merge 84 87
+    (merge 42 42
+    (merge 21 21
+    (merge 7 14
+    (result ⟨89312334970880,96471570474097,95930107822080,104655381341297⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨109866974707712,141686569038913,117151541231616,153373777540161⟩ (by decide +kernel))
+    (result ⟨135947668041567,125497107932583,142194492225440,131614367722984⟩ (by decide +kernel))))
+    (merge 7 14
+    (result ⟨129811587667974,113168802169722,134676933326544,119442695979152⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨121564280432995,112468120062017,127884560992934,120718521270434⟩ (by decide +kernel))
+    (result ⟨130213107593808,115617612572263,136397924284598,124031970524283⟩ (by decide +kernel)))))
+    (merge 21 21
+    (merge 7 14
+    (result ⟨135538159410607,127188949120965,142951650802346,135431594093974⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨135394749337648,138899512034911,141520637131712,144586363447183⟩ (by decide +kernel))
+    (result ⟨142758935207095,143623185081594,149351402088517,149823621381468⟩ (by decide +kernel))))
+    (merge 7 14
+    (result ⟨151290194378062,156524266785443,154001227372191,156954057603218⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨134267949340044,142772911471436,123714786298215,130688502892192⟩ (by decide +kernel))
+    (result ⟨104584604132060,113426329781950,97631213544444,106742833877649⟩ (by decide +kernel))))))
+    (merge 42 45
+    (merge 21 21
+    (merge 7 14
+    (result ⟨86140068735305,95251521581677,81209967819641,88818712241703⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨71700293143208,78974799767538,66486945093133,73654003159727⟩ (by decide +kernel))
+    (result ⟨59259735322271,65020321589913,54160710754133,61552886927992⟩ (by decide +kernel))))
+    (merge 7 14
+    (result ⟨49403069531984,54419955154261,44272971152635,51143738090646⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨40811995945101,48661422441791,38793784170459,45759541235155⟩ (by decide +kernel))
+    (result ⟨37768136139731,44405889405553,34050675037742,41788055205648⟩ (by decide +kernel)))))
+    (merge 21 24
+    (merge 7 14
+    (result ⟨35008638304991,41745997851938,31878919689104,40670785541827⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨29635000213487,38412485725162,29515966965594,39173396742387⟩ (by decide +kernel))
+    (result ⟨27211267458508,35374223086222,27576108880608,35384368842131⟩ (by decide +kernel))))
+    (merge 14 10
+    (merge 7 7
+    (result ⟨25681619966924,34164878226604,25595130483774,32923669517530⟩ (by decide +kernel))
+    (result ⟨25192165238062,33167478811012,24573017553623,31923481544182⟩ (by decide +kernel)))
+    (merge 7 3
+    (result ⟨22828724852580,31319221825850,22576575404831,31199588737515⟩ (by decide +kernel))
+    (result ⟨9397539976898,12750273165106,9446133016448,12764052908952⟩ (by decide +kernel)))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 10000000 in
+theorem b4x14y60 : check tested 1 ⟨4,14,60⟩ = true :=
+  tile _ 99 _ (by decide) (by decide) (by decide)
+    (merge 49 50
+    (merge 21 28
+    (merge 7 14
+    (result ⟨107412033382656,120431901870656,110791201597696,124932915366464⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨116964161183861,105466114067653,119086418960501,108480942206149⟩ (by decide +kernel))
+    (result ⟨105752631906202,100607890405519,108142952129467,103344221797199⟩ (by decide +kernel))))
+    (merge 14 14
+    (merge 7 7
+    (result ⟨113687784907014,109779304778966,117816290001630,113824306070587⟩ (by decide +kernel))
+    (result ⟨132691015366743,130574023014785,136897266215535,134578424647288⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨146795704590572,145634478106858,149311234905529,147991082368663⟩ (by decide +kernel))
+    (result ⟨129292086935602,132455492848315,126538611367883,129930926964300⟩ (by decide +kernel)))))
+    (merge 28 22
+    (merge 14 14
+    (merge 7 7
+    (result ⟨94004256281120,98881501774481,91408831769025,95422943294861⟩ (by decide +kernel))
+    (result ⟨69191943295251,72265448942338,66323518864463,69937184665188⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨52421616904216,56206542761344,50817056516933,54488786976534⟩ (by decide +kernel))
+    (result ⟨45685473287851,49949364035408,44241546030112,49307106590034⟩ (by decide +kernel))))
+    (merge 14 8
+    (merge 7 7
+    (result ⟨38502796441569,43343325651571,38117122055824,42935753678045⟩ (by decide +kernel))
+    (result ⟨34519967074851,39002809930167,34140630181272,38538486511853⟩ (by decide +kernel)))
+    (merge 7 1
+    (result ⟨32301340701148,36543525494320,31952508777134,36293459123764⟩ (by decide +kernel))
+    (result ⟨4394748274513,5049233082681,4346575686066,4997303069594⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 11000000 in
+theorem b4x14y61 : check tested 1 ⟨4,14,61⟩ = true :=
+  tile _ 110 _ (by decide) (by decide) (by decide)
+    (merge 56 54
+    (merge 28 28
+    (merge 14 14
+    (merge 7 7
+    (result ⟨111307958701712,121377477437341,114747061833360,125860452673437⟩ (by decide +kernel))
+    (result ⟨121836043048497,109615514774440,124146688636465,112760352377768⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨109753839944306,103742997913955,111881146275405,106295024497982⟩ (by decide +kernel))
+    (result ⟨111715403426588,107648767218765,115623620128771,111424930538099⟩ (by decide +kernel))))
+    (merge 14 14
+    (merge 7 7
+    (result ⟨128190642006863,124596927542013,132620715179226,128798077172409⟩ (by decide +kernel))
+    (result ⟨142377080640390,142816801784240,145673737841552,146018596091450⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨149428529377458,147626812876732,148184565021948,146275354893973⟩ (by decide +kernel))
+    (result ⟨114568243435559,119237560698802,111425741248111,115799986640080⟩ (by decide +kernel)))))
+    (merge 28 26
+    (merge 14 14
+    (merge 7 7
+    (result ⟨86860003832499,90912759440384,84133383859939,87905123416674⟩ (by decide +kernel))
+    (result ⟨65148014612721,68534303038491,62546825315103,66592959362623⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨50836065260775,54680269431996,49460824278741,53159520506586⟩ (by decide +kernel))
+    (result ⟨45299054825496,49558570666322,43763117576362,48102972836239⟩ (by decide +kernel))))
+    (merge 14 12
+    (merge 7 7
+    (result ⟨39805950768717,44240296927198,38990272550795,44122587631412⟩ (by decide +kernel))
+    (result ⟨35125018609513,39602704817542,34774590299361,39240959282971⟩ (by decide +kernel)))
+    (merge 7 5
+    (result ⟨32789134343494,36974910370586,32380015160230,36631098418813⟩ (by decide +kernel))
+    (result ⟨22148331013758,25379495878188,21970280491311,25152995969646⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 11000000 in
+theorem b4x15y60 : check tested 1 ⟨4,15,60⟩ = true :=
+  tile _ 108 _ (by decide) (by decide) (by decide)
+    (merge 56 52
+    (merge 28 28
+    (merge 14 14
+    (merge 7 7
+    (result ⟨126982847807513,112722758860800,129725587038233,116079997222912⟩ (by decide +kernel))
+    (result ⟨106294908593350,96500868710400,108532346610886,98995099664384⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨101081229380738,96500868710400,103625402207362,98995099664384⟩ (by decide +kernel))
+    (result ⟨104792559422114,101173031495652,108563850642351,104795035617811⟩ (by decide +kernel))))
+    (merge 14 14
+    (merge 7 7
+    (result ⟨121776542961360,118401964453465,126150381843543,122639602990672⟩ (by decide +kernel))
+    (result ⟨140850954592108,139264748494628,144242153463876,142569266861644⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨146317832259040,143228353153142,145722395270887,142555914036807⟩ (by decide +kernel))
+    (result ⟨117893554819239,122827623239842,114580497314748,119644416425210⟩ (by decide +kernel)))))
+    (merge 28 24
+    (merge 14 14
+    (merge 7 7
+    (result ⟨89932255532195,94454795655196,87309152999460,91381434955827⟩ (by decide +kernel))
+    (result ⟨67853975972854,71716202561875,65440301951575,69623024372833⟩ (by decide +kernel)))
+    (merge 7 7
+    (result ⟨54979530986984,59137323337482,53406120059141,57481996956592⟩ (by decide +kernel))
+    (result ⟨49817843722663,54643895066129,48468899923622,53308633992483⟩ (by decide +kernel))))
+    (merge 14 10
+    (merge 7 7
+    (result ⟨43729131741237,48661353789194,42974240223992,48482918579298⟩ (by decide +kernel))
+    (result ⟨39291728395600,44103701470041,38820060487500,43599361455476⟩ (by decide +kernel)))
+    (merge 7 3
+    (result ⟨36979656082211,41453663691311,36461260790913,41072245491039⟩ (by decide +kernel))
+    (result ⟨15280978051878,17142288183607,15125263223410,16976032852497⟩ (by decide +kernel))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 14000000 in
+theorem b4x15y61 : check tested 1 ⟨4,15,61⟩ = true :=
+  tile _ 140 _ (by decide) (by decide) (by decide)
+    (merge 70 70
+    (merge 35 35
+    (merge 14 21
+    (merge 7 7
+    (result ⟨131675868018985,120671757664256,134815496034601,124277781168128⟩ (by decide +kernel))
+    (result ⟨113888339081388,98995099664384,115828316862636,101528849350656⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨105340001200095,98995099664384,107938489329631,101528849350656⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨103145776898422,99008320267350,105643981228306,101455806319602⟩ (by decide +kernel))
+    (result ⟨107643241179485,103887162924517,111624152270318,107692044437525⟩ (by decide +kernel)))))
+    (merge 14 21
+    (merge 7 7
+    (result ⟨120713507140962,117271339018128,125002956734684,121437923703087⟩ (by decide +kernel))
+    (result ⟨136330367616554,133600170050623,140773028490117,137938304571202⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨146488864313411,143734352505644,148026156383600,145187370638277⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨145547773135075,142500720343179,143015585027128,140312938143524⟩ (by decide +kernel))
+    (result ⟨119449310751659,124659190340427,116263033010914,121434269069170⟩ (by decide +kernel))))))
+    (merge 35 35
+    (merge 14 21
+    (merge 7 7
+    (result ⟨96923889732231,101610222372609,94555148762489,98275983328949⟩ (by decide +kernel))
+    (result ⟨77709901605428,81611304954767,74825126173404,79494570558181⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨62621037075490,66729097301572,60681015562506,64744828392196⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨53447067055213,57610232761748,52039475838695,56211655124733⟩ (by decide +kernel))
+    (result ⟨49705860523456,54453543053961,48390881706466,52967086324543⟩ (by decide +kernel)))))
+    (merge 14 21
+    (merge 7 7
+    (result ⟨45884333945473,50827491389947,45090359481337,49983856649854⟩ (by decide +kernel))
+    (result ⟨42132979266465,46383701440276,41012517625555,45885881835646⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨38529765398785,43296426576705,38176262352520,43190665189801⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨36707291197684,41218834537644,36249072440501,40747996151298⟩ (by decide +kernel))
+    (result ⟨35439168892433,39688524783907,35032868719036,39455165174772⟩ (by decide +kernel)))))))
+    (by decide)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 14000000 in
+theorem b4x14y62 : check tested 1 ⟨4,14,62⟩ = true :=
+  tile _ 137 _ (by decide) (by decide) (by decide)
+    (merge 70 67
+    (merge 35 35
+    (merge 14 21
+    (merge 7 7
+    (result ⟨107256310883216,126456822490313,110852498891664,131352452859081⟩ (by decide +kernel))
+    (result ⟨131394935581420,114950759244132,133923080178412,118081461977444⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨116814132699570,108353666204173,118564683386521,110996530693868⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨110100322849975,105626936438226,113007480254574,108382222564346⟩ (by decide +kernel))
+    (result ⟨117050156964818,112890596612838,121237041948594,116973671347580⟩ (by decide +kernel)))))
+    (merge 14 21
+    (merge 7 7
+    (result ⟨130563492162820,126758479811222,135137723997974,131175650296911⟩ (by decide +kernel))
+    (result ⟨141880632833006,142755105027048,145162645204887,145937973713293⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨151190124444656,148497417529732,153153124431156,150166977222583⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨138005676159067,138773867883497,132359602910864,133626536684830⟩ (by decide +kernel))
+    (result ⟨106450192857720,111543264687947,103869165125599,108124481979675⟩ (by decide +kernel))))))
+    (merge 35 32
+    (merge 14 21
+    (merge 7 7
+    (result ⟨85269171498385,89568558445446,82385076885317,86447876751119⟩ (by decide +kernel))
+    (result ⟨67412981487781,70862675557677,64698571013220,68886696819399⟩ (by decide +kernel)))
+    (merge 7 14
+    (result ⟨53742139849114,57533803605645,52120428227719,55949624436853⟩ (by decide +kernel))
+    (merge 7 7
+    (result ⟨46810708551191,51022966156271,45687397711754,49584854306537⟩ (by decide +kernel))
+    (result ⟨42970938205610,47261231932752,41640375513608,45972641639200⟩ (by decide +kernel)))))
+    (merge 14 18
+    (merge 7 7
+    (result ⟨39440729285120,43762388662051,38535188883888,43079442033669⟩ (by decide +kernel))
+    (result ⟨35652834869027,39867264471786,35008031786436,39928143666647⟩ (by decide +kernel)))
+    (merge 7 11
+    (result ⟨33101816331885,37374314018717,32794243011861,37096618538760⟩ (by decide +kernel))
+    (merge 7 4
+    (result ⟨31707922152523,35669376811440,31461514523291,35481875256283⟩ (by decide +kernel))
+    (result ⟨17202196978761,19902837913973,17305899470945,19702489127736⟩ (by decide +kernel)))))))
+    (by decide)
+
+end Radial1505.Wavefront.Quick

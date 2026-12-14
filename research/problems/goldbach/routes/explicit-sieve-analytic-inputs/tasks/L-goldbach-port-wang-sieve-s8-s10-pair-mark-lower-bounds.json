@@ -1,0 +1,18 @@
+{
+  "id": "L-goldbach-port-wang-sieve-s8-s10-pair-mark-lower-bounds",
+  "program": "foundation",
+  "source": "https://arxiv.org/abs/2612.04863",
+  "statement": "by\n  classical\n  exact\n    let defect : ℕ → ℝ := fun p =>\n        if p.Prime ∧ 2 < p then 1 / ((p : ℝ) - 1) ^ 2 else 0\n    let universal : ℝ := ∏' p : ℕ, (1 - defect p)\n    let divisors : ℕ → ℝ := fun N =>\n      ∏ p ∈ N.primeFactors.filter (2 < ·), ((p : ℝ) - 1) / ((p : ℝ) - 2)\n    let H : ℕ → ℝ := fun N =>\n      universal * divisors N * (N : ℝ) / Real.log (N : ℝ) ^ 2\n    let primeInputs : ℕ → Finset ℕ := fun N =>\n      (Finset.range N).filter (fun p => p.Prime ∧ ¬ p ∣ N)\n    let allowed : ℕ → Finset ℕ := fun N =>\n      (Finset.range (N + 1)).filter (fun q => q.Prime ∧ 2 < q ∧ ¬ q ∣ N)\n    let hasSurvived : ℕ → ℕ → Prop := fun N m =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ (9 / 100 : ℝ) → ¬ q ∣ m\n    let interval : ℕ → ℕ → ℝ → ℝ → Finset ℕ := fun N m a b =>\n      m.primeFactors.filter (fun q => (N : ℝ) ^ a ≤ (q : ℝ) ∧ (q : ℝ) < (N : ℝ) ^ b)\n    let survivedAt : ℕ → ℕ → ℝ → Prop := fun N m t =>\n      ∀ q ∈ allowed N, (q : ℝ) < (N : ℝ) ^ t → ¬ q ∣ m\n    let normalized := fun (weight : ℕ → ℕ → ℝ) (N : ℕ) =>\n      (∑ p ∈ Finset.range N, (@ite ℝ (p ∈ primeInputs N ∧ hasSurvived N (N - p))\n        (@instDecidableAnd _ _ (Finset.decidableMem p (primeInputs N))\n          (Classical.propDecidable (hasSurvived N (N - p))))\n        (weight N (N - p)) 0)) / H N\n    let lower := fun (a : ℝ) (f : ℕ → ℝ) =>\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N → a - ε ≤ f N\n    let upper := fun (a : ℝ) (f : ℕ → ℝ) =>\n      ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N ≥ N₀, Even N → f N ≤ a + ε\n    show Prop from\n      let A := fun N m : ℕ => interval N m (9 / 100) (31 / 200)\n      let B := fun N m : ℕ => interval N m (31 / 200) (25 / 128)\n      let C := fun N m : ℕ => interval N m (25 / 128) (29 / 125)\n      (lower (872214265541087 / 500000000000000 + 1103947732167 / 62500000000000)\n        (normalized fun N m => (((A N m).powersetCard 2).card : ℝ))) ∧\n      (lower (1382621979308897 / 1000000000000000 + 5986965065431 / 1000000000000000)\n        (normalized fun N m => (((B N m) ×ˢ (A N m)).card : ℝ))) ∧\n      (lower (178112306973303 / 250000000000000)\n        (normalized fun N m => (((C N m) ×ˢ (A N m)).card : ℝ)))",
+  "depends_on": [],
+  "imports": [],
+  "plain_statement": {
+    "zh": "Wang 符号筛 S8–S10 的三个素数对标记下界",
+    "en": "Wang signed-sieve S8–S10 lower bounds for prime-pair marks"
+  },
+  "brief": {
+    "zh": "固定上游前提 https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L268-L270 。同为 A 区间时使用无序双元素子集，两个不同区间按原顺序使用笛卡尔积。保留 S8 与 S9 的精确额外增益，分别验收三个原始下界。 这是待证的解析输入。保留计数对象、最终偶数范围和原归一化，不接受额外假设。用 Lean 4.36.0、固定 Mathlib 和 #print axioms 验收，禁止占位及新公理。",
+    "en": "Fixed upstream premise https://github.com/WestriverOfJLU/goldbach-1745928/blob/70e18424dccaf9bf10046fb1056d89d5220acc25/Goldbach1745928/RoughSquareRemoval.lean#L268-L270. Use unordered two-element subsets within band A. Use the original Cartesian products for the two cross-band counts. Keep the explicit improvements in the S8 and S9 lower endpoints, proving each of the three separate eventual lower bounds. This is an outstanding analytic input. Preserve the count, the eventual even domain and the normalization. Submit a proof or separately marked formal refutation with Lean 4.36.0, locked Mathlib and #print axioms."
+  },
+  "parallel": true,
+  "role": "lemma"
+}

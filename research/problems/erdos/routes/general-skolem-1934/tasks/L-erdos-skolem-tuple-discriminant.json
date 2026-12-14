@@ -1,0 +1,25 @@
+{
+  "id": "L-erdos-skolem-tuple-discriminant",
+  "statement": "by\n  classical\n  exact\n    ∀ (K : Type) [Field K] [NumberField K],\n    ∀ (k D : ℕ), 1 ≤ k → Module.finrank ℚ K ≤ D →\n    ∀ (x : Fin k → K) (R : ℝ), 1 ≤ R → (∀ i, IsIntegral ℤ (x i)) →\n    Function.Injective (fun σ : K →ₐ[ℚ] ℂ => fun i => σ (x i)) →\n    (∀ (σ : K →ₐ[ℚ] ℂ) i, ‖σ (x i)‖ ≤ R) →\n    Real.log |(NumberField.discr K : ℝ)| / (Module.finrank ℚ K : ℝ) ≤\n      ((D : ℝ)-1) * Real.log (2 * k * (D : ℝ)^2 * R)",
+  "plain_statement": {
+    "zh": "次数至多 D 的数域有 k 个整元共同区分嵌入且共轭模至多 $R≥1$ 时，归一化对数判别式至多 $(D-1)\\log(2kD^2 R)$，其中 k 为正。",
+    "en": "Given k positive, k integral elements jointly separating embeddings with conjugates bounded by $R≥1$ in degree at most D give normalized log discriminant at most $(D-1)\\log(2kD^2 R)$."
+  },
+  "brief": {
+    "zh": "原稿取全部根和 $D=k!$。建议按实际次数枚举嵌入，用格点题得整线性组合，三角界给出共轭模上界。应用幂基题，取对数除实际次数后再放大为 D。允许根重复。 §7.1 p.7 · $h=H/[K:ℚ]$ · 手稿式 (16) 前的输入界。H 为 Lean 对数高度。 先读论文和中文稿。核对受信导入，保留冻结声明，不增设假设，缺口另报，依 CONTRIBUTING.md 本地验证提交。\nL-erdos-skolem-grid-separator, L-erdos-skolem-power-discriminant → L-erdos-skolem-tuple-discriminant → L-erdos-skolem-active-index\nAnon. · Effective Skolem–Mahler–Lech, polynomial time in fixed order, and positivity for recurrences with simple dominant terms\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.tex#L484-L496\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/MANUSCRIPT.md#L411-L427\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.pdf#page=7\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.tex#L483-L515\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability\nhttps://github.com/OurGoldbachProofs/anon-manuscript/commit/74aa54e0574d09584e7b81efaf9a17de48e987e7\nMathlib · NumberField.discr_ne_zero\nlean/Conjectures/Erdos/SkolemTupleDiscriminant.lean\nimport Mathlib\ntheorem Conjectures.Erdos.SkolemTupleDiscriminant : (\nby\n  classical\n  exact\n    ∀ (K : Type) [Field K] [NumberField K],\n    ∀ (k D : ℕ), 1 ≤ k → Module.finrank ℚ K ≤ D →\n    ∀ (x : Fin k → K) (R : ℝ), 1 ≤ R → (∀ i, IsIntegral ℤ (x i)) →\n    Function.Injective (fun σ : K →ₐ[ℚ] ℂ => fun i => σ (x i)) →\n    (∀ (σ : K →ₐ[ℚ] ℂ) i, ‖σ (x i)‖ ≤ R) →\n    Real.log |(NumberField.discr K : ℝ)| / (Module.finrank ℚ K : ℝ) ≤\n      ((D : ℝ)-1) * Real.log (2 * k * (D : ℝ)^2 * R)\n)",
+    "en": "The paper uses all roots and $D=k!$. Enumerate embeddings by actual degree. Apply the grid lemma to get an integral combination and triangle-bound its images. Apply the power bound and divide the logarithm by actual degree before enlarging to D. Repeated roots are allowed. §7.1 p.7 · $h=H/[K:ℚ]$ · Input bounds before (16) in the notes. H denotes Lean log height. Read the paper and notes. Check trusted imports. Preserve the signature without extra hypotheses. Report gaps and validate per CONTRIBUTING.md.\nL-erdos-skolem-grid-separator, L-erdos-skolem-power-discriminant → L-erdos-skolem-tuple-discriminant → L-erdos-skolem-active-index\nAnon. · Effective Skolem–Mahler–Lech, polynomial time in fixed order, and positivity for recurrences with simple dominant terms\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.tex#L484-L496\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/MANUSCRIPT.md#L411-L427\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.pdf#page=7\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.tex#L483-L515\nhttps://github.com/OurGoldbachProofs/general-skolem-decidability\nhttps://github.com/OurGoldbachProofs/anon-manuscript/commit/74aa54e0574d09584e7b81efaf9a17de48e987e7\nMathlib · NumberField.discr_ne_zero\nlean/Conjectures/Erdos/SkolemTupleDiscriminant.lean\nimport Mathlib\ntheorem Conjectures.Erdos.SkolemTupleDiscriminant : (\nby\n  classical\n  exact\n    ∀ (K : Type) [Field K] [NumberField K],\n    ∀ (k D : ℕ), 1 ≤ k → Module.finrank ℚ K ≤ D →\n    ∀ (x : Fin k → K) (R : ℝ), 1 ≤ R → (∀ i, IsIntegral ℤ (x i)) →\n    Function.Injective (fun σ : K →ₐ[ℚ] ℂ => fun i => σ (x i)) →\n    (∀ (σ : K →ₐ[ℚ] ℂ) i, ‖σ (x i)‖ ≤ R) →\n    Real.log |(NumberField.discr K : ℝ)| / (Module.finrank ℚ K : ℝ) ≤\n      ((D : ℝ)-1) * Real.log (2 * k * (D : ℝ)^2 * R)\n)"
+  },
+  "depends_on": [
+    "L-erdos-skolem-grid-separator",
+    "L-erdos-skolem-power-discriminant"
+  ],
+  "imports": [
+    "Conjectures.Erdos.SkolemGridSeparator",
+    "Conjectures.Erdos.SkolemPowerDiscriminant"
+  ],
+  "source": "https://github.com/OurGoldbachProofs/general-skolem-decidability/blob/cb108ea1bd05e5d0bc59a58413bf486182ff970c/paper/main.tex#L484-L496",
+  "role": "target",
+  "program": "foundation",
+  "parallel": true,
+  "points_base": 62
+}
