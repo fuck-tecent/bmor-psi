@@ -15712,17 +15712,84 @@ and nonnegative height/rank caps, but they do not currently turn the signed corr
 height contradiction.  The new phase targets precisely that missing bilinear statement.  In
 particular, no mask-only, root-average, or absolute-value replacement closes it.
 
+### 258.3.1 Precise interface in Lean
+
+The same file now formalizes the raw Type-II target itself:
+
+```lean
+truncatedMoebius U m := Σ d ∈ divisors m with U<d, (μ d : ℝ)
+
+rawTypeIIAt U N :=
+  Σ m < N+1, Σ n < N+1,
+    if U < m ∧ U < n ∧ 2*m*n < N then
+      truncatedMoebius U m * Λ n * Λ (N - m*n)
+    else 0
+
+rawTypeII N := rawTypeIIAt ⌊N^(1/5)⌋₊ N
+
+RawTypeIILittleO : Prop :=
+  ∀ ε > 0, ∃ N₀, ∀ N ≥ N₀, Even N → |rawTypeII N| ≤ ε * N.
+```
+
+The bilinear ATG interface is stated independently of any absolute-value majorant:
+
+```lean
+structure ATGBilinearHeightSystem where
+  Tensor : ℕ → Type
+  height : ∀ N, Tensor N → ℝ
+  signedPairing : ∀ N, Tensor N → ℝ
+  height_nonneg : ∀ N X, 0 ≤ height N X
+  signed_height_gain :
+    ∀ N X ε, 0 < ε →
+      (ε*N ≤ signedPairing N X ∨ signedPairing N X ≤ -ε*N) →
+      ε*N ≤ height N X
+```
+
+Here `signedPairing` is the real signed contraction of the weighted incidence tensor, not
+`K_N · Δ_N` and not a sum of absolute values.  The problem-specific interface then asks for a
+witness tensor whose **signed** pairing equals `rawTypeII N` and whose ATG height is bounded by
+an `o(N)` budget:
+
+```lean
+structure ATGTypeIIInterface where
+  system : ATGBilinearHeightSystem
+  witness : ∀ N, system.Tensor N
+  witness_pairing : ∀ N, Even N →
+    system.signedPairing N (witness N) = rawTypeII N
+  heightBudget : ℕ → ℝ
+  heightBudget_nonneg : ∀ N, 0 ≤ heightBudget N
+  witness_height_le : ∀ N, Even N →
+    system.height N (witness N) ≤ heightBudget N
+  heightBudget_littleO :
+    ∀ ε > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+      heightBudget N ≤ ε * N
+```
+
+The formal bridge closes unconditionally from the interface:
+
+```lean
+rawTypeII_of_atgInterface :
+  ATGTypeIIInterface → RawTypeIILittleO
+```
+
+Equivalently, the missing theorem is now precisely `ATGBilinearHeightSystem.signed_height_gain`
+together with the construction of a witness satisfying `witness_pairing` and the sublinear
+height budget.  This keeps the signed correlation at the center: at no point is it replaced by
+`K_N`, `Δ_N`, or an absolute channel sum.  The full file compiles with exit 0 and
+`rawTypeII_of_atgInterface` depends only on `[propext, Classical.choice, Quot.sound]`.
+
 ### 258.4 Next concrete subgoals
 
 1. Formalize the three-index incidence tensor and the separated `(m,n,z)` layout over `ZMod p`
-   (completed in §258.2.1, including the quotient-root contraction; the Teichmüller/adic lift
-   interface remains to be isolated for later use).
+   (completed in §258.2.1–§258.2.2, including the quotient-root contraction; the Teichmüller/adic
+   lift interface remains to be isolated for later use).
 2. State a precise bilinear ATG height/nonvanishing interface that would imply the raw Type-II
-   estimate, keeping signs rather than passing to `K_N · Δ_N`.
+   estimate, keeping signs rather than passing to `K_N · Δ_N` (completed in §258.3.1).
 3. Test candidate bilinear inequalities against the full-rank Vandermonde obstruction and the
    `K_N ~ N` scalar accounting recorded in M251–M254.
-4. Connect the resulting interface back to `T_II(N)` and the one-sided deep-minor formulation in
-   `lambda_weighted_analytic.lean`.
+4. Instantiate `ATGTypeIIInterface` with the weighted Frobenius/root tensor construction and prove
+   the `signed_height_gain` inequality; then connect the result to the one-sided deep-minor
+   formulation in `lambda_weighted_analytic.lean`.
 
 No production module, trusted import list, or platform catalogue was changed.
 

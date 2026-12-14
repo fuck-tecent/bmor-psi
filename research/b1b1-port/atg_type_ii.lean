@@ -475,6 +475,94 @@ theorem frobeniusComponentAt_not_pure {p : ℕ} (hp : p.Prime) (hp2 : 2 < p) :
   have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp htwo
   exact (Nat.not_dvd_of_pos_of_lt (by norm_num) hp2) hdvd
 
+
+/-! ## Raw Type-II target and the bilinear ATG height/nonvanishing interface -/
+
+/-- Truncated Möbius tail `Σ_{d | m, d > U} μ(d)` in `answer.md` and M251. -/
+noncomputable def truncatedMoebius (U m : ℕ) : ℝ :=
+  ∑ d ∈ m.divisors.filter (fun d => U < d), (ArithmeticFunction.moebius d : ℝ)
+
+/-- The raw Type-II sum at cutoff `U` and target `N`:
+`Σ_{m,n > U, mn < N/2} a_m Λ(n) Λ(N - mn)`. -/
+noncomputable def rawTypeIIAt (U N : ℕ) : ℝ :=
+  ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+    if U < m ∧ U < n ∧ 2 * (m * n) < N then
+      truncatedMoebius U m * ArithmeticFunction.vonMangoldt n *
+        ArithmeticFunction.vonMangoldt (N - m * n)
+    else 0
+
+/-- Raw Type-II sum with `answer.md` cutoff `U = floor(N^(1/5))`. -/
+noncomputable def rawTypeII (N : ℕ) : ℝ :=
+  rawTypeIIAt (⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊) N
+
+/-- The raw Type-II little-o estimate `T_II(N) = o(N)` along even targets. -/
+def RawTypeIILittleO : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+    |rawTypeII N| ≤ ε * (N : ℝ)
+
+/-- An abstract ATG height/nonvanishing system.  `signedPairing N X` is the
+real signed contraction of the weighted incidence tensor `X`; it is not an
+absolute-value majorant or a `K_N * Δ_N` bound.  `signed_height_gain` is the
+missing bilinear ATG theorem: either tail of the signed pairing at scale
+`ε * N` forces the ATG height of `X` to be at least `ε * N`. -/
+structure ATGBilinearHeightSystem where
+  Tensor : ℕ → Type
+  height : ∀ N : ℕ, Tensor N → ℝ
+  signedPairing : ∀ N : ℕ, Tensor N → ℝ
+  height_nonneg : ∀ N X, 0 ≤ height N X
+  signed_height_gain :
+    ∀ (N : ℕ) (X : Tensor N) (ε : ℝ), 0 < ε →
+      (ε * (N : ℝ) ≤ signedPairing N X ∨
+        signedPairing N X ≤ -(ε * (N : ℝ))) →
+      ε * (N : ℝ) ≤ height N X
+
+/-- A precise interface witnessing the raw Type-II estimate through the
+bilinear ATG height/nonvanishing system.  The witness tensor has signed
+pairing exactly equal to `rawTypeII N` (so signs are retained); its ATG height
+is bounded by a budget which is `o(N)`. -/
+structure ATGTypeIIInterface where
+  system : ATGBilinearHeightSystem
+  witness : ∀ N : ℕ, system.Tensor N
+  witness_pairing : ∀ N : ℕ, Even N →
+    system.signedPairing N (witness N) = rawTypeII N
+  heightBudget : ℕ → ℝ
+  heightBudget_nonneg : ∀ N : ℕ, 0 ≤ heightBudget N
+  witness_height_le : ∀ N : ℕ, Even N →
+    system.height N (witness N) ≤ heightBudget N
+  heightBudget_littleO :
+    ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      heightBudget N ≤ ε * (N : ℝ)
+
+/-- The bilinear ATG height/nonvanishing interface implies `T_II(N) = o(N)`. -/
+theorem rawTypeII_of_atgInterface (I : ATGTypeIIInterface) : RawTypeIILittleO := by
+  intro ε hε
+  obtain ⟨N₀, hbudget⟩ := I.heightBudget_littleO (ε / 2) (by positivity)
+  refine ⟨max N₀ 1, ?_⟩
+  intro N hN hEven
+  have hNpos : (0 : ℝ) < (N : ℝ) := by
+    have h1 : 1 ≤ N := le_trans (le_max_right N₀ 1) hN
+    exact_mod_cast (show 0 < N by omega)
+  by_contra hnot
+  have hge : ε * (N : ℝ) ≤ |rawTypeII N| := le_of_lt (lt_of_not_ge hnot)
+  have hpair := I.witness_pairing N hEven
+  have hgaincond :
+      ε * (N : ℝ) ≤ I.system.signedPairing N (I.witness N) ∨
+        I.system.signedPairing N (I.witness N) ≤ -(ε * (N : ℝ)) := by
+    rw [hpair]
+    rcases le_total 0 (rawTypeII N) with hpos | hneg
+    · left
+      rw [abs_of_nonneg hpos] at hge
+      exact hge
+    · right
+      rw [abs_of_nonpos hneg] at hge
+      linarith
+  have hgain := I.system.signed_height_gain N (I.witness N) ε hε hgaincond
+  have hupper := I.witness_height_le N hEven
+  have hsmall : I.heightBudget N ≤ (ε / 2) * (N : ℝ) :=
+    hbudget N (le_trans (le_max_left N₀ 1) hN) hEven
+  have hhalf : (ε / 2) * (N : ℝ) < ε * (N : ℝ) := by nlinarith
+  linarith
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -487,3 +575,4 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.rootAveragedDetector_eq_indicator
 #print axioms B1B1Port.ATGTypeII.targetComponentAt_pure
 #print axioms B1B1Port.ATGTypeII.frobeniusComponentAt_not_pure
+#print axioms B1B1Port.ATGTypeII.rawTypeII_of_atgInterface
