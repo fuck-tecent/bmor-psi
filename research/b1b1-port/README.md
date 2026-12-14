@@ -15887,3 +15887,132 @@ multiplicity budget and the signed contraction is never replaced by `K_N · Δ_N
 
 No production module, trusted import list, or platform catalogue was changed.
 
+
+
+## Milestone 260: connecting `T_II(N)` back to `directTypeIICoefficient` and the deep-minor formulation
+
+M258–M259 produced `ATGTypeIIInterface → RawTypeIILittleO` in `atg_type_ii.lean`.  This milestone
+connects the raw `T_II(N)` object to the direct Type-II coefficient and to the one-sided deep-minor
+formulation in `lambda_weighted_analytic.lean`.
+
+### 260.1 Exact raw convolution identity for `T_II(N)`
+
+`lambda_weighted_analytic.lean` now defines the raw sum and its little-o form:
+
+```lean
+rawTypeIIAt U N :=
+  Σ m < N+1, Σ n < N+1,
+    if U < m ∧ U < n ∧ 2*m*n < N then
+      lowMoebiusWeight U m * Λ n * Λ (N - m*n)
+    else 0
+
+rawTypeII N := rawTypeIIAt ⌊N^(1/5)⌋₊ N
+
+RawTypeIILittleO : Prop :=
+  ∀ ε > 0, ∃ N₀, ∀ N ≥ N₀, Even N → |rawTypeII N| ≤ ε*N
+```
+
+and proves the exact algebraic reindexing
+
+```lean
+rawTypeIIAt_eq_directConvolution (U N : ℕ) :
+  rawTypeIIAt U N =
+    Σ r < N+1,
+      if 2*r < N then directTypeIICoefficient U r * Λ (N - r) else 0
+```
+
+via the divisor-antidiagonal bijection and `Finset.sum_fiberwise_of_maps_to` over the fibre
+`r = m*n`.  This identifies the raw `T_II(N)` of `answer.md` with the half-range `2r < N`
+convolution of the same `directTypeIICoefficient U r` that occurs in `typeII N r` of
+`LambdaWeightedTypeIIDeepMinor` (with `U = ⌊N^(1/5)⌋₊` for the raw target and
+`U = ⌊N^(1/16)⌋₊` inside the deep-minor cutoff).
+
+### 260.2 The remaining analytic transfer to the deep-minor target
+
+The paper-level bridge from `RawTypeIILittleO` to `LambdaWeightedTypeIIDeepMinor` is isolated as
+
+```lean
+def RawTypeIIImportsDeepMinor : Prop :=
+  RawTypeIILittleO → LambdaWeightedTypeIIDeepMinor
+
+theorem lambdaWeightedTypeIIDeepMinor_of_rawTypeII
+    (hraw : RawTypeIILittleO) (hbridge : RawTypeIIImportsDeepMinor) :
+    LambdaWeightedTypeIIDeepMinor
+
+theorem primeDeepMinorO_of_rawTypeII
+    (hraw : RawTypeIILittleO) (hbridge : RawTypeIIImportsDeepMinor) :
+    PrimeDeepMinorO
+```
+
+`RawTypeIIImportsDeepMinor` is the GRH/Vaughan transfer recorded in M248.9 and
+`Type-I-response.md`.  It is separated explicitly because it is not yet derived from the trusted
+modules in Lean.  The chain to eventual binary Goldbach is then
+
+```text
+ATGTypeIIInterface  --rawTypeII_of_atgInterface-->  RawTypeIILittleO
+  --RawTypeIIImportsDeepMinor-->  LambdaWeightedTypeIIDeepMinor
+  ↔  PrimeDeepMinorO  --goldbach_from_lambda_deep_minor.lean-->  eventual binary Goldbach.
+```
+
+The equivalence `LambdaWeightedTypeIIDeepMinor ↔ PrimeDeepMinorO` is the verified theorem
+`primeDeepMinorO_iff_lambdaWeightedTypeII` from M257.
+
+### 260.3 The same ATG schema directly on the deep-minor object
+
+`lambda_weighted_analytic.lean` also records the one-sided deep-minor version of the interface:
+
+```lean
+structure ATGDeepMinorSystem where
+  Tensor : ℕ → Type
+  height : ∀ N, Tensor N → ℝ
+  signedDeepMinor : ∀ N, Tensor N → ℝ
+  height_nonneg : ∀ N X, 0 ≤ height N X
+  negative_signed_height_gain :
+    ∀ N X e, 0 < e →
+      signedDeepMinor N X ≤ -(e*N) → e*N ≤ height N X
+
+structure ATGDeepMinorInterface where
+  system : ATGDeepMinorSystem
+  witness : ∀ N, system.Tensor N
+  witness_value : ∀ N, Even N →
+    system.signedDeepMinor N (witness N) =
+      (Jdeep N (typeII N) (typeII N)).re
+  heightBudget : ℕ → ℝ
+  heightBudget_nonneg : ∀ N, 0 ≤ heightBudget N
+  witness_height_le : ∀ N, Even N →
+    system.height N (witness N) ≤ heightBudget N
+  heightBudget_littleO :
+    ∀ e > 0, ∃ N₀, ∀ N ≥ N₀, Even N → heightBudget N ≤ e * N
+```
+
+and proves directly
+
+```lean
+lambdaWeightedTypeIIDeepMinor_of_atgDeepMinorInterface :
+  ATGDeepMinorInterface → LambdaWeightedTypeIIDeepMinor
+
+primeDeepMinorO_of_atgDeepMinorInterface :
+  ATGDeepMinorInterface → PrimeDeepMinorO
+```
+
+This is the one-sided deep-minor counterpart of `ATGTypeIIInterface`: the signed pairing is
+`Re Jdeep N (typeII N) (typeII N)`, the gain condition is only the negative tail, and no `K_N`,
+`Δ_N`, or absolute channel sum is introduced.
+
+### 260.4 Verification status
+
+`lambda_weighted_analytic.lean` compiles under Lean 4.36.0, and the new audits
+
+```text
+rawTypeIIAt_eq_directConvolution
+lambdaWeightedTypeIIDeepMinor_of_atgDeepMinorInterface
+primeDeepMinorO_of_atgDeepMinorInterface
+```
+
+all depend only on `[propext, Classical.choice, Quot.sound]`.  The separate file
+`goldbach_from_lambda_deep_minor.lean` remains the verified endpoint
+`PrimeDeepMinorO → eventual binary Goldbach`.  The open analytic/ATG work is now exactly:
+prove `RawTypeIIImportsDeepMinor`, or instantiate `ATGDeepMinorInterface` (equivalently prove
+`signed_height_gain`/`negative_signed_height_gain` and the witness height budget).
+
+No production module, trusted import list, or platform catalogue was changed.
