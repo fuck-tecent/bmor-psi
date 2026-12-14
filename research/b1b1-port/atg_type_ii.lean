@@ -849,6 +849,134 @@ theorem padicLogHeight_le_intEntryArchHeight
     rfl
   simpa [intEntryArchHeight, v, hleft] using hlog
 
+
+/-! ## Tropical (log-sup) non-Archimedean height on weighted Type-II tensors -/
+
+/-- Supremum of absolute entries of a finite nonempty real tensor. -/
+noncomputable def tensorMaxAbs {X : Type} [Fintype X] [Nonempty X] (T : X → ℝ) : ℝ :=
+  (Finset.univ : Finset X).sup' Finset.univ_nonempty (fun x => |T x|)
+
+/-- Tropical log-sup height: `log ∥T∥_∞`.  Under tensor products it is additive
+on the log scale, making it the basic non-Archimedean/tropical height model. -/
+noncomputable def tropicalLogHeight {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) : ℝ :=
+  Real.log (tensorMaxAbs T)
+
+theorem tensorMaxAbs_apply_le {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) (x : X) : |T x| ≤ tensorMaxAbs T := by
+  exact Finset.le_sup' (s := (Finset.univ : Finset X))
+    (b := x) (f := fun y => |T y|) (Finset.mem_univ x)
+
+theorem tensorMaxAbs_nonneg {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) : 0 ≤ tensorMaxAbs T := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty X)
+  exact le_trans (abs_nonneg (T x)) (tensorMaxAbs_apply_le T x)
+
+private lemma prod_le_prod_nonneg {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
+    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    have hfa : 0 ≤ f a := hf a (by simp)
+    have hga : 0 ≤ g a := le_trans hfa (hfg a (by simp))
+    have hfi : ∀ i ∈ s, 0 ≤ f i := fun i hi => hf i (by simp [hi])
+    have hfgi : ∀ i ∈ s, f i ≤ g i := fun i hi => hfg i (by simp [hi])
+    have hgs : 0 ≤ ∏ i ∈ s, f i := Finset.prod_nonneg hfi
+    exact mul_le_mul (hfg a (by simp)) (ih hfi hfgi) hgs hga
+
+theorem tensorMaxAbs_eq_of_forall {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) {c : ℝ}
+    (hle : ∀ x, |T x| ≤ c) (hex : ∃ x, |T x| = c) :
+    tensorMaxAbs T = c := by
+  apply le_antisymm
+  · exact Finset.sup'_le _ _ (by intro x _; exact hle x)
+  · obtain ⟨x, hx⟩ := hex
+    rw [← hx]
+    exact tensorMaxAbs_apply_le T x
+
+theorem tensorMaxAbs_tensorPower {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) (r : ℕ) :
+    tensorMaxAbs (tensorPower T r) = (tensorMaxAbs T) ^ r := by
+  let M := tensorMaxAbs T
+  have hM : 0 ≤ M := tensorMaxAbs_nonneg T
+  refine tensorMaxAbs_eq_of_forall (T := tensorPower T r) (c := M ^ r) ?_ ?_
+  · intro x
+    simp only [tensorPower_apply, Finset.abs_prod]
+    calc
+      ∏ i : Fin r, |T (x i)| ≤ ∏ _i : Fin r, M := by
+        exact prod_le_prod_nonneg Finset.univ
+          (by intro i _; exact abs_nonneg _)
+          (by intro i _; exact tensorMaxAbs_apply_le T (x i))
+      _ = M ^ r := by simp
+  · obtain ⟨x₀, -, hx₀⟩ :=
+      Finset.exists_mem_eq_sup' (Finset.univ_nonempty (α := X)) (fun x => |T x|)
+    refine ⟨fun _ => x₀, ?_⟩
+    simp only [tensorPower_apply, Finset.abs_prod]
+    have hprod : (∏ _i : Fin r, |T x₀|) = |T x₀| ^ r := by simp
+    rw [hprod]
+    have hMx : M = |T x₀| := hx₀
+    rw [← hMx]
+
+theorem tropicalLogHeight_tensorPower {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) (r : ℕ) :
+    tropicalLogHeight (tensorPower T r) = r * tropicalLogHeight T := by
+  unfold tropicalLogHeight
+  rw [tensorMaxAbs_tensorPower, Real.log_pow]
+
+/-- The tropical height specialized to the large weighted Type-II witness grid. -/
+noncomputable def weightedTypeIITropicalHeight (N : ℕ)
+    (T : Fin (N + 1) × Fin (N + 1) → ℝ) : ℝ :=
+  tropicalLogHeight T
+
+/-- A single-copy tropical height cannot satisfy the signed height gain in the
+M258.3.1 interface: constant `1` tensors have height `0` and arbitrarily large
+signed sum on the large grid. -/
+theorem tropical_signed_height_gain_fails (e : ℝ) (he : 0 < e) :
+    ∃ (N : ℕ) (T : Fin (N + 1) × Fin (N + 1) → ℝ),
+      (e * (N : ℝ) ≤ ∑ x, T x ∨ ∑ x, T x ≤ -(e * (N : ℝ))) ∧
+        weightedTypeIITropicalHeight N T < e * (N : ℝ) := by
+  -- choose N large enough that e ≤ N and N ≥ 1.
+  obtain ⟨N, hN⟩ := exists_nat_gt e
+  have hNpos : 0 < N := by
+    by_contra h0
+    have : N = 0 := Nat.eq_zero_of_not_pos h0
+    subst this
+    simp only [Nat.cast_zero, lt_iff_not_ge] at hN
+    linarith
+  refine ⟨N, fun _ => 1, ?_, ?_⟩
+  · left
+    have hcard : (∑ _x : Fin (N + 1) × Fin (N + 1), (1 : ℝ)) =
+        ((N + 1 : ℕ) ^ 2 : ℝ) := by
+      rw [Finset.sum_const, Finset.card_univ]
+      simp [Fintype.card_prod, pow_two]
+    rw [hcard]
+    have hNle : (N : ℝ) ≤ (N + 1 : ℕ) := by exact_mod_cast Nat.le_succ N
+    have hNposR : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    have heN : e * (N : ℝ) ≤ (N : ℝ) * (N : ℝ) := by
+      exact mul_le_mul_of_nonneg_right (le_of_lt hN) hNposR
+    have hsq : (N : ℝ) * (N : ℝ) ≤ ((N + 1 : ℕ) : ℝ) ^ 2 := by
+      have hNle' : (N : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ N
+      nlinarith [Nat.cast_nonneg (α := ℝ) N, Nat.cast_nonneg (α := ℝ) (N + 1)]
+    nlinarith
+  · unfold weightedTypeIITropicalHeight tropicalLogHeight tensorMaxAbs
+    have hmax : (Finset.univ : Finset (Fin (N + 1) × Fin (N + 1))).sup'
+        Finset.univ_nonempty (fun x : Fin (N + 1) × Fin (N + 1) => |(fun _ => (1 : ℝ)) x|)
+        = 1 := by
+      have hle : ∀ x : Fin (N + 1) × Fin (N + 1),
+          |(fun _ => (1 : ℝ)) x| ≤ 1 := by intro x; simp
+      have hex : ∃ x : Fin (N + 1) × Fin (N + 1),
+          |(fun _ => (1 : ℝ)) x| = 1 := by
+        refine ⟨(0, 0), ?_⟩
+        simp
+      exact tensorMaxAbs_eq_of_forall (T := fun _ : Fin (N+1) × Fin (N+1) => (1 : ℝ))
+        (c := 1) hle hex
+    rw [hmax, Real.log_one]
+    have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+    nlinarith
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -871,3 +999,5 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.intIncidenceTensor_dvd_of_incidence
 #print axioms B1B1Port.ATGTypeII.largeIntIncidenceTensor_dvd_pow
 #print axioms B1B1Port.ATGTypeII.padicLogHeight_le_intEntryArchHeight
+#print axioms B1B1Port.ATGTypeII.tropicalLogHeight_tensorPower
+#print axioms B1B1Port.ATGTypeII.tropical_signed_height_gain_fails

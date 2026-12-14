@@ -16231,3 +16231,74 @@ What remains:
 All declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+
+## Milestone 263: tropical (log-sup) non-Archimedean height on the weighted Type-II witness
+
+M262 built the local `p`-adic multiplicity height on the integral incidence tensor.  This
+milestone tries the corresponding non-L1/tropical height directly on the **weighted** Type-II
+witness.
+
+### 263.1 Tropical log-sup height and tensor-power additivity
+
+`atg_type_ii.lean` now defines for any finite nonempty coordinate type
+
+```lean
+tensorMaxAbs T := sup_{x} |T x|
+
+tropicalLogHeight T := Real.log (tensorMaxAbs T)
+```
+
+and the weighted Type-II specialization
+
+```lean
+weightedTypeIITropicalHeight N T := tropicalLogHeight T
+```
+
+for `T : Fin (N+1) × Fin (N+1) → ℝ`.
+
+The key non-Archimedean-like property is additivity under tensor powers:
+
+```lean
+tensorMaxAbs_tensorPower :
+  tensorMaxAbs (tensorPower T r) = (tensorMaxAbs T) ^ r
+
+tropicalLogHeight_tensorPower :
+  tropicalLogHeight (tensorPower T r) = r * tropicalLogHeight T
+```
+
+Thus passing to the `r`-fold large tensor multiplies the log-sup height by the multiplicity
+`r`, as required by a multiplicity-amplified height model.
+
+### 263.2 A direct obstruction to the signed gain for this height
+
+For the large grid space `Fin (N+1) × Fin (N+1) → ℝ`, a single-copy tropical height cannot
+satisfy the M258.3.1 signed height-gain condition.  The file proves
+
+```lean
+tropical_signed_height_gain_fails (e : ℝ) (he : 0 < e) :
+  ∃ (N : ℕ) (T : Fin (N+1) × Fin (N+1) → ℝ),
+    (e * N ≤ ∑ x, T x ∨ ∑ x, T x ≤ -(e * N)) ∧
+      weightedTypeIITropicalHeight N T < e * N
+```
+
+by taking the constant tensor `T x = 1`: its tropical height is `log 1 = 0`, while its signed
+sum is `(N+1)^2`, which is eventually at least `e * N`.  Tensor powers of this tensor still
+have height `0` by `tropicalLogHeight_tensorPower`, so multiplicity does not repair the
+log-sup height alone.
+
+### 263.3 Interpretation
+
+The tropical log-sup height is a genuine non-L1, multiplicity-additive height on the weighted
+Type-II witness, but it only records the largest coefficient magnitude.  It is blind to the
+rank/multiplicity of the support and to cancellation between signed terms, exactly as the
+constant-1 counterexample shows.  To get the signed-height gain one must combine:
+
+1. the local `p`-adic multiplicity height of M262 on the Frobenius/incidence structure, and
+2. the weighted log-sup (or coefficient) height of M263 on the arithmetic weights,
+
+not use either height alone.  This is the next candidate for a combined ATG height functional.
+
+All new declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.
