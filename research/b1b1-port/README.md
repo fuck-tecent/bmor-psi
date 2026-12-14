@@ -16016,3 +16016,126 @@ prove `RawTypeIIImportsDeepMinor`, or instantiate `ATGDeepMinorInterface` (equiv
 `signed_height_gain`/`negative_signed_height_gain` and the witness height budget).
 
 No production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 261: building the large tensors — power construction, large Type-II witness, and L1 attempt
+
+M259 left the next step as constructing the large weighted witness tensors.  This milestone builds
+the finite tensor-power machinery and the large Type-II witness in `atg_type_ii.lean`, then records
+exactly where the L1-height attempt stops against the M259 scalar obstruction.
+
+### 261.1 Tensor powers and large incidence tensors
+
+The file now contains the finite tensor-power operations:
+
+```lean
+tensorPower T r x := ∏ i : Fin r, T (x i)
+
+tensorPower_eq_zero_iff :
+  tensorPower T r x = 0 ↔ ∃ i : Fin r, T (x i) = 0
+
+PurePower r T :=
+  ∃ U V W, ∀ x,
+    T x = U (fun i => (x i).1) * V (fun i => (x i).2.1) *
+          W (fun i => (x i).2.2)
+
+tensorPower_pure : Pure T → PurePower r (tensorPower T r)
+```
+
+On the separated `(m,n,z)` incidence tensor this gives the large tensors
+
+```lean
+largeIncidenceTensor N p r : (Fin r → ℕ × ℕ × ZMod p) → ZMod p
+largeTargetTensor    N p r : (Fin r → ℕ × ℕ × ZMod p) → ZMod p
+largeFrobeniusTensor p   r : (Fin r → ℕ × ℕ × ZMod p) → ZMod p
+```
+
+with the proved properties
+
+```lean
+largeIncidenceTensor_eq_zero_iff :
+  p.Prime →
+  largeIncidenceTensor N p r x = 0 ↔
+    ∃ i : Fin r, incidenceTensorAt N p (x i) = 0
+
+largeTargetTensor_pure :
+  PurePower r (largeTargetTensor N p r)
+```
+
+The target leg stays pure under arbitrary tensor powers; the Frobenius/incidence leg retains its
+coupled zero pattern.
+
+### 261.2 The large `(N+1)^2`-entry Type-II witness
+
+For the raw Type-II sum, the full `(N+1)^2` grid tensor is defined by
+
+```lean
+largeTypeIIWitnessAt U N : Fin (N+1) × Fin (N+1) → ℝ
+
+largeTypeIIWitness N := largeTypeIIWitnessAt ⌊N^(1/5)⌋₊ N
+```
+
+and the exact contraction identity is proved:
+
+```lean
+sum_largeTypeIIWitnessAt :
+  (∑ x, largeTypeIIWitnessAt U N x) = rawTypeIIAt U N
+
+sum_largeTypeIIWitness :
+  (∑ x, largeTypeIIWitness N x) = rawTypeII N
+```
+
+This is the explicit large witness array for `T_II(N)` on the full grid.
+
+### 261.3 Attempting the L1-height instantiation
+
+The file also builds the candidate large-grid bilinear system
+
+```lean
+noncomputable def largeTypeIIL1Height N (T : Fin (N+1) × Fin (N+1) → ℝ) : ℝ :=
+  ∑ x, |T x|
+
+noncomputable def largeTypeIISystem : ATGBilinearHeightSystem where
+  Tensor N := Fin (N+1) × Fin (N+1) → ℝ
+  height N T := largeTypeIIL1Height N T
+  signedPairing N T := ∑ x, T x
+  height_nonneg := ...
+  signed_height_gain := ...  -- proved by |∑ x, T x| ≤ ∑ x, |T x|
+```
+
+The witness pairing is also proved:
+
+```lean
+largeTypeIISystem_witness_pairing :
+  largeTypeIISystem.signedPairing N (largeTypeIIWitness N) = rawTypeII N
+```
+
+The only missing field for `ATGTypeIIInterface` is the height budget
+
+```lean
+largeTypeIIL1BudgetLittleO :
+  ∀ e > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+    largeTypeIIL1Height N (largeTypeIIWitness N) ≤ e * N
+```
+
+and indeed this would immediately imply `RawTypeIILittleO`:
+
+```lean
+rawTypeII_littleO_of_largeTypeIIL1Budget :
+  largeTypeIIL1BudgetLittleO → RawTypeIILittleO
+```
+
+However this budget is exactly the absolute-channel budget excluded by M259.3 (`K_N · Δ_N` with
+`K_N ≍ N`): the L1 height of the large grid witness sums absolute values of Type-II terms and is
+not `o(N)`.  So the large tensor itself is constructed and its nonvanishing gain is valid, but the
+L1 height cannot provide the sublinear budget.  This is the concrete point where the next
+multiplicity-amplified/non-Archimedean ATG height (rather than L1 norm) is required.
+
+### 261.4 Status
+
+All new declarations compile under Lean 4.36.0 and the printed audits use only
+`[propext, Classical.choice, Quot.sound]` (the `largeTargetTensor_pure` audit also uses no extra
+axiom).  The large tensors are built; the remaining open theorem is a non-L1 ATG height-gain
+estimate for the large-grid witness that avoids the M259 scalar obstruction.
+
+No production module, trusted import list, or platform catalogue was changed.

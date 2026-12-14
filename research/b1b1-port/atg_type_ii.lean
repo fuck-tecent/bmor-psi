@@ -597,6 +597,172 @@ theorem geometricBlockMatrix_det_ne_zero
   have heq : i.val = j.val := pow_injOn_Iio_orderOf hi hj hpow
   exact Fin.ext heq
 
+
+/-! ## Large tensor constructions -/
+
+/-- Tensor power of a finite tensor: entries are products over a tuple of
+indices.  This is the `Fin r → X` array form of the ATG `tpow`. -/
+def tensorPower {X K : Type} [CommMonoid K] (T : X → K) (r : ℕ) :
+    (Fin r → X) → K :=
+  fun x => ∏ i, T (x i)
+
+@[simp] theorem tensorPower_apply {X K : Type} [CommMonoid K]
+    (T : X → K) (r : ℕ) (x : Fin r → X) :
+    tensorPower T r x = ∏ i, T (x i) := rfl
+
+theorem tensorPower_eq_zero_iff {X K : Type} [CommMonoidWithZero K] [Nontrivial K] [NoZeroDivisors K]
+    (T : X → K) (r : ℕ) (x : Fin r → X) :
+    tensorPower T r x = 0 ↔ ∃ i : Fin r, T (x i) = 0 := by
+  simp [tensorPower, Finset.prod_eq_zero_iff]
+
+/-- Pure tensors on a power of the separated three-site layout: the factor at
+each of the `r` copies is a coordinate product over the three sites. -/
+def PurePower {A B Z K : Type} [CommMonoid K] (r : ℕ)
+    (T : (Fin r → A × B × Z) → K) : Prop :=
+  ∃ U : (Fin r → A) → K, ∃ V : (Fin r → B) → K, ∃ W : (Fin r → Z) → K,
+    ∀ x, T x =
+      U (fun i => (x i).1) * V (fun i => (x i).2.1) * W (fun i => (x i).2.2)
+
+theorem tensorPower_pure {A B Z K : Type} [CommMonoid K]
+    {T : A × B × Z → K} (h : Pure T) (r : ℕ) :
+    PurePower r (tensorPower T r) := by
+  rcases h with ⟨u, v, w, hT⟩
+  refine ⟨fun x => ∏ i, u (x i), fun x => ∏ i, v (x i),
+    fun x => ∏ i, w (x i), ?_⟩
+  intro x
+  simp only [tensorPower_apply]
+  calc
+    (∏ i, T (x i)) = ∏ i, (u (x i).1 * v (x i).2.1 * w (x i).2.2) := by
+      apply Finset.prod_congr rfl
+      intro i _
+      exact hT (x i)
+    _ = (∏ i, u (x i).1) * (∏ i, v (x i).2.1) * (∏ i, w (x i).2.2) := by
+      rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib]
+
+/-- Large tensor power of the pointwise incidence tensor on the separated
+`(m,n,z)` layout. -/
+def largeIncidenceTensor (N p r : ℕ) :
+    (Fin r → ℕ × ℕ × ZMod p) → ZMod p :=
+  tensorPower (incidenceTensorAt N p) r
+
+@[simp] theorem largeIncidenceTensor_apply (N p r : ℕ)
+    (x : Fin r → ℕ × ℕ × ZMod p) :
+    largeIncidenceTensor N p r x =
+      ∏ i, incidenceTensorAt N p (x i) := rfl
+
+theorem largeIncidenceTensor_eq_zero_iff {p : ℕ} (hp : p.Prime)
+    (N r : ℕ) (x : Fin r → ℕ × ℕ × ZMod p) :
+    largeIncidenceTensor N p r x = 0 ↔
+      ∃ i : Fin r, incidenceTensorAt N p (x i) = 0 := by
+  have : Fact p.Prime := ⟨hp⟩
+  simpa [largeIncidenceTensor] using
+    tensorPower_eq_zero_iff (incidenceTensorAt N p) r x
+
+/-- Large tensor power of the pure `z^N` target leg. -/
+def largeTargetTensor (N p r : ℕ) :
+    (Fin r → ℕ × ℕ × ZMod p) → ZMod p :=
+  tensorPower (targetComponentAt N p) r
+
+theorem largeTargetTensor_pure (N p r : ℕ) :
+    PurePower r (largeTargetTensor N p r) :=
+  tensorPower_pure (targetComponentAt_pure N p) r
+
+/-- Large tensor power of the non-pure Frobenius leg `z^(m*n+1)`. -/
+def largeFrobeniusTensor (p r : ℕ) :
+    (Fin r → ℕ × ℕ × ZMod p) → ZMod p :=
+  tensorPower (frobeniusComponentAt p) r
+
+/-- Large `(N+1)^2`-entry witness array for the raw Type-II sum. -/
+noncomputable def largeTypeIIWitnessAt (U N : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℝ :=
+  fun x =>
+    if U < x.1.val ∧ U < x.2.val ∧ 2 * (x.1.val * x.2.val) < N then
+      truncatedMoebius U x.1.val * ArithmeticFunction.vonMangoldt x.2.val *
+        ArithmeticFunction.vonMangoldt (N - x.1.val * x.2.val)
+    else 0
+
+theorem sum_largeTypeIIWitnessAt (U N : ℕ) :
+    (∑ x : Fin (N + 1) × Fin (N + 1), largeTypeIIWitnessAt U N x) =
+      rawTypeIIAt U N := by
+  simp only [largeTypeIIWitnessAt]
+  rw [Fintype.sum_prod_type]
+  rw [Fin.sum_univ_eq_sum_range
+    (fun m => ∑ y : Fin (N + 1),
+      if U < m ∧ U < y.val ∧ 2 * (m * y.val) < N then
+        truncatedMoebius U m * ArithmeticFunction.vonMangoldt y.val *
+          ArithmeticFunction.vonMangoldt (N - m * y.val)
+      else 0)]
+  apply Finset.sum_congr rfl
+  intro m hm
+  rw [Fin.sum_univ_eq_sum_range
+    (fun n => if U < m ∧ U < n ∧ 2 * (m * n) < N then
+      truncatedMoebius U m * ArithmeticFunction.vonMangoldt n *
+        ArithmeticFunction.vonMangoldt (N - m * n)
+    else 0)]
+
+noncomputable def largeTypeIIWitness (N : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℝ :=
+  largeTypeIIWitnessAt (⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊) N
+
+theorem sum_largeTypeIIWitness (N : ℕ) :
+    (∑ x : Fin (N + 1) × Fin (N + 1), largeTypeIIWitness N x) = rawTypeII N :=
+  sum_largeTypeIIWitnessAt _ N
+
+
+/-- Candidate L1 tensor height on the large `(N+1)^2` Type-II witness grid. -/
+noncomputable def largeTypeIIL1Height (N : ℕ)
+    (T : Fin (N + 1) × Fin (N + 1) → ℝ) : ℝ :=
+  ∑ x, |T x|
+
+/-- The concrete large-grid bilinear system with L1 height and signed sum
+pairing.  Its `signed_height_gain` is proved, while its height budget is the
+absolute-channel cost. -/
+noncomputable def largeTypeIISystem : ATGBilinearHeightSystem where
+  Tensor N := Fin (N + 1) × Fin (N + 1) → ℝ
+  height N T := largeTypeIIL1Height N T
+  signedPairing N T := ∑ x, T x
+  height_nonneg := by
+    intro N T
+    exact Finset.sum_nonneg fun x _ => abs_nonneg _
+  signed_height_gain := by
+    intro N X e he htail
+    have hsumAbs : |∑ x, X x| ≤ ∑ x, |X x| := Finset.abs_sum_le_sum_abs _ _
+    have heN_nonneg : 0 ≤ e * (N : ℝ) := by positivity
+    have hge : e * (N : ℝ) ≤ |∑ x, X x| := by
+      rcases htail with hpos | hneg
+      · have hnonneg : 0 ≤ ∑ x, X x := le_trans heN_nonneg hpos
+        rw [abs_of_nonneg hnonneg]
+        exact hpos
+      · have hnonpos : ∑ x, X x ≤ 0 := le_trans hneg (by linarith)
+        rw [abs_of_nonpos hnonpos]
+        linarith
+    exact le_trans hge hsumAbs
+
+theorem largeTypeIISystem_witness_pairing (N : ℕ) :
+    largeTypeIISystem.signedPairing N (largeTypeIIWitness N) = rawTypeII N := by
+  change (∑ x, largeTypeIIWitness N x) = rawTypeII N
+  exact sum_largeTypeIIWitness N
+
+/-- The height-budget assertion for the L1 large-grid system.  This is the
+absolute-channel budget; M259 shows that the root/fibre scalar accounting is
+not `o(N)` for this choice, so it is recorded as an open/blocked budget rather
+than an instance of `ATGTypeIIInterface`. -/
+def largeTypeIIL1BudgetLittleO : Prop :=
+  ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+    largeTypeIIL1Height N (largeTypeIIWitness N) ≤ e * (N : ℝ)
+
+theorem rawTypeII_littleO_of_largeTypeIIL1Budget
+    (h : largeTypeIIL1BudgetLittleO) : RawTypeIILittleO := by
+  intro e he
+  obtain ⟨N₀, hN₀⟩ := h e he
+  refine ⟨N₀, ?_⟩
+  intro N hN hEven
+  have hsum := sum_largeTypeIIWitness N
+  calc
+    |rawTypeII N| = |∑ x, largeTypeIIWitness N x| := by rw [hsum]
+    _ ≤ ∑ x, |largeTypeIIWitness N x| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ e * (N : ℝ) := hN₀ N hN hEven
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -611,3 +777,8 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.frobeniusComponentAt_not_pure
 #print axioms B1B1Port.ATGTypeII.rawTypeII_of_atgInterface
 #print axioms B1B1Port.ATGTypeII.geometricBlockMatrix_det_ne_zero
+#print axioms B1B1Port.ATGTypeII.largeIncidenceTensor_eq_zero_iff
+#print axioms B1B1Port.ATGTypeII.largeTargetTensor_pure
+#print axioms B1B1Port.ATGTypeII.sum_largeTypeIIWitness
+#print axioms B1B1Port.ATGTypeII.largeTypeIISystem_witness_pairing
+#print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_largeTypeIIL1Budget
