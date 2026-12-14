@@ -14730,10 +14730,15 @@ and can be treated separately from the signed masked correlation.
 
 ## Milestone 250: an exact root-averaged fixed-target detector, and why contraction is the new bottleneck
 
-M249 asked for an explicit layout and certificate.  The root-of-unity formulation supplies both an
-exact arithmetic detector and a nonvanishing auxiliary tensor.  It also makes the remaining problem
-more precise: root averaging contracts the tensor, and neither rank nor spectral nonvanishing is
-preserved by that contraction.
+M249 asked for an explicit layout and certificate.  The root-of-unity formulation supplies an exact
+arithmetic detector and a nonvanishing auxiliary tensor.  It also makes the remaining problem
+precise: root averaging contracts the tensor, and spectral nonvanishing is not preserved by that
+contraction.
+
+**Correction.**  The first version of this milestone incorrectly identified `D_N` with the root
+average of `R_N`.  The detector actually comes from a **quotient** tensor `Q_N`, defined below.  The
+average of `R_N` is a difference of two indicators, not `D_N`.  The nonvanishing proof for `R_N` is
+therefore an independent observation, not a certificate for `D_N`.
 
 ### 250.1 The exact root-of-unity layout and detector
 
@@ -14749,18 +14754,31 @@ L  = (Layout.atom s_m (Fin A)).prod
 Here `Root(K)` is the subtype of `A`-th roots of unity.  The two `Fin A` legs are independent;
 `Layout.shared` must not be used for them because it would identify their labels.
 
-For `i,j∈Fin A` and `ζ∈Root(K)`, define the auxiliary tensor
+For `i,j∈Fin A` and `ζ∈Root(K)`, define the auxiliary difference tensor
 
 ```text
 R_N(i,j,ζ) = ζ^(N-1) - ζ^(ij+1)
            = ζ^(N-1) - ζ·(ζ^i)^j.
 ```
 
-Its variable part is exactly the geometric matrix `G_ζ(i,j)=ζ^(ij)`.  Contracting the root
-coordinate gives
+Its variable part is the geometric matrix `G_ζ(i,j)=ζ^(ij)`.  Direct contraction of `R_N` gives
 
 ```text
-D_N(i,j) = (1/(p-1)) · Σ_{ζ∈μ_{p-1}} ζ^(N-1-ij).
+(1/(p-1))·Σ_ζ R_N(i,j,ζ)
+  = 1_{(p-1)∣N-1} - 1_{(p-1)∣ij+1},
+```
+
+not the fixed-target detector.  For that detector we must instead define the quotient tensor
+
+```text
+Q_N(i,j,ζ) = ζ^(N-1)·ζ^(-ij) = ζ^(N-1-ij)
+```
+
+and then
+
+```text
+D_N(i,j) = (1/(p-1)) · Σ_{ζ∈μ_{p-1}} Q_N(i,j,ζ)
+         = (1/(p-1)) · Σ_{ζ∈μ_{p-1}} ζ^(N-1-ij).
 ```
 
 For positive `i,j` with `ij<N/2`, root-of-unity orthogonality and the inequality
@@ -14773,17 +14791,19 @@ D_N(i,j) = 0  otherwise.
 
 Thus a fixed-target mask **does exist**, with zero algebraic mask defect.  Its scalar coefficients
 are all `1/(p-1)`.  This strengthens M248–M249: the open problem is not existence of an algebraic
-detector, but a pure/low-cost presentation and a useful estimate after contraction.
+detector, but a pure/low-cost presentation and a useful estimate after contraction of `Q_N`.
 
-### 250.2 Nonvanishing of the auxiliary tensor and the Teichmüller lift
+### 250.2 Nonvanishing of the auxiliary tensors and the Teichmüller lift
 
 For primitive `ζ`, `G_ζ` is literally `FiniteFourier.geometricMatrix A ζ`, with entries `ζ^(ij)`.
 Vandermonde nonvanishing gives full rank `A=p-1`.  The matrix `ζG_ζ` therefore has rank at least two,
-whereas `(i,j)↦ζ^(N-1)` has rank one.  Consequently `R_N(ζ)` is nonzero.
+whereas `(i,j)↦ζ^(N-1)` has rank one.  Consequently `R_N(ζ)` is nonzero.  Separately, every entry of
+`Q_N` is a root of unity, so `Q_N` is nonzero entrywise.
 
-After forming `Raw.of L R_N`, `Raw.obj_ne` and `TensorRate.Point.pos` show that every spectral point
-is strictly positive on this nonzero auxiliary tensor.  `FlexPrice.val_nonneg` likewise gives
-`0≤P.val L R_N`.  Neither statement bounds the contracted detector `D_N` from below.
+After forming the corresponding `Raw.of` objects, `Raw.obj_ne` and `TensorRate.Point.pos` show that
+spectral points are strictly positive on these nonzero auxiliary tensors.  `FlexPrice.val_nonneg`
+likewise gives nonnegative price.  Neither statement bounds the contracted detector `D_N` from below;
+in particular, the rank argument for `R_N` is not a proof about `Q_N` or `D_N`.
 
 For the adelic version, choose `ζ` as the Teichmüller lift of a generator of `F_p^×`.  Existing
 `exists_teich_res` and `root_mem_unram` declarations place prime-to-`p` roots of unity in the
@@ -14792,28 +14812,31 @@ they are `p`-adic units.  Hence the Vandermonde determinant and inverse geometri
 `p`-integral; `1/(p-1)` is also a `p`-adic unit.  This resolves the local integrality issue for both
 inverse Vandermonde maps and root averaging.
 
-The coefficients of `R_N` are roots of unity, hence integral.  `ColdPrice.exists_pf` supplies the
-global `H`, and `ColdPrice.ProductFormulaAt.query` is therefore applicable to the auxiliary tensor.
+The entries of `Q_N` are roots of unity, and the entries of `R_N` are differences of roots of unity;
+both are algebraic integers.  `ColdPrice.exists_pf` supplies the global `H`, and
+`ColdPrice.ProductFormulaAt.query` is therefore applicable to these auxiliary tensors.
 `ColdPrice.ProductFormulaAt.exists_reduction` and `Price.exists_residue` supply the corresponding
 residue-field prices.  The manuscript's `B_v` is a supremum, not a separate Lean declaration; the
 formal interface is `ColdPrice.Sample`/`ProductFormulaAt`.
 
 The ERH manuscript also states conceptually that a full-rank `r×r` matrix whose two indices are one
 unit apart has `H=log r`.  This suggests `H(G_ζ)=log A` for that placement.  It is **not** a theorem
-computing `H(R_N)` or `H(D_N)`, and no strictly positive lower bound for `H(R_N)` has been obtained.
+computing `H(R_N)`, `H(Q_N)` or `H(D_N)`, and no strictly positive lower bound for any of these has
+been obtained.
 
-### 250.3 Why full rank does not survive contraction
+### 250.3 Why contraction still lacks a lower-bound certificate
 
 Root averaging is a local linear map.  ATG restriction inequalities control the output from above;
-they do not provide a lower bound that survives cancellation among the full-rank summands.  Moreover,
+they do not provide a lower bound that survives cancellation among the summands of `Q_N`.  The
+nonvanishing of `R_N` cannot be invoked here because `D_N` is not its contraction.  Even the simpler
+entrywise nonvanishing of `Q_N` gives no lower bound after averaging.  Moreover,
 
 ```text
 D_N ≠ 0  ↔  there exist i,j in the Type-II range with p=N-ij.
 ```
 
 Thus proving `D_N≠0` is already an arithmetic representation statement.  `Point.pos` cannot produce
-it from the nonvanishing of `R_N`.  This is the precise sense in which contraction, rather than the
-original full-rank matrix, is now the bottleneck.
+it from nonvanishing before contraction.  This is the precise bottleneck.
 
 The scalar coefficient cost is also immediately unfavorable if each root term is treated as a
 separate mask channel.  Since there are `p-1` coefficients of size `1/(p-1)`,
@@ -14834,7 +14857,7 @@ useful.
 The next task is no longer merely to write a mask.  It is to find a **contracted** pure presentation
 of `D_N` with a quantitative cost saving, or to prove that every such presentation incurs rank/cost
 proportional to a positive power of `N`.  In parallel, any `H`/`B_v` estimate must be for `D_N`, not
-just for the individual full-rank tensors `G_ζ` or `R_N`.
+just for the individual auxiliary tensors `G_ζ`, `R_N` or `Q_N`.
 
 The exact root detector and the Teichmüller-integrality route are real progress in formulation.
 They do not yet advance the signed Type-II estimate, and no Lean source was changed.
