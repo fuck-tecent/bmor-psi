@@ -15528,3 +15528,111 @@ proved sufficient for eventual binary Goldbach through verified transfers.
 
 `b1b1_port.lean` and the production catalogue are unchanged; both new files are research artifacts.
 
+## Milestone 258: ATG Type-II phase — Frobenius encoding in Lean and the bilinear theorem target
+
+M257 closed the existing-interface side: `LambdaWeightedTypeIIDeepMinor` is the missing
+Λ-weighted analytic theorem, equivalent to the prime-log deep-minor floor, and sufficient for
+eventual binary Goldbach through verified transfers.  The next phase follows `answer.md`
+directly and attacks the raw Type-II contribution with Arithmetic Tensor Geometry rather than
+the existing `τ_i` cell decomposition.
+
+### 258.1 The raw Type-II target
+
+For even `N`, `X = N/2`, cutoff `U`, and truncated Möbius tail
+
+```text
+a_m = Σ_{d | m, d > U} μ(d),
+```
+
+the raw Type-II sum of `answer.md` is
+
+```text
+T_II(N) = Σ_{m,n > U, mn < X} a_m Λ(n) Λ(N - mn).
+```
+
+As checked in M248.9 and `Type-I-response.md`, the GRH Vaughan decomposition gives
+
+```text
+R(N) = X·𝔖(N) + T_II(N) + O_ε(N^(9/10 + ε)).
+```
+
+Thus `T_II(N) = o(N)`, or a sufficiently strong one-sided lower bound, closes eventual binary
+Goldbach under the stated GRH assumption.  This is the direct target now under ATG attack; it is
+not the same object as the old cell-by-cell bridge, though a uniform sub-band theorem would also
+specialize to individual deep-minor bands.
+
+### 258.2 The exact Frobenius encoding, formalized in Lean
+
+The new research file
+
+```text
+research/b1b1-port/atg_type_ii.lean
+```
+
+formalizes the local encoding behind the direct ATG construction.  For prime `p` with `N < 2p`
+(so `p > N/2`) and `1 ≤ m*n`, `2*m*n < N`, it proves
+
+```lean
+frobenius_typeII_iff :
+  (∀ z : ZMod p, z ^ N = z ^ (m * n + 1)) ↔ p = N - m * n
+```
+
+and the associated polynomial factorization over `ZMod p`:
+
+```lean
+goldbach_polynomial_factor :
+  p = N - m * n →
+  X ^ (m * n + 1) - X ^ N = X ^ (m * n) * (X - X ^ p).
+```
+
+It also proves the evaluation form
+
+```lean
+goldbach_polynomial_vanishes_iff :
+  (∀ z : ZMod p, (X ^ (m * n + 1) - X ^ N).eval z = 0) ↔ p = N - m * n.
+```
+
+The file was compiled from `lean/` with the pinned Lean 4.36.0 toolchain:
+
+```text
+lake env lean ../research/b1b1-port/atg_type_ii.lean
+exit 0
+```
+
+All three theorem audits depend only on `[propext, Classical.choice, Quot.sound]`.  The forward
+direction uses a generator of the cyclic group `(ZMod p)ˣ`: the identity forces
+`p - 1 ∣ N - (mn + 1)`, and the strict range inequalities rule out every positive multiple except
+`p - 1` itself.  The reverse direction is the freshman-dream identity `z^p = z`.
+
+### 258.3 What is still isolated: the bilinear ATG theorem
+
+M248–M254 already recorded the exact three-site layout, the root detector, the contracted
+divisor-fibre mask, and the obstruction to using any of those alone for the signed sum.  The
+piece now needed is a genuine **bilinear/signed ATG theorem**: an estimate or nonvanishing
+argument that keeps the signed arithmetic weights `a_m` and the prime weights while applying the
+ATG multiplicity/height machinery to the incidence `p + mn = N`.
+
+In the notation of M249.5, the unresolved assertion is the signed correlation
+
+```text
+Σ_{X < p < N, p prime} (log p) Σ_{m,n > U, mn = N-p} a_m Λ(n) = o(N),
+```
+
+or its deep-minor/sub-band version.  Existing ATG components give the local Frobenius detector
+and nonnegative height/rank caps, but they do not currently turn the signed correlation into a
+height contradiction.  The new phase targets precisely that missing bilinear statement.  In
+particular, no mask-only, root-average, or absolute-value replacement closes it.
+
+### 258.4 Next concrete subgoals
+
+1. Formalize the three-index incidence tensor and the separated `(m,n,z)` layout over `ZMod p`
+   (with the Teichmüller/adic lift interface isolated for later use).
+2. State a precise bilinear ATG height/nonvanishing interface that would imply the raw Type-II
+   estimate, keeping signs rather than passing to `K_N · Δ_N`.
+3. Test candidate bilinear inequalities against the full-rank Vandermonde obstruction and the
+   `K_N ~ N` scalar accounting recorded in M251–M254.
+4. Connect the resulting interface back to `T_II(N)` and the one-sided deep-minor formulation in
+   `lambda_weighted_analytic.lean`.
+
+No production module, trusted import list, or platform catalogue was changed.
+
