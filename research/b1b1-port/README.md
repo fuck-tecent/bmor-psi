@@ -15599,10 +15599,57 @@ lake env lean ../research/b1b1-port/atg_type_ii.lean
 exit 0
 ```
 
-All three theorem audits depend only on `[propext, Classical.choice, Quot.sound]`.  The forward
-direction uses a generator of the cyclic group `(ZMod p)ˣ`: the identity forces
+The forward direction uses a generator of the cyclic group `(ZMod p)ˣ`: the identity forces
 `p - 1 ∣ N - (mn + 1)`, and the strict range inequalities rule out every positive multiple except
 `p - 1` itself.  The reverse direction is the freshman-dream identity `z^p = z`.
+
+### 258.2.1 Formalizing the three-index incidence tensor and its contraction
+
+The same file now formalizes the separated three-leg tensor itself:
+
+```lean
+frobeniusComponent (p : ℕ) (m n : ℕ) (z : ZMod p) : ZMod p :=
+  z ^ (m * n + 1)
+
+targetComponent (N p : ℕ) (_m _n : ℕ) (z : ZMod p) : ZMod p :=
+  z ^ N
+
+incidenceTensor (N p : ℕ) (m n : ℕ) (z : ZMod p) : ZMod p :=
+  frobeniusComponent p m n z - targetComponent N p m n z
+```
+
+and the separated-purity predicate `IsSeparatedPure`, proving that `targetComponent` is pure
+(while `frobeniusComponent` keeps `m` and `n` coupled in the exponent).  The zero-slice
+equivalence is formalized as
+
+```lean
+incidenceTensor_slice_eq_zero_iff :
+  (∀ z : ZMod p, incidenceTensor N p m n z = 0) ↔ p = N - m * n
+```
+
+and its nonzero-slice complement as `incidenceTensor_slice_nonzero_iff`.
+
+The root-of-unity contraction from M250 is also now kernel-checked.  For a generator
+`g : (ZMod p)ˣ` of order `p - 1`, the file defines
+
+```lean
+rootQuotientTensor N p g m n k = ((g^k : (ZMod p)ˣ : ZMod p))^(N - 1 - m*n)
+
+rootAveragedDetector N p g m n =
+  ((p - 1 : ℕ) : ZMod p)⁻¹ *
+    ∑ k ∈ Finset.range (p - 1), rootQuotientTensor N p g m n k
+```
+
+and proves the geometric-sum identity `root_sum_pow_eq` followed by the exact detector
+
+```lean
+rootAveragedDetector_eq_indicator :
+  rootAveragedDetector N p g m n = if p = N - m * n then 1 else 0.
+```
+
+The full `atg_type_ii.lean` compilation exits 0, and every printed theorem audit depends only on
+`[propext, Classical.choice, Quot.sound]` (the pure-component audit uses only
+`[propext, Quot.sound]`).
 
 ### 258.3 What is still isolated: the bilinear ATG theorem
 
@@ -15626,7 +15673,8 @@ particular, no mask-only, root-average, or absolute-value replacement closes it.
 ### 258.4 Next concrete subgoals
 
 1. Formalize the three-index incidence tensor and the separated `(m,n,z)` layout over `ZMod p`
-   (with the Teichmüller/adic lift interface isolated for later use).
+   (completed in §258.2.1, including the quotient-root contraction; the Teichmüller/adic lift
+   interface remains to be isolated for later use).
 2. State a precise bilinear ATG height/nonvanishing interface that would imply the raw Type-II
    estimate, keeping signs rather than passing to `K_N · Δ_N`.
 3. Test candidate bilinear inequalities against the full-rank Vandermonde obstruction and the
