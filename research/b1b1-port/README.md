@@ -14991,3 +14991,125 @@ critical exponent.
 No Lean source was changed.  The next mathematical step must exploit the Möbius signs in `F(c)` or
 another source of joint `c,p` cancellation; further mask manipulations alone cannot improve the
 `N^(1+o(1))` independent-channel accounting.
+
+## Milestone 252: re-check of M250 and M251 — the M250 correction holds; M251.4's `K_N` constant is off by a factor of 2
+
+Both milestones were re-checked by direct computation rather than by reading.  This entry records
+what held, what did not, and the size of the one error found.  README-only apart from three
+reproducibility scripts; `b1b1_port.lean` is unchanged (28 668 lines, 0 real `sorry`), so the M246
+build and its audit stand.
+
+### 252.1 M250 — the correction holds, with one factor-2 imprecision left
+
+`M250.1`'s corrected contraction is right.  For the difference tensor
+`R_N(i,j,ζ) = ζ^(N-1) − ζ^(ij+1)`,
+
+```text
+(1/(p-1))·Σ_ζ R_N(i,j,ζ) = 1_{(p-1)∣N-1} − 1_{(p-1)∣ij+1},
+```
+
+not the fixed-target detector, and the quotient tensor `Q_N(i,j,ζ) = ζ^(N-1-ij)` supplies the
+detector.  Both were confirmed exhaustively over `N ∈ {8,10,12,16,20,24,30,36,40,50,60,100}`, every
+prime `p` with `N/2 < p ≤ N+1`, and all `1 ≤ i,j < p-1` with `ij < N/2`: the contraction of `R_N`
+disagrees with `1_{p=N-ij}` on **every** pair tested and can return `−1`, while the `Q_N` formula has
+**0 mismatches**.  Script: `root_detector_contraction.py`.
+
+`M250.2`'s split is also right.  The rank argument is valid for `R_N` as an independent observation
+about that tensor, and every entry of `Q_N` is a root of unity, hence nonzero entrywise.  `M250.3`'s
+conclusion that `Point.pos` cannot certify `D_N` after contraction is correct.
+
+One imprecision remains in `M250.3`.  It writes
+
+```text
+K_N = Σ_{X<p<N, p prime} log p · Σ_ζ |c_{N,p,ζ}| = Σ_{X<p<N, p prime} log p  ∼ N.
+```
+
+Since `Σ_{N/2<p<N} log p = θ(N) − θ(N/2) ∼ N/2`, the asymptotic constant is `1/2`, so this should
+read `∼ N/2` or `≍ N`.  The consequence drawn from it — that `K_N·Δ_N = o(N)` would require
+`Δ_N = o(1)` — is unchanged.
+
+### 252.2 M251 — the parts that hold
+
+`M251.1`'s partial-permutation claim was verified over `N ∈ {16,24,32,48,64,100}` and every prime `p`
+with `N/2 < p < N`: the incidence matrix `1_{mn=N-p}` on `{(m,n): m,n>U, mn<X}` has **no repeated
+rows, no repeated columns, and exactly `r_c` nonzero entries** in every case — 0 mismatches.  The
+rank conclusion `tensorRank = r_c ≤ τ(c) = N^o(1)` follows.  Script: `divisor_fibre_rank.py`.
+
+`M251.2` and `M251.3` are correct: `1 ≤ φ(D_{N,p}) ≤ r_c ≤ τ(c)`, `log τ(c) = O(log N/log log N)`,
+and the reassembly `T_II^0(N) = Σ_{c<X} F(c)·Λ*(N-c)` with `F(c) = Σ_{d,e>U, de=c} a_d Λ(e)` is an
+exact substitution of the divisor-fibre mask.
+
+The hyperbola count itself is also as stated.  With `X = N/2` and `U = N^δ`,
+
+```text
+#{(d,e) : d,e > U, de < X}  =  X·log(X/U²) − X + U²,
+```
+
+whose leading term is `((1−2δ)/2)·N·log N`.  Measured against that leading term:
+
+| `N` | count | `((1−2δ)/2)·N·log N` | ratio |
+|---|---|---|---|
+| 10⁴ | 18 902 | 27 631.0 | 0.684 |
+| 10⁵ | 255 915 | 345 387.8 | 0.741 |
+| 10⁶ | 3 320 424 | 4 144 653.2 | 0.801 |
+| 10⁷ | 39 737 961 | 48 354 287.0 | 0.822 |
+| 10⁸ | 468 745 724 | 552 620 422.3 | 0.848 |
+
+The ratio rises towards 1, the gap being the `−X` correction.  So the *count* is right.
+
+### 252.3 M251.4 — the `K_N` constant is off by a factor of 2
+
+`M251.4` states
+
+```text
+K_N ∼ ((1-2δ)/2)·N·log N          and at U = N^(1/5):   K_N ∼ (3/10)·N·log N,
+```
+
+"from counting `{(d,e):d,e>U,de<X}`", i.e. `K_N ≈ Σ_{c<X} r_c`.  That identification is wrong by a
+factor of 2.  Computing the exact `K_N = Σ_{N/2<p<N} (log p)·r_{N-p}` against the milestone's own
+`r_c`:
+
+| `N` | `K_N` (exact) | `Σ_{c<X} r_c` | ratio | `Σ_{c<X, c odd} r_c` | ratio |
+|---|---|---|---|---|---|
+| 10⁴ | 10 509.7 | 18 902 | 0.556 | 4 914 | 2.139 |
+| 10⁵ | 128 870.4 | 255 915 | 0.504 | 65 169 | 1.977 |
+| 10⁶ | 1 647 185.6 | 3 320 424 | 0.496 | 822 050 | 2.004 |
+| 2·10⁶ | 3 543 314.1 | 6 980 115 | 0.508 | 1 758 547 | 2.015 |
+
+So `K_N ≈ ½·Σ_{c<X} r_c`, stable across two orders of magnitude.  The corrected leading constant is
+
+```text
+K_N ∼ ((1-2δ)/4)·N·log N          and at U = N^(1/5):   K_N ∼ (3/20)·N·log N.
+```
+
+**Cause.**  For even `N` and odd prime `p`, `c = N−p` is always odd, which the stated heuristic
+ignores.  Two effects combine:
+
+* `Σ_{c<X, c odd} r_c = #{(d,e) both odd, d,e>U, de<X} ≈ ¼·Count` (measured 0.248–0.260);
+* `Σ_{X<p<N} (log p)·f(p) ≈ X·avg_p(f)`, and `avg_p` averages over odd `c` only, contributing a
+  factor 2.
+
+Net: `K_N ≈ 2·¼·Count = ½·Count`.  Script: `divisor_fibre_kN_parity.py`.
+
+**Consequence.**  `K_N·Δ_N ≍ N·(log N)²` is unchanged in order; only the constant moves.  §251.5's
+conclusion stands.
+
+### 252.4 Two smaller items, not errors
+
+* **Notation collision.**  §251.1 calls the Type-II domain `D_N`, but `D_N` is the detector in
+  M250.1.  One of the two should be renamed.
+* **`Δ_N` phrasing.**  §251.4's `Δ_N = max_{p,d} |a_d·Λ((N−p)/d)|` takes absolute values, so it does
+  not retain the Möbius signs.  This is in slight tension with M249.5's "still measures the full
+  signed arithmetic correlation".  §251.4 itself says signed cancellation must be retained and that
+  independent-channel accounting gives `N^(1+o(1))`, so it is self-consistent, but the wording
+  should be aligned.
+
+### 252.5 Status
+
+* M250's correction is accepted.  The residual `∼ N` vs `∼ N/2` in §250.3 is recorded here rather
+  than edited into the committed milestone.
+* §251.4's constant should be corrected to `((1−2δ)/4)·N·log N` (`(3/20)` at `U = N^(1/5)`).  M251 is
+  committed as written, so that correction goes in a follow-up milestone.
+* Neither finding changes any conclusion of M248–M251.  No obligation moves: the three `hmain`
+  inputs, `hlarge`, and `FullRangeModelEnergy` all remain open, and the signed estimate
+  `Σ_{c<X} F(c)·Λ*(N−c) = o(N)` remains the target.
