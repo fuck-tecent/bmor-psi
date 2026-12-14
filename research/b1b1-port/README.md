@@ -15113,3 +15113,69 @@ conclusion stands.
 * Neither finding changes any conclusion of M248–M251.  No obligation moves: the three `hmain`
   inputs, `hlarge`, and `FullRangeModelEnergy` all remain open, and the signed estimate
   `Σ_{c<X} F(c)·Λ*(N−c) = o(N)` remains the target.
+
+## Milestone 253: M252's parity correction is right, but the “every pair” contraction claim is not
+
+The three M252 scripts were rerun.  The important correction in §252.3 is confirmed.  Two smaller
+wording issues, and one false sentence in §252.1, are recorded here rather than edited into the
+committed milestone.
+
+### 253.1 Main verdict: the factor of two is correct
+
+For even `N` and odd prime `p`, `c=N-p` is odd, so every divisor pair `de=c` has both `d` and `e`
+odd.  The odd–odd hyperbola count is asymptotically one quarter of the unrestricted count.  On the
+other hand, among odd `c`, the normalized prime weight
+
+```text
+log(N-c)·1_{N-c prime}
+```
+
+has average `2`, rather than the average `1` used in the unrestricted heuristic.  Therefore
+
+```text
+K_N ≈ 2 · (1/4) · #{(d,e):d,e>U,de<X}
+    = (1/2) · #{(d,e):d,e>U,de<X}.
+```
+
+Since the unrestricted hyperbola count has leading term `((1-2δ)/2)·N·log N`, the corrected leading
+scale is indeed
+
+```text
+K_N ∼ ((1-2δ)/4)·N·log N,
+```
+
+which becomes `(3/20)·N·log N` at `U=N^(1/5)`.  `divisor_fibre_kN_parity.py` reproduces the stated
+ratios; for example at `N=10^6`, `K_N / Σ_{c<X}r_c = 0.4961` and
+`K_N / Σ_{c<X,c odd}r_c = 2.004`.  The order `K_N·Δ_N ≍ N·(log N)^2` is unchanged.
+
+The residual correction in §252.1 is also right: `θ(N)-θ(N/2)∼N/2`, not `N`.
+
+### 253.2 The “every pair” assertion in §252.1 is false
+
+`root_detector_contraction.py` confirms zero mismatches for the quotient detector `Q_N`, and confirms
+that the average of `R_N` is not the target.  It does **not** show disagreement on every pair.  A
+one-line counterexample to that stronger wording is
+
+```text
+N=8, p=5, i=j=1:
+  target 1_{p=N-ij} = 0,
+  average of R_N = 1_{4∣7} - 1_{4∣2} = 0,
+```
+
+so the two agree.  The script reports mismatches only for some pairs and can return `-1` for the
+difference-of-indicators average.  Thus the M250 correction itself remains valid; only M252.1's
+phrase “disagrees … on **every** pair tested” must be withdrawn.
+
+### 253.3 Two minor wording corrections
+
+* The rank script checks that no row or column contains **more than one nonzero entry**.  The README
+  phrase “no repeated rows, no repeated columns” is too strong literally, since different zero rows
+  or zero columns can be identical.  The intended partial-permutation statement and its rank
+  conclusion are correct; the script reports `0` duplicate-nonzero-entry/count mismatches.
+* The hyperbola formula in §252.2 should use `≈`, not exact `=`: it is the area/main-term formula
+  `X·log(X/U²)-X+U²`, with lower-order and integer-boundary corrections.  The script's ratios
+  support the stated asymptotic leading term, and the additional parity correction is separate.
+
+Finally, §252.4's warning about `Δ_N` is fair: after taking `max |C_{N,p,j}|`, signs have been
+removed.  The signed correlation survives inside `C_{N,p,j}` before that final scalar majorization;
+`K_N·Δ_N` is only a sufficient upper-budget, not a signed proof target.  No Lean source changed.
