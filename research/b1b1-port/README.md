@@ -15333,3 +15333,198 @@ only truncation and losses, not the missing signed cancellation.
 dyadic/Parseval infrastructure and a possible reflected-geometry template.  Do not treat it as a
 black-box closure route.  A serious adaptation would need a new Λ-weighted reflected theorem and,
 for b1-b1, a new bridge from `deepMinor` to the Ramaré determinant geometry.  No Lean source changed.
+
+## Milestone 256: `vaughan_exact_on_gt` bridged to `lowMoebiusWeight`, compiled and audited
+
+The algebraic experiment from M255 is now an actual Lean artifact:
+
+```text
+research/b1b1-port/chowla_vaughan_bridge.lean
+```
+
+It imports `Conjectures.Goldbach.BinaryChowlaMoebius` and
+`Conjectures.Goldbach.FrontierType2B1B4`, and exposes four declarations in
+`B1B1Port.ChowlaBridge`:
+
+```lean
+lowMoebiusWeight_eq_chowlaCoefficient
+chowlaTypeIICoefficient
+vaughan_exact_on_gt_public
+directTypeIICoefficient
+```
+
+(The two `...Coefficient` declarations are definitions; the other two are theorems.)
+
+### 256.1 The exact public identities
+
+The first theorem proves, for every `U a : ℕ`,
+
+```text
+lowMoebiusWeight U a =
+  (if a=1 then 1 else 0) - Σ_{d|a,d≤U} μ(d).
+```
+
+Thus the Chowla coefficient and the b1-b1 Möbius tail are definitionally connected by Möbius
+inversion, with no cutoff or nonzero-case loophole.
+
+`chowlaTypeIICoefficient U r` is the second Type-II sum of `vaughan_exact_on_gt`, rewritten with
+`lowMoebiusWeight U c` and the complementary Möbius weight `μ(r/c)`.  The theorem
+`vaughan_exact_on_gt_public` then has exactly the Chowla Type-I/Type-II shape in public notation.
+The full file compiles under the pinned Lean 4.36.0 toolchain, and both theorem audits return exactly
+`[propext, Classical.choice, Quot.sound]`.
+
+### 256.2 What the experiment establishes—and what it does not
+
+`directTypeIICoefficient U r` repeats the same divisor fibre with `Λ(r/c)` instead of `μ(r/c)`.  It
+is the coefficient occurring in the direct Type-II target.  The Chowla identity applies to
+`chowlaTypeIICoefficient`, **not** to `directTypeIICoefficient`.
+
+Consequently the experiment confirms that M255's algebraic match is exact and reusable, but it gives
+no new analytic estimate and no replacement for the signed target `Σ_{c<X}F(c)Λ*(N-c)=o(N)`.  Any
+next step must come from a genuinely Λ-weighted major/minor-arc theorem, not from further rewriting
+of `vaughan_exact_on_gt`.
+
+`b1b1_port.lean` itself and the dependency manifest are unchanged.  The new bridge is a research
+file, not a production module or a claim of platform approval.
+
+## Milestone 257: a genuinely Λ-weighted analytic interface — Vaughan identity, deep-minor equivalence, and the Goldbach closure
+
+### 257.0 M256 re-check
+
+`research/b1b1-port/chowla_vaughan_bridge.lean` was recompiled from the `lean/` directory with
+the pinned Lean 4.36.0 toolchain:
+
+```text
+lake env lean ../research/b1b1-port/chowla_vaughan_bridge.lean
+exit 0
+```
+
+Both theorem audits return exactly `[propext, Classical.choice, Quot.sound]`.  The mathematical
+statements are correct.  One wording error in §256.1 was corrected here: in the four-declaration
+list, the two `...Coefficient` declarations are definitions, not the “middle two”; the other two
+are theorems.
+
+### 257.1 The exact Λ-weighted Vaughan identity
+
+M256 left the Λ analogue at the level of definitions.  The exact identity is already present in
+the verified Vaughan machinery: in `FrontierVaughanType1Elimination`,
+`GoldbachVaughan.vaughan_identity` gives the whole-function decomposition and
+`GoldbachVaughan.typeII_coefficient` identifies the final factor with the direct coefficient.
+
+The new research file
+
+```text
+research/b1b1-port/lambda_weighted_analytic.lean
+```
+
+records the public pointwise identity
+
+```lean
+vonMangoldt_eq_typeI_add_directTypeII (U r : ℕ) :
+  Λ r =
+    (if r ≤ U then Λ r else 0)
+    + (low U μ * log) r
+    - (low U μ * low U Λ * ζ) r
+    + directTypeIICoefficient U r
+```
+
+where
+
+```lean
+directTypeIICoefficient U r =
+  Σ a ∈ r.divisors.filter (U < a ∧ U < r / a),
+    lowMoebiusWeight U a * Λ (r / a).
+```
+
+Thus the `directTypeIICoefficient` of M256 is literally the Type-II term of the Vaughan
+decomposition of `vonMangoldt`, not a rewriting of the Möbius identity.  This makes precise why
+`chowlaTypeIICoefficient` and `directTypeIICoefficient` cannot be identified by algebra alone.
+
+### 257.2 The Λ-weighted deep-minor theorem and its equivalence to the prime-weight theorem
+
+For the cutoff `U = n^(1/16)`, let `typeII n` be the coefficient above and let `Jdeep n u v` be
+the deep-minor integral on `(wideArcs n)ᶜ`.  Define
+
+```text
+LambdaWeightedTypeIIDeepMinor :
+  ∀ e > 0, ∃ N, ∀ n ≥ N, Even n →
+    -(e·n) ≤ Re(Jdeep n (typeII n) (typeII n)).
+```
+
+This is a genuinely Λ-weighted analytic theorem: both `typeII` and the frequency integral
+contain `vonMangoldt`.  `lambda_weighted_analytic.lean` proves, using the verified modules
+`FrontierDeepMangoldtSwap` and `FrontierVaughanType1Elimination`,
+
+```lean
+primeDeepMinorO_iff_lambdaWeightedTypeII :
+  PrimeDeepMinorO ↔ LambdaWeightedTypeIIDeepMinor.
+```
+
+Here `PrimeDeepMinorO` is the one-sided deep-minor estimate for the prime-only logarithmic weight
+`w k = log k` on primes and `0` otherwise.  The equivalence uses the verified `o(n)` transfers
+
+```text
+‖Jdeep Λ Λ - primeDeepMinor‖ ≤ o(n)
+‖Jdeep Λ Λ - Jdeep typeII typeII‖ ≤ o(n)
+```
+
+and only the elementary identity `Re(z) ≥ -‖z‖`.  Both directions lose a factor hidden in
+`e/3 + e/3 + e/3`.  Theorem audits in the file depend only on
+`[propext, Classical.choice, Quot.sound]`.
+
+### 257.3 The Goldbach closure
+
+The companion research file
+
+```text
+research/b1b1-port/goldbach_from_lambda_deep_minor.lean
+```
+
+proves
+
+```lean
+goldbach_of_primeDeepMinor (h : PrimeDeepMinorO) :
+  ∃ N, ∀ n ≥ N, Even n → ∃ p q, Nat.Prime p ∧ Nat.Prime q ∧ p + q = n.
+```
+
+It feeds `h` and `LFunction_eq_zero_re` from the verified GRH module `Main` into the verified
+`Conjectures.Goldbach.FrontierGrhGoldbachTransfer`.  This file also compiles with exit 0 and its
+audit depends only on `[propext, Classical.choice, Quot.sound]`.
+
+Consequently the two files isolate a precise sufficient analytic theorem:
+
+```text
+LambdaWeightedTypeIIDeepMinor  ⇒  eventual binary Goldbach.
+```
+
+The implication is verified in two separately compiled pieces.  A single file cannot import both
+`FrontierVaughanType1Elimination` and `FrontierGrhGoldbachTransfer` in the current tree because
+`FrontierGrhMediumZones` re-declares `goldbach_round_tail` (and separately
+`GrhProgressionError`/`FrontierGrhMediumZones` re-declare `Goldbach.principalFlag`), which causes
+Lean environment collisions.  This is a repository packaging collision, not a mathematical gap.
+
+### 257.4 What remains genuinely open
+
+`LambdaWeightedTypeIIDeepMinor` is **not** proved here.  It is the remaining Λ-weighted analytic
+input: the deep-minor self-integral of the direct Λ-weighted Type-II coefficient.  Existing
+verified modules supply:
+
+* `KcOmegaParityExceptionalIntervalV2`: prime-weighted cancellation of `μ(N-p)` and
+  `λ(N-p)` over primes, i.e. a Λ-weighted theorem with *reflected Möbius/Liouville* weight;
+* `BinaryChowlaMoebius`, `ChowlaTypicalLiouvilleCancellation`, and the upstream verified
+  `VisioPrimeRoughChowlaEndToEndGrh`: large-log-saving reflected `μ`/`λ` bilinear estimates,
+  again not reflected prime weight;
+* `FrontierType2B1B4`, `FrontierType2B2B4`, `FrontierType2B3B4`, `FrontierType2B4B4`: several
+  proven Type-II bands and cross-bands, but not the full `typeII × typeII` integral;
+* `FrontierPanSingleTargetBound` in newer upstream `main`: a fixed-target decomposition of the
+  prime convolution into a main term minus a `μ(j) log j · Λ(N−kj)` Type-II sum, still with the
+  Type-II bound unproved.
+
+No verified module currently proves a theorem with **Λ on the reflected variable** of the required
+Type-II form; doing so is the same order of difficulty as the open binary Type-II estimate, not a
+formal consequence of the Möbius-reflected Chowla theorems.  The concrete progress here is that
+the missing analytic statement is now named, tied exactly to the M251/M256 direct coefficient, and
+proved sufficient for eventual binary Goldbach through verified transfers.
+
+`b1b1_port.lean` and the production catalogue are unchanged; both new files are research artifacts.
+
