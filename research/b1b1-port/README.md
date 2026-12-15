@@ -17173,3 +17173,124 @@ Goldbach objects.
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 274: Goldbach-specific independent support degree and its `o(N)` bound
+
+This milestone supplies a genuinely Goldbach-specific independent degree law for the
+Type-II block: the largest coordinate allowed by the cutoff constraints
+`m, n > U_N`, `2mn < N`, where `U_N = floor(N^(1/5))`.
+
+### 274.1 Definitions and coordinate bound
+
+The named cutoff, support predicate, and support degree are
+
+```lean
+def goldbachCutoff (N : ℕ) : ℕ :=
+  ⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊
+
+def goldbachTypeIISupport (N m n : ℕ) : Prop :=
+  goldbachCutoff N < m ∧ goldbachCutoff N < n ∧ 2 * (m * n) < N
+
+noncomputable def goldbachSupportDegree (N : ℕ) : ℝ :=
+  (N : ℝ) / ((goldbachCutoff N : ℝ) + 1)
+```
+
+In the support, `n ≥ U_N + 1` and `m * n < N`, so
+
+```lean
+goldbachTypeIISupport_coord_le :
+  goldbachTypeIISupport N m n →
+    (m : ℝ) ≤ goldbachSupportDegree N ∧
+      (n : ℝ) ≤ goldbachSupportDegree N
+```
+
+Thus `goldbachSupportDegree N ~ N^(4/5)` is an independent coordinate/degree
+bound, not the Archimedean log-size of the same integer entry.  In particular it
+avoids the M270 same-entry product-formula obstruction.
+
+### 274.2 The `o(N)` budget
+
+The cutoff grows unboundedly:
+
+```lean
+exists_goldbachCutoff_ge (M : ℕ) :
+  ∃ N₀, ∀ N ≥ N₀, M ≤ goldbachCutoff N
+```
+
+using `N₀ = M^5` and `((M^5))^(1/5) = M`.  Therefore
+
+```lean
+goldbachSupportDegree_littleO :
+  ∀ e > 0, ∃ N₀, ∀ N ≥ N₀,
+    goldbachSupportDegree N ≤ e * N
+```
+
+This is the requested Goldbach-specific independent degree bound `o(N)`.  The
+proof divides by `N` and chooses `U_N + 1 > 1/e`.
+
+### 274.3 Type-II-filtered Frobenius tensors and certificate wiring
+
+The M273 tensors are now zeroed outside the Type-II support:
+
+```lean
+noncomputable def goldbachTypeIIBaseTensorAt (N m n : ℕ) : ℤ :=
+  if goldbachTypeIISupport N m n then goldbachBaseTensorAt N m n else 0
+
+noncomputable def goldbachTypeIIBaseTensor (N : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ
+
+noncomputable def goldbachTypeIIAuxTensor (N q k : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  pointwisePowerTensor (goldbachTypeIIBaseTensor N) (q ^ k)
+```
+
+Nonzero entries satisfy the support-degree bound:
+
+```lean
+goldbachTypeIIBaseTensor_support_coord_le :
+  goldbachTypeIIBaseTensor N x ≠ 0 →
+    x.1.val ≤ goldbachSupportDegree N ∧
+      x.2.val ≤ goldbachSupportDegree N
+```
+
+The Frobenius properties survive filtering:
+
+```lean
+goldbachTypeIIAuxTensor_isPointwiseRthPower
+goldbachTypeIIBaseTensorAt_dvd_of_incidence
+goldbachTypeIIBaseTensorAt_dvd_of_primePower
+goldbachTypeIIBaseTensor_dvd_of_primePower
+goldbachTypeIIAuxTensor_dvd_pow_of_primePower
+goldbachTypeIIAuxTensor_residueCongruence
+```
+
+Finally, the certificate constructor now feeds the proved support degree directly into
+the M272 independent-degree slot:
+
+```lean
+noncomputable def goldbachTypeIIFrobeniusCertificate
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (rankModAux rankIntegral : ℕ) (hrank : rankModAux < rankIntegral)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N
+  -- independentDegree := goldbachSupportDegree N
+  -- independentDegree_nonneg := goldbachSupportDegree_nonneg N
+```
+
+### 274.4 What remains open
+
+The independent degree budget `o(N)` is now supplied and proved for the concrete
+Type-II-filtered Frobenius tensors.  The following are still parameters/open:
+
+* the rank-increase slots `rankModAux < rankIntegral` for the actual Goldbach rows;
+* the signed pairing functional with `signedValue = rawTypeII N`;
+* the gain theorem `BombieriTypeIIGain`: a large signed pairing must force
+  `goldbachSupportDegree N` to reach the scale `εN`.
+
+The support degree is `~N^(4/5) = o(N)`, so if the gain theorem is proved for this
+same degree law, the `ε/2` versus `ε` comparison will close `RawTypeIILittleO`.
+No claim of the gain theorem is made in this milestone.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.

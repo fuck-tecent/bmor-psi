@@ -2202,6 +2202,233 @@ def goldbachFrobeniusCertificate
   rank_increase := hrank
   signedPairing := signedPairing
 
+
+/-! ## M274: Goldbach-specific support degree and its `o(N)` bound -/
+
+/-- The `N^(1/5)` Type-II cutoff as a named function. -/
+noncomputable def goldbachCutoff (N : ℕ) : ℕ :=
+  ⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊
+
+/-- The support condition of the Type-II block with cutoff `N^(1/5)`. -/
+def goldbachTypeIISupport (N m n : ℕ) : Prop :=
+  goldbachCutoff N < m ∧ goldbachCutoff N < n ∧ 2 * (m * n) < N
+
+/-- The independent support-degree bound `N / (U_N + 1)`, where
+`U_N = floor(N^(1/5))`.  This bounds the largest `m` or `n` coordinate
+that can occur in the Type-II support, and is asymptotic to
+`N^(4/5) = o(N)`. -/
+noncomputable def goldbachSupportDegree (N : ℕ) : ℝ :=
+  (N : ℝ) / ((goldbachCutoff N : ℝ) + 1)
+
+theorem goldbachSupportDegree_nonneg (N : ℕ) :
+    0 ≤ goldbachSupportDegree N := by
+  unfold goldbachSupportDegree
+  positivity
+
+/-- The cutoff tends to infinity: for every `M`, eventually
+`floor(N^(1/5)) ≥ M`. -/
+lemma exists_goldbachCutoff_ge (M : ℕ) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → M ≤ goldbachCutoff N := by
+  refine ⟨M ^ 5, ?_⟩
+  intro N hN
+  unfold goldbachCutoff
+  apply Nat.le_floor
+  have hMN : (M : ℝ) ^ 5 ≤ (N : ℝ) := by
+    have hNat : M ^ 5 ≤ N := hN
+    have hcast : ((M ^ 5 : ℕ) : ℝ) ≤ (N : ℝ) := by exact_mod_cast hNat
+    simpa using hcast
+  have hpow : ((M : ℝ) ^ 5) ^ (1 / 5 : ℝ) = (M : ℝ) := by
+    rw [← Real.rpow_natCast (M : ℝ) 5]
+    rw [← Real.rpow_mul (Nat.cast_nonneg M)]
+    norm_num
+  calc
+    (M : ℝ) = ((M : ℝ) ^ 5) ^ (1 / 5 : ℝ) := hpow.symm
+    _ ≤ (N : ℝ) ^ (1 / 5 : ℝ) :=
+      Real.rpow_le_rpow (by positivity) hMN (by norm_num)
+
+/-- Every `m` (and symmetrically every `n`) occurring in the Type-II support
+is bounded by the independent support degree. -/
+theorem goldbachTypeIISupport_coord_le {N m n : ℕ}
+    (h : goldbachTypeIISupport N m n) :
+    (m : ℝ) ≤ goldbachSupportDegree N ∧
+      (n : ℝ) ≤ goldbachSupportDegree N := by
+  obtain ⟨hUm, hUn, h2mn⟩ := h
+  have hmul_lt_N : m * n < N := by omega
+  have hm_bound_nat : m * (goldbachCutoff N + 1) < N := by
+    have hn_ge : goldbachCutoff N + 1 ≤ n := Nat.succ_le_of_lt hUn
+    have hmul_le : m * (goldbachCutoff N + 1) ≤ m * n :=
+      Nat.mul_le_mul_left m hn_ge
+    omega
+  have hn_bound_nat : (goldbachCutoff N + 1) * n < N := by
+    have hm_ge : goldbachCutoff N + 1 ≤ m := Nat.succ_le_of_lt hUm
+    have hmul_le : (goldbachCutoff N + 1) * n ≤ m * n :=
+      Nat.mul_le_mul_right n hm_ge
+    omega
+  have hden_pos : (0 : ℝ) < (goldbachCutoff N : ℝ) + 1 := by positivity
+  have hm_cast : (m : ℝ) * ((goldbachCutoff N : ℝ) + 1) < (N : ℝ) := by
+    have hcast : ((m * (goldbachCutoff N + 1) : ℕ) : ℝ) < (N : ℝ) := by
+      exact_mod_cast hm_bound_nat
+    simpa [Nat.cast_mul, Nat.cast_add, Nat.cast_one] using hcast
+  have hn_cast : (n : ℝ) * ((goldbachCutoff N : ℝ) + 1) < (N : ℝ) := by
+    have hcast : (((goldbachCutoff N + 1) * n : ℕ) : ℝ) < (N : ℝ) := by
+      exact_mod_cast hn_bound_nat
+    have hcast' : ((goldbachCutoff N : ℝ) + 1) * (n : ℝ) < (N : ℝ) := by
+      simpa [Nat.cast_mul, Nat.cast_add, Nat.cast_one] using hcast
+    linarith
+  constructor
+  · unfold goldbachSupportDegree
+    exact le_of_lt ((lt_div_iff₀ hden_pos).mpr hm_cast)
+  · unfold goldbachSupportDegree
+    exact le_of_lt ((lt_div_iff₀ hden_pos).mpr hn_cast)
+
+/-- The Goldbach Type-II independent support degree is `o(N)`. -/
+theorem goldbachSupportDegree_littleO :
+    ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      goldbachSupportDegree N ≤ e * (N : ℝ) := by
+  intro e he
+  obtain ⟨M, hM⟩ := exists_nat_gt (1 / e)
+  obtain ⟨N₀, hN₀⟩ := exists_goldbachCutoff_ge (M + 1)
+  refine ⟨max N₀ 1, ?_⟩
+  intro N hN
+  have hN1 : 1 ≤ N := le_trans (le_max_right N₀ 1) hN
+  have hNcut : M + 1 ≤ goldbachCutoff N :=
+    hN₀ N (le_trans (le_max_left N₀ 1) hN)
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  have hden_pos : (0 : ℝ) < (goldbachCutoff N : ℝ) + 1 := by positivity
+  have hden_ge : (1 / e : ℝ) ≤ (goldbachCutoff N : ℝ) + 1 := by
+    have hM1 : (1 / e : ℝ) < (M : ℝ) := hM
+    have hMcast : (M : ℝ) + 1 ≤ (goldbachCutoff N : ℝ) := by
+      have : ((M + 1 : ℕ) : ℝ) ≤ (goldbachCutoff N : ℝ) := by exact_mod_cast hNcut
+      simpa [Nat.cast_add, Nat.cast_one] using this
+    linarith
+  have hmul_ge : (1 : ℝ) ≤ e * ((goldbachCutoff N : ℝ) + 1) := by
+    have h := (div_le_iff₀ he).mp hden_ge
+    -- h : 1 ≤ (den) * e
+    nlinarith
+  have hNle : (N : ℝ) ≤ (e * (N : ℝ)) * ((goldbachCutoff N : ℝ) + 1) := by
+    have hNnonneg : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+    calc
+      (N : ℝ) = 1 * (N : ℝ) := by ring
+      _ ≤ (e * ((goldbachCutoff N : ℝ) + 1)) * (N : ℝ) :=
+        mul_le_mul_of_nonneg_right hmul_ge hNnonneg
+      _ = (e * (N : ℝ)) * ((goldbachCutoff N : ℝ) + 1) := by ring
+  unfold goldbachSupportDegree
+  exact (div_le_iff₀ hden_pos).mpr hNle
+
+/-- Filtered Goldbach Frobenius base tensor supported on the Type-II block. -/
+noncomputable def goldbachTypeIIBaseTensorAt (N m n : ℕ) : ℤ :=
+  by classical exact if goldbachTypeIISupport N m n then goldbachBaseTensorAt N m n else 0
+
+noncomputable def goldbachTypeIIBaseTensor (N : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  fun x => goldbachTypeIIBaseTensorAt N x.1.val x.2.val
+
+noncomputable def goldbachTypeIIAuxTensor (N q k : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  pointwisePowerTensor (goldbachTypeIIBaseTensor N) (q ^ k)
+
+@[simp] theorem goldbachTypeIIAuxTensor_apply (N q k : ℕ)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    goldbachTypeIIAuxTensor N q k x =
+      (goldbachTypeIIBaseTensor N x) ^ (q ^ k) := rfl
+
+theorem goldbachTypeIIBaseTensorAt_eq_zero_of_not_support
+    {N m n : ℕ} (h : ¬ goldbachTypeIISupport N m n) :
+    goldbachTypeIIBaseTensorAt N m n = 0 := by
+  unfold goldbachTypeIIBaseTensorAt
+  rw [ite_eq_right h]
+
+/-- Nonzero entries of the Type-II-filtered base tensor have coordinates
+bounded by `goldbachSupportDegree N`. -/
+theorem goldbachTypeIIBaseTensor_support_coord_le {N : ℕ}
+    (x : Fin (N + 1) × Fin (N + 1))
+    (hx : goldbachTypeIIBaseTensor N x ≠ 0) :
+    (x.1.val : ℝ) ≤ goldbachSupportDegree N ∧
+      (x.2.val : ℝ) ≤ goldbachSupportDegree N := by
+  have hsupp : goldbachTypeIISupport N x.1.val x.2.val := by
+    by_contra h
+    have hzero : goldbachTypeIIBaseTensorAt N x.1.val x.2.val = 0 :=
+      goldbachTypeIIBaseTensorAt_eq_zero_of_not_support h
+    exact hx (by simpa [goldbachTypeIIBaseTensor] using hzero)
+  exact goldbachTypeIISupport_coord_le hsupp
+
+theorem goldbachTypeIIBaseTensorAt_dvd_of_incidence
+    {N p m n : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (hsupp : goldbachTypeIISupport N m n) :
+    (p : ℤ) ∣ goldbachTypeIIBaseTensorAt N m n := by
+  unfold goldbachTypeIIBaseTensorAt
+  rw [ite_eq_left hsupp]
+  exact goldbachBaseTensorAt_dvd_of_incidence hp heq hmn
+
+theorem goldbachTypeIIBaseTensorAt_dvd_of_primePower
+    {N p a m n : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N)
+    (hsupp : goldbachTypeIISupport N m n) :
+    (p : ℤ) ∣ goldbachTypeIIBaseTensorAt N m n := by
+  unfold goldbachTypeIIBaseTensorAt
+  rw [ite_eq_left hsupp]
+  exact goldbachBaseTensorAt_dvd_of_primePower hp ha heq hmn
+
+theorem goldbachTypeIIBaseTensor_dvd_of_primePower
+    {N p a m n : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N)
+    (hsupp : goldbachTypeIISupport N m n)
+    (hm : m ≤ N) (hn : n ≤ N) :
+    (p : ℤ) ∣ goldbachTypeIIBaseTensor N
+      (⟨m, Nat.lt_succ_of_le hm⟩, ⟨n, Nat.lt_succ_of_le hn⟩) := by
+  simpa [goldbachTypeIIBaseTensor] using
+    (goldbachTypeIIBaseTensorAt_dvd_of_primePower (N := N) (p := p) (a := a)
+      (m := m) (n := n) hp ha heq hmn hsupp)
+
+theorem goldbachTypeIIAuxTensor_isPointwiseRthPower (N q k : ℕ) :
+    IsPointwiseRthPower (goldbachTypeIIAuxTensor N q k) (q ^ k) :=
+  ⟨goldbachTypeIIBaseTensor N, rfl⟩
+
+theorem goldbachTypeIIAuxTensor_dvd_pow_of_primePower
+    {N p a m n q k : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N)
+    (hsupp : goldbachTypeIISupport N m n)
+    (hm : m ≤ N) (hn : n ≤ N) :
+    ((p : ℤ) ^ (q ^ k)) ∣
+      goldbachTypeIIAuxTensor N q k
+        (⟨m, Nat.lt_succ_of_le hm⟩, ⟨n, Nat.lt_succ_of_le hn⟩) := by
+  unfold goldbachTypeIIAuxTensor pointwisePowerTensor
+  exact pow_dvd_pow_of_dvd
+    (goldbachTypeIIBaseTensor_dvd_of_primePower (N := N) (p := p) (a := a)
+      (m := m) (n := n) hp ha heq hmn hsupp hm hn) (q ^ k)
+
+theorem goldbachTypeIIAuxTensor_residueCongruence
+    {N q k : ℕ} (hq : q.Prime) (hk : 1 ≤ k)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    ((goldbachTypeIIAuxTensor N q k x : ℤ) : ZMod q) =
+      (goldbachTypeIIBaseTensor N x : ZMod q) := by
+  unfold goldbachTypeIIAuxTensor pointwisePowerTensor
+  have h := zmod_pow_prime_pow_eq_self hq (goldbachTypeIIBaseTensor N x : ZMod q) hk
+  simpa [Int.cast_pow] using h
+
+/-- Certificate constructor using the concrete Type-II support degree
+`N / (U_N + 1)` as the independent degree.  Rank slots and signed pairing
+remain parameters. -/
+noncomputable def goldbachTypeIIFrobeniusCertificate
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (rankModAux rankIntegral : ℕ) (hrank : rankModAux < rankIntegral)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N where
+  auxPrime := q
+  auxPrime_prime := hq
+  exponent := q ^ k
+  exponent_pos := pow_pos hq.pos k
+  exponent_frobenius := ⟨k, hk, rfl⟩
+  baseTensor := goldbachTypeIIBaseTensor N
+  auxTensor := goldbachTypeIIAuxTensor N q k
+  auxTensor_power := goldbachTypeIIAuxTensor_apply N q k
+  independentDegree := goldbachSupportDegree N
+  independentDegree_nonneg := goldbachSupportDegree_nonneg N
+  rankModAux := rankModAux
+  rankIntegral := rankIntegral
+  rank_increase := hrank
+  signedPairing := signedPairing
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -2271,3 +2498,14 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_residueCongruence
 #print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_twentyFour_two_four
 #print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_twentyFour_two_four_dvd_pow
+#print axioms B1B1Port.ATGTypeII.goldbachSupportDegree_nonneg
+#print axioms B1B1Port.ATGTypeII.exists_goldbachCutoff_ge
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIISupport_coord_le
+#print axioms B1B1Port.ATGTypeII.goldbachSupportDegree_littleO
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIBaseTensor_support_coord_le
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIBaseTensorAt_dvd_of_incidence
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIBaseTensorAt_dvd_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIBaseTensor_dvd_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIAuxTensor_isPointwiseRthPower
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIAuxTensor_dvd_pow_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIAuxTensor_residueCongruence
