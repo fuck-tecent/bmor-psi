@@ -16362,3 +16362,72 @@ prime/multiplicity `(p, r)` from a large signed Type-II pairing (the bilinear si
 All declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+
+## Milestone 265: product-formula identity on integral incidence entries
+
+The product formula is now formalized on integer entries and specialized to the large integral
+Frobenius incidence tensor.
+
+### 265.1 Integer product formula
+
+The file defines the integral non-Archimedean product-formula height
+
+```lean
+intPadicHeight z :=
+  Σ p ∈ z.natAbs.primeFactors,
+    (padicValInt p z : ℝ) * Real.log (p : ℝ)
+```
+
+and proves, using `Real.log_nat_eq_sum_factorization` and
+`Nat.factorization_def`/`padicValInt`,
+
+```lean
+intPadicHeight_eq_intEntryArchHeight (z : ℤ) (hz : z ≠ 0) :
+  intPadicHeight z = intEntryArchHeight z
+```
+
+where `intEntryArchHeight z = Real.log |z|`.  Thus the sum of the local `p`-adic
+multiplicity contributions equals the archimedean log-size of the integer.
+
+### 265.2 Restriction to the large integral incidence tensor
+
+For every nonzero entry of the `r`-fold integral incidence tensor:
+
+```lean
+product_formula_largeIntIncidenceTensor
+  {N p m n r : ℕ} (x : Fin r → ℤ)
+  (hne : largeIntIncidenceTensor N p m n r x ≠ 0) :
+  intPadicHeight (largeIntIncidenceTensor N p m n r x) =
+    intEntryArchHeight (largeIntIncidenceTensor N p m n r x)
+```
+
+Combining this with the incidence divisibility `p^r ∣ largeIntIncidenceTensor ...`, the local
+valuation at `p` is at least `r`, and the local M262 term is bounded by the full product-formula
+height:
+
+```lean
+padicLogHeight_le_intPadicHeight_incidence :
+  p.Prime → p = N - m*n → m*n ≤ N →
+  x : Fin r → ℤ →
+  largeIntIncidenceTensor N p m n r x ≠ 0 →
+    padicLogHeight p r ≤
+      intPadicHeight (largeIntIncidenceTensor N p m n r x)
+```
+
+This gives the exact local-to-global product-formula link:
+
+```text
+r log p  =  padicLogHeight p r
+        ≤  Σ_q v_q(entry) log q
+        =  log |entry|
+        =  intEntryArchHeight entry,
+```
+
+with equality at the last step supplied by `intPadicHeight_eq_intEntryArchHeight`.  The same
+height summand can therefore serve as the non-Archimedean component of `combinedHeight`, with
+its archimedean counterpart identified by the product formula rather than by an L1 bound.
+
+All declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.

@@ -1025,6 +1025,62 @@ theorem combinedHeight_padic_lower_bound
   have h := padicLogHeight_le_intEntryArchHeight hp heq hmn x hne
   linarith
 
+
+/-- The integral non-Archimedean product-formula height:
+`Σ_p v_p(z) log p` over the prime factors of `z`. -/
+noncomputable def intPadicHeight (z : ℤ) : ℝ :=
+  ∑ p ∈ z.natAbs.primeFactors,
+    (padicValInt p z : ℝ) * Real.log (p : ℝ)
+
+/-- Product-formula identity for a nonzero integer: the sum of its `p`-adic
+multiplicity heights equals its archimedean log-size. -/
+theorem intPadicHeight_eq_intEntryArchHeight (z : ℤ) (hz : z ≠ 0) :
+    intPadicHeight z = intEntryArchHeight z := by
+  unfold intPadicHeight intEntryArchHeight
+  have hnat : z.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hz
+  rw [Real.log_nat_eq_sum_factorization z.natAbs]
+  rw [Finsupp.sum]
+  simp only [Nat.support_factorization]
+  apply Finset.sum_congr rfl
+  intro p hp
+  have hpprime : p.Prime := Nat.prime_of_mem_primeFactors hp
+  have hfac : z.natAbs.factorization p = padicValInt p z := by
+    simp [padicValInt, Nat.factorization_def _ hpprime]
+  rw [hfac]
+
+/-- Product-formula identity on any nonzero entry of the large integral
+incidence tensor. -/
+theorem product_formula_largeIntIncidenceTensor
+    {N p m n r : ℕ} (x : Fin r → ℤ)
+    (hne : largeIntIncidenceTensor N p m n r x ≠ 0) :
+    intPadicHeight (largeIntIncidenceTensor N p m n r x) =
+      intEntryArchHeight (largeIntIncidenceTensor N p m n r x) :=
+  intPadicHeight_eq_intEntryArchHeight _ hne
+
+/-- At an incidence, the local `p`-adic multiplicity term is bounded by its
+`p`-adic valuation and hence by the full product-formula height. -/
+theorem padicLogHeight_le_intPadicHeight_incidence
+    {N p m n r : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (x : Fin r → ℤ)
+    (hne : largeIntIncidenceTensor N p m n r x ≠ 0) :
+    padicLogHeight p r ≤
+      intPadicHeight (largeIntIncidenceTensor N p m n r x) := by
+  have : Fact p.Prime := ⟨hp⟩
+  let v : ℤ := largeIntIncidenceTensor N p m n r x
+  have hdvd : ((p : ℤ) ^ r) ∣ v := by
+    simpa [v] using largeIntIncidenceTensor_dvd_pow hp heq hmn x
+  have hne' : v ≠ 0 := by simpa [v] using hne
+  have hvnat : v.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hne'
+  have hdvdNat : p ^ r ∣ v.natAbs := by
+    have h := Int.natAbs_dvd_natAbs.mpr hdvd
+    simpa using h
+  have hval : r ≤ padicValInt p v := by
+    have := (Nat.pow_dvd_iff_le_multiplicity hp.ne_one hvnat).mp hdvdNat
+    simpa [padicValInt] using this
+  -- product formula reduces to the nonnegative sum of prime terms
+  rw [intPadicHeight_eq_intEntryArchHeight v hne']
+  exact padicLogHeight_le_intEntryArchHeight hp heq hmn x hne
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1052,3 +1108,6 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.combinedHeight_tensorPower
 #print axioms B1B1Port.ATGTypeII.combinedWeightedTypeIIHeight_tensorPower
 #print axioms B1B1Port.ATGTypeII.combinedHeight_padic_lower_bound
+#print axioms B1B1Port.ATGTypeII.intPadicHeight_eq_intEntryArchHeight
+#print axioms B1B1Port.ATGTypeII.product_formula_largeIntIncidenceTensor
+#print axioms B1B1Port.ATGTypeII.padicLogHeight_le_intPadicHeight_incidence
