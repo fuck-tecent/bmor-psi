@@ -2834,6 +2834,123 @@ theorem rawTypeIILittleO_iff_nonempty_bombieriInterface_dual :
   · rintro ⟨I⟩
     exact rawTypeII_littleO_of_bombieriInterface I
 
+
+/-! ## M278: structural independent degree from support and auxiliary residues -/
+
+/-- Structural arithmetic degree of the auxiliary object: the maximum of
+the Type-II support-coordinate degree `N/(U_N+1)` and the number `q` of
+auxiliary residues.  It does not depend on `rawTypeII N`. -/
+noncomputable def goldbachStructuralDegree (N q : ℕ) : ℝ :=
+  max (goldbachSupportDegree N) (q : ℝ)
+
+theorem goldbachStructuralDegree_nonneg (N q : ℕ) :
+    0 ≤ goldbachStructuralDegree N q := by
+  unfold goldbachStructuralDegree
+  exact le_trans (goldbachSupportDegree_nonneg N) (le_max_left _ _)
+
+/-- The number of auxiliary residues is bounded by the structural degree. -/
+theorem goldbachResidueCount_le_structuralDegree (N q : ℕ) :
+    (q : ℝ) ≤ goldbachStructuralDegree N q :=
+  le_max_right _ _
+
+/-- Any nonzero entry of the auxiliary Frobenius tensor has both grid
+coordinates bounded by the structural degree. -/
+theorem goldbachTypeIIAuxTensor_support_coord_le
+    {N q k : ℕ} (hq : q.Prime)
+    (x : Fin (N + 1) × Fin (N + 1))
+    (hx : goldbachTypeIIAuxTensor N q k x ≠ 0) :
+    (x.1.val : ℝ) ≤ goldbachSupportDegree N ∧
+      (x.2.val : ℝ) ≤ goldbachSupportDegree N := by
+  have hbase : goldbachTypeIIBaseTensor N x ≠ 0 := by
+    intro hbase0
+    apply hx
+    rw [goldbachTypeIIAuxTensor_apply, hbase0]
+    exact zero_pow (pow_pos hq.pos k).ne'
+  exact goldbachTypeIIBaseTensor_support_coord_le x hbase
+
+theorem goldbachTypeIIAuxTensor_structural_coord_le
+    {N q k : ℕ} (hq : q.Prime)
+    (x : Fin (N + 1) × Fin (N + 1))
+    (hx : goldbachTypeIIAuxTensor N q k x ≠ 0) :
+    (x.1.val : ℝ) ≤ goldbachStructuralDegree N q ∧
+      (x.2.val : ℝ) ≤ goldbachStructuralDegree N q := by
+  obtain ⟨h1, h2⟩ := goldbachTypeIIAuxTensor_support_coord_le hq x hx
+  exact ⟨h1.trans (le_max_left _ _), h2.trans (le_max_left _ _)⟩
+
+/-- The structural degree is `o(N)` for any fixed number `q` of auxiliary
+residues.  The proof uses only the support-coordinate bound `N/(U_N+1) = o(N)`
+and the fact that a fixed constant is eventually `≤ (e/2)*N`. -/
+theorem goldbachStructuralDegree_littleO (q : ℕ) :
+    ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      goldbachStructuralDegree N q ≤ e * (N : ℝ) := by
+  intro e he
+  have he2 : 0 < e / 2 := by positivity
+  obtain ⟨Ns, hs⟩ := goldbachSupportDegree_littleO (e / 2) he2
+  obtain ⟨M, hM⟩ := exists_nat_gt ((q : ℝ) / (e / 2))
+  refine ⟨max Ns M, ?_⟩
+  intro N hN
+  have hNs : Ns ≤ N := le_trans (le_max_left Ns M) hN
+  have hMN : M ≤ N := le_trans (le_max_right Ns M) hN
+  have hsN := hs N hNs
+  have hq_le : (q : ℝ) ≤ (e / 2) * (N : ℝ) := by
+    have hMR : (q : ℝ) / (e / 2) < (M : ℝ) := hM
+    have hMNr : (M : ℝ) ≤ (N : ℝ) := by exact_mod_cast hMN
+    have hdiv : (q : ℝ) / (e / 2) < (N : ℝ) := lt_of_lt_of_le hMR hMNr
+    have hmul := (div_lt_iff₀ he2).mp hdiv
+    nlinarith
+  have hhalf : (e / 2) * (N : ℝ) ≤ e * (N : ℝ) := by
+    have hNnonneg : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+    nlinarith
+  unfold goldbachStructuralDegree
+  apply max_le
+  · exact hsN.trans hhalf
+  · exact hq_le.trans hhalf
+
+/-- Certificate constructor using only the structural degree (support
+coordinates plus auxiliary residue count), with no `rawTypeII`-dependent
+adjustment. -/
+noncomputable def goldbachTypeIIFrobeniusCertificateStructural
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N :=
+  goldbachTypeIICertificateWithDegree N q k hq hk
+    (goldbachStructuralDegree N q) (goldbachStructuralDegree_nonneg N q)
+    goldbachRankModAux (goldbachRankIntegral q)
+    (goldbachRankSlots_increase hq)
+    signedPairing
+
+/-- Structural certificate with the nonconstant linear dual pairing. -/
+noncomputable def goldbachDualStructuralCertificate (N : ℕ) :
+    BombieriTypeIICertificate N :=
+  goldbachTypeIIFrobeniusCertificateStructural N 2 1
+    (by norm_num : Nat.Prime 2) (by norm_num : 1 ≤ 1)
+    (goldbachDualPairing N 2 1)
+
+theorem goldbachDualStructuralCertificate_signedValue (N : ℕ) :
+    (goldbachDualStructuralCertificate N).signedValue = rawTypeII N :=
+  goldbachDualPairing_auxTensor (by norm_num : Nat.Prime 2)
+
+/-- The structural degree, rank retention, and exact dual bridge reduce the
+raw Type-II estimate to the structural gain theorem. -/
+theorem rawTypeII_littleO_of_structuralDualGain
+    (hGain : ∀ N : ℕ, BombieriTypeIIGain N (goldbachDualStructuralCertificate N)) :
+    RawTypeIILittleO := by
+  let I : BombieriTypeIIInterface := {
+    certificate := goldbachDualStructuralCertificate
+    gain := hGain
+    signed_pairing_bridge := by
+      intro N _hEven
+      exact goldbachDualStructuralCertificate_signedValue N
+    degree_budget := by
+      intro e he
+      obtain ⟨N₀, hN₀⟩ := goldbachStructuralDegree_littleO 2 e he
+      refine ⟨N₀, ?_⟩
+      intro N hN _hEven
+      change goldbachStructuralDegree N 2 ≤ e * (N : ℝ)
+      exact hN₀ N hN
+  }
+  exact rawTypeII_littleO_of_bombieriInterface I
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -2934,3 +3051,10 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.goldbachDualCertificate_signedValue
 #print axioms B1B1Port.ATGTypeII.bombieriInterface_of_rawTypeII_dual
 #print axioms B1B1Port.ATGTypeII.rawTypeIILittleO_iff_nonempty_bombieriInterface_dual
+#print axioms B1B1Port.ATGTypeII.goldbachStructuralDegree_nonneg
+#print axioms B1B1Port.ATGTypeII.goldbachResidueCount_le_structuralDegree
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIAuxTensor_support_coord_le
+#print axioms B1B1Port.ATGTypeII.goldbachTypeIIAuxTensor_structural_coord_le
+#print axioms B1B1Port.ATGTypeII.goldbachStructuralDegree_littleO
+#print axioms B1B1Port.ATGTypeII.goldbachDualStructuralCertificate_signedValue
+#print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_structuralDualGain

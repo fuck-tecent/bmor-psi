@@ -17615,3 +17615,123 @@ raw Type-II estimate `T_II(N) = o(N)`.  No Type-II estimate is claimed.
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 278: structural independent degree (support coordinates + auxiliary residues)
+
+M276 introduced an adjusted degree containing `|rawTypeII N|` only to expose the exact
+logical equivalence.  This milestone replaces it in the structural certificate by a
+degree that depends only on the auxiliary object and the Goldbach support cutoff,
+never on `rawTypeII N`.
+
+### 278.1 Definition
+
+The structural degree is
+
+```lean
+noncomputable def goldbachStructuralDegree (N q : ℕ) : ℝ :=
+  max (goldbachSupportDegree N) (q : ℝ)
+```
+
+where
+
+```lean
+goldbachSupportDegree N = N / (goldbachCutoff N + 1)
+                         ~ N^(4/5).
+```
+
+The two summands are genuine structural quantities:
+
+* `goldbachSupportDegree N` bounds the number of possible support coordinates
+  `m` or `n` in the Type-II block;
+* `q` is the number of auxiliary residue classes modulo the auxiliary prime `q`.
+
+The auxiliary residue count is explicitly bounded:
+
+```lean
+goldbachResidueCount_le_structuralDegree (N q) :
+  (q : ℝ) ≤ goldbachStructuralDegree N q
+```
+
+### 278.2 Coordinate bound for the actual auxiliary tensor
+
+Previously the support-coordinate bound was proved for the base tensor.  It now
+extends to every nonzero entry of the auxiliary Frobenius tensor:
+
+```lean
+goldbachTypeIIAuxTensor_support_coord_le :
+  q.Prime →
+    goldbachTypeIIAuxTensor N q k x ≠ 0 →
+      x.1.val ≤ goldbachSupportDegree N ∧
+        x.2.val ≤ goldbachSupportDegree N
+
+goldbachTypeIIAuxTensor_structural_coord_le :
+  q.Prime →
+    goldbachTypeIIAuxTensor N q k x ≠ 0 →
+      x.1.val ≤ goldbachStructuralDegree N q ∧
+        x.2.val ≤ goldbachStructuralDegree N q
+```
+
+The proof uses that a nonzero auxiliary entry comes from a nonzero base entry
+(because the Frobenius exponent `q^k` is positive), and the support coordinate
+bound from M274.
+
+### 278.3 Genuine `o(N)` reason
+
+For any fixed number `q` of auxiliary residues,
+
+```lean
+goldbachStructuralDegree_littleO (q : ℕ) :
+  ∀ e > 0, ∃ N₀, ∀ N ≥ N₀,
+    goldbachStructuralDegree N q ≤ e * N
+```
+
+Proof:
+
+* by M274, `goldbachSupportDegree N ≤ (e/2)*N` eventually because
+  `N/(U_N+1) ~ N^(4/5) = o(N)`;
+* the fixed constant `q` satisfies `q ≤ (e/2)*N` eventually;
+* hence their maximum is at most `(e/2)*N ≤ e*N`.
+
+There is no hidden dependence on `|rawTypeII N|` here.
+
+### 278.4 Structural certificate and remaining gain
+
+The structural certificate constructor is
+
+```lean
+noncomputable def goldbachTypeIIFrobeniusCertificateStructural
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N
+```
+
+and with the nonconstant linear dual pairing of M277 and fixed `q = 2`, `k = 1`:
+
+```lean
+noncomputable def goldbachDualStructuralCertificate (N : ℕ) :
+    BombieriTypeIICertificate N
+
+goldbachDualStructuralCertificate_signedValue :
+  (goldbachDualStructuralCertificate N).signedValue = rawTypeII N
+```
+
+The only remaining analytic input is the structural gain theorem:
+
+```lean
+theorem rawTypeII_littleO_of_structuralDualGain
+    (hGain : ∀ N, BombieriTypeIIGain N (goldbachDualStructuralCertificate N)) :
+    RawTypeIILittleO
+```
+
+### Scope note
+
+`goldbachStructuralDegree` is an index/residue-count degree, not the naive
+`z`-polynomial degree of `z^(m*n+1) - z^N`, which is still `N`.  A polynomial-degree
+`o(N)` bound would require reducing the Frobenius polynomial or a digit-split row
+system.  The structural degree proved here is nevertheless genuinely independent of
+`rawTypeII` and is `o(N)` because the Type-II cutoff forces `m, n ≤ N/(U_N+1) = o(N)`
+and the auxiliary residue count is fixed.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.
