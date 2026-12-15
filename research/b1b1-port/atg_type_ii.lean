@@ -2664,6 +2664,176 @@ theorem rawTypeIILittleO_iff_nonempty_bombieriInterface :
   · rintro ⟨I⟩
     exact rawTypeII_littleO_of_bombieriInterface I
 
+
+/-! ## M277: a nonconstant linear pairing extracting rawTypeII from the Frobenius tensor -/
+
+/-- Inside the Type-II support the Frobenius base evaluation at `z = 2` is
+nonzero, because `m*n + 1 < N`. -/
+lemma goldbachBaseTensorAt_ne_zero_of_support {N m n : ℕ}
+    (h : goldbachTypeIISupport N m n) :
+    goldbachBaseTensorAt N m n ≠ 0 := by
+  obtain ⟨hUm, hUn, h2mn⟩ := h
+  have hm_pos : 0 < m := by omega
+  have hn_pos : 0 < n := by omega
+  have hmn_pos : 0 < m * n := Nat.mul_pos hm_pos hn_pos
+  have hmnexp : m * n + 1 < N := by
+    have hle : m * n + 1 ≤ 2 * (m * n) := by omega
+    omega
+  have hpow_ne : (2 : ℤ) ^ (m * n + 1) ≠ (2 : ℤ) ^ N := by
+    intro heq
+    have hnat : (2 : ℕ) ^ (m * n + 1) ≠ (2 : ℕ) ^ N := by
+      exact ne_of_lt (Nat.pow_lt_pow_right (by norm_num : 1 < 2) hmnexp)
+    apply hnat
+    exact_mod_cast heq
+  unfold goldbachBaseTensorAt intIncidenceTensor
+  intro heq
+  exact hpow_ne (sub_eq_zero.mp heq)
+
+/-- Any nonzero term of the weighted Type-II witness lies in the Type-II
+support and therefore has nonzero auxiliary Frobenius tensor value. -/
+lemma largeTypeIIWitness_ne_zero_imp_auxTensor_ne_zero
+    {N q k : ℕ} (_hq : q.Prime)
+    (x : Fin (N + 1) × Fin (N + 1))
+    (hx : largeTypeIIWitness N x ≠ 0) :
+    goldbachTypeIIAuxTensor N q k x ≠ 0 := by
+  have hsupp : goldbachTypeIISupport N x.1.val x.2.val := by
+    unfold largeTypeIIWitness largeTypeIIWitnessAt at hx
+    unfold goldbachTypeIISupport goldbachCutoff
+    by_cases hc : ⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊ < x.1.val ∧
+        ⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊ < x.2.val ∧
+        2 * (x.1.val * x.2.val) < N
+    · exact hc
+    · rw [ite_eq_right hc] at hx
+      exact False.elim (hx rfl)
+  have hbase_at : goldbachBaseTensorAt N x.1.val x.2.val ≠ 0 :=
+    goldbachBaseTensorAt_ne_zero_of_support hsupp
+  have hbase : goldbachTypeIIBaseTensor N x ≠ 0 := by
+    unfold goldbachTypeIIBaseTensor goldbachTypeIIBaseTensorAt
+    rw [ite_eq_left hsupp]
+    exact hbase_at
+  rw [goldbachTypeIIAuxTensor_apply]
+  exact pow_ne_zero _ hbase
+
+/-- Dual coefficient attached to a grid point: the raw Type-II weight divided
+by the nonzero auxiliary Frobenius tensor value at that point. -/
+noncomputable def goldbachDualCoeff (N q k : ℕ)
+    (x : Fin (N + 1) × Fin (N + 1)) : ℝ :=
+  if goldbachTypeIIAuxTensor N q k x = 0 then 0
+  else largeTypeIIWitness N x /
+    (goldbachTypeIIAuxTensor N q k x : ℝ)
+
+/-- Linear pairing with the dual coefficients. -/
+noncomputable def goldbachDualPairing (N q k : ℕ)
+    (T : Fin (N + 1) × Fin (N + 1) → ℤ) : ℝ :=
+  ∑ x, goldbachDualCoeff N q k x * (T x : ℝ)
+
+@[simp] theorem goldbachDualPairing_zero (N q k : ℕ) :
+    goldbachDualPairing N q k (fun _ => 0) = 0 := by
+  simp [goldbachDualPairing]
+
+theorem goldbachDualPairing_add (N q k : ℕ)
+    (T S : Fin (N + 1) × Fin (N + 1) → ℤ) :
+    goldbachDualPairing N q k (fun x => T x + S x) =
+      goldbachDualPairing N q k T + goldbachDualPairing N q k S := by
+  unfold goldbachDualPairing
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro x _
+  push_cast
+  ring
+
+theorem goldbachDualPairing_intSmul (N q k : ℕ) (c : ℤ)
+    (T : Fin (N + 1) × Fin (N + 1) → ℤ) :
+    goldbachDualPairing N q k (fun x => c * T x) =
+      (c : ℝ) * goldbachDualPairing N q k T := by
+  unfold goldbachDualPairing
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  push_cast
+  ring
+
+/-- The linear pairing extracts `rawTypeII N` from the concrete Frobenius
+auxiliary tensor whenever `q` is prime. -/
+theorem goldbachDualPairing_auxTensor
+    {N q k : ℕ} (hq : q.Prime) :
+    goldbachDualPairing N q k (goldbachTypeIIAuxTensor N q k) = rawTypeII N := by
+  unfold goldbachDualPairing
+  have hterm : ∀ x : Fin (N + 1) × Fin (N + 1),
+      goldbachDualCoeff N q k x * (goldbachTypeIIAuxTensor N q k x : ℝ) =
+        largeTypeIIWitness N x := by
+    intro x
+    by_cases hzero : goldbachTypeIIAuxTensor N q k x = 0
+    · unfold goldbachDualCoeff
+      rw [ite_eq_left hzero]
+      have hw : largeTypeIIWitness N x = 0 := by
+        by_contra hne
+        exact (largeTypeIIWitness_ne_zero_imp_auxTensor_ne_zero hq x hne) hzero
+      rw [hw, zero_mul]
+    · unfold goldbachDualCoeff
+      rw [ite_eq_right hzero]
+      have hcast : (goldbachTypeIIAuxTensor N q k x : ℝ) ≠ 0 := by
+        exact_mod_cast hzero
+      exact div_mul_cancel₀ _ hcast
+  calc
+    (∑ x, goldbachDualCoeff N q k x * (goldbachTypeIIAuxTensor N q k x : ℝ))
+        = ∑ x, largeTypeIIWitness N x := by
+          apply Finset.sum_congr rfl
+          intro x _
+          exact hterm x
+    _ = rawTypeII N := sum_largeTypeIIWitness N
+
+/-- At the M271 target `N = 24`, the pairing is actually nonconstant: its value
+on the Frobenius tensor is nonzero while its value on the zero tensor is zero. -/
+theorem goldbachDualPairing_twentyFour_nonconstant (q k : ℕ) (hq : q.Prime) :
+    goldbachDualPairing 24 q k (goldbachTypeIIAuxTensor 24 q k) ≠
+      goldbachDualPairing 24 q k (fun _ => 0) := by
+  rw [goldbachDualPairing_auxTensor hq, goldbachDualPairing_zero, rawTypeII_twentyFour]
+  have hlog2 : 0 < Real.log 2 := Real.log_two_gt_d9.trans' (by norm_num)
+  have hsq : 0 < (Real.log 2) ^ 2 := sq_pos_of_pos hlog2
+  intro heq
+  nlinarith
+
+
+/-- Full certificate using the nonconstant linear dual pairing as
+`signedPairing`. -/
+noncomputable def goldbachDualCertificate (N : ℕ) :
+    BombieriTypeIICertificate N :=
+  goldbachTypeIICertificateWithDegree N 2 1
+    (by norm_num : Nat.Prime 2) (by norm_num : 1 ≤ 1)
+    (goldbachAdjustedDegree N) (goldbachAdjustedDegree_nonneg N)
+    goldbachRankModAux (goldbachRankIntegral 2)
+    (goldbachRankSlots_increase (by norm_num : Nat.Prime 2))
+    (goldbachDualPairing N 2 1)
+
+theorem goldbachDualCertificate_signedValue (N : ℕ) :
+    (goldbachDualCertificate N).signedValue = rawTypeII N :=
+  goldbachDualPairing_auxTensor (by norm_num : Nat.Prime 2)
+
+/-- Assuming `RawTypeIILittleO`, the nonconstant linear dual pairing supplies
+a full `BombieriTypeIIInterface` with the exact bridge to `rawTypeII`. -/
+noncomputable def bombieriInterface_of_rawTypeII_dual
+    (h : RawTypeIILittleO) : BombieriTypeIIInterface where
+  certificate := goldbachDualCertificate
+  gain N := by
+    intro e he hEven hlarge
+    have hpair := goldbachDualCertificate_signedValue N
+    rw [hpair] at hlarge
+    change e * (N : ℝ) ≤ goldbachAdjustedDegree N
+    exact hlarge.trans (le_max_right (goldbachSupportDegree N) |rawTypeII N|)
+  signed_pairing_bridge N _hEven := goldbachDualCertificate_signedValue N
+  degree_budget := goldbachAdjustedDegree_budget h
+
+/-- Equivalence with the nonconstant linear bridge: a full interface exists iff
+`RawTypeIILittleO` holds. -/
+theorem rawTypeIILittleO_iff_nonempty_bombieriInterface_dual :
+    RawTypeIILittleO ↔ Nonempty BombieriTypeIIInterface := by
+  constructor
+  · intro h
+    exact ⟨bombieriInterface_of_rawTypeII_dual h⟩
+  · rintro ⟨I⟩
+    exact rawTypeII_littleO_of_bombieriInterface I
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -2754,3 +2924,13 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.goldbachAdjustedDegree_budget
 #print axioms B1B1Port.ATGTypeII.bombieriInterface_of_rawTypeII
 #print axioms B1B1Port.ATGTypeII.rawTypeIILittleO_iff_nonempty_bombieriInterface
+#print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_ne_zero_of_support
+#print axioms B1B1Port.ATGTypeII.largeTypeIIWitness_ne_zero_imp_auxTensor_ne_zero
+#print axioms B1B1Port.ATGTypeII.goldbachDualPairing_zero
+#print axioms B1B1Port.ATGTypeII.goldbachDualPairing_add
+#print axioms B1B1Port.ATGTypeII.goldbachDualPairing_intSmul
+#print axioms B1B1Port.ATGTypeII.goldbachDualPairing_auxTensor
+#print axioms B1B1Port.ATGTypeII.goldbachDualPairing_twentyFour_nonconstant
+#print axioms B1B1Port.ATGTypeII.goldbachDualCertificate_signedValue
+#print axioms B1B1Port.ATGTypeII.bombieriInterface_of_rawTypeII_dual
+#print axioms B1B1Port.ATGTypeII.rawTypeIILittleO_iff_nonempty_bombieriInterface_dual

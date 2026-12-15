@@ -17486,3 +17486,132 @@ would settle the open Type-II problem.  No Type-II estimate is claimed.
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 277: nonconstant linear pairing extracting `rawTypeII`
+
+This milestone replaces the definitional constant pairing of M276 by a
+nonconstant linear functional whose value on the concrete Frobenius auxiliary tensor
+is exactly `rawTypeII N`.
+
+### 277.1 Nonzero support and dual coefficients
+
+Inside the Type-II support, `m*n + 1 < N`, so the base evaluation at `z = 2` is
+nonzero:
+
+```lean
+goldbachBaseTensorAt_ne_zero_of_support :
+  goldbachTypeIISupport N m n →
+    goldbachBaseTensorAt N m n ≠ 0
+```
+
+Consequently any nonzero weighted Type-II witness term sits where the auxiliary
+Frobenius tensor is nonzero:
+
+```lean
+largeTypeIIWitness_ne_zero_imp_auxTensor_ne_zero :
+  q.Prime → largeTypeIIWitness N x ≠ 0 →
+    goldbachTypeIIAuxTensor N q k x ≠ 0
+```
+
+Define the dual coefficients and linear pairing by
+
+```lean
+noncomputable def goldbachDualCoeff (N q k : ℕ)
+    (x : Fin (N + 1) × Fin (N + 1)) : ℝ :=
+  if goldbachTypeIIAuxTensor N q k x = 0 then 0
+  else largeTypeIIWitness N x /
+    (goldbachTypeIIAuxTensor N q k x : ℝ)
+
+noncomputable def goldbachDualPairing (N q k : ℕ)
+    (T : Fin (N + 1) × Fin (N + 1) → ℤ) : ℝ :=
+  ∑ x, goldbachDualCoeff N q k x * (T x : ℝ)
+```
+
+### 277.2 Linearity and exact bridge
+
+Linarity in the integral tensor argument is kernel-checked:
+
+```lean
+goldbachDualPairing_zero
+goldbachDualPairing_add :
+  L(T + S) = L(T) + L(S)
+
+goldbachDualPairing_intSmul :
+  L(c * T) = c * L(T)
+```
+
+The pairing extracts `rawTypeII N` exactly from the auxiliary Frobenius tensor:
+
+```lean
+theorem goldbachDualPairing_auxTensor
+    {N q k : ℕ} (hq : q.Prime) :
+    goldbachDualPairing N q k (goldbachTypeIIAuxTensor N q k) = rawTypeII N
+```
+
+The proof cancels the coefficient `largeTypeIIWitness N x / A_x` against `A_x`
+for nonzero entries, and uses
+`largeTypeIIWitness_ne_zero_imp_auxTensor_ne_zero` to show that a zero auxiliary
+entry carries zero Type-II weight.
+
+The pairing is genuinely nonconstant: at the M271 target `N = 24`,
+
+```lean
+goldbachDualPairing_twentyFour_nonconstant (q k : ℕ) (hq : q.Prime) :
+  goldbachDualPairing 24 q k (goldbachTypeIIAuxTensor 24 q k) ≠
+    goldbachDualPairing 24 q k (fun _ => 0)
+```
+
+because its value on the auxiliary tensor is `rawTypeII 24 = -2*(log 2)^2 ≠ 0`
+and its value on the zero tensor is `0`.
+
+### 277.3 Certificate and equivalence update
+
+The dual pairing gives a full certificate with zero constant trick:
+
+```lean
+noncomputable def goldbachDualCertificate (N : ℕ) :
+    BombieriTypeIICertificate N
+
+theorem goldbachDualCertificate_signedValue (N : ℕ) :
+    (goldbachDualCertificate N).signedValue = rawTypeII N
+```
+
+It carries:
+
+* the Type-II-filtered Frobenius base/aux tensors (M273–M274);
+* the proved independent support degree `N/(U_N+1) = o(N)` (M274);
+* the fixed-residue rank slots `1 < q` (M275);
+* the nonconstant linear dual pairing and exact bridge (M277).
+
+Assuming `RawTypeIILittleO`, this builds a full interface:
+
+```lean
+noncomputable def bombieriInterface_of_rawTypeII_dual
+    (h : RawTypeIILittleO) : BombieriTypeIIInterface
+```
+
+and the equivalence remains
+
+```lean
+rawTypeIILittleO_iff_nonempty_bombieriInterface_dual :
+  RawTypeIILittleO ↔ Nonempty BombieriTypeIIInterface
+```
+
+### 277.4 Honest caveat and remaining gap
+
+The dual pairing is witness-dependent: its coefficients use the actual auxiliary
+tensor values `goldbachTypeIIAuxTensor N q k x` in the denominator (and reduce to
+zero where the tensor vanishes).  It is therefore a legitimate nonconstant linear
+functional for each fixed witness, but it is not yet an intrinsic dual tensor built
+only from Möbius/von Mangoldt weights independently of the Frobenius tensor.
+
+What is now closed: the bridge `signedValue = rawTypeII N` is proved for a
+nonconstant linear pairing (not merely the constant functional).
+
+What remains open: `BombieriTypeIIGain`.  As M276 showed, with the proved `o(N)`
+degree budget and exact bridge, proving this gain is still equivalent to the open
+raw Type-II estimate `T_II(N) = o(N)`.  No Type-II estimate is claimed.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.
