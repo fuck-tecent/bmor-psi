@@ -1360,6 +1360,90 @@ theorem weightedTypeIITropicalHeight_budget (U : ℕ) :
     rw [hlogpow]
     exact hN₀ N hN
 
+
+/-- Finite average bound: a large signed sum forces a large sup norm. -/
+lemma abs_sum_le_card_mul_tensorMaxAbs {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) :
+    |∑ x, T x| ≤ (Fintype.card X : ℝ) * tensorMaxAbs T := by
+  calc
+    |∑ x, T x| ≤ ∑ x, |T x| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _x : X, tensorMaxAbs T := by
+      apply Finset.sum_le_sum
+      intro x _
+      exact tensorMaxAbs_apply_le T x
+    _ = (Fintype.card X : ℝ) * tensorMaxAbs T := by simp
+
+/-- Bridge: a large signed raw Type-II pairing forces a positive base combined
+height on the weighted witness (for a suitable `p`-adic multiplicity parameter
+`r`). -/
+theorem combinedWeightedTypeIIHeight_positive_of_large_rawTypeII
+    {N : ℕ} (hN : 0 < N) {e : ℝ} (he : 0 < e)
+    (hlarge : e * (N : ℝ) ≤ |rawTypeII N|)
+    {p : ℕ} (hp : p.Prime) :
+    ∃ r : ℕ, 0 < r ∧ 0 < combinedWeightedTypeIIHeight p r N := by
+  let X := Fin (N + 1) × Fin (N + 1)
+  let T : X → ℝ := largeTypeIIWitness N
+  have hcardpos : (0 : ℝ) < (Fintype.card X : ℝ) := by
+    exact_mod_cast Fintype.card_pos
+  have hsum : (∑ x : X, T x) = rawTypeII N := sum_largeTypeIIWitness N
+  have hmaxbound := abs_sum_le_card_mul_tensorMaxAbs T
+  have hlarge_sum : e * (N : ℝ) ≤ |∑ x : X, T x| := by
+    rw [hsum]
+    exact hlarge
+  have hprodpos : 0 < e * (N : ℝ) := by
+    exact mul_pos he (by exact_mod_cast hN)
+  have hmax_ge : e * (N : ℝ) / (Fintype.card X : ℝ) ≤ tensorMaxAbs T := by
+    have h1 : e * (N : ℝ) ≤ (Fintype.card X : ℝ) * tensorMaxAbs T :=
+      le_trans hlarge_sum hmaxbound
+    have hcomm : (Fintype.card X : ℝ) * tensorMaxAbs T =
+        tensorMaxAbs T * (Fintype.card X : ℝ) := mul_comm _ _
+    rw [div_le_iff₀ hcardpos]
+    linarith
+  have hqpos : 0 < e * (N : ℝ) / (Fintype.card X : ℝ) := div_pos hprodpos hcardpos
+  have htrop_lb : Real.log (e * (N : ℝ) / (Fintype.card X : ℝ)) ≤
+      tropicalLogHeight T := by
+    unfold tropicalLogHeight
+    exact Real.log_le_log hqpos hmax_ge
+  have hlogp_pos : 0 < Real.log (p : ℝ) := by
+    exact Real.log_pos (by exact_mod_cast hp.one_lt)
+  obtain ⟨r0, hr0⟩ := exists_nat_gt
+    (-Real.log (e * (N : ℝ) / (Fintype.card X : ℝ)) / Real.log (p : ℝ))
+  let r := max 1 r0
+  have hrpos : 0 < r := lt_of_lt_of_le zero_lt_one (le_max_left 1 r0)
+  refine ⟨r, hrpos, ?_⟩
+  unfold combinedWeightedTypeIIHeight combinedHeight
+  have hr_gt : -Real.log (e * (N : ℝ) / (Fintype.card X : ℝ)) <
+      (r : ℝ) * Real.log (p : ℝ) := by
+    have hr0le : (r0 : ℝ) ≤ (r : ℝ) := by
+      exact_mod_cast le_max_right 1 r0
+    have hdiv : -Real.log (e * (N : ℝ) / (Fintype.card X : ℝ)) / Real.log (p : ℝ)
+        < (r0 : ℝ) := hr0
+    have hmul := (div_lt_iff₀ hlogp_pos).mp hdiv
+    have hle : (r0 : ℝ) * Real.log (p : ℝ) ≤ (r : ℝ) * Real.log (p : ℝ) :=
+      mul_le_mul_of_nonneg_right hr0le hlogp_pos.le
+    linarith
+  have hpadic : padicLogHeight p r = (r : ℝ) * Real.log (p : ℝ) := rfl
+  rw [hpadic]
+  linarith
+
+/-- Bridge plus multiplicity: a large signed Type-II pairing yields a tensor
+power of the weighted witness whose combined height reaches any prescribed
+scale `e2 * N`. -/
+theorem large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight
+    {N : ℕ} (hN : 0 < N) {e : ℝ} (he : 0 < e)
+    (hlarge : e * (N : ℝ) ≤ |rawTypeII N|)
+    {p : ℕ} (hp : p.Prime) {e2 : ℝ} (_he2 : 0 < e2) :
+    ∃ r k : ℕ, 0 < r ∧ 0 < k ∧
+      e2 * (N : ℝ) ≤
+        combinedHeight p (r * k) (tensorPower (largeTypeIIWitness N) k) := by
+  obtain ⟨r, hrpos, hpos⟩ :=
+    combinedWeightedTypeIIHeight_positive_of_large_rawTypeII hN he hlarge hp
+  have hpos' : 0 < combinedHeight p r (largeTypeIIWitness N) := by
+    simpa [combinedWeightedTypeIIHeight] using hpos
+  obtain ⟨k, hkpos, hle⟩ :=
+    exists_tensorPower_combinedHeight_ge p r (largeTypeIIWitness N) hpos' e2 N
+  exact ⟨r, k, hrpos, hkpos, hle⟩
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1397,3 +1481,5 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.combinedHeight_budget_of_degree_control
 #print axioms B1B1Port.ATGTypeII.abs_largeTypeIIWitnessAt_le_cube
 #print axioms B1B1Port.ATGTypeII.weightedTypeIITropicalHeight_budget
+#print axioms B1B1Port.ATGTypeII.combinedWeightedTypeIIHeight_positive_of_large_rawTypeII
+#print axioms B1B1Port.ATGTypeII.large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight

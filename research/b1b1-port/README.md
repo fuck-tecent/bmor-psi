@@ -16536,3 +16536,70 @@ the two quantitative inequalities once that bridge is proved.
 All declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+
+## Milestone 267: bridge from large signed Type-II pairing to positive combined height
+
+This milestone continues the open bridge identified in M266: turning a large signed raw
+Type-II pairing into a positive base combined height, then amplifying it by tensor-power
+multiplicity.
+
+### 267.1 Large signed sum forces a large sup norm
+
+The elementary finite average bound is formalized:
+
+```lean
+abs_sum_le_card_mul_tensorMaxAbs (T : X → ℝ) :
+  |∑ x, T x| ≤ (Fintype.card X : ℝ) * tensorMaxAbs T
+```
+
+Thus if `e * N ≤ |rawTypeII N|` and `T = largeTypeIIWitness N`, then
+
+```text
+e * N / |Fin (N+1) × Fin (N+1)|
+  ≤ tensorMaxAbs T,
+```
+
+so `tropicalLogHeight T ≥ log(e*N / (N+1)^2)` is a finite lower bound.
+
+### 267.2 A positive base combined height from a large signed pairing
+
+Formalized:
+
+```lean
+combinedWeightedTypeIIHeight_positive_of_large_rawTypeII :
+  N > 0 → e > 0 →
+  e * N ≤ |rawTypeII N| →
+  p.Prime →
+    ∃ r > 0, 0 < combinedWeightedTypeIIHeight p r N
+```
+
+The proof chooses the multiplicity `r` large enough that
+`r * log p > log(card(X) / (e*N))`, so the positive p-adic term offsets the lower bound on
+the tropical term.  This is the first formal bridge from a large signed Type-II pairing to a
+positive combined height on the weighted witness.
+
+Combining this with M266's multiplicity gain gives
+
+```lean
+large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight :
+  N > 0 → e > 0 → e * N ≤ |rawTypeII N| →
+  p.Prime → e2 > 0 →
+    ∃ r k : ℕ, 0 < r ∧ 0 < k ∧
+      e2 * N ≤ combinedHeight p (r*k) (tensorPower (largeTypeIIWitness N) k)
+```
+
+so a large signed pairing also yields a tensor-power witness reaching any prescribed linear
+height scale.
+
+### 267.3 Remaining limitation
+
+This bridge produces a positive base height and a multiplicity-amplified height at a scale
+depending on the target `e2`.  It does not yet define the signed pairing on the tensor-power
+witness or give a single fixed multiplicity/witness with an `o(N)` budget for all thresholds.
+Those are still the missing steps for a full instance of `ATGTypeIIInterface` / the bilinear
+`signed_height_gain`.
+
+All declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.
