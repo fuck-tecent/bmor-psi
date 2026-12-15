@@ -16642,3 +16642,78 @@ multiplicity-normalized height law); the signed pairing itself is now explicitly
 kernel-checked.
 
 Compiled under Lean 4.36.0 with standard axioms only.  Committed and pushed.
+
+
+## Milestone 269: a single fixed witness with a uniform `o(N)` budget
+
+M267 produced a positive base height but allowed the p-adic multiplicity parameter to depend on
+the threshold.  This milestone fixes the witness once and proves the uniform `o(N)` budget.
+
+### 269.1 The fixed witness and its budget
+
+The file defines
+
+```lean
+fixedTypeIICombinedRaw (N : ℕ) : ℝ :=
+  combinedWeightedTypeIIHeight 2 2 N
+
+fixedTypeIIHeight (N : ℕ) : ℝ :=
+  if Even N then max 0 (fixedTypeIICombinedRaw N) else 0
+
+fixedTypeIISignedPairing (N : ℕ) : ℝ :=
+  if Even N then rawTypeII N else 0
+```
+
+The raw combined height has a uniform `o(N)` budget:
+
+```lean
+fixedCombinedTypeIIHeight_budget :
+  ∀ e > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+    fixedTypeIICombinedRaw N ≤ e * N
+```
+
+using the cube degree bound of M266, `log_cube_budget`, and an explicit constant threshold for
+`2 log 2`.  Hence the nonnegative fixed height also has the uniform budget
+
+```lean
+fixedTypeIIHeight_budget :
+  ∀ e > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+    fixedTypeIIHeight N ≤ e * N
+```
+
+### 269.2 Exact remaining gain condition and interface instantiation
+
+The fixed-witness gain condition is isolated as
+
+```lean
+def FixedTypeIIHeightGain : Prop :=
+  ∀ N e, 0 < e → Even N →
+    e * N ≤ |rawTypeII N| →
+      e * N ≤ fixedTypeIIHeight N
+```
+
+If this condition holds, the fixed-witness system on the singleton tensor space
+`Tensor N := Unit`, with `signedPairing N () = fixedTypeIISignedPairing N` and
+`height N () = fixedTypeIIHeight N`, gives an instance of `ATGTypeIIInterface`:
+
+```lean
+noncomputable def atgTypeIIInterface_of_fixedGain
+    (hGain : FixedTypeIIHeightGain) : ATGTypeIIInterface
+
+theorem rawTypeII_littleO_of_fixedGain
+    (hGain : FixedTypeIIHeightGain) : RawTypeIILittleO
+```
+
+All interface fields except `signed_height_gain` are now proved for this single fixed
+witness: `witness_pairing` reduces to `fixedTypeIISignedPairing N = rawTypeII N` on even
+targets, and the height budget is `fixedTypeIIHeight_budget`.
+
+The remaining theorem `FixedTypeIIHeightGain` is therefore exactly the open analytic–geometric
+input in fixed-witness form.  Proving it is equivalent to forcing the linear-height scale
+`e*N` from a large signed Type-II pairing even though the fixed combined height is only
+`O(log N)`; in this fixed-witness model it is the hard Type-II bound itself, not a missing
+algebraic identity.
+
+All declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.

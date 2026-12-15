@@ -1475,6 +1475,139 @@ theorem weightedTypeIISignedPairing_one (N : ℕ) :
     weightedTypeIISignedPairing N 1 = rawTypeII N := by
   rw [weightedTypeIISignedPairing_eq_pow, pow_one]
 
+
+/-! ## Single fixed witness and the uniform `o(N)` budget -/
+
+noncomputable def fixedTypeIICombinedRaw (N : ℕ) : ℝ :=
+  combinedWeightedTypeIIHeight 2 2 N
+
+/-- Single fixed nonnegative weight height on the `(N+1)^2` weighted witness. -/
+noncomputable def fixedTypeIIHeight (N : ℕ) : ℝ :=
+  if Even N then max 0 (fixedTypeIICombinedRaw N) else 0
+
+/-- Signed pairing of the fixed witness (zero on odd target grids). -/
+noncomputable def fixedTypeIISignedPairing (N : ℕ) : ℝ :=
+  if Even N then rawTypeII N else 0
+
+/-- The fixed combined weight height has a uniform `o(N)` budget. -/
+theorem fixedCombinedTypeIIHeight_budget :
+    ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      fixedTypeIICombinedRaw N ≤ e * (N : ℝ) := by
+  intro e he
+  obtain ⟨N0c, hN0c⟩ := log_cube_budget (e / 2) (by positivity)
+  obtain ⟨N0a, hN0a⟩ := exists_nat_gt (4 * Real.log 2 / e)
+  refine ⟨max (max N0c N0a) 2, ?_⟩
+  intro N hN _hEven
+  have hNge2 : 2 ≤ N := le_trans (le_max_right _ _) hN
+  have hinner : max N0c N0a ≤ N := le_trans (le_max_left _ _) hN
+  have hNgec : N0c ≤ N := le_trans (le_max_left _ _) hinner
+  have hNgea : N0a ≤ N := le_trans (le_max_right _ _) hinner
+  have hbudget3 := hN0c N hNgec
+  have hconst : 2 * Real.log (2 : ℝ) ≤ (e / 2) * (N : ℝ) := by
+    have hNgeaR : (N0a : ℝ) ≤ (N : ℝ) := by exact_mod_cast hNgea
+    have hlt : 4 * Real.log (2 : ℝ) / e < (N : ℝ) := lt_of_lt_of_le hN0a hNgeaR
+    have hle : 4 * Real.log (2 : ℝ) / e ≤ (N : ℝ) := le_of_lt hlt
+    have hmul := (div_le_iff₀ he).mp hle
+    nlinarith
+  have hcube : ∀ x : Fin (N + 1) × Fin (N + 1),
+      |largeTypeIIWitness N x| ≤ (((N + 1 : ℕ) : ℝ)) ^ 3 := by
+    intro x
+    exact abs_largeTypeIIWitnessAt_le_cube (⌊(N : ℝ) ^ (1 / 5 : ℝ)⌋₊) N hNge2 x
+  have hbase1 : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by
+    exact_mod_cast Nat.succ_le_succ (Nat.zero_le N)
+  have hB1 : (1 : ℝ) ≤ (((N + 1 : ℕ) : ℝ)) ^ 3 := by
+    nlinarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1) hbase1 3]
+  have htrop : tropicalLogHeight (largeTypeIIWitness N) ≤
+      Real.log ((((N + 1 : ℕ) : ℝ)) ^ 3) :=
+    tropicalLogHeight_le_log_of_abs_le _ hB1 hcube
+  have hlogpow : Real.log ((((N + 1 : ℕ) : ℝ)) ^ 3) =
+      3 * Real.log (((N + 1 : ℕ) : ℝ)) := by
+    rw [Real.log_pow]
+    norm_num
+  unfold fixedTypeIICombinedRaw combinedWeightedTypeIIHeight combinedHeight
+  have hpad : padicLogHeight 2 2 = 2 * Real.log (2 : ℝ) := by
+    unfold padicLogHeight
+    norm_num
+  rw [hpad]
+  nlinarith [htrop, hlogpow, hbudget3, hconst]
+
+theorem fixedTypeIIHeight_budget :
+    ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      fixedTypeIIHeight N ≤ e * (N : ℝ) := by
+  intro e he
+  obtain ⟨N0, hN0⟩ := fixedCombinedTypeIIHeight_budget e he
+  refine ⟨max N0 2, ?_⟩
+  intro N hN hEven
+  have hN0le : N0 ≤ N := le_trans (le_max_left _ _) hN
+  have hcomb := hN0 N hN0le hEven
+  unfold fixedTypeIIHeight
+  rw [ite_eq_left hEven]
+  exact max_le (mul_nonneg he.le (Nat.cast_nonneg N)) hcomb
+
+/-- The exact fixed-witness signed height-gain condition left open by M267. -/
+def FixedTypeIIHeightGain : Prop :=
+  ∀ (N : ℕ) (e : ℝ), 0 < e → Even N →
+    e * (N : ℝ) ≤ |rawTypeII N| →
+      e * (N : ℝ) ≤ fixedTypeIIHeight N
+
+noncomputable def fixedTypeIISystem (hGain : FixedTypeIIHeightGain) :
+    ATGBilinearHeightSystem where
+  Tensor N := Unit
+  height N _ := fixedTypeIIHeight N
+  signedPairing N _ := fixedTypeIISignedPairing N
+  height_nonneg := by
+    intro N
+    unfold fixedTypeIIHeight
+    split_ifs <;> simp
+  signed_height_gain := by
+    intro N X e he htail
+    unfold fixedTypeIISignedPairing at htail
+    by_cases hEven : Even N
+    · rw [ite_eq_left hEven] at htail
+      have hlarge : e * (N : ℝ) ≤ |rawTypeII N| := by
+        have heN_nonneg : 0 ≤ e * (N : ℝ) := by positivity
+        rcases htail with h1 | h2
+        · have hnonneg : 0 ≤ rawTypeII N := le_trans heN_nonneg h1
+          rw [abs_of_nonneg hnonneg]
+          exact h1
+        · have hnonpos : rawTypeII N ≤ 0 := le_trans h2 (by linarith)
+          rw [abs_of_nonpos hnonpos]
+          linarith
+      have hg := hGain N e he hEven hlarge
+      simpa [fixedTypeIIHeight, hEven] using hg
+    · rw [ite_eq_right hEven] at htail
+      have heN_nonneg : 0 ≤ e * (N : ℝ) := by positivity
+      have hzero : e * (N : ℝ) ≤ 0 := by
+        rcases htail with h1 | h2
+        · exact h1
+        · linarith
+      simpa [fixedTypeIIHeight, hEven] using hzero
+
+noncomputable def atgTypeIIInterface_of_fixedGain (hGain : FixedTypeIIHeightGain) :
+    ATGTypeIIInterface where
+  system := fixedTypeIISystem hGain
+  witness := fun _ => ()
+  witness_pairing := by
+    intro N hEven
+    change fixedTypeIISignedPairing N = rawTypeII N
+    unfold fixedTypeIISignedPairing
+    rw [ite_eq_left hEven]
+  heightBudget := fun N => fixedTypeIIHeight N
+  heightBudget_nonneg := by
+    intro N
+    unfold fixedTypeIIHeight
+    split_ifs <;> simp
+  witness_height_le := by
+    intro N _hEven
+    exact le_rfl
+  heightBudget_littleO := by
+    intro e he
+    exact fixedTypeIIHeight_budget e he
+
+theorem rawTypeII_littleO_of_fixedGain (hGain : FixedTypeIIHeightGain) :
+    RawTypeIILittleO :=
+  rawTypeII_of_atgInterface (atgTypeIIInterface_of_fixedGain hGain)
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1516,3 +1649,7 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight
 #print axioms B1B1Port.ATGTypeII.tensorSignedPairing_tensorPower
 #print axioms B1B1Port.ATGTypeII.weightedTypeIISignedPairing_eq_pow
+#print axioms B1B1Port.ATGTypeII.fixedCombinedTypeIIHeight_budget
+#print axioms B1B1Port.ATGTypeII.fixedTypeIIHeight_budget
+#print axioms B1B1Port.ATGTypeII.atgTypeIIInterface_of_fixedGain
+#print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_fixedGain
