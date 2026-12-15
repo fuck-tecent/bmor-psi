@@ -2018,6 +2018,190 @@ theorem rawTypeII_littleO_of_bombieriInterface
   have hhalf : (ε / 2) * (N : ℝ) < ε * (N : ℝ) := by nlinarith
   linarith
 
+
+/-! ## M273: concrete Goldbach Frobenius base and auxiliary tensors -/
+
+/-- Prime-power version of the Frobenius divisibility: if
+`N - m*n = p^a` with `a ≥ 1`, then every evaluation of
+`z^(m*n+1) - z^N` is divisible by `p`.  This covers the prime-power
+support of `vonMangoldt` in the raw Type-II sum. -/
+theorem intIncidenceTensor_dvd_of_primePower
+    {N p a m n : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N) (z : ℤ) :
+    (p : ℤ) ∣ intIncidenceTensor N p m n z := by
+  have : Fact p.Prime := ⟨hp⟩
+  have hN : N = m * n + p ^ a := by omega
+  have hcast : (intIncidenceTensor N p m n z : ZMod p) = 0 := by
+    simp only [intIncidenceTensor, Int.cast_sub, Int.cast_pow]
+    rw [hN]
+    have hzpow : (z : ZMod p) ^ (p ^ a) = (z : ZMod p) :=
+      zmod_pow_prime_pow_eq_self hp (z : ZMod p) ha
+    calc
+      (z : ZMod p) ^ (m * n + 1) - (z : ZMod p) ^ (m * n + p ^ a)
+          = (z : ZMod p) ^ (m * n) * (z : ZMod p) -
+              (z : ZMod p) ^ (m * n) * (z : ZMod p) ^ (p ^ a) := by
+            rw [pow_succ, pow_add]
+      _ = 0 := by
+            rw [hzpow]
+            ring
+  exact (ZMod.intCast_zmod_eq_zero_iff_dvd (intIncidenceTensor N p m n z) p).mp hcast
+
+/-- Goldbach Frobenius base tensor at a grid point `(m,n)`, using the
+integer evaluation at `z = 2`:
+`2^(m*n+1) - 2^N`. -/
+def goldbachBaseTensorAt (N m n : ℕ) : ℤ :=
+  intIncidenceTensor N (N - m * n) m n 2
+
+/-- The base tensor on the `(N+1) × (N+1)` Type-II grid. -/
+def goldbachBaseTensor (N : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  fun x => goldbachBaseTensorAt N x.1.val x.2.val
+
+/-- Frobenius `q^k`-power auxiliary tensor associated with the Goldbach
+Frobenius base tensor.  Since the exponent is a power of the auxiliary
+prime `q`, the auxiliary tensor is already an exact `q^k`-th power
+entrywise. -/
+def goldbachAuxTensor (N q k : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  pointwisePowerTensor (goldbachBaseTensor N) (q ^ k)
+
+@[simp] theorem goldbachAuxTensor_apply (N q k : ℕ)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    goldbachAuxTensor N q k x = (goldbachBaseTensor N x) ^ (q ^ k) := rfl
+
+/-- The base tensor evaluation is divisible by any prime `p` with
+`p = N - m*n`. -/
+theorem goldbachBaseTensorAt_dvd_of_incidence
+    {N p m n : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) :
+    (p : ℤ) ∣ goldbachBaseTensorAt N m n := by
+  unfold goldbachBaseTensorAt
+  exact intIncidenceTensor_dvd_of_incidence hp heq hmn 2
+
+/-- The base tensor evaluation is also divisible by the prime `p` in the
+prime-power case `p^a = N - m*n`, which is exactly the support relevant
+to `vonMangoldt`. -/
+theorem goldbachBaseTensorAt_dvd_of_primePower
+    {N p a m n : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N) :
+    (p : ℤ) ∣ goldbachBaseTensorAt N m n := by
+  unfold goldbachBaseTensorAt
+  exact intIncidenceTensor_dvd_of_primePower hp ha heq hmn 2
+
+/-- Grid form of `goldbachBaseTensorAt_dvd_of_incidence`. -/
+theorem goldbachBaseTensor_dvd_of_incidence
+    {N p m n : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (hm : m ≤ N) (hn : n ≤ N) :
+    (p : ℤ) ∣ goldbachBaseTensor N
+      (⟨m, Nat.lt_succ_of_le hm⟩, ⟨n, Nat.lt_succ_of_le hn⟩) := by
+  simpa [goldbachBaseTensor] using
+    (goldbachBaseTensorAt_dvd_of_incidence (N := N) (p := p) (m := m) (n := n)
+      hp heq hmn)
+
+/-- Grid form of `goldbachBaseTensorAt_dvd_of_primePower`. -/
+theorem goldbachBaseTensor_dvd_of_primePower
+    {N p a m n : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N)
+    (hm : m ≤ N) (hn : n ≤ N) :
+    (p : ℤ) ∣ goldbachBaseTensor N
+      (⟨m, Nat.lt_succ_of_le hm⟩, ⟨n, Nat.lt_succ_of_le hn⟩) := by
+  simpa [goldbachBaseTensor] using
+    (goldbachBaseTensorAt_dvd_of_primePower (N := N) (p := p) (a := a)
+      (m := m) (n := n) hp ha heq hmn)
+
+/-- The auxiliary tensor is literally a `q^k`-th power of the base tensor. -/
+theorem goldbachAuxTensor_isPointwiseRthPower (N q k : ℕ) :
+    IsPointwiseRthPower (goldbachAuxTensor N q k) (q ^ k) :=
+  ⟨goldbachBaseTensor N, rfl⟩
+
+/-- Local multiplicity `p^(q^k)` on the auxiliary tensor at a prime
+incidence `p = N - m*n`. -/
+theorem goldbachAuxTensor_dvd_pow_of_incidence
+    {N p m n q k : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (hm : m ≤ N) (hn : n ≤ N) :
+    ((p : ℤ) ^ (q ^ k)) ∣
+      goldbachAuxTensor N q k
+        (⟨m, Nat.lt_succ_of_le hm⟩, ⟨n, Nat.lt_succ_of_le hn⟩) := by
+  unfold goldbachAuxTensor pointwisePowerTensor
+  exact pow_dvd_pow_of_dvd
+    (goldbachBaseTensor_dvd_of_incidence (N := N) (p := p) (m := m) (n := n)
+      hp heq hmn hm hn) (q ^ k)
+
+/-- Local multiplicity `p^(q^k)` on the auxiliary tensor in the
+prime-power case `p^a = N - m*n`. -/
+theorem goldbachAuxTensor_dvd_pow_of_primePower
+    {N p a m n q k : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (heq : p ^ a = N - m * n) (hmn : m * n ≤ N)
+    (hm : m ≤ N) (hn : n ≤ N) :
+    ((p : ℤ) ^ (q ^ k)) ∣
+      goldbachAuxTensor N q k
+        (⟨m, Nat.lt_succ_of_le hm⟩, ⟨n, Nat.lt_succ_of_le hn⟩) := by
+  unfold goldbachAuxTensor pointwisePowerTensor
+  exact pow_dvd_pow_of_dvd
+    (goldbachBaseTensor_dvd_of_primePower (N := N) (p := p) (a := a)
+      (m := m) (n := n) hp ha heq hmn hm hn) (q ^ k)
+
+/-- Modulo the auxiliary prime `q`, the Frobenius auxiliary tensor preserves
+the base residue whenever the exponent is `q^k` with `k ≥ 1`. -/
+theorem goldbachAuxTensor_residueCongruence
+    {N q k : ℕ} (hq : q.Prime) (hk : 1 ≤ k)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    ((goldbachAuxTensor N q k x : ℤ) : ZMod q) =
+      (goldbachBaseTensor N x : ZMod q) := by
+  unfold goldbachAuxTensor pointwisePowerTensor
+  have h := zmod_pow_prime_pow_eq_self hq (goldbachBaseTensor N x : ZMod q) hk
+  simpa [Int.cast_pow] using h
+
+
+/-- Explicit check of the construction at the M271 target `N = 24`:
+the nonzero term `(m,n) = (2,4)` has `N - m*n = 16 = 2^4`, so the
+prime-power Frobenius certificate gives local `2`-divisibility. -/
+theorem goldbachBaseTensorAt_twentyFour_two_four :
+    (2 : ℤ) ∣ goldbachBaseTensorAt 24 2 4 := by
+  have h := goldbachBaseTensorAt_dvd_of_primePower
+    (N := 24) (p := 2) (a := 4) (m := 2) (n := 4)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  simpa using h
+
+/-- Corresponding local multiplicity on the auxiliary tensor at `N = 24`. -/
+theorem goldbachAuxTensor_twentyFour_two_four_dvd_pow (q k : ℕ) :
+    ((2 : ℤ) ^ (q ^ k)) ∣
+      goldbachAuxTensor 24 q k
+        ((⟨2, by norm_num⟩, ⟨4, by norm_num⟩) :
+          Fin (24 + 1) × Fin (24 + 1)) := by
+  apply goldbachAuxTensor_dvd_pow_of_primePower
+    (N := 24) (p := 2) (a := 4) (m := 2) (n := 4) (q := q) (k := k)
+  · norm_num
+  · norm_num
+  · norm_num
+  · norm_num
+  · norm_num
+  · norm_num
+
+/-- Plug the concrete Goldbach Frobenius base/aux tensors into the M272
+certificate schema, leaving the independent degree, rank slots, and signed
+pairing as explicit parameters to be constructed later. -/
+def goldbachFrobeniusCertificate
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (independentDegree : ℝ) (hdegree : 0 ≤ independentDegree)
+    (rankModAux rankIntegral : ℕ) (hrank : rankModAux < rankIntegral)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N where
+  auxPrime := q
+  auxPrime_prime := hq
+  exponent := q ^ k
+  exponent_pos := pow_pos hq.pos k
+  exponent_frobenius := ⟨k, hk, rfl⟩
+  baseTensor := goldbachBaseTensor N
+  auxTensor := goldbachAuxTensor N q k
+  auxTensor_power := goldbachAuxTensor_apply N q k
+  independentDegree := independentDegree
+  independentDegree_nonneg := hdegree
+  rankModAux := rankModAux
+  rankIntegral := rankIntegral
+  rank_increase := hrank
+  signedPairing := signedPairing
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -2076,3 +2260,14 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.bombieriCertificate_localMultiplicity
 #print axioms B1B1Port.ATGTypeII.bombieriCertificate_residueCongruence
 #print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_bombieriInterface
+#print axioms B1B1Port.ATGTypeII.intIncidenceTensor_dvd_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_dvd_of_incidence
+#print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_dvd_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachBaseTensor_dvd_of_incidence
+#print axioms B1B1Port.ATGTypeII.goldbachBaseTensor_dvd_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_isPointwiseRthPower
+#print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_dvd_pow_of_incidence
+#print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_dvd_pow_of_primePower
+#print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_residueCongruence
+#print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_twentyFour_two_four
+#print axioms B1B1Port.ATGTypeII.goldbachAuxTensor_twentyFour_two_four_dvd_pow

@@ -17043,3 +17043,133 @@ fixed height has been replaced by an independent certificate degree; no claim is
 that a certificate exists yet.  All new declarations compile under Lean 4.36.0 and use
 only the standard axioms `[propext, Classical.choice, Quot.sound]`.  No production
 module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 273: first concrete Goldbach Frobenius base and auxiliary tensors
+
+This milestone fills the first slot of the M272 Bombieri certificate with a concrete
+Goldbach construction: evaluate the integer Frobenius incidence polynomial at the fixed
+point `z = 2`, then pass to a `q^k`-th power where `q` is the fixed auxiliary prime.
+
+### 273.1 Definitions
+
+The base evaluation and grid tensor are
+
+```lean
+def goldbachBaseTensorAt (N m n : ℕ) : ℤ :=
+  intIncidenceTensor N (N - m * n) m n 2
+  -- = 2^(m*n + 1) - 2^N
+
+def goldbachBaseTensor (N : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  fun x => goldbachBaseTensorAt N x.1.val x.2.val
+```
+
+For an auxiliary prime `q` and exponent `q^k` (`k ≥ 1`), the auxiliary tensor is
+
+```lean
+def goldbachAuxTensor (N q k : ℕ) :
+    Fin (N + 1) × Fin (N + 1) → ℤ :=
+  pointwisePowerTensor (goldbachBaseTensor N) (q ^ k)
+```
+
+so
+
+```lean
+goldbachAuxTensor_apply :
+  goldbachAuxTensor N q k x = (goldbachBaseTensor N x) ^ (q ^ k)
+```
+
+and it is already an exact pointwise `q^k`-th power:
+
+```lean
+goldbachAuxTensor_isPointwiseRthPower (N q k) :
+  IsPointwiseRthPower (goldbachAuxTensor N q k) (q ^ k)
+```
+
+### 273.2 Local divisibility including the prime-power support
+
+The earlier prime-incidence theorem was extended to prime powers, because
+`vonMangoldt (N - m*n)` is supported on prime powers `p^a`:
+
+```lean
+intIncidenceTensor_dvd_of_primePower :
+  p.Prime → 1 ≤ a → p^a = N - m*n → m*n ≤ N → z : ℤ →
+    (p : ℤ) ∣ intIncidenceTensor N p m n z
+```
+
+The proof rewrites `N = m*n + p^a` and uses the already proved Frobenius congruence
+`z^(p^a) = z` in `ZMod p`.  Consequently the base and auxiliary tensors satisfy
+
+```lean
+goldbachBaseTensorAt_dvd_of_incidence     -- p = N - m*n
+goldbachBaseTensorAt_dvd_of_primePower    -- p^a = N - m*n
+goldbachBaseTensor_dvd_of_incidence
+goldbachBaseTensor_dvd_of_primePower
+goldbachAuxTensor_dvd_pow_of_incidence    -- p^(q^k) divides auxiliary entry
+goldbachAuxTensor_dvd_pow_of_primePower   -- p^(q^k) divides auxiliary entry
+```
+
+Thus the auxiliary tensor carries the local multiplicity `q^k` at the prime `p`
+supporting the target `N - m*n`, without taking a tensor power of the same entry.
+
+It also preserves the base residue modulo the auxiliary prime:
+
+```lean
+goldbachAuxTensor_residueCongruence :
+  q.Prime → 1 ≤ k →
+    ((goldbachAuxTensor N q k x : ℤ) : ZMod q) =
+      (goldbachBaseTensor N x : ZMod q)
+```
+
+### 273.3 Check at `N = 24`
+
+The M271 raw Type-II value at `N = 24` is supported on `(m,n) = (2,4)` and `(4,2)`,
+where `N - m*n = 16 = 2^4`.  The new prime-power route covers this case:
+
+```lean
+goldbachBaseTensorAt_twentyFour_two_four :
+  (2 : ℤ) ∣ goldbachBaseTensorAt 24 2 4
+
+goldbachAuxTensor_twentyFour_two_four_dvd_pow (q k : ℕ) :
+  ((2 : ℤ) ^ (q ^ k)) ∣
+    goldbachAuxTensor 24 q k ((2, 4) : Fin 25 × Fin 25)
+```
+
+### 273.4 Plugging into the M272 certificate schema
+
+The concrete pair is inserted into the Bombieri certificate by
+
+```lean
+def goldbachFrobeniusCertificate
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (independentDegree : ℝ) (hdegree : 0 ≤ independentDegree)
+    (rankModAux rankIntegral : ℕ) (hrank : rankModAux < rankIntegral)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N
+```
+
+so the Frobenius power, base tensor, auxiliary tensor, residue behavior, and
+prime-power local multiplicity are fixed concretely; only the independent degree law,
+rank slots, and signed pairing are still explicit parameters.
+
+### 273.5 Honest limitations and next steps
+
+This is a first algebraic skeleton, not yet the full ERH/Bombieri digit construction:
+
+* The evaluation point is fixed at `z = 2`. Divisibility by `p` is one-way: extra
+  primes can divide `2^(N-mn-1) - 1` even when `N - m*n` is not a prime power, so
+  local divisibility alone does not characterize the `vonMangoldt` support.
+* The naive polynomial degree of `z^(m*n+1) - z^N` is `N`, not `o(N)`.  An independent
+  `o(N)` degree budget has not been supplied.
+* The rank slots `rankModAux < rankIntegral` are still parameterized rather than built
+  from Goldbach rows/residues, and `signedPairing` is still a parameter rather than a
+  kernel-checked functional whose value equals `rawTypeII N`.
+
+The next construction step is therefore to combine this Frobenius base with a
+digit-lift/Vandermonde row system (the fixed-residue rank-jump model of M272.3) so that
+the `rankModAux/rankIntegral` slots and the independent degree bound become actual
+Goldbach objects.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.
