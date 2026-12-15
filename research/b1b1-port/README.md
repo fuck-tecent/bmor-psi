@@ -16431,3 +16431,108 @@ its archimedean counterpart identified by the product formula rather than by an 
 All declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+
+## Milestone 266: multiplicity gain lower bound and product-formula degree budget
+
+This milestone attempts the two quantitative halves of the ATG height interface:
+
+1. a lower bound on combined height by tensor-power multiplicity;
+2. an `o(N)` upper budget from product-formula degree control.
+
+### 266.1 Degree bounds on entries
+
+The file proves the log-sup height bound
+
+```lean
+tropicalLogHeight_le_log_of_abs_le (T : X → ℝ) {B : ℝ}
+  (hB1 : 1 ≤ B) (habs : ∀ x, |T x| ≤ B) :
+    tropicalLogHeight T ≤ Real.log B
+```
+
+and the integer product-formula degree-control bound
+
+```lean
+intPadicHeight_le_log_of_abs_le (z : ℤ) (hz : z ≠ 0)
+  {B : ℝ} (habs : (z.natAbs : ℝ) ≤ B) :
+    intPadicHeight z ≤ Real.log B
+```
+
+The second is the product-formula identity `intPadicHeight z = log |z|` in degree-bound form.
+
+### 266.2 Gain lower bound via multiplicity
+
+For any tensor `T` with positive combined height, tensor powers amplify the height by
+`k`:
+
+```lean
+exists_tensorPower_combinedHeight_ge (p r : ℕ) (T : X → ℝ)
+  (hpos : 0 < combinedHeight p r T) (ε : ℝ) (N : ℕ) :
+    ∃ k : ℕ, 0 < k ∧
+      ε * N ≤ combinedHeight p (r * k) (tensorPower T k)
+```
+
+The proof takes `k = ⌈εN / combinedHeight p r T⌉ + 1` and applies
+`combinedHeight_tensorPower`.  Thus any positive base ATG height can be amplified by
+multiplicity to reach any linear threshold `εN`.
+
+### 266.3 `o(N)` budget via product-formula / degree control
+
+For a tensor family bounded entrywise by `B N`, with `log (B N) = o(N)`, the tropical
+height has the `o(N)` budget:
+
+```lean
+tropicalLogHeight_budget_of_degree_control
+  (hbound : ∀ N x, |T N x| ≤ B N)
+  (hlog : log (B N) = o(N)) :
+    tropicalLogHeight (T N) ≤ o(N)
+```
+
+For an integral incidence certificate plus weighted tensor, if both the incidence entry and
+weighted entries are bounded by `B`, the combined height satisfies
+
+```lean
+combinedHeight_budget_of_degree_control :
+  p.Prime → p = N - m*n → m*n ≤ N →
+  largeIntIncidenceTensor N p m n r x ≠ 0 →
+  (∀ y, |T y| ≤ B) →
+  (largeIntIncidenceTensor N p m n r x).natAbs ≤ B →
+    combinedHeight p r T ≤ 2 * Real.log B
+```
+
+Here the p-adic part is bounded using the product-formula identity of M265, and the tropical
+part using the degree bound above.
+
+Finally, the weighted Type-II witness gets an explicit cube degree bound:
+
+```lean
+abs_largeTypeIIWitnessAt_le_cube (U N : ℕ) (hN : 2 ≤ N) :
+  |largeTypeIIWitnessAt U N x| ≤ ((N+1 : ℕ) : ℝ)^3
+```
+
+and, since `log ((N+1)^3) = 3 log (N+1) = o(N)` (`log_cube_budget`),
+
+```lean
+weightedTypeIITropicalHeight_budget (U : ℕ) :
+  ∀ e > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+    weightedTypeIITropicalHeight N (largeTypeIIWitnessAt U N) ≤ e * N
+```
+
+### 266.4 Status
+
+The two requested quantitative mechanisms are now formalized and kernel-checked:
+
+- multiplicity amplification gives the threshold-reaching lower bound from any positive base
+  height;
+- product-formula degree control gives the sublinear `o(N)` height budget, including an
+  explicit cube-degree budget for the weighted Type-II witness.
+
+What remains for `ATGTypeIIInterface.signed_height_gain` is the geometric/arithmetic bridge that
+turns a large signed Type-II pairing into a positive combined height (or chooses a witness
+tensor whose base height is positive and whose pairing remains large).  The multiplicity and
+budget halves do not by themselves rule out the constant-entry obstruction of M263; they supply
+the two quantitative inequalities once that bridge is proved.
+
+All declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.

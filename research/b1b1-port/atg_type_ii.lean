@@ -1081,6 +1081,285 @@ theorem padicLogHeight_le_intPadicHeight_incidence
   rw [intPadicHeight_eq_intEntryArchHeight v hne']
   exact padicLogHeight_le_intEntryArchHeight hp heq hmn x hne
 
+
+/-! ## Multiplicity gain and product-formula degree budget -/
+
+/-- Log-sup height is bounded by the logarithm of any degree bound for all entries. -/
+theorem tropicalLogHeight_le_log_of_abs_le {X : Type} [Fintype X] [Nonempty X]
+    (T : X → ℝ) {B : ℝ} (hB1 : 1 ≤ B) (habs : ∀ x, |T x| ≤ B) :
+    tropicalLogHeight T ≤ Real.log B := by
+  unfold tropicalLogHeight
+  by_cases hzero : tensorMaxAbs T = 0
+  · rw [hzero, Real.log_zero]
+    exact Real.log_nonneg hB1
+  · have hpos : 0 < tensorMaxAbs T :=
+      lt_of_le_of_ne (tensorMaxAbs_nonneg T) (Ne.symm hzero)
+    apply Real.log_le_log hpos
+    exact Finset.sup'_le Finset.univ_nonempty _
+      (by intro x _; exact habs x)
+
+/-- Product-formula degree control: for a nonzero integer with `|z| ≤ B`,
+the non-Archimedean product-formula height is bounded by `log B`. -/
+theorem intPadicHeight_le_log_of_abs_le (z : ℤ) (hz : z ≠ 0)
+    {B : ℝ} (habs : (z.natAbs : ℝ) ≤ B) :
+    intPadicHeight z ≤ Real.log B := by
+  rw [intPadicHeight_eq_intEntryArchHeight z hz]
+  unfold intEntryArchHeight
+  exact Real.log_le_log (by exact_mod_cast (Int.natAbs_pos.mpr hz)) habs
+
+/-- Multiplicity gain: any tensor with positive combined height has a
+tensor-power multiple whose combined height reaches `ε * N`. -/
+theorem exists_tensorPower_combinedHeight_ge {X : Type} [Fintype X] [Nonempty X]
+    (p r : ℕ) (T : X → ℝ) (hpos : 0 < combinedHeight p r T)
+    (ε : ℝ) (N : ℕ) :
+    ∃ k : ℕ, 0 < k ∧
+      ε * (N : ℝ) ≤ combinedHeight p (r * k) (tensorPower T k) := by
+  let h := combinedHeight p r T
+  let k := Nat.ceil (ε * (N : ℝ) / h) + 1
+  refine ⟨k, Nat.succ_pos _, ?_⟩
+  rw [combinedHeight_tensorPower]
+  have hk : ε * (N : ℝ) / h ≤ (k : ℝ) := by
+    have hceil : ε * (N : ℝ) / h ≤ (Nat.ceil (ε * (N : ℝ) / h) : ℝ) := Nat.le_ceil _
+    have hsucc : (Nat.ceil (ε * (N : ℝ) / h) : ℝ) ≤ (k : ℝ) := by
+      exact_mod_cast Nat.le_succ (Nat.ceil (ε * (N : ℝ) / h))
+    exact le_trans hceil hsucc
+  have hmul : ε * (N : ℝ) ≤ (k : ℝ) * h := (div_le_iff₀ hpos).mp hk
+  simpa [h, mul_comm] using hmul
+
+/-- Degree-control budget: if all entries of a tensor family are bounded by
+`B N` with `log (B N) = o(N)`, then its tropical height satisfies the
+`o(N)` budget. -/
+theorem tropicalLogHeight_budget_of_degree_control
+    (T : ∀ N : ℕ, Fin (N + 1) × Fin (N + 1) → ℝ) (B : ℕ → ℝ)
+    (hB1 : ∀ N, 1 ≤ B N)
+    (hbound : ∀ N x, |T N x| ≤ B N)
+    (hlog : ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      Real.log (B N) ≤ e * (N : ℝ)) :
+    ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      tropicalLogHeight (T N) ≤ e * (N : ℝ) := by
+  intro e he
+  obtain ⟨N₀, hN₀⟩ := hlog e he
+  refine ⟨N₀, ?_⟩
+  intro N hN hEven
+  exact (tropicalLogHeight_le_log_of_abs_le (T N) (hB1 N) (hbound N)).trans
+    (hN₀ N hN hEven)
+
+/-- Combined-height budget under product-formula degree control: if both the
+`p`-adic incidence certificate and the weighted tropical part are bounded by
+`log (B N)`, then the combined height is at most `2 log (B N)`. -/
+theorem combinedHeight_budget_of_degree_control
+    {N p m n r : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (x : Fin r → ℤ)
+    (hne : largeIntIncidenceTensor N p m n r x ≠ 0)
+    {X : Type} [Fintype X] [Nonempty X] (T : X → ℝ)
+    {B : ℝ} (hB1 : 1 ≤ B)
+    (habs : ∀ y, |T y| ≤ B)
+    (hinc : (largeIntIncidenceTensor N p m n r x).natAbs ≤ B) :
+    combinedHeight p r T ≤ 2 * Real.log B := by
+  unfold combinedHeight
+  have hp_bound : padicLogHeight p r ≤
+      intEntryArchHeight (largeIntIncidenceTensor N p m n r x) :=
+    padicLogHeight_le_intEntryArchHeight hp heq hmn x hne
+  have harch_bound : intEntryArchHeight (largeIntIncidenceTensor N p m n r x) ≤
+      Real.log B := by
+    unfold intEntryArchHeight
+    exact Real.log_le_log
+      (by exact_mod_cast (Int.natAbs_pos.mpr hne)) (by exact_mod_cast hinc)
+  have htrop : tropicalLogHeight T ≤ Real.log B :=
+    tropicalLogHeight_le_log_of_abs_le T hB1 habs
+  linarith
+
+
+/-- Elementary absolute bound for the truncated Möbius weight. -/
+lemma abs_truncatedMoebius_le (U m : ℕ) :
+    |truncatedMoebius U m| ≤ (m : ℝ) := by
+  unfold truncatedMoebius
+  calc
+    |∑ d ∈ m.divisors.filter (fun d => U < d), (ArithmeticFunction.moebius d : ℝ)|
+        ≤ ∑ d ∈ m.divisors.filter (fun d => U < d),
+            |(ArithmeticFunction.moebius d : ℝ)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _d ∈ m.divisors.filter (fun d => U < d), (1 : ℝ) := by
+      apply Finset.sum_le_sum
+      intro d _
+      have hμ : |(ArithmeticFunction.moebius d : ℤ)| ≤ 1 :=
+        ArithmeticFunction.abs_moebius_le_one
+      have hμR : |(ArithmeticFunction.moebius d : ℝ)| ≤ 1 := by
+        exact_mod_cast hμ
+      simpa using hμR
+    _ = ((m.divisors.filter (fun d => U < d)).card : ℝ) := by simp
+    _ ≤ (m : ℝ) := by
+      have hcard : (m.divisors.filter (fun d => U < d)).card ≤ m :=
+        (Finset.card_le_card (Finset.filter_subset _ _)).trans (Nat.card_divisors_le_self m)
+      exact_mod_cast hcard
+
+private lemma vonMangoldt_le_log_of_le {n N : ℕ} (hn1 : 1 ≤ n) (hnN : n ≤ N) :
+    ArithmeticFunction.vonMangoldt n ≤ Real.log (N : ℝ) := by
+  calc
+    ArithmeticFunction.vonMangoldt n ≤ Real.log (n : ℝ) :=
+      ArithmeticFunction.vonMangoldt_le_log
+    _ ≤ Real.log (N : ℝ) := by
+      apply Real.log_le_log (by exact_mod_cast hn1)
+      exact_mod_cast hnN
+
+/-- Coefficient degree bound for the large weighted Type-II witness. -/
+lemma abs_largeTypeIIWitnessAt_le (U N : ℕ) (hN : 2 ≤ N)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    |largeTypeIIWitnessAt U N x| ≤
+      (N : ℝ) * (Real.log (N : ℝ) + 1) ^ 2 := by
+  unfold largeTypeIIWitnessAt
+  split_ifs with hcond
+  · obtain ⟨hUm, hUn, h2mn⟩ := hcond
+    have hm_pos : 1 ≤ x.1.val := by omega
+    have hn_pos : 1 ≤ x.2.val := by omega
+    have hm_le : x.1.val ≤ N := Nat.le_of_lt_succ x.1.isLt
+    have hn_le : x.2.val ≤ N := Nat.le_of_lt_succ x.2.isLt
+    have hp_pos : 1 ≤ N - x.1.val * x.2.val := by omega
+    have hp_le : N - x.1.val * x.2.val ≤ N := Nat.sub_le _ _
+    have hlogN_nonneg : 0 ≤ Real.log (N : ℝ) := by
+      exact Real.log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
+    have hlamn_nonneg := ArithmeticFunction.vonMangoldt_nonneg (n := x.2.val)
+    have hlamp_nonneg := ArithmeticFunction.vonMangoldt_nonneg (n := N - x.1.val * x.2.val)
+    have hlamn_le : ArithmeticFunction.vonMangoldt x.2.val ≤ Real.log (N : ℝ) + 1 := by
+      have := vonMangoldt_le_log_of_le hn_pos hn_le (N := N)
+      linarith
+    have hlamp_le : ArithmeticFunction.vonMangoldt (N - x.1.val * x.2.val) ≤
+        Real.log (N : ℝ) + 1 := by
+      have := vonMangoldt_le_log_of_le hp_pos hp_le (N := N)
+      linarith
+    have hm_abs := abs_truncatedMoebius_le U x.1.val
+    have hmR : (x.1.val : ℝ) ≤ (N : ℝ) := by exact_mod_cast hm_le
+    have h1 : |truncatedMoebius U x.1.val| ≤ (N : ℝ) := hm_abs.trans hmR
+    have h2 : |ArithmeticFunction.vonMangoldt x.2.val| ≤ Real.log (N : ℝ) + 1 := by
+      rw [abs_of_nonneg hlamn_nonneg]; exact hlamn_le
+    have h3 : |ArithmeticFunction.vonMangoldt (N - x.1.val * x.2.val)| ≤
+        Real.log (N : ℝ) + 1 := by
+      rw [abs_of_nonneg hlamp_nonneg]; exact hlamp_le
+    have hlog1_nonneg : 0 ≤ Real.log (N : ℝ) + 1 := by linarith
+    have hN_nonneg : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    change |truncatedMoebius U x.1.val * ArithmeticFunction.vonMangoldt x.2.val *
+        ArithmeticFunction.vonMangoldt (N - x.1.val * x.2.val)| ≤
+      (N : ℝ) * (Real.log (N : ℝ) + 1) ^ 2
+    rw [abs_mul, abs_mul]
+    calc
+      |truncatedMoebius U x.1.val| * |ArithmeticFunction.vonMangoldt x.2.val| *
+          |ArithmeticFunction.vonMangoldt (N - x.1.val * x.2.val)|
+          ≤ (N : ℝ) * (Real.log (N : ℝ) + 1) * (Real.log (N : ℝ) + 1) := by
+        apply mul_le_mul
+        · exact mul_le_mul h1 h2 (abs_nonneg _) (by linarith)
+        · exact h3
+        · exact abs_nonneg _
+        · exact mul_nonneg hN_nonneg hlog1_nonneg
+      _ = (N : ℝ) * (Real.log (N : ℝ) + 1) ^ 2 := by ring
+  · simp only [abs_zero]
+    exact mul_nonneg (Nat.cast_nonneg N) (sq_nonneg _)
+
+/-- Cube degree bound for the weighted Type-II witness. -/
+lemma abs_largeTypeIIWitnessAt_le_cube (U N : ℕ) (hN : 2 ≤ N)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    |largeTypeIIWitnessAt U N x| ≤ (((N + 1 : ℕ) : ℝ)) ^ 3 := by
+  have hbase := abs_largeTypeIIWitnessAt_le U N hN x
+  have hlog_le : Real.log (N : ℝ) ≤ (N : ℝ) :=
+    Real.log_le_self (Nat.cast_nonneg N)
+  have hlog1_le : Real.log (N : ℝ) + 1 ≤ (N : ℝ) + 1 := by linarith
+  have hlog1_nonneg : 0 ≤ Real.log (N : ℝ) + 1 := by
+    have hlogN_nonneg : 0 ≤ Real.log (N : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
+    linarith
+  have hsq : (Real.log (N : ℝ) + 1) ^ 2 ≤ ((N : ℝ) + 1) ^ 2 := by
+    exact pow_le_pow_left₀ hlog1_nonneg hlog1_le 2
+  have hN_nonneg : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+  have hstep : (N : ℝ) * (Real.log (N : ℝ) + 1) ^ 2 ≤
+      ((N : ℝ) + 1) * ((N : ℝ) + 1) ^ 2 := by
+    calc
+      (N : ℝ) * (Real.log (N : ℝ) + 1) ^ 2
+          ≤ (N : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+            exact mul_le_mul_of_nonneg_left hsq hN_nonneg
+      _ ≤ ((N : ℝ) + 1) * ((N : ℝ) + 1) ^ 2 := by
+            exact mul_le_mul_of_nonneg_right (by linarith [show (0 : ℝ) ≤ N from hN_nonneg])
+              (sq_nonneg ((N : ℝ) + 1))
+  have hcube : ((N : ℝ) + 1) * ((N : ℝ) + 1) ^ 2 = (((N + 1 : ℕ) : ℝ)) ^ 3 := by
+    push_cast
+    ring
+  exact hbase.trans (hstep.trans_eq hcube)
+
+/-- `3 log (N+1) = o(N)`. -/
+lemma log_cube_budget (e : ℝ) (he : 0 < e) :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      3 * Real.log (((N + 1 : ℕ) : ℝ)) ≤ e * (N : ℝ) := by
+  let N₀ : ℕ := max 1 (Nat.ceil (72 / e ^ 2))
+  refine ⟨N₀, ?_⟩
+  intro N hN
+  have hNge1 : (1 : ℕ) ≤ N := le_trans (le_max_left _ _) hN
+  have hNge1R : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hNge1
+  have hNpos : (0 : ℝ) < (N : ℝ) := lt_of_lt_of_le zero_lt_one hNge1R
+  have hceil_le : (Nat.ceil (72 / e ^ 2) : ℝ) ≤ (N : ℝ) := by
+    exact_mod_cast le_trans (le_max_right 1 _) hN
+  have hleceil : 72 / e ^ 2 ≤ (Nat.ceil (72 / e ^ 2) : ℝ) := Nat.le_ceil _
+  have hNlarge : 72 / e ^ 2 ≤ (N : ℝ) := le_trans hleceil hceil_le
+  have he2pos : 0 < e ^ 2 := sq_pos_of_pos he
+  have h72 : (72 : ℝ) ≤ e ^ 2 * (N : ℝ) := by
+    have := (div_le_iff₀ he2pos).mp hNlarge
+    linarith
+  have hsq36 : 36 * ((N : ℝ) + 1) ≤ (e * (N : ℝ)) ^ 2 := by
+    nlinarith [h72, hNge1R, he2pos]
+  have hlog_le_sqrt : Real.log ((N : ℝ) + 1) ≤ 2 * Real.sqrt ((N : ℝ) + 1) := by
+    have hx : (0 : ℝ) ≤ (N : ℝ) + 1 := by positivity
+    have h := Real.log_le_rpow_div hx (by norm_num : (0 : ℝ) < 1 / 2)
+    have hrpow : ((N : ℝ) + 1) ^ (1 / 2 : ℝ) = Real.sqrt ((N : ℝ) + 1) := by
+      rw [← Real.sqrt_eq_rpow]
+    rw [hrpow] at h
+    norm_num at h
+    linarith
+  have h6 : 6 * Real.sqrt ((N : ℝ) + 1) ≤ e * (N : ℝ) := by
+    have hsq : (6 * Real.sqrt ((N : ℝ) + 1)) ^ 2 ≤ (e * (N : ℝ)) ^ 2 := by
+      have hsqrt_sq : Real.sqrt ((N : ℝ) + 1) ^ 2 = (N : ℝ) + 1 :=
+        Real.sq_sqrt (by positivity)
+      nlinarith [hsqrt_sq, hsq36]
+    exact le_of_sq_le_sq hsq (mul_nonneg he.le hNpos.le)
+  have hcast : (((N + 1 : ℕ) : ℝ)) = (N : ℝ) + 1 := by push_cast; ring
+  rw [hcast]
+  linarith
+
+/-- Tropical height budget for the weighted Type-II witness, obtained from the
+cube degree bound and product-formula/archimedean degree control. -/
+theorem weightedTypeIITropicalHeight_budget (U : ℕ) :
+    ∀ e : ℝ, 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      weightedTypeIITropicalHeight N (largeTypeIIWitnessAt U N) ≤ e * (N : ℝ) := by
+  refine tropicalLogHeight_budget_of_degree_control
+    (T := fun N => largeTypeIIWitnessAt U N)
+    (B := fun N => (((N + 1 : ℕ) : ℝ)) ^ 3) ?_ ?_ ?_
+  · intro N
+    have hNpos : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+    have hbase : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.succ_le_succ (Nat.zero_le N)
+    nlinarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1) hbase 3]
+  · intro N x
+    by_cases hN : 2 ≤ N
+    · exact abs_largeTypeIIWitnessAt_le_cube U N hN x
+    · have hN01 : N = 0 ∨ N = 1 := by omega
+      have hfalse : ¬ (U < x.1.val ∧ U < x.2.val ∧
+          2 * (x.1.val * x.2.val) < N) := by
+        rintro ⟨hU1, hU2, hlt⟩
+        have hm : 0 < x.1.val := by omega
+        have hn : 0 < x.2.val := by omega
+        have hprod : 0 < x.1.val * x.2.val := Nat.mul_pos hm hn
+        rcases hN01 with rfl | rfl <;> omega
+      unfold largeTypeIIWitnessAt
+      rw [ite_eq_right hfalse]
+      simp only [abs_zero]
+      have hNpos : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+      exact pow_nonneg (by positivity : (0 : ℝ) ≤ ((N + 1 : ℕ) : ℝ)) 3
+  · intro e he
+    obtain ⟨N₀, hN₀⟩ := log_cube_budget e he
+    refine ⟨N₀, ?_⟩
+    intro N hN hEven
+    have hlogpow :
+        Real.log ((((N + 1 : ℕ) : ℝ)) ^ 3) = 3 * Real.log (((N + 1 : ℕ) : ℝ)) := by
+      rw [Real.log_pow]
+      norm_num
+    rw [hlogpow]
+    exact hN₀ N hN
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1111,3 +1390,10 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.intPadicHeight_eq_intEntryArchHeight
 #print axioms B1B1Port.ATGTypeII.product_formula_largeIntIncidenceTensor
 #print axioms B1B1Port.ATGTypeII.padicLogHeight_le_intPadicHeight_incidence
+#print axioms B1B1Port.ATGTypeII.tropicalLogHeight_le_log_of_abs_le
+#print axioms B1B1Port.ATGTypeII.intPadicHeight_le_log_of_abs_le
+#print axioms B1B1Port.ATGTypeII.exists_tensorPower_combinedHeight_ge
+#print axioms B1B1Port.ATGTypeII.tropicalLogHeight_budget_of_degree_control
+#print axioms B1B1Port.ATGTypeII.combinedHeight_budget_of_degree_control
+#print axioms B1B1Port.ATGTypeII.abs_largeTypeIIWitnessAt_le_cube
+#print axioms B1B1Port.ATGTypeII.weightedTypeIITropicalHeight_budget
