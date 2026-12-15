@@ -16302,3 +16302,63 @@ not use either height alone.  This is the next candidate for a combined ATG heig
 All new declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+
+## Milestone 264: combined `p`-adic + weighted log-sup height and tensor-power additivity
+
+The requested combined height is now formalized in `atg_type_ii.lean`:
+
+```lean
+padicLogHeight_mul (p r k : ℕ) :
+  padicLogHeight p (r * k) = k * padicLogHeight p r
+
+combinedHeight (p r : ℕ) {X} [Fintype X] [Nonempty X] (T : X → ℝ) : ℝ :=
+  padicLogHeight p r + tropicalLogHeight T
+```
+
+Thus `combinedHeight p r T` is exactly the M262 `p`-adic multiplicity height plus the M263
+weighted tropical log-sup height.
+
+The tensor-power additivity law is proved:
+
+```lean
+combinedHeight_tensorPower (p r k : ℕ) (T : X → ℝ) :
+  combinedHeight p (r * k) (tensorPower T k) =
+    k * combinedHeight p r T
+```
+
+The `p`-adic multiplicity parameter scales from `r` to `r*k`, while `tropicalLogHeight`
+scales by `k` via M263.
+
+Specialized to the weighted Type-II witness:
+
+```lean
+combinedWeightedTypeIIHeight (p r N : ℕ) : ℝ :=
+  combinedHeight p r (largeTypeIIWitness N)
+
+combinedWeightedTypeIIHeight_tensorPower (p r k N : ℕ) :
+  combinedHeight p (r * k) (tensorPower (largeTypeIIWitness N) k) =
+    k * combinedWeightedTypeIIHeight p r N
+```
+
+There is also a combined lower bound on an incidence: if
+`largeIntIncidenceTensor N p m n r x ≠ 0`, then the `r log p` contribution is bounded by the
+archimedean log-size of that entry, so adding any weighted tensor's tropical height preserves
+the inequality:
+
+```lean
+combinedHeight_padic_lower_bound :
+  ... →
+    padicLogHeight p r + tropicalLogHeight T ≤
+      intEntryArchHeight (largeIntIncidenceTensor N p m n r x) +
+        tropicalLogHeight T
+```
+
+Open point: `combinedHeight` does not yet derive its `(p, r)` from the signed Type-II contraction.
+The tropical summand still vanishes on constant small-entry tensors, as in M263, so using this
+combined height in `ATGTypeIIInterface` still requires a theorem that extracts an incidence
+prime/multiplicity `(p, r)` from a large signed Type-II pairing (the bilinear signed gain).
+
+All declarations compile under Lean 4.36.0 and depend only on
+`[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
+platform catalogue was changed.

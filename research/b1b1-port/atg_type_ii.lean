@@ -977,6 +977,54 @@ theorem tropical_signed_height_gain_fails (e : ℝ) (he : 0 < e) :
     have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
     nlinarith
 
+
+/-! ## Combined non-Archimedean + tropical height on the weighted witness -/
+
+theorem padicLogHeight_mul (p r k : ℕ) :
+    padicLogHeight p (r * k) = (k : ℝ) * padicLogHeight p r := by
+  unfold padicLogHeight
+  push_cast
+  ring
+
+/-- Combined height: the M262 `p`-adic multiplicity height plus the M263
+weighted tropical log-sup height. -/
+noncomputable def combinedHeight {X : Type} [Fintype X] [Nonempty X]
+    (p r : ℕ) (T : X → ℝ) : ℝ :=
+  padicLogHeight p r + tropicalLogHeight T
+
+/-- Tensor-power additivity of the combined height: the `p`-adic multiplicity
+scales to `r*k` and the tropical height is multiplied by `k`. -/
+theorem combinedHeight_tensorPower {X : Type} [Fintype X] [Nonempty X]
+    (p r k : ℕ) (T : X → ℝ) :
+    combinedHeight p (r * k) (tensorPower T k) =
+      (k : ℝ) * combinedHeight p r T := by
+  unfold combinedHeight
+  rw [tropicalLogHeight_tensorPower, padicLogHeight_mul]
+  ring
+
+/-- Combined height evaluated on the weighted Type-II witness with `p`-adic
+multiplicity parameter `r`. -/
+noncomputable def combinedWeightedTypeIIHeight (p r N : ℕ) : ℝ :=
+  combinedHeight p r (largeTypeIIWitness N)
+
+/-- Multiplicity-amplified version of the weighted witness combined height. -/
+theorem combinedWeightedTypeIIHeight_tensorPower (p r k N : ℕ) :
+    combinedHeight p (r * k) (tensorPower (largeTypeIIWitness N) k) =
+      (k : ℝ) * combinedWeightedTypeIIHeight p r N :=
+  combinedHeight_tensorPower p r k (largeTypeIIWitness N)
+
+/-- On an incidence, the combined lower bound adds the `p`-adic `r log p`
+certificate to the tropical height of any weighted tensor `T`. -/
+theorem combinedHeight_padic_lower_bound
+    {N p m n r : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (x : Fin r → ℤ)
+    (hne : largeIntIncidenceTensor N p m n r x ≠ 0)
+    {X : Type} [Fintype X] [Nonempty X] (T : X → ℝ) :
+    padicLogHeight p r + tropicalLogHeight T ≤
+      intEntryArchHeight (largeIntIncidenceTensor N p m n r x) + tropicalLogHeight T := by
+  have h := padicLogHeight_le_intEntryArchHeight hp heq hmn x hne
+  linarith
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1001,3 +1049,6 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.padicLogHeight_le_intEntryArchHeight
 #print axioms B1B1Port.ATGTypeII.tropicalLogHeight_tensorPower
 #print axioms B1B1Port.ATGTypeII.tropical_signed_height_gain_fails
+#print axioms B1B1Port.ATGTypeII.combinedHeight_tensorPower
+#print axioms B1B1Port.ATGTypeII.combinedWeightedTypeIIHeight_tensorPower
+#print axioms B1B1Port.ATGTypeII.combinedHeight_padic_lower_bound
