@@ -1544,7 +1544,8 @@ theorem fixedTypeIIHeight_budget :
   rw [ite_eq_left hEven]
   exact max_le (mul_nonneg he.le (Nat.cast_nonneg N)) hcomb
 
-/-- The exact fixed-witness signed height-gain condition left open by M267. -/
+/-- The exact fixed-witness signed height-gain condition suggested by M267.
+It is refuted at `N=24` by `not_fixedTypeIIHeightGain` below. -/
 def FixedTypeIIHeightGain : Prop :=
   ∀ (N : ℕ) (e : ℝ), 0 < e → Even N →
     e * (N : ℝ) ≤ |rawTypeII N| →
@@ -1608,6 +1609,217 @@ theorem rawTypeII_littleO_of_fixedGain (hGain : FixedTypeIIHeightGain) :
     RawTypeIILittleO :=
   rawTypeII_of_atgInterface (atgTypeIIInterface_of_fixedGain hGain)
 
+lemma cutoff_twentyFour : ⌊(24 : ℝ) ^ (1 / 5 : ℝ)⌋₊ = 1 := by
+  have hlog : Real.log 24 < 5 * Real.log 2 := by
+    calc
+      Real.log 24 < Real.log 32 := Real.log_lt_log (by norm_num) (by norm_num)
+      _ = Real.log ((2 : ℝ) ^ 5) := by norm_num
+      _ = 5 * Real.log 2 := by rw [Real.log_pow]; norm_num
+  have hlt : (24 : ℝ) ^ (1 / 5 : ℝ) < 2 := by
+    rw [Real.rpow_lt_iff_lt_log (by norm_num) (by norm_num)]
+    linarith
+  apply (Nat.floor_eq_iff (Real.rpow_nonneg (by norm_num) _)).mpr
+  constructor
+  · exact Real.one_le_rpow (by norm_num) (by norm_num)
+  · convert hlt using 1
+    norm_num
+
+lemma truncatedMoebius_one_two : truncatedMoebius 1 2 = -1 := by
+  unfold truncatedMoebius
+  rw [show (2 : ℕ).divisors.filter (fun d => 1 < d) = {2} by decide]
+  simp [ArithmeticFunction.moebius_apply_prime (by norm_num : Nat.Prime 2)]
+
+lemma truncatedMoebius_one_four : truncatedMoebius 1 4 = -1 := by
+  unfold truncatedMoebius
+  rw [show (4 : ℕ).divisors.filter (fun d => 1 < d) = {2, 4} by decide]
+  have hμ4Z : ArithmeticFunction.moebius 4 = 0 := by
+    rw [show 4 = 2 ^ 2 by norm_num]
+    rw [ArithmeticFunction.moebius_apply_prime_pow
+      (by norm_num : Nat.Prime 2) (by norm_num : 2 ≠ 0)]
+    norm_num
+  have hμ4 : (ArithmeticFunction.moebius 4 : ℝ) = 0 := by exact_mod_cast hμ4Z
+  norm_num [ArithmeticFunction.moebius_apply_prime (by norm_num : Nat.Prime 2), hμ4]
+
+lemma vonMangoldt_two : ArithmeticFunction.vonMangoldt 2 = Real.log 2 :=
+  ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+
+lemma vonMangoldt_three : ArithmeticFunction.vonMangoldt 3 = Real.log 3 :=
+  ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+
+lemma vonMangoldt_five : ArithmeticFunction.vonMangoldt 5 = Real.log 5 :=
+  ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+
+lemma vonMangoldt_four : ArithmeticFunction.vonMangoldt 4 = Real.log 2 := by
+  rw [show 4 = 2 ^ 2 by norm_num,
+    ArithmeticFunction.vonMangoldt_apply_pow (by norm_num : 2 ≠ 0), vonMangoldt_two]
+
+lemma vonMangoldt_sixteen : ArithmeticFunction.vonMangoldt 16 = Real.log 2 := by
+  rw [show 16 = 2 ^ 4 by norm_num,
+    ArithmeticFunction.vonMangoldt_apply_pow (by norm_num : 4 ≠ 0), vonMangoldt_two]
+
+lemma vonMangoldt_twelve : ArithmeticFunction.vonMangoldt 12 = 0 := by
+  rw [ArithmeticFunction.vonMangoldt_eq_zero_iff, isPrimePow_iff_card_primeFactors_eq_one]
+  norm_num [Nat.primeFactors, Nat.primeFactorsList, Nat.minFac]
+
+lemma vonMangoldt_fourteen : ArithmeticFunction.vonMangoldt 14 = 0 := by
+  rw [ArithmeticFunction.vonMangoldt_eq_zero_iff, isPrimePow_iff_card_primeFactors_eq_one]
+  norm_num [Nat.primeFactors, Nat.primeFactorsList, Nat.minFac]
+
+lemma vonMangoldt_fifteen : ArithmeticFunction.vonMangoldt 15 = 0 := by
+  rw [ArithmeticFunction.vonMangoldt_eq_zero_iff, isPrimePow_iff_card_primeFactors_eq_one]
+  norm_num [Nat.primeFactors, Nat.primeFactorsList, Nat.minFac]
+
+lemma vonMangoldt_eighteen : ArithmeticFunction.vonMangoldt 18 = 0 := by
+  rw [ArithmeticFunction.vonMangoldt_eq_zero_iff, isPrimePow_iff_card_primeFactors_eq_one]
+  norm_num [Nat.primeFactors, Nat.primeFactorsList, Nat.minFac]
+
+lemma vonMangoldt_twenty : ArithmeticFunction.vonMangoldt 20 = 0 := by
+  rw [ArithmeticFunction.vonMangoldt_eq_zero_iff, isPrimePow_iff_card_primeFactors_eq_one]
+  norm_num [Nat.primeFactors, Nat.primeFactorsList, Nat.minFac]
+
+lemma rawTypeII_twentyFour :
+    rawTypeII 24 = -2 * (Real.log 2) ^ 2 := by
+  rw [rawTypeII]
+  change rawTypeIIAt (⌊(24 : ℝ) ^ (1 / 5 : ℝ)⌋₊) 24 = _
+  rw [cutoff_twentyFour, rawTypeIIAt]
+  let f : ℕ → ℕ → ℝ := fun m n =>
+    if 1 < m ∧ 1 < n ∧ 2 * (m * n) < 24 then
+      truncatedMoebius 1 m * ArithmeticFunction.vonMangoldt n *
+        ArithmeticFunction.vonMangoldt (24 - m * n)
+    else 0
+  change (∑ m ∈ Finset.range 25, ∑ n ∈ Finset.range 25, f m n) = _
+  calc
+    _ = ∑ m ∈ Finset.range 6, ∑ n ∈ Finset.range 25, f m n := by
+      symm
+      apply Finset.sum_subset (Finset.range_subset_range.mpr (by norm_num : 6 ≤ 25))
+      intro m hm hmn
+      apply Finset.sum_eq_zero
+      intro n hn
+      have hm6 : 6 ≤ m := by simp only [Finset.mem_range] at hmn; omega
+      unfold f
+      split_ifs with h
+      · have hn2 : 2 ≤ n := by omega
+        have hmul : 2 * (m * 2) ≤ 2 * (m * n) := by
+          simpa [mul_assoc] using Nat.mul_le_mul_left (2 * m) hn2
+        omega
+      · rfl
+    _ = ∑ m ∈ Finset.range 6, ∑ n ∈ Finset.range 6, f m n := by
+      apply Finset.sum_congr rfl
+      intro m hm
+      symm
+      apply Finset.sum_subset (Finset.range_subset_range.mpr (by norm_num : 6 ≤ 25))
+      intro n hn hnn
+      have hn6 : 6 ≤ n := by simp only [Finset.mem_range] at hnn; omega
+      unfold f
+      split_ifs with h
+      · have hm2 : 2 ≤ m := by omega
+        have hmul : 2 * (m * 6) ≤ 2 * (m * n) := by
+          simpa [mul_assoc] using Nat.mul_le_mul_left (2 * m) hn6
+        omega
+      · rfl
+    _ = _ := by
+      norm_num [f, Finset.sum_range_succ, vonMangoldt_two, vonMangoldt_three,
+        vonMangoldt_four, vonMangoldt_five, vonMangoldt_twelve, vonMangoldt_fourteen,
+        vonMangoldt_fifteen, vonMangoldt_sixteen, vonMangoldt_eighteen, vonMangoldt_twenty,
+        truncatedMoebius_one_two, truncatedMoebius_one_four]
+      ring
+
+lemma tensorMaxAbs_largeTypeIIWitness_twentyFour :
+    tensorMaxAbs (largeTypeIIWitness 24) = (Real.log 2) ^ 2 := by
+  apply tensorMaxAbs_eq_of_forall
+  · intro x
+    have hx : largeTypeIIWitness 24 x =
+        if 1 < x.1.val ∧ 1 < x.2.val ∧ 2 * (x.1.val * x.2.val) < 24 then
+          truncatedMoebius 1 x.1.val * ArithmeticFunction.vonMangoldt x.2.val *
+            ArithmeticFunction.vonMangoldt (24 - x.1.val * x.2.val)
+        else 0 := by
+      change largeTypeIIWitnessAt (⌊(24 : ℝ) ^ (1 / 5 : ℝ)⌋₊) 24 x = _
+      rw [cutoff_twentyFour]
+      rfl
+    rw [hx]
+    split_ifs with h
+    · have hm2 : 2 ≤ x.1.val := by omega
+      have hn2 : 2 ≤ x.2.val := by omega
+      have hmulm : 2 * (x.1.val * 2) ≤ 2 * (x.1.val * x.2.val) := by
+        simpa [mul_assoc] using Nat.mul_le_mul_left (2 * x.1.val) hn2
+      have hmuln : 2 * (x.2.val * 2) ≤ 2 * (x.1.val * x.2.val) := by
+        have hh := Nat.mul_le_mul_right (2 * x.2.val) hm2
+        nlinarith
+      have hm6 : x.1.val < 6 := by omega
+      have hn6 : x.2.val < 6 := by omega
+      have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+      interval_cases hm : x.1.val <;> interval_cases hn : x.2.val <;> norm_num at h <;>
+        norm_num [vonMangoldt_two, vonMangoldt_three, vonMangoldt_four, vonMangoldt_five,
+          vonMangoldt_twelve, vonMangoldt_fourteen, vonMangoldt_fifteen, vonMangoldt_sixteen,
+          vonMangoldt_eighteen, vonMangoldt_twenty, truncatedMoebius_one_two,
+          truncatedMoebius_one_four, abs_of_nonneg hlog2.le,
+          abs_of_nonneg (sq_nonneg (Real.log 2))] <;> nlinarith [sq_nonneg (Real.log 2)]
+    · simp only [abs_zero]
+      exact sq_nonneg _
+  · refine ⟨(⟨2, by norm_num⟩, ⟨4, by norm_num⟩), ?_⟩
+    change |largeTypeIIWitnessAt (⌊(24 : ℝ) ^ (1 / 5 : ℝ)⌋₊) 24
+      (⟨2, by norm_num⟩, ⟨4, by norm_num⟩)| = _
+    rw [cutoff_twentyFour]
+    norm_num [largeTypeIIWitnessAt, vonMangoldt_four, vonMangoldt_sixteen,
+      truncatedMoebius_one_two, abs_of_nonneg (sq_nonneg (Real.log 2))]
+    ring
+
+/-- The exact M269 fixed height-gain condition is false already at `N=24`. -/
+theorem not_fixedTypeIIHeightGain : ¬ FixedTypeIIHeightGain := by
+  have hlog2pos : 0 < Real.log 2 := Real.log_two_gt_d9.trans' (by norm_num)
+  have hraw_lower : (3 : ℝ) / 4 < 2 * (Real.log 2) ^ 2 := by
+    nlinarith [Real.log_two_gt_d9]
+  have hsq_upper : (Real.log 2) ^ 2 < (1 : ℝ) / 2 := by
+    nlinarith [Real.log_two_lt_d9]
+  have hlog_sq : Real.log ((Real.log 2) ^ 2) < -Real.log 2 := by
+    calc
+      Real.log ((Real.log 2) ^ 2) < Real.log ((1 : ℝ) / 2) :=
+        Real.log_lt_log (sq_pos_of_pos hlog2pos) hsq_upper
+      _ = -Real.log 2 := by
+        rw [show (1 : ℝ) / 2 = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]
+  have hcombined : fixedTypeIICombinedRaw 24 < (3 : ℝ) / 4 := by
+    unfold fixedTypeIICombinedRaw combinedWeightedTypeIIHeight combinedHeight
+    rw [show padicLogHeight 2 2 = 2 * Real.log 2 by unfold padicLogHeight; norm_num]
+    unfold tropicalLogHeight
+    rw [tensorMaxAbs_largeTypeIIWitness_twentyFour]
+    linarith [Real.log_two_lt_d9]
+  have hheight : fixedTypeIIHeight 24 < (3 : ℝ) / 4 := by
+    unfold fixedTypeIIHeight
+    rw [ite_eq_left (by decide : Even 24)]
+    exact max_lt (by norm_num) hcombined
+  have habs : |rawTypeII 24| = 2 * (Real.log 2) ^ 2 := by
+    rw [rawTypeII_twentyFour, abs_of_nonpos]
+    · ring
+    · nlinarith [sq_nonneg (Real.log 2)]
+  have hlarge : (1 / 32 : ℝ) * (24 : ℝ) ≤ |rawTypeII 24| := by
+    rw [habs]
+    norm_num
+    exact hraw_lower.le
+  intro hGain
+  have hg := hGain 24 (1 / 32 : ℝ) (by norm_num) (by decide) hlarge
+  have hfalse : ¬ ((3 : ℝ) / 4 ≤ fixedTypeIIHeight 24) := not_le_of_gt hheight
+  apply hfalse
+  convert hg using 1
+  norm_num
+
+/-- A genuine incidence-multiplicity gain and a strictly smaller Archimedean
+height budget cannot coexist on the same nonzero integral incidence entry. -/
+theorem actual_incidence_gain_budget_conflict
+    {N p m n r : ℕ} (hp : p.Prime) (heq : p = N - m * n)
+    (hmn : m * n ≤ N) (x : Fin r → ℤ)
+    (hne : largeIntIncidenceTensor N p m n r x ≠ 0)
+    {e δ : ℝ} (hN : 0 < N)
+    (hgain : e * (N : ℝ) ≤ padicLogHeight p r)
+    (hbudget : intEntryArchHeight (largeIntIncidenceTensor N p m n r x) ≤
+      δ * (N : ℝ))
+    (hδ : δ < e) : False := by
+  have hlocal := padicLogHeight_le_intEntryArchHeight hp heq hmn x hne
+  have hchain : e * (N : ℝ) ≤ δ * (N : ℝ) :=
+    hgain.trans (hlocal.trans hbudget)
+  have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+  have heδ : e ≤ δ := le_of_mul_le_mul_right hchain hNR
+  linarith
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1653,3 +1865,7 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.fixedTypeIIHeight_budget
 #print axioms B1B1Port.ATGTypeII.atgTypeIIInterface_of_fixedGain
 #print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_fixedGain
+#print axioms B1B1Port.ATGTypeII.actual_incidence_gain_budget_conflict
+#print axioms B1B1Port.ATGTypeII.rawTypeII_twentyFour
+#print axioms B1B1Port.ATGTypeII.tensorMaxAbs_largeTypeIIWitness_twentyFour
+#print axioms B1B1Port.ATGTypeII.not_fixedTypeIIHeightGain

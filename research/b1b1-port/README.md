@@ -16714,6 +16714,171 @@ input in fixed-witness form.  Proving it is equivalent to forcing the linear-hei
 `O(log N)`; in this fixed-witness model it is the hard Type-II bound itself, not a missing
 algebraic identity.
 
+**Correction (M271):** the exact proposition `FixedTypeIIHeightGain` is false at `N=24`, so this
+“open input” description is superseded.  The conditional constructors remain logically valid but
+cannot be instantiated with this fixed height.
+
 All declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+## Milestone 270: no single actual-incidence witness meets the present gain and degree budget
+
+The fixed witness from M269 was checked specifically for the two requested properties:
+
+1. a large signed pairing forces `e*N ≤ height` through an **actual** Frobenius incidence and its
+   `p^r` multiplicity;
+2. the same witness has a uniform `o(N)` height budget.
+
+**No such witness is presently constructed, and the M262/M266 product-formula model rules it out.**
+This isolates a structural gain/budget obstruction; M271 below separately proves that the exact
+M269 `FixedTypeIIHeightGain` proposition is false.
+
+### 270.1 What M267 and M269 do not supply
+
+`combinedWeightedTypeIIHeight_positive_of_large_rawTypeII` and
+`large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight` choose an arbitrary prime `p` and then
+choose `r,k` large enough to make `r*log p` positive or large.  They do not require
+`p = N-m*n`, do not evaluate `largeIntIncidenceTensor`, and do not use its nonzero `p^r`
+divisibility certificate.  Their lower bounds are therefore parameter amplification, not actual
+incidence multiplicity.
+
+M269 then fixes `p=2, r=2` and proves the uniform `o(N)` budget for
+
+```text
+fixedTypeIICombinedRaw N = 2*log 2 + tropicalLogHeight (largeTypeIIWitness N)
+                       ≤ 2*log 2 + 3*log(N+1).
+```
+
+This budget is genuine, but the fixed `2*log 2` term is not extracted from an incidence in the
+signed Type-II pairing.  Thus M269 supplies property (2), not property (1).
+
+### 270.2 Exact product-formula obstruction
+
+Suppose an actual incidence certificate did supply the requested gain.  Write
+
+```text
+A = largeIntIncidenceTensor N p m n r x,
+p = N-m*n,  A ≠ 0,  e*N ≤ r*log p.
+```
+
+The proved M262 theorem `padicLogHeight_le_intEntryArchHeight` gives
+
+```text
+e*N ≤ r*log p ≤ log |A|.
+```
+
+If the M266 degree-control budget bounds this same entry by `|A| ≤ B`, then necessarily
+
+```text
+e*N ≤ log B.
+```
+
+Consequently `log B` cannot be `o(N)` for the fixed `e>0`.  More precisely, if
+`log |A| ≤ δ*N` with `δ<e` and `N>0`, the chain implies `e≤δ`, a contradiction.  Adding the
+weighted tropical term does not repair this: the obstruction already concerns the non-Archimedean
+summand and the same integral entry used by `combinedHeight_budget_of_degree_control`.
+
+The new kernel-checked theorem is
+
+```lean
+actual_incidence_gain_budget_conflict :
+  p.Prime → p = N-m*n → m*n ≤ N →
+  largeIntIncidenceTensor N p m n r x ≠ 0 →
+  0 < N →
+  e*N ≤ padicLogHeight p r →
+  intEntryArchHeight (largeIntIncidenceTensor N p m n r x) ≤ δ*N →
+  δ < e → False
+```
+
+The full file compiles, and its audit is exactly `[propext, Classical.choice, Quot.sound]`.
+
+### 270.3 Remaining possibility—and verdict
+
+There is also an earlier, separate gap: a large signed sum gives a nonzero weighted term, but the
+current file does not turn that term into a true-prime Frobenius incidence certificate (the Λ
+support also contains prime powers).  Even granting such a certificate, §270.2 prevents the same
+entry-level product-formula degree bound from supplying the requested sublinear budget.
+
+A future construction therefore needs a genuinely different global degree law: the upper bound
+must not be the Archimedean log-size of the same nonzero integer whose `p^r` divisibility supplies
+the linear lower bound.  A Stepanov-style auxiliary-object degree bound, with an independent
+nonvanishing statement, is the relevant shape.  Choosing larger `(p,r,k)`, retuning the tropical
+weight, or fixing a singleton witness cannot evade the inequality above.
+
+This is also the preprint's explicit warning in its “Creating multiplicity” discussion: merely
+raising a determinant to the `m`th power multiplies both the local lower bound and `log|n|` (and
+the degree) by `m`, leaving the normalized height unchanged.  The present `tensorPower`
+construction is exactly that trivial amplification.  Genuine tagged-power/basis operations would
+have to increase local multiplicity without multiplying the normalized global size, and would
+still need a separate signed-pairing/nonvanishing bridge.
+
+**Verdict:** no single witness satisfying both requested conditions exists in the current
+M262–M269 model.  M269 remains a proved budget with no valid incidence gain; M267 is not an
+actual-incidence gain.  M271 refutes the exact fixed-gain proposition.  No Type-II estimate is
+claimed.
+
+## Milestone 271: `FixedTypeIIHeightGain` is formally false at `N=24`
+
+The independent M270 review produced a finite counterexample to the exact M269 gain condition.
+A second certificate, chosen to use only `log 2`, was formalized in `atg_type_ii.lean`:
+
+```lean
+rawTypeII_twentyFour :
+  rawTypeII 24 = -2 * (Real.log 2)^2
+
+tensorMaxAbs_largeTypeIIWitness_twentyFour :
+  tensorMaxAbs (largeTypeIIWitness 24) = (Real.log 2)^2
+
+not_fixedTypeIIHeightGain : ¬ FixedTypeIIHeightGain
+```
+
+### 271.1 Exact finite computation
+
+The cutoff is `⌊24^(1/5)⌋₊=1`.  Nonzero raw Type-II terms require `m,n<6`; after reducing the
+finite grid to that range, only `(m,n)=(2,4)` and `(4,2)` survive.  Each has Möbius-tail coefficient
+`-1` and contributes `-(log 2)^2`, proving the first identity.  The same computation proves that
+the maximum absolute witness entry is `(log 2)^2`.
+
+Consequently
+
+```text
+fixedTypeIICombinedRaw 24 = 2*log 2 + log((log 2)^2).
+```
+
+Take `e=1/32`, so `e*N=3/4`.  The rigorous Mathlib bounds
+
+```text
+0.6931471803 < log 2 < 0.6931471808
+```
+
+give both
+
+```text
+|rawTypeII 24| = 2*(log 2)^2 > 3/4,
+(log 2)^2 < 1/2.
+```
+
+The second inequality implies `log((log 2)^2) < -log 2`, hence
+
+```text
+fixedTypeIIHeight 24 ≤ max 0 (2*log 2 + log((log 2)^2)) < 3/4.
+```
+
+(The proof applies `max_lt`, so no sign assumption on the raw combined height is needed.)  Thus the
+premise of `FixedTypeIIHeightGain` holds at `N=24`, `e=1/32`, while its conclusion fails.
+
+### 271.2 Consequences and scope
+
+* `fixedTypeIISystem`, `atgTypeIIInterface_of_fixedGain`, and `rawTypeII_littleO_of_fixedGain`
+  remain valid conditional declarations, but their `FixedTypeIIHeightGain` hypothesis is
+  impossible.  They provide no usable Type-II proof.
+* The M269 budget theorem is still correct; it is the proposed gain that is false.
+* This finite counterexample is separate from M270's actual-incidence/product-formula obstruction.
+* It does **not** refute the abstract `ATGTypeIIInterface` schema or every possible replacement
+  height.  A different system would still need an actual signed incidence gain and an `o(N)`
+  budget.
+
+The full file compiles under Lean 4.36.0.  The audits of `rawTypeII_twentyFour`,
+`tensorMaxAbs_largeTypeIIWitness_twentyFour`, and `not_fixedTypeIIHeightGain` each return exactly
+`[propext, Classical.choice, Quot.sound]`.  No production module or platform catalogue changed.
