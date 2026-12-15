@@ -2951,6 +2951,77 @@ theorem rawTypeII_littleO_of_structuralDualGain
   }
   exact rawTypeII_littleO_of_bombieriInterface I
 
+
+/-! ## M279: rank-jump does not yet force gain without a global coupling -/
+
+/-- Integer Vandermonde matrix of the Goldbach fixed-residue rows. -/
+def goldbachResiduePowerIntMatrix (q c e : ℕ) :
+    Matrix (Fin q) (Fin q) ℤ :=
+  Matrix.vandermonde (fun v : Fin q =>
+    goldbachResiduePowerValue q c e v.val)
+
+/-- At `q = 2`, `c = 0`, and `e > 0`, the Goldbach rank-jump determinant is
+the explicit nonzero integer `2^e`.  Its log-size is `e log 2`, which is linear
+in `e = m*n + 1` for large Type-II support pairs. -/
+theorem goldbachResiduePowerIntMatrix_two_zero_det {e : ℕ} (he : 0 < e) :
+    (goldbachResiduePowerIntMatrix 2 0 e).det = (2 : ℤ) ^ e := by
+  have h0 : goldbachResiduePowerValue 2 0 e 0 = 0 := by
+    unfold goldbachResiduePowerValue goldbachResidueLift
+    norm_num
+    exact he.ne'
+  have h1 : goldbachResiduePowerValue 2 0 e 1 = (2 : ℤ) ^ e := by
+    unfold goldbachResiduePowerValue goldbachResidueLift
+    norm_num
+  unfold goldbachResiduePowerIntMatrix
+  rw [Matrix.det_fin_two]
+  simp [Matrix.vandermonde, h0, h1]
+
+/-- The unfiltered rank-jump data plus the structural degree do not by themselves
+imply `BombieriTypeIIGain`: with an arbitrary signed pairing constant equal to
+`N`, the gain premise holds at `ε = 1` while the structural degree is `< N`
+eventually.  Thus the gain needs a genuine coupling between signed pairing and
+nonvanishing, not merely the local rank/degree fields. -/
+theorem localData_not_imply_bombieriGain :
+    ∃ (N : ℕ) (C : BombieriTypeIICertificate N),
+      Even N ∧ ¬ BombieriTypeIIGain N C := by
+  obtain ⟨N0, hN0⟩ :=
+    goldbachStructuralDegree_littleO 2 (1 / 2 : ℝ) (by norm_num)
+  let M := max N0 1
+  let N := 2 * M
+  have hMpos : 1 ≤ M := le_max_right N0 1
+  have hNpos : 0 < N := by omega
+  have hNge : N0 ≤ N := by
+    have hMN0 : N0 ≤ M := le_max_left N0 1
+    omega
+  have hEven : Even N := by
+    refine ⟨M, ?_⟩
+    simp [N, two_mul]
+  have hD_le : goldbachStructuralDegree N 2 ≤ (1 / 2 : ℝ) * (N : ℝ) :=
+    hN0 N hNge
+  let C : BombieriTypeIICertificate N :=
+    goldbachTypeIICertificateWithDegree N 2 1
+      (by norm_num : Nat.Prime 2) (by norm_num : 1 ≤ 1)
+      (goldbachStructuralDegree N 2) (goldbachStructuralDegree_nonneg N 2)
+      goldbachRankModAux (goldbachRankIntegral 2)
+      (goldbachRankSlots_increase (by norm_num : Nat.Prime 2))
+      (fun _ => (N : ℝ))
+  refine ⟨N, C, hEven, ?_⟩
+  intro hGain
+  have hCval : C.signedValue = (N : ℝ) := rfl
+  have hCdeg : C.independentDegree = goldbachStructuralDegree N 2 := rfl
+  have hprem : (1 : ℝ) * (N : ℝ) ≤ |C.signedValue| := by
+    rw [hCval]
+    have hNnonneg : (0 : ℝ) ≤ (N : ℝ) := by exact_mod_cast Nat.zero_le N
+    rw [abs_of_nonneg hNnonneg]
+    norm_num
+  have hconc := hGain 1 (by norm_num : (0 : ℝ) < 1) hEven hprem
+  rw [hCdeg] at hconc
+  norm_num at hconc
+  have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hlt : (1 / 2 : ℝ) * (N : ℝ) < (1 : ℝ) * (N : ℝ) := by
+    nlinarith
+  linarith
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -3058,3 +3129,5 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.goldbachStructuralDegree_littleO
 #print axioms B1B1Port.ATGTypeII.goldbachDualStructuralCertificate_signedValue
 #print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_structuralDualGain
+#print axioms B1B1Port.ATGTypeII.goldbachResiduePowerIntMatrix_two_zero_det
+#print axioms B1B1Port.ATGTypeII.localData_not_imply_bombieriGain

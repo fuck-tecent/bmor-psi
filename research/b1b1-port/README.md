@@ -17735,3 +17735,82 @@ and the auxiliary residue count is fixed.
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 279: what local rank-jump can and cannot give for the gain
+
+This milestone tests whether `BombieriTypeIIGain` can be pushed out of the current
+fixed-residue rank-jump alone.  Two formal obstructions show that it cannot without
+a new global coupling and a genuine degree reduction.
+
+### 279.1 Local rank/degree data does not imply the gain
+
+For an arbitrary signed pairing functional, all the local Frobenius, structural
+degree, and rank-retention fields can hold while the gain fails.  This is formalized
+as
+
+```lean
+theorem localData_not_imply_bombieriGain :
+  ∃ (N : ℕ) (C : BombieriTypeIICertificate N),
+    Even N ∧ ¬ BombieriTypeIIGain N C
+```
+
+Construction:
+
+* use the structural degree `o(N)` bound with `e = 1/2` to choose an even `N`
+  with `goldbachStructuralDegree N 2 ≤ N/2`;
+* take the concrete certificate with `q = 2`, `k = 1`, valid rank slots, and the
+  constant signed pairing `fun _ => (N : ℝ)`;
+* then `signedValue = N`, so the gain premise at `ε = 1` is satisfied,
+  but its conclusion `N ≤ goldbachStructuralDegree N 2 ≤ N/2` is false.
+
+Thus `BombieriTypeIIGain` must come from a real coupling between the signed pairing
+and nonvanishing, not from the local algebraic fields or from arbitrary linear
+functionals.
+
+### 279.2 The current rank-jump integer has linear log-size
+
+For `q = 2`, `c = 0`, and exponent `e > 0`, the integer Vandermonde determinant of
+the fixed-residue rank rows has the exact value
+
+```lean
+goldbachResiduePowerIntMatrix_two_zero_det :
+  0 < e →
+    (goldbachResiduePowerIntMatrix 2 0 e).det = (2 : ℤ) ^ e
+```
+
+so
+
+```text
+log |det| = e log 2.
+```
+
+For Type-II support pairs with exponent `e = m*n + 1`, `e` can be as large as
+`Θ(N)` (for `m ≈ n ≈ sqrt(N)`, both well above `N^(1/5)`), so this determinant has
+Archimedean log-size `Θ(N)`, not `o(N)`.  Using it as the global nonvanishing integer
+would therefore reintroduce the M270 same-entry/product-formula scaling issue rather
+than supply an `o(N)` independent degree.
+
+### 279.3 Conclusion for the gain
+
+The current local rank-retention result is genuine: fixing a residue retains `q`
+independent rows over `ℚ` while collapsing modulo `q`.  But it has no inequality
+coupling it to the signed raw Type-II sum, and its integer determinant is too large
+(`exp(e)` with `e` linear in `N`).
+
+To obtain `BombieriTypeIIGain` from nonvanishing, the next required object is a
+**global coupling theorem** of one of these forms:
+
+* a placed/global tensor functional `J` with a nonvanishing lower bound coupled to
+  the signed pairing, together with a width/degree budget of `o(N)`;
+* a digit-split / filtered-power reduction that produces an auxiliary integer with
+  local multiplicity but only `o(N)` normalized polynomial/geometric degree;
+* a global determinant/nonvanishing integer whose local prime multiplicities sum to
+  the raw Type-II scale and whose independent height budget is genuinely `o(N)`.
+
+None of these global couplings is currently proved.  In particular, `BombieriTypeIIGain`
+remains open and cannot be obtained by inflating the structural degree or by local
+rank-jump alone.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.
