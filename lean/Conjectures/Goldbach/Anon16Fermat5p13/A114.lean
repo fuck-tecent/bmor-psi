@@ -1,0 +1,196 @@
+import Conjectures.Goldbach.Anon16Fermat5p13.A113
+import Mathlib.RingTheory.Polynomial.GaussLemma
+
+/- Adapted from Conjectures.Goldbach.Anon16Fermat5p11.Part114. -/
+section
+namespace F513Half.Ideals
+open Polynomial Submodule.IsPrincipal
+
+def imIdeal {f : ℚ[X]} (I : Ideal (Curve f)) : Ideal ℚ[X] := by
+  refine { carrier := {b | ∃ z ∈ I, z.im = b}, zero_mem' := ⟨0,I.zero_mem,rfl⟩, add_mem' := ?_, smul_mem' := ?_ }
+  · rintro x y ⟨z,hz,rfl⟩ ⟨w,hw,rfl⟩
+    exact ⟨z+w,I.add_mem hz hw,rfl⟩
+  · rintro a b ⟨z,hz,rfl⟩
+    refine ⟨embed f a*z,I.mul_mem_left _ hz,?_⟩
+    change a*z.im+0*z.re+0*0*z.im=a*z.im
+    ring
+
+theorem spanPairHNF {f : ℚ[X]} (I : Ideal (Curve f)) (hi : I ≠ ⊥) :
+    ∃ (a b : ℚ[X]) (z : Curve f), b ≠ 0 ∧ z.im = b ∧ b ∣ a ∧ b ∣ z.re ∧
+      (∀ t, embed f t ∈ I ↔ a ∣ t) ∧ I = Ideal.span {embed f a,z} := by
+  let a := generator (I.comap (embed f))
+  let b := generator (imIdeal I)
+  have ha : ∀ t, embed f t ∈ I ↔ a ∣ t :=
+    fun _ => mem_iff_generator_dvd (I.comap (embed f))
+  have hb : ∀ z ∈ I, b ∣ z.im :=
+    fun z hz => (mem_iff_generator_dvd (imIdeal I)).mp ⟨z,hz,rfl⟩
+  have hb' : ∀ z ∈ I, b ∣ z.re := by
+    intro z hz
+    have hh := hb _ (I.mul_mem_left (⟨0,1⟩ : Curve f) hz)
+    change b ∣ 0*z.im+1*z.re+0*1*z.im at hh
+    simpa using hh
+  have h0 : b ≠ 0 := by
+    intro e
+    apply hi
+    apply le_antisymm _ bot_le
+    intro z hz
+    rw [Submodule.mem_bot]
+    apply QuadraticAlgebra.ext
+    · exact zero_dvd_iff.mp ((congrArg (fun q : ℚ[X] => q ∣ z.re) e).mp (hb' z hz))
+    · exact zero_dvd_iff.mp ((congrArg (fun q : ℚ[X] => q ∣ z.im) e).mp (hb z hz))
+  obtain ⟨z,hz,hz'⟩ := (show ∃ z ∈ I, z.im = b from generator_mem (imIdeal I))
+  have ha' := (ha a).mpr (dvd_refl _)
+  refine ⟨a,b,z,h0,hz',hb' _ ha',hb' z hz,ha,?_⟩
+  apply le_antisymm
+  · intro t ht
+    obtain ⟨c,hc⟩ := hb t ht
+    let w := t - embed f c * z
+    have hw : w ∈ I := I.sub_mem ht (I.mul_mem_left _ hz)
+    have he : embed f w.re = w := by
+      apply QuadraticAlgebra.ext
+      · rfl
+      · change 0=t.im-(c*z.im+0*z.re+0*0*z.im)
+        rw [hc,hz'];ring
+    have hw' := (ha w.re).mp (he.symm ▸ hw)
+    obtain ⟨d,hd⟩ := hw'
+    rw [hd,map_mul] at he
+    exact Ideal.mem_span_pair.mpr ⟨embed f d,embed f c,by rw [mul_comm,he];unfold w;ring⟩
+  · rw [Ideal.span_le]
+    intro t ht
+    simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ht
+    rcases ht with rfl|rfl
+    · exact ha'
+    · exact hz
+
+theorem normalPair {f : ℚ[X]} (I : Ideal (Curve f)) (hi : I ≠ ⊥) :
+    ∃ b u v : ℚ[X], b ≠ 0 ∧ u ∣ f-v^2 ∧
+      I = Ideal.span {embed f b} * pairIdeal f u v := by
+  obtain ⟨a,b,z,hb,hz,⟨u,hu⟩,⟨w,hw⟩,ha,hI⟩ := spanPairHNF I hi
+  let v := -w
+  have he : z = embed f b * sectionY f v := by
+    apply QuadraticAlgebra.ext
+    · change z.re=b*(-v)+f*0*1
+      rw [hw];unfold v;ring
+    · change z.im=b*1+0*(-v)+0*0*1
+      rw [hz];ring
+  refine ⟨b,u,v,hb,?_,?_⟩
+  · have hl : (sectionY f v)*star (sectionY f v)=embed f (v^2-f) := by
+      rw [← QuadraticAlgebra.algebraMap_norm_eq_mul_star]
+      apply congrArg (embed f)
+      rw [QuadraticAlgebra.norm_def]
+      change (-v)*(-v)+0*(-v)*1-f*1*1=v^2-f
+      ring
+    have hz' : z ∈ I := by rw [hI]; exact Ideal.subset_span (by simp)
+    have hh := I.mul_mem_right (star (sectionY f v)) hz'
+    rw [he,mul_assoc,hl,← map_mul] at hh
+    have hd := (ha _).mp hh
+    rw [hu] at hd
+    exact dvd_sub_comm.mp ((mul_dvd_mul_iff_left hb).mp hd)
+  · rw [hI,he,hu,map_mul]
+    unfold pairIdeal
+    rw [Ideal.span_insert,Ideal.span_insert (embed f u),Ideal.mul_sup,
+      Ideal.span_singleton_mul_span_singleton,Ideal.span_singleton_mul_span_singleton]
+
+
+theorem notFSquare {f : ℚ[X]} (hd : f.natDegree=13) (v : ℚ[X]) : f-v^2 ≠ 0 := by
+  intro e
+  have hh := congrArg natDegree (sub_eq_zero.mp e)
+  rw [hd,natDegree_pow] at hh
+  omega
+
+theorem curveNormNe {f : ℚ[X]} (hd : f.natDegree=13) {z : Curve f} (hz : z ≠ 0) :
+    QuadraticAlgebra.norm z ≠ 0 := by
+  intro h
+  rw [QuadraticAlgebra.norm_def] at h
+  have hh : z.re^2=f*z.im^2 := by linear_combination h
+  by_cases he : z.im=0
+  · have he' : z.re = 0 := by
+      by_contra h'
+      exact pow_ne_zero 2 h' (by rw [hh,he];ring)
+    exact hz (QuadraticAlgebra.ext he' he)
+  have hf : f ≠ 0 := by intro e; rw [e,natDegree_zero] at hd;omega
+  have hh' := congrArg natDegree hh
+  rw [natDegree_pow,natDegree_mul hf (pow_ne_zero 2 he),hd,natDegree_pow] at hh'
+  omega
+
+theorem curveMulNe {f : ℚ[X]} (hd : f.natDegree=13) {z w : Curve f} (hz : z ≠ 0) (hw : w ≠ 0) :
+    z*w ≠ 0 := by
+  intro h
+  have hh := congrArg QuadraticAlgebra.norm h
+  rw [map_mul,QuadraticAlgebra.norm_zero] at hh
+  exact mul_ne_zero (curveNormNe hd hz) (curveNormNe hd hw) hh
+
+theorem pairNormalize (f u v : ℚ[X]) : pairIdeal f u v = pairIdeal f (normalize u) v := by
+  have he : Ideal.span {embed f u} = Ideal.span {embed f (normalize u)} := by
+    apply le_antisymm
+    · exact Ideal.span_singleton_le_span_singleton.mpr (map_dvd (embed f) (normalize_dvd_iff.mpr dvd_rfl))
+    · exact Ideal.span_singleton_le_span_singleton.mpr (map_dvd (embed f) (dvd_normalize_iff.mpr dvd_rfl))
+  unfold pairIdeal
+  rw [Ideal.span_insert,Ideal.span_insert (embed f (normalize u)),he]
+
+
+end F513Half.Ideals
+end
+
+namespace F513Half.COverlap
+open Polynomial CLocalTwo Ideals
+open LocalTwo (B down up upP upInj)
+noncomputable section
+local instance : CharZero B := baseZero
+
+theorem lift_monic {p : B[X]} {q : ℚ[X]} (hp : p.Monic) (hq : q.Monic)
+    (h : q ∣ upP p) : ∃ s : B[X], s.Monic ∧ upP s=q := by
+  let _ : Algebra B ℚ := up.toAlgebra
+  let _ : FaithfulSMul B ℚ := (faithfulSMul_iff_algebraMap_injective B ℚ).mpr upInj
+  let _ : IsFractionRing B ℚ := IsFractionRing.of_field B ℚ (by
+    intro z
+    obtain ⟨n,b,hb⟩ := LocalTwo.clearQ z
+    refine ⟨b,2^n,?_⟩
+    change z=up b/up (2^n)
+    rw [map_pow,map_ofNat,eq_div_iff (by positivity : (2:ℚ)^n ≠ 0),hb])
+  obtain ⟨s,hs⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd ℚ hp h
+  rw [hq.leadingCoeff,map_one,mul_one] at hs
+  refine ⟨s,?_,hs⟩
+  apply upInj
+  rw [map_one,← hq.leadingCoeff,←hs]
+  exact (leadingCoeff_map_of_injective upInj _).symm
+
+theorem pin_rational {I : Ideal Rational} {b u v : ℚ[X]} (hu : u ∣ c13f-v^2)
+    (hI : I = Ideal.span {embed c13f b} * pairIdeal c13f u v) :
+    I*I.map (conjugate c13f)= Ideal.span {embed c13f ((normalize b)^2 * normalize u)} := by
+  have HB : Ideal.span {embed c13f b} = Ideal.span {embed c13f (normalize b)} := by
+    apply le_antisymm
+    · exact Ideal.span_singleton_le_span_singleton.mpr
+        (map_dvd _ (normalize_dvd_iff.mpr dvd_rfl))
+    · exact Ideal.span_singleton_le_span_singleton.mpr
+        (map_dvd _ (dvd_normalize_iff.mpr dvd_rfl))
+  have he : conjugate c13f (embed c13f b) = embed c13f b := (conjugate c13f).commutes _
+  rw [hI,Ideal.map_mul,mul_mul_mul_comm,Ideal.map_span,Set.image_singleton,he,HB,
+    pairNormalize c13f u v,pair_conj sep11 (normalize_dvd_iff.mpr hu),
+    Ideal.span_singleton_mul_span_singleton,Ideal.span_singleton_mul_span_singleton,
+    map_mul,map_pow,sq]
+
+theorem Good.normal {I : Ideal Rational} (hi : Good I) :
+    ∃ (b u v : ℚ[X]) (q : B[X]), b ≠ 0 ∧ u.Monic ∧ u ∣ c13f-v^2 ∧
+      I = Ideal.span {embed c13f b} * pairIdeal c13f u v ∧
+      q.Monic ∧ Pinned I q ∧ upP q=(normalize b)^2 * u := by
+  obtain ⟨b,u,v,hb,hu,hI⟩ := normalPair (f:=c13f) I hi.nonzero
+  have ho := pin_rational hu hI
+  obtain ⟨p,hp,hpI⟩ := hi
+  rw [inc_affine] at hpI
+  have H : embed c13f (upP p)*embed c13f (upP p) ∈ I*I.map (conjugate c13f) := by
+    have hm := Ideal.mem_map_of_mem (conjugate c13f) hpI
+    rw [show conjugate c13f (embed c13f (upP p)) = embed c13f (upP p) from (conjugate c13f).commutes _] at hm
+    exact Ideal.mul_mem_mul hpI hm
+  rw [ho,Ideal.mem_span_singleton,←map_mul] at H
+  have hdiv := reflectDvd c13f _ _ H
+  have hu0 : u ≠ 0 := ne_zero_of_dvd_ne_zero (notFSquare (f:=c13f)
+    (by exact natDegree_X_pow_sub_C _) v) hu
+  have hmu := monic_normalize hu0
+  obtain ⟨q,hq,hq'⟩ := lift_monic (hp.mul hp) (((monic_normalize hb).pow 2).mul hmu)
+    (by rw [map_mul];exact hdiv)
+  refine ⟨b,normalize u,v,q,hb,hmu,normalize_dvd_iff.mpr hu,?_,hq,?_,hq'⟩
+  · rw [hI,pairNormalize c13f u v]
+  · rw [Pinned,inc_affine,hq',ho]
+end
+end F513Half.COverlap

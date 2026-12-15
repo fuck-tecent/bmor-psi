@@ -1,0 +1,45 @@
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data00
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data01
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data02
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data03
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data04
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data05
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data06
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data07
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data08
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data09
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data10
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data11
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data12
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data13
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data14
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data15
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data16
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data17
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data18
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data19
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data20
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data21
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data22
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data23
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data24
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data25
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data26
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data27
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data28
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data29
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data30
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data31
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data32
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data33
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data34
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data35
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data36
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data37
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data38
+import Conjectures.Goldbach.Anon16Fermat7p5.Part7Data39
+
+namespace Fermat75.DescentD4.Cert
+theorem allJoined : Joined 0 327292 := fun P step join =>
+  join (j0 P step join) <| join (j6183 P step join) <| join (j13447 P step join) <| join (j20866 P step join) <| join (j28878 P step join) <| join (j36667 P step join) <| join (j44527 P step join) <| join (j52390 P step join) <| join (j60435 P step join) <| join (j68467 P step join) <| join (j76579 P step join) <| join (j84415 P step join) <| join (j92454 P step join) <| join (j100687 P step join) <| join (j109074 P step join) <| join (j117199 P step join) <| join (j125830 P step join) <| join (j134395 P step join) <| join (j142735 P step join) <| join (j150979 P step join) <| join (j159459 P step join) <| join (j168243 P step join) <| join (j176655 P step join) <| join (j184938 P step join) <| join (j193386 P step join) <| join (j202003 P step join) <| join (j210327 P step join) <| join (j218943 P step join) <| join (j227487 P step join) <| join (j235650 P step join) <| join (j244539 P step join) <| join (j252999 P step join) <| join (j261574 P step join) <| join (j270174 P step join) <| join (j278875 P step join) <| join (j287955 P step join) <| join (j296583 P step join) <| join (j305275 P step join) <| join (j313663 P step join) <| j322075 P step join
+end Fermat75.DescentD4.Cert

@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-oai14-repunit",
+  "statement": "by\n  classical\n  exact\n    let N := fun x n : ℕ => ∑ j ∈ Finset.range n, x^j\n    ∀ x n : ℕ, 2 ≤ x → 12 ≤ n → ∃ p : ℕ, p.Prime ∧ ((N x n).factorization p = 1 ∨ (N x n).factorization p = 2)",
+  "imports": [],
+  "depends_on": [],
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+  "plain_statement": {
+    "zh": "底数至少二、长度至少十二时，几何和必有次数为一或二的素因子。",
+    "en": "Every repunit of base at least two and length at least twelve has a prime of order one or two."
+  },
+  "brief": {
+    "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 8.1。几何和从零次幂开始。分别处理长度至少十六及十二至十五。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+    "en": "OpenAI preprint of 14 December 2026, Theorem 8.1. Split off lengths twelve through fifteen. The sum starts at exponent zero. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+  },
+  "points_base": 56,
+  "role": "lemma"
+}

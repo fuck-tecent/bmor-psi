@@ -1,0 +1,11 @@
+{
+  "id": "powerful-progressions",
+  "title": {
+    "zh": "强力数等差数列",
+    "en": "Powerful progressions"
+  },
+  "description": {
+    "zh": "证明步长一、二不可能，并估计公差和一次素因子积。",
+    "en": "Exclude steps one and two and bound gaps and products of simple prime factors."
+  }
+}

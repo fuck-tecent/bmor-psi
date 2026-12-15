@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-oai14-cubic",
+  "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => n.factorization p = 1), p\n    ∀ n : ℕ, 2 ≤ n →\n    (n : ℝ) ^ (5/3 - Real.sqrt (5/2)) / 2345 < ((P n * P (n^2-1) : ℕ) : ℝ)",
+  "imports": [],
+  "depends_on": [],
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/The-Erdos-Mollin-Walsh-conjecture-and-gaps-in-powerful-progressions-December-14-2026/paper.pdf",
+  "plain_statement": {
+    "zh": "分别取中心项及其平方减一的一次素因子积再相乘，证明其严格大于论文给出的幂次下界。",
+    "en": "Prove the simple-prime product estimate with denominator 2345 for every integer center at least two."
+  },
+  "brief": {
+    "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.2(ii)。一次素因子只计赋值等于一的素数。合并两个相邻项时特别检查素数二。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+    "en": "OpenAI preprint of 14 December 2026, Theorem 1.2(ii). Only primes of valuation exactly one contribute. Check the factor two separately when multiplying the neighbors. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+  },
+  "points_base": 56,
+  "role": "lemma"
+}

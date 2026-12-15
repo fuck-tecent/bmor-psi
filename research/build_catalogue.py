@@ -127,7 +127,7 @@ def build(root):
     for key in ("file", "module"):
         paths = [g[key].casefold() for desk in desks.values() for g in desk["gaps"] if key in g]
         locations = set(paths)
-        if key == "file" and any(str(parent) + ".lean" in locations
+        if key == "file" and any(parent.as_posix() + ".lean" in locations
                                  for path in paths for parent in Path(path).parents):
             raise ValueError("Proof file is inside another task's auxiliary directory")
         if len(paths) != len(locations):

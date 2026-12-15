@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-oai14-order-witness",
+  "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => 5 ≤ p ∧ n.factorization p = 3), p\n    let full := fun n : ℕ => ∀ p : ℕ, p.Prime → p ∣ n → p^3 ∣ n\n    ∀ a b c : ℕ, 0 < a → 0 < b → a+b=c → Nat.Coprime a b →\n    full a → full b → full c →\n    (1 < P a ∧ 1 < P b) ∨ (1 < P a ∧ 1 < P c) ∨ (1 < P b ∧ 1 < P c)",
+  "imports": [],
+  "depends_on": [],
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+  "plain_statement": {
+    "zh": "本原三满数加法等式中至少两项各有一个不小于五、次数恰为三的素因子。",
+    "en": "In a primitive 3-full sum at least two terms have a prime of exact order three at least five."
+  },
+  "brief": {
+    "zh": "OpenAI 预印本（2026 年 12 月 14 日），Corollary 7.3。大高度使用双项界。有限区间要覆盖二进赋值等于三的特殊分支，并核验搜索完备性。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+    "en": "OpenAI preprint of 14 December 2026, Corollary 7.3. Use the pair bound at large height and certify the finite search including the exceptional valuation at two. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+  },
+  "points_base": 56,
+  "role": "lemma"
+}

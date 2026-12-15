@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-oai14-nagell",
+  "statement": "by\n  classical\n  exact\n    let N := fun x n : ℕ => ∑ j ∈ Finset.range n, x^j\n    ∀ x y n q : ℕ, 1 < x → 1 < y → 2 < n → 2 ≤ q →\n    (N x n = y^q ↔ (x,y,n,q) = (3,11,5,2) ∨ (x,y,n,q) = (7,20,4,2) ∨ (x,y,n,q) = (18,7,3,3))",
+  "imports": [],
+  "depends_on": [],
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+  "plain_statement": {
+    "zh": "正整数 Nagell–Ljunggren 方程。证明几何和等于非平凡完全幂时只有列出的三组解。",
+    "en": "Classify all positive Nagell–Ljunggren solutions with base and root greater than one, length above two and exponent at least two."
+  },
+  "brief": {
+    "zh": "OpenAI 预印本（2026 年 12 月 14 日），Corollary 8.2。先分离平方，再用几何和素因子次数控制更高幂。反向需检验全部三组。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+    "en": "OpenAI preprint of 14 December 2026, Corollary 8.2. Separate squares from higher powers. Verify all three solutions in the converse direction. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+  },
+  "points_base": 56,
+  "role": "target"
+}

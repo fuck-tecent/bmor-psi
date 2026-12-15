@@ -1,0 +1,354 @@
+import Mathlib
+import Conjectures.Goldbach.BealFourBox.K004
+import Conjectures.Goldbach.BealFourBox.K011
+import Conjectures.Goldbach.BealFourBox.K012
+import Conjectures.Goldbach.BealFourBox.K013
+
+/-
+SPDX-License-Identifier: Apache-2.0
+OpenAI/math, d8a83e95f2784780115951f4e26343f0de305676.
+Adapted for v4.36.0 by cyanseek; files listed below combined,
+scopes and dependencies adjusted, explicit proofs and data.
+See https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/LICENSE
+-/
+
+-- OAI.NumberTheory.Beal.Klein.Box
+section
+namespace OAI.NumberTheory.Beal.Klein.Box
+open Phys
+private def weight (b : Box) (u : Vec ℤ) : ℤ :=
+  max ((18 * b.d * |b.A.q u|)^21)
+    (max ((10 * b.d^2 * |b.A.h u|)^14)
+      ((12 * b.d^5 * |b.A.t9 u|)^6))
+private def ok (b : Box) : Bool :=
+  let pair := fun s t : ℤ => decide ((78^2)^42 * (s*t) ≤ (108 * 100^2)^42)
+  let x := weight b .e1
+  let y := weight b .e2
+  let z := weight b .e3
+  decide (b.g = b.d ∧ 0 < b.d) && pair y z && pair z x && pair x y
+set_option maxHeartbeats 5000000 in
+private theorem all_ok : boxes.all ok = true := by decide +kernel
+variable {b : Box} {Y : Mat ℝ}
+private lemma eval [PhysicalTheory] (vol : Y.vol * b.d = 1)
+    (m : Model Y b.d b.A.cast) (u : Vec ℤ) :
+    let v := Y.mulVec u.cast
+    (b.A.q u : ℝ) = b.d * q v ∧
+    (b.A.h u : ℝ) = b.d * h v ∧
+    (b.A.t9 u : ℝ) = 9 * (b.d : ℝ)^2 * t v := by
+  have vy : Y.vol ≠ 0 := left_ne_zero_of_mul_eq_one vol
+  have e₂ : (b.d : ℝ)^3 * Y.vol^2 = b.d := by
+    calc
+      _ = (Y.vol * b.d)^2 * b.d := by ring
+      _ = _ := by rw [vol, one_pow, one_mul]
+  have e₆ : 9 * (b.d : ℝ)^8 * Y.vol^6 = 9 * (b.d : ℝ)^2 := by
+    calc
+      _ = (Y.vol * b.d)^6 * (9 * (b.d : ℝ)^2) := by ring
+      _ = _ := by rw [vol, one_pow, one_mul]
+  have H := PhysicalTheory.eval vy m u.cast
+  rw [e₂, e₆] at H
+  dsimp only
+  rw [(IsMap.intCast ℝ).q, (IsMap.intCast ℝ).h, (IsMap.intCast ℝ).t9]
+  exact H
+private lemma weight_bound [PhysicalTheory] (vol : Y.vol * b.d = 1)
+    (m : Model Y b.d b.A.cast) (hd : (0 : ℝ) ≤ b.d) (u : Vec ℤ) :
+    ((b.d : ℝ) * (Y.mulVec u.cast).sq)^42 ≤ weight b u := by
+  obtain ⟨Q, H, T⟩ := eval vol m u
+  unfold weight
+  push_cast
+  rw [Q, H, T]
+  clear Q H T vol m
+  generalize Y.mulVec u.cast = v
+  generalize (b.d : ℝ) = d at *
+  have aux {k n : ℕ} {t s : ℝ} (kn : k*n = 42)
+      (hk : v.sq^k ≤ t) (hs : d^k * t ≤ s) : (d * v.sq)^42 ≤ s^n := by
+    rw [← kn, pow_mul]
+    refine pow_le_pow_left₀ (pow_nonneg (mul_nonneg hd v.sq_nonneg') _) ?_ _
+    rw [mul_pow]
+    exact (mul_le_mul_of_nonneg_left hk (pow_nonneg hd _)).trans hs
+  rcases PhysicalTheory.lower v with hk|hk|hk
+  · refine le_max_of_le_left (aux rfl hk ?_)
+    rw [abs_mul, abs_of_nonneg hd]
+    exact le_of_eq (by ring)
+  · refine le_max_of_le_right (le_max_of_le_left (aux rfl hk ?_))
+    rw [abs_mul, abs_of_nonneg hd]
+    exact le_of_eq (by ring)
+  · refine le_max_of_le_right (le_max_of_le_right (aux rfl hk ?_))
+    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 9 * d^2)]
+    linarith only [show 0 ≤ d^7 * |t v| by positivity]
+private lemma coordinate {d : ℝ} (vol : Y.vol * d = 1)
+    {m : ℝ} (hm : m ≤ 78^2) {u v : Vec ℝ} {s t : ℤ}
+    (hs : (d * u.sq)^42 ≤ s) (ht : (d * v.sq)^42 ≤ t)
+    (bound : (78^2)^42 * (s*t) ≤ (108 * 100^2)^42)
+    {k : ℤ} (had : Y.det^2 * (k : ℝ)^2 ≤ m * (u.sq * v.sq)) :
+    k.natAbs ≤ 100 := by
+  have hu := u.sq_nonneg'
+  have hv := v.sq_nonneg'
+  have power : (108 * (k : ℝ)^2)^42 ≤ (108 * 100^2)^42 := by
+    calc
+      _ ≤ (78^2 * ((d * u.sq) * (d * v.sq)))^42 := by
+        refine pow_le_pow_left₀ (by positivity) ?_ _
+        calc
+          108 * (k : ℝ)^2 = d^2 * (Y.det^2 * (k : ℝ)^2) := by
+            have e : d * Y.det = delta := by
+              rw [mul_comm, ← Y.vol_mul_delta, mul_right_comm, vol, one_mul]
+            rw [← mul_assoc, ← mul_pow, e, delta_sq]
+          _ ≤ d^2 * (78^2 * (u.sq * v.sq)) :=
+            mul_le_mul_of_nonneg_left
+              (had.trans (mul_le_mul_of_nonneg_right hm (mul_nonneg hu hv))) (sq_nonneg _)
+          _ = _ := by ring
+      _ ≤ (78^2)^42 * ((s : ℝ) * t) := by
+        rw [mul_pow, mul_pow]
+        have s0 : (0 : ℝ) ≤ s := le_trans (by positivity) hs
+        exact mul_le_mul_of_nonneg_left (mul_le_mul hs ht (by positivity) s0) (by positivity)
+      _ ≤ _ := by exact_mod_cast bound
+  have h := le_of_pow_le_pow_left₀ (by decide) (by positivity) power
+  have h := sq_le_sq.mp (le_of_mul_le_mul_left h (by norm_num))
+  rw [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 100)] at h
+  have h' : ((k.natAbs : ℤ) : ℝ) ≤ 100 := by simpa using h
+  exact_mod_cast h'
+theorem exclude [PhysicalTheory] [GeometryTheory] (search : BoxGoal)
+    {s : Solution} {L : Mat ℝ} (ready : Ready L) (lifted : Lifted s L.a)
+    (hb : b ∈ boxes) (basis : Y.Cols (Gamma L))
+    (b2 : Blocked Y 2) (b3 : Blocked Y 3)
+    (vol : Y.vol * b.d = 1) (m : Model Y b.g b.A.cast) : False := by
+  have ok_b := List.all_eq_true.mp all_ok b hb
+  simp only [ok, Bool.and_eq_true, decide_eq_true_eq] at ok_b
+  obtain ⟨⟨⟨⟨hg, hd⟩, bx⟩, by'⟩, bz⟩ := ok_b
+  rw [hg] at m
+  obtain ⟨u, hu, hc⟩ := GeometryTheory.coords ready basis vol b2 b3
+  have e₁ : ((Vec.e1 : Vec ℤ).cast : Vec ℝ) = .e1 := by apply Vec.ext <;> simp
+  have e₂ : ((Vec.e2 : Vec ℤ).cast : Vec ℝ) = .e2 := by apply Vec.ext <;> simp
+  have e₃ : ((Vec.e3 : Vec ℤ).cast : Vec ℝ) = .e3 := by apply Vec.ext <;> simp
+  have W := weight_bound vol m (by exact_mod_cast hd.le)
+  have wx := W .e1
+  have wy := W .e2
+  have wz := W .e3
+  rw [e₁, Mat.mulVec_e1] at wx
+  rw [e₂, Mat.mulVec_e2] at wy
+  rw [e₃, Mat.mulVec_e3] at wz
+  obtain ⟨hx, hy, hz⟩ := Y.coord_bound u.cast
+  have lifted' : Lifted s (Y.mulVec u.cast) := hu.symm ▸ lifted
+  have value := lifted'.1
+  simp only [invs, InvData.mk.injEq] at value
+  obtain ⟨Q, H, T⟩ := eval vol m u
+  rw [value.1, mul_zero] at Q
+  rw [value.2.1] at H
+  rw [value.2.2.1] at T
+  apply search b hb s u
+    (coordinate vol lifted'.2 wy wz bx hx)
+    (coordinate vol lifted'.2 wz wx by' hy)
+    (coordinate vol lifted'.2 wx wy bz hz) hc
+  · exact_mod_cast Q
+  · rw [hg]
+    apply Int.cast_injective (α := ℝ)
+    push_cast
+    rw [H]
+    ring
+  · rw [hg]
+    apply Int.cast_injective (α := ℝ)
+    push_cast
+    rw [T]
+    ring
+end OAI.NumberTheory.Beal.Klein.Box
+end
+
+-- OAI.NumberTheory.Beal.Klein.Conclude
+section
+noncomputable section
+namespace OAI.NumberTheory.Beal.Klein.Elimination
+open Phys
+private lemma prime_ok {p : ℕ} (h : prime p = true) : p.Prime := by
+  simp only [prime, decide_eq_true_eq] at h
+  generalize min (p-1) 400 = k at h
+  obtain ⟨hp, bound, cop⟩ := h
+  have lt := (Nat.coprime_factorial_iff (by omega)).mp cop
+  by_contra bad
+  exact (Nat.minFac_sq_le_self (by omega) bad).not_gt
+    (bound.trans_le (Nat.pow_le_pow_left lt _))
+private def re (x : Diff) : ℝ := x.val
+private lemma isMap : IsMap re := by
+  constructor <;> simp [re, Diff.val_add, Diff.val_mul, Diff.val_neg, Diff.val_pow,
+    Diff.val_zero, Diff.val_one, Diff.val_sub, Diff.val_natCast]
+private lemma re_intCast (x : ℤ) : re x = x := by simp [re, Diff.val_intCast]
+private lemma re_one_ne : re 1 ≠ 0 := by rw [isMap.one]; exact one_ne_zero
+private lemma equal_iff (a b : Diff) : a.equal b = true ↔ re a = re b := by
+  simp [re, Diff.equal_iff]
+private lemma nonzero_iff (a : Diff) : nonzero a = true ↔ re a ≠ 0 := by
+  simp only [nonzero, Bool.not_eq_true', ← Bool.not_eq_true, equal_iff, isMap.zero]
+private lemma formEq_iff (A B : Form Diff) : formEq A B = true ↔ A.map re = B.map re := by
+  simp [formEq, equal_iff, Form.map, and_assoc]
+private lemma divides_iff {a b : Diff} {x : ℝ} (ha : re a ≠ 0) (eq : re b = re a * x) :
+    divides a b = true ↔ IsZ x := by
+  rw [divides, beq_iff_eq, ← Nat.dvd_iff_mod_eq_zero, a.mag_eq, b.mag_eq,
+      Int.natAbs_dvd_natAbs]
+  unfold re at *
+  constructor
+  · rintro ⟨z, hz⟩
+    refine ⟨z, mul_left_cancel₀ ha ?_⟩
+    rw [← eq, hz, Int.cast_mul]
+  · rintro ⟨z, rfl⟩
+    exact ⟨z, by exact_mod_cast eq⟩
+variable {L X : Mat ℝ} {c : Chart}
+private structure Realizes (L X : Mat ℝ) (c : Chart) : Prop where
+  nz : re c.d ≠ 0
+  vol : X.vol = re c.d
+  model : Model X 1 (c.A.map re)
+  rat : X.Cols (InQ L)
+private lemma realizes_select [PhysicalTheory]
+    {A : Form ℤ} {v : Vec ℝ}
+    (vol : L.vol = 1) (m : Model L 1 A.cast) (hv : InL L v)
+    {a : InvData Diff} (ha : a.map re = invs v)
+    (nz : nonzero (select a).d = true) :
+    ∃ X, Realizes L X (select a) := by
+  obtain ⟨hk, hw, hl⟩ := PhysicalTheory.frameQ vol m hv
+  rw [nonzero_iff] at nz
+  revert nz
+  unfold select
+  rw [mainForm_eq]
+  have hj : re a.j = j v := congrArg InvData.j ha
+  simp only [Bool.cond_eq_ite]
+  split
+  · intro nz
+    refine ⟨mainBasis v 1 0, nz, ?_, ?_, hv.inQ, hk, ?_⟩
+    · simp [PhysicalTheory.mainVol, isMap.m, ha]
+    · simp only [isMap.mainForm, isMap.one, isMap.zero, ha]
+      exact PhysicalTheory.mainModel ..
+    · simpa [mainBasis] using hw
+  split
+  · intro nz
+    refine ⟨mainBasis v 0 1, nz, ?_, ?_, hv.inQ, hk, ?_⟩
+    · simp [PhysicalTheory.mainVol, hj]
+    · simp only [isMap.mainForm, isMap.one, isMap.zero, ha]
+      exact PhysicalTheory.mainModel ..
+    · simpa [mainBasis] using hl
+  · intro nz
+    refine ⟨sideBasis v, nz, ?_, ?_, hv.inQ, hw, hl⟩
+    · simp [PhysicalTheory.sideVol, isMap.n, ha]
+    · simp only [isMap.sideForm, ha]
+      exact PhysicalTheory.sideModel ..
+private def point (X : Mat ℝ) (z : Vec Diff) (r : Diff) :=
+  (X.mulVec (z.map re)).scale (re r)⁻¹
+namespace Realizes
+variable (R : Realizes L X c)
+include R
+private lemma point_rat (z : Vec Diff) {r : Diff} (hr : re r ≠ 0) :
+    InQ L (point X z r) :=
+  (InQ.mulVec R.rat (z.map Diff.val)).scale_inv (n := r.val) (by simpa [re] using hr)
+variable [PhysicalTheory]
+private lemma test_iff (z : Vec Diff) {r s : Diff} (hr : re r ≠ 0) (hs : re s ≠ 0) :
+    let v := point X z r
+    test c z r s = true ↔
+    IsZ (K v / re s) ∧ IsZ (h v / re s) ∧ IsZ (T v / re s) := by
+  intro v
+  have hd := R.nz
+  have hx : X.vol ≠ 0 := by rwa [R.vol]
+  have eq : X.mulVec (z.map re) = v.scale (re r) := by
+    simp [v, point, Vec.scale_scale, hr]
+  have e := PhysicalTheory.eval hx R.model (z.map re)
+  rw [R.vol, eq] at e
+  have hom := PhysicalTheory.hom (re r) v
+  simp only [invs, InvData.mk.injEq] at hom
+  rw [hom.1, hom.2.1, hom.2.2.1] at e
+  obtain ⟨Q, H, T'⟩ := e
+  rw [test_eq]
+  simp only [testSpec, Bool.and_eq_true, and_assoc]
+  refine and_congr (divides_iff ?_ ?_) (and_congr (divides_iff ?_ ?_) (divides_iff ?_ ?_))
+  all_goals
+    simp only [isMap.neg, isMap.mul, isMap.pow, isMap.ofNat, isMap.q, isMap.h,
+      isMap.t9, Q, H, T', q, t, mul_assoc _ (re s), mul_div_cancel₀ _ hs]
+    first | positivity | ring
+private lemma test_one (z : Vec Diff) {r : Diff} (hr : re r ≠ 0) :
+    test c z r 1 = true ↔ Test (point X z r) := by
+  simpa [isMap.one, Test] using R.test_iff z hr re_one_ne
+private lemma no_good [GeometryTheory] (ready : Ready L)
+    {p : ℕ} {z : Vec Diff} (h : good c p z = true) : False := by
+  simp only [good, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
+    ← Bool.not_eq_true] at h
+  obtain ⟨⟨⟨hp, hp5, hp7⟩, t₁⟩, t₂⟩ := h
+  have pn : re p ≠ 0 := by rw [isMap.natCast]; positivity
+  have h₁ := (R.test_iff z re_one_ne pn).mp t₁
+  rw [isMap.natCast] at h₁
+  have h₂ := GeometryTheory.good (prime_ok hp) hp5 hp7 ready (R.point_rat z re_one_ne) h₁
+  refine t₂ ((R.test_one z pn).mpr ?_)
+  simpa [point, isMap.one, isMap.natCast] using h₂
+private def matrix (X : Mat ℝ) (T : Triple) :=
+  (X * T.P.map re).scale (re T.r)⁻¹
+variable {T : Triple}
+omit R [PhysicalTheory] in
+private lemma relation (hr : re T.r ≠ 0) :
+    X * T.P.map re = (matrix X T).scale (re T.r) := by
+  rw [matrix, Mat.scale_scale, mul_inv_cancel₀ hr, Mat.one_scale]
+private lemma of_basis {n d : Diff} (h : basis c T n d = true) :
+    re T.r ≠ 0 ∧
+    (matrix X T).Cols (Gamma L) ∧
+    (matrix X T).vol * re d = re n := by
+  simp only [basis, Bool.and_eq_true, nonzero_iff, equal_iff] at h
+  obtain ⟨⟨⟨⟨hr, eq⟩, a⟩, b⟩, c'⟩ := h
+  refine ⟨hr, ?_, ?_⟩
+  · have aux (z : Vec Diff) (hz : test c z T.r 1 = true) : Gamma L (point X z T.r) :=
+      ⟨R.point_rat z hr, (R.test_one z hr).mp hz⟩
+    exact ⟨aux _ a, aux _ b, aux _ c'⟩
+  · simp only [isMap.mul, isMap.pow, isMap.det, ← R.vol] at eq
+    rw [← Mat.vol_mul, relation hr, Mat.vol_scale, mul_assoc] at eq
+    exact mul_left_cancel₀ (pow_ne_zero _ hr) eq
+private lemma of_blocked (hr : re T.r ≠ 0) {p : ℕ} (hp : p ≠ 0)
+    (h : blocked c T p = true) : Blocked (matrix X T) p := by
+  intro x y z hx hy hz test_pt
+  simp only [blocked, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    Bool.and_eq_true, beq_iff_eq, and_assoc, Bool.not_eq_true', ← Bool.not_eq_true] at h
+  rcases h x hx y hy z hz with h0 | fail
+  · exact h0
+  · exfalso
+    have hn : re (T.r * p) ≠ 0 := by
+      rw [isMap.mul, isMap.natCast]
+      exact mul_ne_zero hr (by exact_mod_cast hp)
+    apply fail
+    apply (R.test_one _ hn).mpr
+    rw [point, mulVec_eq, isMap.mulVec, Mat.mulVec_mulVec, isMap.mul]
+    simp only [Vec.map, isMap.natCast]
+    simpa only [matrix, Mat.scale_mulVec, Vec.scale_scale, mul_inv_rev] using test_pt
+private lemma no_obstruction [GeometryTheory] (ready : Ready L)
+    {p : ℕ} {n d : ℤ} (h : obstruction c T p n d = true) : False := by
+  simp only [obstruction, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨hp, hn, pn, pd⟩, test_B⟩, block⟩ := h
+  obtain ⟨hr, cols, vol⟩ := R.of_basis test_B
+  rw [re_intCast, re_intCast] at vol
+  have pp := prime_ok hp
+  exact GeometryTheory.obstruction ready cols pp (R.of_blocked hr pp.ne_zero block)
+    vol hn pn pd
+private lemma no_box [GeometryTheory] (search : BoxGoal) (ready : Ready L)
+    {s : Solution} (lifted : Lifted s L.a)
+    {b : Box} (hb : b ∈ boxes) (h : box c T b = true) : False := by
+  simp only [box, Bool.and_eq_true, formEq_iff] at h
+  obtain ⟨⟨⟨test_B, b₂⟩, b₃⟩, form⟩ := h
+  obtain ⟨hr, cols, vol⟩ := R.of_basis test_B
+  rw [re_intCast, isMap.one] at vol
+  apply Box.exclude search ready lifted hb cols
+    (R.of_blocked hr (by decide) b₂) (R.of_blocked hr (by decide) b₃) vol
+  apply PhysicalTheory.changeModel hr (relation hr) R.model
+  have eq : b.A.cast.map re = b.A.cast := by simp [Form.cast, Form.map, re_intCast]
+  simpa only [pull_eq, isMap.form_scale, isMap.pull, isMap.pow, eq, re_intCast] using form
+private lemma eliminate [GeometryTheory] (search : BoxGoal) (ready : Ready L)
+    {s : Solution} (lifted : Lifted s L.a)
+    {cert : Cert} (h : method c cert = true) : False := by
+  cases cert with
+  | good => exact R.no_good ready h
+  | obstruction => exact R.no_obstruction ready h
+  | box =>
+    rw [method, Option.any_eq_true] at h
+    obtain ⟨b, hb, h⟩ := h
+    exact R.no_box search ready lifted (List.mem_of_getElem? hb) h
+end Realizes
+theorem conclude [PhysicalTheory] [GeometryTheory]
+    (search : BoxGoal) (candidate : CandidateGoal) (done : Verified)
+    (s : Solution) : False := by
+  obtain ⟨L', A, v, a, ready, lifted, model, hv, mem, eq⟩ := candidate s
+  obtain ⟨cert, check⟩ := done a mem
+  simp only [verify, Bool.and_eq_true] at check
+  have ha : a.cast.map re = invs v := by
+    simp [eq, InvData.cast, InvData.map, re_intCast]
+  obtain ⟨_, R⟩ := realizes_select ready.vol model hv ha check.1
+  exact R.eliminate search ready lifted check.2
+end OAI.NumberTheory.Beal.Klein.Elimination
+end
+end

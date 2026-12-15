@@ -1,0 +1,38 @@
+name: Daily Zenodo archive
+
+on:
+  schedule:
+    - cron: '17 19 * * *' # 03:17 Asia/Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-zenodo
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'CGandGameEngineLearner/goldbach-proofs' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TZ: Asia/Shanghai
+    steps:
+      - name: Publish one source snapshot per calendar day
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=$(date +%F)
+          tag="daily-$day"
+          if gh release view "$tag" --json url --jq .url; then
+            echo "Release already exists for $day"
+            exit 0
+          fi
+          # Zenodo fetches the source archive from the published release webhook.
+          gh release create "$tag" --target "$GITHUB_SHA" --latest=false \
+            --title "Goldbach Proofs · $day" \
+            --notes "Full main source snapshot for $day (Asia/Shanghai), including Lean proofs, research registries and tooling. Commit: $GITHUB_SHA"

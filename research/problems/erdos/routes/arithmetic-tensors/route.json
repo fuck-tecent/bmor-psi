@@ -1,0 +1,11 @@
+{
+  "id": "arithmetic-tensors",
+  "title": {
+    "zh": "算术张量几何中的 Witt 向量",
+    "en": "Witt vectors in arithmetic tensor geometry"
+  },
+  "description": {
+    "zh": "核验整数同余提升和有限长幽灵分量判据。",
+    "en": "Verify the integral lifting and truncated ghost congruences."
+  }
+}

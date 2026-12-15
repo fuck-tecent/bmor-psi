@@ -1,0 +1,11 @@
+{
+  "id": "spectral-heights",
+  "title": {
+    "zh": "谱高度与边权",
+    "en": "Spectral heights and edge weights"
+  },
+  "description": {
+    "zh": "核验阿基米德度量优化中的半质量判据。",
+    "en": "Verify the half-mass criterion for archimedean metric optimization."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-oai14-ghost",
+  "statement": "by\n  classical\n  exact\n    ∀ (p d : ℕ) (z : ℕ → ℤ), p.Prime →\n    ((∀ h : ℕ, h+1 < d → (p : ℤ)^(h+1) ∣ z (h+1)-z h) ↔\n     (∃ x : ℕ → ℤ, ∀ h : ℕ, h < d → z h = ∑ i ∈ Finset.range (h+1), (p : ℤ)^i * x i ^ (p^(h-i))))",
+  "imports": [],
+  "depends_on": [],
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Simultaneous-adelic-comparison-and-arithmetic-tensor-geometry-December-14-2026/paper.pdf",
+  "plain_statement": {
+    "zh": "有限长 Witt 幽灵分量的整数判据。证明相邻分量满足逐阶同余当且仅当存在整坐标。",
+    "en": "Prove the finite integral ghost criterion for p-typical Witt vectors using adjacent congruences."
+  },
+  "brief": {
+    "zh": "OpenAI 预印本（2026 年 12 月 14 日），§15.2, Definition 15.7。这是 Dwork 判据在整数环上的特例，Frobenius 提升取恒等。按长度递推构造坐标。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+    "en": "OpenAI preprint of 14 December 2026, §15.2, Definition 15.7. Specialize the Dwork criterion to the integers with identity Frobenius lift. Construct coordinates recursively. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+  },
+  "points_base": 16,
+  "role": "lemma"
+}

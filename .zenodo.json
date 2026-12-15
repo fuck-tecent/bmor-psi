@@ -1,0 +1,17 @@
+{
+  "title": "Goldbach Proofs: Open Conjecture Platform",
+  "creators": [
+    {
+      "name": "Goldbach Proofs Contributors"
+    }
+  ],
+  "description": "Source code, Lean proofs, formal statements and research registries of the Open Conjecture Platform. Each daily release captures the repository at a specific commit. Strong Goldbach remains open.",
+  "license": "Apache-2.0",
+  "upload_type": "software",
+  "keywords": [
+    "Lean 4",
+    "formal verification",
+    "number theory",
+    "Goldbach conjecture"
+  ]
+}

@@ -35456,6 +35456,52 @@
         "route_source": "all-g-merel"
       },
       {
+        "id": "L-erdos-oai14-ghost",
+        "statement": "by\n  classical\n  exact\n    ∀ (p d : ℕ) (z : ℕ → ℤ), p.Prime →\n    ((∀ h : ℕ, h+1 < d → (p : ℤ)^(h+1) ∣ z (h+1)-z h) ↔\n     (∃ x : ℕ → ℤ, ∀ h : ℕ, h < d → z h = ∑ i ∈ Finset.range (h+1), (p : ℤ)^i * x i ^ (p^(h-i))))",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Simultaneous-adelic-comparison-and-arithmetic-tensor-geometry-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "有限长 Witt 幽灵分量的整数判据。证明相邻分量满足逐阶同余当且仅当存在整坐标。",
+          "en": "Prove the finite integral ghost criterion for p-typical Witt vectors using adjacent congruences."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），§15.2, Definition 15.7。这是 Dwork 判据在整数环上的特例，Frobenius 提升取恒等。按长度递推构造坐标。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, §15.2, Definition 15.7. Specialize the Dwork criterion to the integers with identity Frobenius lift. Construct coordinates recursively. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 16,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14Ghost.lean",
+        "module": "Conjectures.Erdos.Oai14Ghost",
+        "track": "arithmetic-tensors",
+        "route_source": "arithmetic-tensors"
+      },
+      {
+        "id": "L-erdos-oai14-witt-lift",
+        "statement": "by\n  classical\n  exact\n    ∀ (p s : ℕ) (u v : ℤ), p.Prime → 1 ≤ s → (↑p : ℤ)^s ∣ u-v → (↑p : ℤ)^(s+1) ∣ u^p-v^p",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Simultaneous-adelic-comparison-and-arithmetic-tensor-geometry-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "Witt 分量计算中的同余提升。两个整数模素数的正次幂同余，取素数次幂后同余精度至少增加一阶。",
+          "en": "Lift an integer congruence by one prime power after raising both sides to the prime exponent."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），§15.2。取论文通用环论证的整数特例。展开二项式并处理最后一项，包含素数二。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, §15.2. Integer specialization of the binomial step. Include the last term and the prime two. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 16,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14WittLift.lean",
+        "module": "Conjectures.Erdos.Oai14WittLift",
+        "track": "arithmetic-tensors",
+        "route_source": "arithmetic-tensors"
+      },
+      {
         "id": "L-erdos-beal-viii-signed",
         "statement": "by\n  classical\n  exact\n    ∀ p : ℕ, Nat.Prime p → p % 24 = 13 →\n    (∀ x y z : ℤ, Nat.gcd (Nat.gcd x.natAbs y.natAbs) z.natAbs = 1 →\n      x*y*z ≠ 0 → x^3 + y^4 = z^p →\n      (2 ∣ x ∧ ¬ 4 ∣ x) ∧ 3 ∣ x ∧ ¬ 2 ∣ y ∧\n      (y^2 % 9 = 1 ∨ y^2 % 9 = 7) ∧ Nat.Coprime z.natAbs 6) ∧\n    ∀ r m k : ℕ, 2 ≤ r → 1 ≤ m → 1 ≤ k →\n    ∀ a b c : ℤ, Nat.gcd (Nat.gcd a.natAbs b.natAbs) c.natAbs = 1 →\n      a*b*c ≠ 0 → ∀ u v w : ℤ, |u| = 1 → |v| = 1 → |w| = 1 →\n      u*a^(3*r) + v*b^(4*m) + w*c^(p*k) ≠ 0",
         "plain_statement": {
@@ -35824,6 +35870,167 @@
         "points_base": 59,
         "file": "lean/Conjectures/Erdos/Beal55SplitPrimeEstimate.lean",
         "module": "Conjectures.Erdos.Beal55SplitPrimeEstimate",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-beal",
+        "statement": "by\n  classical\n  exact\n    ∀ x y z i j k : ℕ, 0 < x → 0 < y → 0 < z → 3 ≤ i → 3 ≤ j → 3 ≤ k →\n    x^i + y^j = z^k → ∃ p : ℕ, p.Prime ∧ p ∣ x ∧ p ∣ y ∧ p ∣ z",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "Beal 猜想。正整数的三个幂满足加法等式且指数都至少为三时，证明三个底数有公共素因子。",
+          "en": "Prove the Beal conjecture for all positive bases and all integer exponents at least three."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.1。从本原反例出发。先处理至多一个指数等于三的情形，再处理两个立方的情形。不得假设 abc 或 Baker 界。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.1. Separate the cases with two cubes from the remaining signatures. No abc or Baker bound is assumed. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "target",
+        "file": "lean/Conjectures/Erdos/Oai14Beal.lean",
+        "module": "Conjectures.Erdos.Oai14Beal",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-catalan",
+        "statement": "by\n  classical\n  exact\n    ∀ (x y u v : ℚ) (i j : ℕ), x ≠ 0 → y ≠ 0 → |u| = 1 → |v| = 1 →\n    2 ≤ i → 2 ≤ j → (i,j) ≠ (2,2) → u*x^i + v*y^j = 1 →\n    (i = 2 ∧ j = 3 ∧ u*x^i = 9 ∧ v*y^j = -8) ∨ (j = 2 ∧ i = 3 ∧ v*y^j = 9 ∧ u*x^i = -8)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "有理数带符号 Catalan 方程。指数至少二且不同时为二时，两项只能是九和负八，指数相应为二和三。",
+          "en": "Classify signed powers of nonzero rationals summing to one, excluding the pair of exponents two and two."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 9.1。清分母并记录每个素数处的赋值。独立符号不能并入偶次幂底数。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 9.1. Track valuations when clearing denominators. Keep independent signs for even powers. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "target",
+        "file": "lean/Conjectures/Erdos/Oai14Catalan.lean",
+        "module": "Conjectures.Erdos.Oai14Catalan",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-nagell",
+        "statement": "by\n  classical\n  exact\n    let N := fun x n : ℕ => ∑ j ∈ Finset.range n, x^j\n    ∀ x y n q : ℕ, 1 < x → 1 < y → 2 < n → 2 ≤ q →\n    (N x n = y^q ↔ (x,y,n,q) = (3,11,5,2) ∨ (x,y,n,q) = (7,20,4,2) ∨ (x,y,n,q) = (18,7,3,3))",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "正整数 Nagell–Ljunggren 方程。证明几何和等于非平凡完全幂时只有列出的三组解。",
+          "en": "Classify all positive Nagell–Ljunggren solutions with base and root greater than one, length above two and exponent at least two."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Corollary 8.2。先分离平方，再用几何和素因子次数控制更高幂。反向需检验全部三组。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Corollary 8.2. Separate squares from higher powers. Verify all three solutions in the converse direction. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "target",
+        "file": "lean/Conjectures/Erdos/Oai14Nagell.lean",
+        "module": "Conjectures.Erdos.Oai14Nagell",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-order-pair",
+        "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => 5 ≤ p ∧ n.factorization p = 3), p\n    let full := fun n : ℕ => ∀ p : ℕ, p.Prime → p ∣ n → p^3 ∣ n\n    ∀ a b c : ℕ, 0 < a → 0 < b → a+b=c → Nat.Coprime a b →\n    full a → full b → full c →\n    c^5027 < (2^65 : ℕ)^5027 * (P (a*b))^37500",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "本原三满数和的高度界。取两加数的乘积中次数恰为三且至少为五的素因子之积，证明清除分数指数后的严格界。",
+          "en": "Bound the largest term of a primitive 3-full sum using primes at least five of exact order three in the product of the summands."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.2。用正整数次幂消去分母。空积为一。只取正整数加法形式，注意二和三不进入乘积。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.2. Clear the fractional exponent by raising to a positive power. Use the positive sum formulation and exclude two and three from the product. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14OrderPair.lean",
+        "module": "Conjectures.Erdos.Oai14OrderPair",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-order-triple",
+        "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => 5 ≤ p ∧ n.factorization p = 3), p\n    let full := fun n : ℕ => ∀ p : ℕ, p.Prime → p ∣ n → p^3 ∣ n\n    ∀ a b c : ℕ, 0 < a → 0 < b → a+b=c → Nat.Coprime a b →\n    full a → full b → full c →\n    c^4362877 < (2^42 : ℕ)^4362877 * (P (a*b*c))^17550000",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "本原三满数和的高度界。取三项的乘积中次数恰为三且至少为五的素因子之积，证明清除分数指数后的严格界。",
+          "en": "Bound the largest term of a primitive 3-full sum using primes at least five of exact order three in the product of all three terms."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.2。用正整数次幂消去分母。空积为一。只取正整数加法形式，注意二和三不进入乘积。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.2. Clear the fractional exponent by raising to a positive power. Use the positive sum formulation and exclude two and three from the product. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14OrderTriple.lean",
+        "module": "Conjectures.Erdos.Oai14OrderTriple",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-order-witness",
+        "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => 5 ≤ p ∧ n.factorization p = 3), p\n    let full := fun n : ℕ => ∀ p : ℕ, p.Prime → p ∣ n → p^3 ∣ n\n    ∀ a b c : ℕ, 0 < a → 0 < b → a+b=c → Nat.Coprime a b →\n    full a → full b → full c →\n    (1 < P a ∧ 1 < P b) ∨ (1 < P a ∧ 1 < P c) ∨ (1 < P b ∧ 1 < P c)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "本原三满数加法等式中至少两项各有一个不小于五、次数恰为三的素因子。",
+          "en": "In a primitive 3-full sum at least two terms have a prime of exact order three at least five."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Corollary 7.3。大高度使用双项界。有限区间要覆盖二进赋值等于三的特殊分支，并核验搜索完备性。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Corollary 7.3. Use the pair bound at large height and certify the finite search including the exceptional valuation at two. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14OrderWitness.lean",
+        "module": "Conjectures.Erdos.Oai14OrderWitness",
+        "track": "beal-theorems-and-closures",
+        "route_source": "beal-theorems-and-closures"
+      },
+      {
+        "id": "L-erdos-oai14-repunit",
+        "statement": "by\n  classical\n  exact\n    let N := fun x n : ℕ => ∑ j ∈ Finset.range n, x^j\n    ∀ x n : ℕ, 2 ≤ x → 12 ≤ n → ∃ p : ℕ, p.Prime ∧ ((N x n).factorization p = 1 ∨ (N x n).factorization p = 2)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "底数至少二、长度至少十二时，几何和必有次数为一或二的素因子。",
+          "en": "Every repunit of base at least two and length at least twelve has a prime of order one or two."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 8.1。几何和从零次幂开始。分别处理长度至少十六及十二至十五。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 8.1. Split off lengths twelve through fifteen. The sum starts at exponent zero. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14Repunit.lean",
+        "module": "Conjectures.Erdos.Oai14Repunit",
         "track": "beal-theorems-and-closures",
         "route_source": "beal-theorems-and-closures"
       },
@@ -38473,6 +38680,98 @@
         "module": "Conjectures.Erdos.P1210WindowEnvelope",
         "track": "p1210",
         "route_source": "p1210"
+      },
+      {
+        "id": "L-erdos-oai14-cubic",
+        "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => n.factorization p = 1), p\n    ∀ n : ℕ, 2 ≤ n →\n    (n : ℝ) ^ (5/3 - Real.sqrt (5/2)) / 2345 < ((P n * P (n^2-1) : ℕ) : ℝ)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/The-Erdos-Mollin-Walsh-conjecture-and-gaps-in-powerful-progressions-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "分别取中心项及其平方减一的一次素因子积再相乘，证明其严格大于论文给出的幂次下界。",
+          "en": "Prove the simple-prime product estimate with denominator 2345 for every integer center at least two."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.2(ii)。一次素因子只计赋值等于一的素数。合并两个相邻项时特别检查素数二。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.2(ii). Only primes of valuation exactly one contribute. Check the factor two separately when multiplying the neighbors. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14Cubic.lean",
+        "module": "Conjectures.Erdos.Oai14Cubic",
+        "track": "powerful-progressions",
+        "route_source": "powerful-progressions"
+      },
+      {
+        "id": "L-erdos-oai14-emw",
+        "statement": "by\n  classical\n  exact\n    let powerful := fun n : ℕ => ∀ p : ℕ, p.Prime → p ∣ n → p^2 ∣ n\n    ∀ n d : ℕ, 0 < d → d < n → powerful (n-d) → powerful n → powerful (n+d) →\n    3 ≤ d",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/The-Erdos-Mollin-Walsh-conjecture-and-gaps-in-powerful-progressions-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "Erdős–Mollin–Walsh 猜想及步长二。三个正强力数构成递增等差数列时，证明公差至少为三。",
+          "en": "Prove that every increasing three-term arithmetic progression of powerful positive integers has step at least three."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.1。证明高度界并认证步长一、二的有限搜索。按定义一也是强力数。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.1. Certify the finite search at steps one and two after establishing the height cutoff. One is powerful. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "target",
+        "file": "lean/Conjectures/Erdos/Oai14Emw.lean",
+        "module": "Conjectures.Erdos.Oai14Emw",
+        "track": "powerful-progressions",
+        "route_source": "powerful-progressions"
+      },
+      {
+        "id": "L-erdos-oai14-gap",
+        "statement": "by\n  classical\n  exact\n    let powerful := fun n : ℕ => ∀ p : ℕ, p.Prime → p ∣ n → p^2 ∣ n\n    ∀ n d : ℕ, 0 < d → d < n → powerful (n-d) → powerful n → powerful (n+d) →\n    (n : ℝ) ^ (1 - 3 / Real.sqrt 10) / 52 < (d : ℝ)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/The-Erdos-Mollin-Walsh-conjecture-and-gaps-in-powerful-progressions-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "强力数等差三元组的公差严格大于中心项的 1 − 3/√10 次幂除以五十二。",
+          "en": "Prove that the step exceeds the center raised to the power 1 − 3/√10 and divided by 52."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.2(i)。保留实数幂。约去公因子时需追踪三个数各自的素因子重数。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.2(i). Retain the real exponent and track multiplicities when reducing the fraction of center and step. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14Gap.lean",
+        "module": "Conjectures.Erdos.Oai14Gap",
+        "track": "powerful-progressions",
+        "route_source": "powerful-progressions"
+      },
+      {
+        "id": "L-erdos-oai14-neighbors",
+        "statement": "by\n  classical\n  exact\n    let P := fun n : ℕ => ∏ p ∈ n.primeFactors.filter (fun p => n.factorization p = 1), p\n    ∀ n : ℕ, 2 ≤ n →\n    (n : ℝ) ^ (5/3 - Real.sqrt (5/2)) / 1173 < ((P (n-1) * P n * P (n+1) : ℕ) : ℝ)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/The-Erdos-Mollin-Walsh-conjecture-and-gaps-in-powerful-progressions-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "分别取三个相邻整数的一次素因子积再相乘，证明其严格大于论文给出的幂次下界。",
+          "en": "Prove the simple-prime product estimate with denominator 1173 for every integer center at least two."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 1.2(ii)。一次素因子只计赋值等于一的素数。合并两个相邻项时特别检查素数二。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 1.2(ii). Only primes of valuation exactly one contribute. Check the factor two separately when multiplying the neighbors. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14Neighbors.lean",
+        "module": "Conjectures.Erdos.Oai14Neighbors",
+        "track": "powerful-progressions",
+        "route_source": "powerful-progressions"
       },
       {
         "id": "L-erdos-p10",
@@ -49813,6 +50112,29 @@
         "module": "Conjectures.Erdos.P996",
         "track": "problems",
         "route_source": "problems"
+      },
+      {
+        "id": "L-erdos-oai14-edge-mass",
+        "statement": "by\n  classical\n  exact\n    ∀ (n : ℕ) (c : Fin n → ℕ) (w : Fin n → ℝ), (∀ i, 0 < w i) → (∑ i, w i) = 1 →\n    ((∃ q : Fin n → Fin n → ℝ, (∀ i j, 0 ≤ q i j) ∧ (∀ i j, q i j = q j i) ∧\n     (∀ i j, c i = c j → q i j = 0) ∧ (∀ i, (∑ j, q i j) = 2*w i)) ↔\n     ∀ a : ℕ, (∑ i ∈ Finset.univ.filter (fun i => c i = a), w i) ≤ 1/2)",
+        "imports": [],
+        "depends_on": [],
+        "program": "foundation",
+        "parallel": true,
+        "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Absolute-spectral-height-inequalities-on-the-projective-line-December-14-2026/paper.pdf",
+        "plain_statement": {
+          "zh": "谱高度证明中的边权可行性。按直线分组的正质量总和为一，证明存在指定行和的跨组对称非负权当且仅当每组质量不超过一半。",
+          "en": "Prove the edge feasibility criterion with normalized masses and line classes. Each class must have mass at most one half."
+        },
+        "brief": {
+          "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 3.1, (3.1)。只取定理的组合部分。用自然数标签编码直线，相同标签排在连续圆弧上，配对相距半周的点。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+          "en": "OpenAI preprint of 14 December 2026, Theorem 3.1, (3.1). Only the combinatorial part. Encode lines by labels. Pair antipodal points after grouping equal labels on the circle. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+        },
+        "points_base": 56,
+        "role": "lemma",
+        "file": "lean/Conjectures/Erdos/Oai14EdgeMass.lean",
+        "module": "Conjectures.Erdos.Oai14EdgeMass",
+        "track": "spectral-heights",
+        "route_source": "spectral-heights"
       }
     ],
     "roadmap": [
@@ -50101,6 +50423,31 @@
       },
       {
         "en": [
+          "Witt vectors in arithmetic tensor geometry",
+          "Verify the integral lifting and truncated ghost congruences."
+        ],
+        "zh": [
+          "算术张量几何中的 Witt 向量",
+          "核验整数同余提升和有限长幽灵分量判据。"
+        ],
+        "tasks": [
+          {
+            "id": "L-erdos-oai14-ghost",
+            "zh": "有限长 Witt 幽灵分量的整数判据。证明相邻分量满足逐阶同余当且仅当存在整坐标。",
+            "en": "Prove the finite integral ghost criterion for p-typical Witt vectors using adjacent congruences.",
+            "route_source": "arithmetic-tensors"
+          },
+          {
+            "id": "L-erdos-oai14-witt-lift",
+            "zh": "Witt 分量计算中的同余提升。两个整数模素数的正次幂同余，取素数次幂后同余精度至少增加一阶。",
+            "en": "Lift an integer congruence by one prime power after raising both sides to the prime exponent.",
+            "route_source": "arithmetic-tensors"
+          }
+        ],
+        "route_source": "arithmetic-tensors"
+      },
+      {
+        "en": [
           "Beal theorems and specific signatures",
           "Verify arithmetic inputs for generalized Fermat equations and the lower density of prescreened primes for (5,5,p)."
         ],
@@ -50197,6 +50544,48 @@
             "id": "L-erdos-beal55-split-prime-estimate",
             "zh": "外部估计移植 · 对所有有限 Galois 数域 K 和 X≥100，完全分裂素数个数与 π(X)/[K:ℚ] 之差的绝对值至多 C√X 乘以 log X 与根判别式对数之和。C 与域无关。",
             "en": "External estimate · For every finite Galois number field K and X≥100 bound the absolute error from π(X)/[K:ℚ] for completely split primes by C√X times the sum of log X and the log root discriminant. C is absolute.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-beal",
+            "zh": "Beal 猜想。正整数的三个幂满足加法等式且指数都至少为三时，证明三个底数有公共素因子。",
+            "en": "Prove the Beal conjecture for all positive bases and all integer exponents at least three.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-catalan",
+            "zh": "有理数带符号 Catalan 方程。指数至少二且不同时为二时，两项只能是九和负八，指数相应为二和三。",
+            "en": "Classify signed powers of nonzero rationals summing to one, excluding the pair of exponents two and two.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-nagell",
+            "zh": "正整数 Nagell–Ljunggren 方程。证明几何和等于非平凡完全幂时只有列出的三组解。",
+            "en": "Classify all positive Nagell–Ljunggren solutions with base and root greater than one, length above two and exponent at least two.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-order-pair",
+            "zh": "本原三满数和的高度界。取两加数的乘积中次数恰为三且至少为五的素因子之积，证明清除分数指数后的严格界。",
+            "en": "Bound the largest term of a primitive 3-full sum using primes at least five of exact order three in the product of the summands.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-order-triple",
+            "zh": "本原三满数和的高度界。取三项的乘积中次数恰为三且至少为五的素因子之积，证明清除分数指数后的严格界。",
+            "en": "Bound the largest term of a primitive 3-full sum using primes at least five of exact order three in the product of all three terms.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-order-witness",
+            "zh": "本原三满数加法等式中至少两项各有一个不小于五、次数恰为三的素因子。",
+            "en": "In a primitive 3-full sum at least two terms have a prime of exact order three at least five.",
+            "route_source": "beal-theorems-and-closures"
+          },
+          {
+            "id": "L-erdos-oai14-repunit",
+            "zh": "底数至少二、长度至少十二时，几何和必有次数为一或二的素因子。",
+            "en": "Every repunit of base at least two and length at least twelve has a prime of order one or two.",
             "route_source": "beal-theorems-and-closures"
           }
         ],
@@ -50896,6 +51285,43 @@
           }
         ],
         "route_source": "p1210"
+      },
+      {
+        "en": [
+          "Powerful progressions",
+          "Exclude steps one and two and bound gaps and products of simple prime factors."
+        ],
+        "zh": [
+          "强力数等差数列",
+          "证明步长一、二不可能，并估计公差和一次素因子积。"
+        ],
+        "tasks": [
+          {
+            "id": "L-erdos-oai14-cubic",
+            "zh": "分别取中心项及其平方减一的一次素因子积再相乘，证明其严格大于论文给出的幂次下界。",
+            "en": "Prove the simple-prime product estimate with denominator 2345 for every integer center at least two.",
+            "route_source": "powerful-progressions"
+          },
+          {
+            "id": "L-erdos-oai14-emw",
+            "zh": "Erdős–Mollin–Walsh 猜想及步长二。三个正强力数构成递增等差数列时，证明公差至少为三。",
+            "en": "Prove that every increasing three-term arithmetic progression of powerful positive integers has step at least three.",
+            "route_source": "powerful-progressions"
+          },
+          {
+            "id": "L-erdos-oai14-gap",
+            "zh": "强力数等差三元组的公差严格大于中心项的 1 − 3/√10 次幂除以五十二。",
+            "en": "Prove that the step exceeds the center raised to the power 1 − 3/√10 and divided by 52.",
+            "route_source": "powerful-progressions"
+          },
+          {
+            "id": "L-erdos-oai14-neighbors",
+            "zh": "分别取三个相邻整数的一次素因子积再相乘，证明其严格大于论文给出的幂次下界。",
+            "en": "Prove the simple-prime product estimate with denominator 1173 for every integer center at least two.",
+            "route_source": "powerful-progressions"
+          }
+        ],
+        "route_source": "powerful-progressions"
       },
       {
         "en": [
@@ -54311,6 +54737,25 @@
           }
         ],
         "route_source": "problems"
+      },
+      {
+        "en": [
+          "Spectral heights and edge weights",
+          "Verify the half-mass criterion for archimedean metric optimization."
+        ],
+        "zh": [
+          "谱高度与边权",
+          "核验阿基米德度量优化中的半质量判据。"
+        ],
+        "tasks": [
+          {
+            "id": "L-erdos-oai14-edge-mass",
+            "zh": "谱高度证明中的边权可行性。按直线分组的正质量总和为一，证明存在指定行和的跨组对称非负权当且仅当每组质量不超过一半。",
+            "en": "Prove the edge feasibility criterion with normalized masses and line classes. Each class must have mass at most one half.",
+            "route_source": "spectral-heights"
+          }
+        ],
+        "route_source": "spectral-heights"
       }
     ],
     "original_questions": {

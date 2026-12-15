@@ -1,0 +1,21 @@
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable00
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable01
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable02
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable03
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable04
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable05
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable06
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable07
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable08
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable09
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable10
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable11
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable12
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable13
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable14
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable15
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable16
+import Conjectures.Goldbach.Anon16Fermat5p43.CTable17
+namespace Fermat543.CPack
+theorem allRows : Good 3 102401 := (join (join (join (join rowsrow3 rowsrow4403) (join rowsrow9203 rowsrow14403)) (join (join rowsrow20003 rowsrow26003) (join rowsrow31603 (join rowsrow37603 rowsrow43603)))) (join (join (join rowsrow49603 rowsrow55603) (join rowsrow61203 rowsrow67603)) (join (join rowsrow74003 rowsrow80403) (join rowsrow86403 (join rowsrow92803 rowsrow99203)))))
+end Fermat543.CPack

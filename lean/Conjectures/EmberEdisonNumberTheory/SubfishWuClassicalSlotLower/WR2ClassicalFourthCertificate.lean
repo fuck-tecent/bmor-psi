@@ -1,0 +1,25 @@
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.ArchivedBase
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthConcrete
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthAllLog
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthAllBPay
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthAllCPay
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthAllDPay
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthAllouterPay
+import Conjectures.EmberEdisonNumberTheory.SubfishWuClassicalSlotLower.WR2ClassicalFourthAllOuterPoint
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Upstream subfish-zhou/goldbach-lean, 591d56c105533ea4416870944e63dbdb6edc124e.
+Adapted for Goldbach Proofs.
+Source: research/wu2008/src/WR2ClassicalFourthCertificate.lean
+-/
+
+
+noncomputable section
+namespace WuPaper.ClassicalFourthConditions
+
+/-- The original fourth slot, with every finite numerical condition discharged. -/
+theorem fourth_main_upper : Wu08TerminalAlignment.fourthMain ≤ (1964373:ℝ)/100000 :=
+  fourth_upper_of_certificates all_Log all_BPay all_CPay all_DPay all_outerPay all_OuterPoint
+
+end WuPaper.ClassicalFourthConditions

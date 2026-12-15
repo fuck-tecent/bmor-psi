@@ -1,0 +1,19 @@
+{
+  "id": "L-erdos-oai14-catalan",
+  "statement": "by\n  classical\n  exact\n    ∀ (x y u v : ℚ) (i j : ℕ), x ≠ 0 → y ≠ 0 → |u| = 1 → |v| = 1 →\n    2 ≤ i → 2 ≤ j → (i,j) ≠ (2,2) → u*x^i + v*y^j = 1 →\n    (i = 2 ∧ j = 3 ∧ u*x^i = 9 ∧ v*y^j = -8) ∨ (j = 2 ∧ i = 3 ∧ v*y^j = 9 ∧ u*x^i = -8)",
+  "imports": [],
+  "depends_on": [],
+  "program": "foundation",
+  "parallel": true,
+  "source": "https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf",
+  "plain_statement": {
+    "zh": "有理数带符号 Catalan 方程。指数至少二且不同时为二时，两项只能是九和负八，指数相应为二和三。",
+    "en": "Classify signed powers of nonzero rationals summing to one, excluding the pair of exponents two and two."
+  },
+  "brief": {
+    "zh": "OpenAI 预印本（2026 年 12 月 14 日），Theorem 9.1。清分母并记录每个素数处的赋值。独立符号不能并入偶次幂底数。 本题要求独立核验所列命题。论文中的估计、计算搜索或未形式化的引理都需要在 Lean 中证明。请保留全部量词、常数和严格不等式，用 Lean 4.36.0 与 Mathlib 检查最终声明和公理依赖。不得把论文结论作为额外公理引入。",
+    "en": "OpenAI preprint of 14 December 2026, Theorem 9.1. Track valuations when clearing denominators. Keep independent signs for even powers. Verify the stated claim independently in Lean 4.36.0 with Mathlib. Prove any required estimates and certify computations. Audit all axioms. The manuscript is a reference, not an assumption."
+  },
+  "points_base": 56,
+  "role": "target"
+}
