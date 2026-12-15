@@ -17814,3 +17814,78 @@ rank-jump alone.
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+## Milestone 280: a kernel-checked upper bound for the ERH mirror reveal increment
+
+The ERH `mirrorBound` inspection produced a new auxiliary theorem, now stored durably in the
+native OpenAI source tree:
+
+```text
+openai/math/lean/OAI/NumberTheory/ExtendedRiemannHypothesis/Reflection/Mirror/Upper.lean
+```
+
+### 280.1 The existing lower bound and the new upper bound
+
+For `V=(-1,1)`, write the reveal-cost increment as
+
+```text
+Cₙ = J.center (baseView q n S K₁ ⊔ View.copy V permuted)
+     - J.center (baseView q n S K₁).
+```
+
+The existing unconditional `Reflection.Mirror.mirrorBound` gives an eventual lower bound on `Cₙ`.
+The new theorem in `Upper.lean` proves, for every `n` and with **no `MirrorData` hypothesis**,
+
+```lean
+mirror_reveal_center_le {q n : ℕ} [Fact q.Prime]
+    (J : PlanePrice (trivAV (ZMod q))) (S K₁ : Finset Plane) :
+    J.center (baseView q n S K₁ ⊔ View.copy !₂[-1,1] permuted) -
+        J.center (baseView q n S K₁) ≤
+      Flat.width {0, !₂[-1,1]} * (n * Real.log q)
+```
+
+The proof uses `Price.center_sup_le`, `Price.center_copies_range`, the range bound
+`Nat.card (Set.range permuted) ≤ q^n`, and `Flat.width {0,V}=dist 0 V=√2`.  It is the ordinary
+Reveal estimate: the width increment times the logarithm of the alphabet size.
+
+Thus, with `I∞=(√2-1)/2`, the two-sided package has the form
+
+```text
+n*log q*(I∞ - 5/T) ≤ Cₙ ≤ √2*n*log q,
+```
+
+where the left inequality holds eventually by `mirrorBound`, and the right inequality holds for
+all `n` by the new theorem.
+
+### 280.2 Verification
+
+The new file was built with the native OpenAI Lean 4.34.1 toolchain:
+
+```text
+lake build OAI.NumberTheory.ExtendedRiemannHypothesis.Reflection.Mirror.Upper
+Build completed successfully (9144 jobs).
+```
+
+The axiom audits of both `mirrorBound` and `mirror_reveal_center_le` return exactly
+`[propext, Classical.choice, Quot.sound]`.  This is a new auxiliary upper bound, not a claim that
+the original `mirrorBound` already contained it.
+
+### 280.3 Consequence for Goldbach: the upper bound is real, but its scale is insufficient
+
+The lower and upper bounds both scale as `n*log q`.  If `n*log q=o(N)`, the mirror lower bound is
+also `o(N)` and cannot certify an `e*N` gain.  If `n*log q≥e*N`, the generic upper bound is at
+least linear in `N`, not `o(N)`.
+
+Consequently this theorem does **not** instantiate M272–M279's independent `degree_budget`, and it
+does not connect `goldbachSupportDegree` or `goldbachStructuralDegree` to the mirror increment.
+It also does not remove M279's global-coupling obstruction.  A useful Goldbach upper bound must
+come from a different arithmetic normalization: an independently proved `o(N)` degree/height law
+for the same object whose signed mirror gain is at scale `e*N`.
+
+The remaining question is therefore not whether any upper bound exists, but whether the Goldbach
+auxiliary tensor has an arithmetic presentation whose upper cost is `o(N)` while its signed lower
+gain remains linear in `N`.  The generic Mirror/Reveal estimates alone cannot supply that law.
+
+The OpenAI artifact is native to Lean 4.34.1 and was not imported into the pinned Goldbach Lean
+4.36.0 development.  No Goldbach production module, trusted import list, or platform catalogue was
+changed.
