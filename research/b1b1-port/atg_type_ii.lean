@@ -1985,6 +1985,28 @@ def BombieriTypeIIGain (N : ℕ) (C : BombieriTypeIICertificate N) : Prop :=
     ε * (N : ℝ) ≤ |C.signedValue| →
       ε * (N : ℝ) ≤ C.independentDegree
 
+/-- At a fixed positive even target, the gain is exactly a size comparison. -/
+theorem bombieriTypeIIGain_iff_abs_signedValue_le_independentDegree
+    {N : ℕ} (hN : 0 < N) (hEven : Even N) (C : BombieriTypeIICertificate N) :
+    BombieriTypeIIGain N C ↔ |C.signedValue| ≤ C.independentDegree := by
+  have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+  constructor
+  · intro hGain
+    by_cases hzero : |C.signedValue| = 0
+    · rw [hzero]
+      exact C.independentDegree_nonneg
+    · have hVpos : 0 < |C.signedValue| :=
+        lt_of_le_of_ne (abs_nonneg _) (Ne.symm hzero)
+      let e := |C.signedValue| / (N : ℝ)
+      have he : 0 < e := div_pos hVpos hNR
+      have heN : e * (N : ℝ) = |C.signedValue| := by
+        dsimp [e]
+        field_simp
+      have hg := hGain e he hEven heN.le
+      rwa [heN] at hg
+  · intro hbound e he _hEven htail
+    exact htail.trans hbound
+
 /-- A global Bombieri-style Type-II interface: at every target `N` it has a
 Frobenius auxiliary-power certificate, its gain theorem, a signed pairing
 bridge to `rawTypeII N`, and an independent `o(N)` degree budget. -/
@@ -2930,6 +2952,17 @@ theorem goldbachDualStructuralCertificate_signedValue (N : ℕ) :
     (goldbachDualStructuralCertificate N).signedValue = rawTypeII N :=
   goldbachDualPairing_auxTensor (by norm_num : Nat.Prime 2)
 
+/-- For the structural dual certificate, the gain is exactly the power-saving
+size bound `|rawTypeII N| ≤ goldbachStructuralDegree N 2`. -/
+theorem bombieriTypeIIGain_structuralDual_iff
+    {N : ℕ} (hN : 0 < N) (hEven : Even N) :
+    BombieriTypeIIGain N (goldbachDualStructuralCertificate N) ↔
+      |rawTypeII N| ≤ goldbachStructuralDegree N 2 := by
+  have h := bombieriTypeIIGain_iff_abs_signedValue_le_independentDegree
+    hN hEven (goldbachDualStructuralCertificate N)
+  rw [goldbachDualStructuralCertificate_signedValue] at h
+  exact h
+
 /-- The structural degree, rank retention, and exact dual bridge reduce the
 raw Type-II estimate to the structural gain theorem. -/
 theorem rawTypeII_littleO_of_structuralDualGain
@@ -3080,6 +3113,7 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.bombieriCertificate_localMultiplicity
 #print axioms B1B1Port.ATGTypeII.bombieriCertificate_residueCongruence
 #print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_bombieriInterface
+#print axioms B1B1Port.ATGTypeII.bombieriTypeIIGain_iff_abs_signedValue_le_independentDegree
 #print axioms B1B1Port.ATGTypeII.intIncidenceTensor_dvd_of_primePower
 #print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_dvd_of_incidence
 #print axioms B1B1Port.ATGTypeII.goldbachBaseTensorAt_dvd_of_primePower
@@ -3128,6 +3162,7 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.goldbachTypeIIAuxTensor_structural_coord_le
 #print axioms B1B1Port.ATGTypeII.goldbachStructuralDegree_littleO
 #print axioms B1B1Port.ATGTypeII.goldbachDualStructuralCertificate_signedValue
+#print axioms B1B1Port.ATGTypeII.bombieriTypeIIGain_structuralDual_iff
 #print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_structuralDualGain
 #print axioms B1B1Port.ATGTypeII.goldbachResiduePowerIntMatrix_two_zero_det
 #print axioms B1B1Port.ATGTypeII.localData_not_imply_bombieriGain

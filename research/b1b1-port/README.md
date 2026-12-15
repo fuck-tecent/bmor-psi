@@ -17724,6 +17724,10 @@ theorem rawTypeII_littleO_of_structuralDualGain
     RawTypeIILittleO
 ```
 
+**Qualification (M281):** “only remaining” refers to sufficiency for this fixed certificate, not to
+equal difficulty.  The structural gain is equivalent to `|rawTypeII N|≤goldbachStructuralDegree N 2`,
+a power-saving bound of order `N^(4/5)`, which is strictly stronger than `RawTypeIILittleO`.
+
 ### Scope note
 
 `goldbachStructuralDegree` is an index/residue-count degree, not the naive
@@ -17889,3 +17893,54 @@ gain remains linear in `N`.  The generic Mirror/Reveal estimates alone cannot su
 The OpenAI artifact is native to Lean 4.34.1 and was not imported into the pinned Goldbach Lean
 4.36.0 development.  No Goldbach production module, trusted import list, or platform catalogue was
 changed.
+
+## Milestone 281: the gain is exactly a size comparison—and the structural gain is power-saving
+
+The proposed criticism of M278 is correct.  The gain predicate is not intrinsically geometric; at a
+fixed positive even target it is exactly a pointwise comparison between signed value and degree.
+
+### 281.1 General equivalence
+
+For every `N>0`, `Even N`, and certificate `C`, `atg_type_ii.lean` now proves
+
+```lean
+bombieriTypeIIGain_iff_abs_signedValue_le_independentDegree :
+  BombieriTypeIIGain N C ↔ |C.signedValue| ≤ C.independentDegree
+```
+
+For the forward direction, if `|C.signedValue|=0`, nonnegativity of the degree suffices.  Otherwise
+choose `ε=|C.signedValue|/N`; the gain premise is an equality and its conclusion is exactly the
+desired comparison.  The reverse direction is transitivity: `ε*N≤|V|` and `|V|≤D` imply `ε*N≤D`.
+Equivalently, if `|V|>D`, any `D/N<ε≤|V|/N` makes the premise true and the conclusion false.
+
+### 281.2 Structural-dual specialization
+
+Using the exact M277 bridge, the file also proves
+
+```lean
+bombieriTypeIIGain_structuralDual_iff :
+  0 < N → Even N →
+    (BombieriTypeIIGain N (goldbachDualStructuralCertificate N) ↔
+      |rawTypeII N| ≤ goldbachStructuralDegree N 2)
+```
+
+For fixed `q=2`,
+
+```text
+goldbachStructuralDegree N 2 = max (N/(floor(N^(1/5))+1)) 2 ∼ N^(4/5).
+```
+
+Thus the M278 structural gain is equivalent to an `N^(4/5)` power-saving estimate.  Such an estimate
+implies `rawTypeII N=o(N)`, but the converse does not follow.  The remaining input is therefore
+**strictly stronger than the original little-o target**, not merely another formulation of the same
+strength.
+
+This does not contradict M276's equivalence `RawTypeIILittleO ↔ Nonempty BombieriTypeIIInterface`:
+M276 permits an adjusted degree containing `|rawTypeII N|`, whereas M278 fixes the independent
+structural degree.  The accurate M278 statement is that gain is the only remaining *sufficient*
+input for that particular certificate, not that it is equivalent in difficulty to the original
+problem.
+
+Both new theorems compile under Lean 4.36.0 and their axiom audits are exactly
+`[propext, Classical.choice, Quot.sound]`.  M278 now carries an explicit qualification pointing to
+this milestone.  No production module or platform catalogue changed.
