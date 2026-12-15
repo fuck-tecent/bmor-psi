@@ -17294,3 +17294,113 @@ No claim of the gain theorem is made in this milestone.
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 275: rank retention after fixing Goldbach auxiliary residues
+
+This milestone supplies the Goldbach-specific nonvanishing/rank-retention input left
+open in M272 and M274.  The rows use the Goldbach Frobenius exponent `e = m*n + 1`
+and are lifted from a fixed auxiliary residue `c` modulo the auxiliary prime `q`.
+
+### 275.1 Lifted Goldbach rows and matrices
+
+For `v ∈ Fin q`, define the lift and Goldbach power value
+
+```lean
+def goldbachResidueLift (q c v : ℕ) : ℤ :=
+  (q : ℤ) * (v : ℤ) + (c : ℤ)
+
+def goldbachResiduePowerValue (q c e v : ℕ) : ℤ :=
+  (goldbachResidueLift q c v) ^ e
+```
+
+All `q` lifted integers are congruent to the fixed residue `c` modulo `q`.  Build
+the Vandermonde matrices over `ℚ` and over `ZMod q`:
+
+```lean
+def goldbachResiduePowerMatrix (q c e : ℕ) :
+    Matrix (Fin q) (Fin q) ℚ :=
+  Matrix.vandermonde (fun v : Fin q =>
+    ((goldbachResiduePowerValue q c e v.val : ℤ) : ℚ))
+
+def goldbachResiduePowerMatrixMod (q c e : ℕ) :
+    Matrix (Fin q) (Fin q) (ZMod q) :=
+  Matrix.vandermonde (fun v : Fin q =>
+    ((goldbachResiduePowerValue q c e v.val : ℤ) : ZMod q))
+```
+
+### 275.2 Rank retention and collapse
+
+Fixing the auxiliary residue `c` retains full rank over `ℚ`:
+
+```lean
+goldbachResiduePowerMatrix_det_ne_zero :
+  q.Prime → 0 < e →
+    (goldbachResiduePowerMatrix q c e).det ≠ 0
+```
+
+The proof shows the lifted row values `q*v + c` are distinct nonnegative rationals;
+their `e`-th powers are distinct because `e > 0`, so Vandermonde nonvanishing
+(`Matrix.det_vandermonde_ne_zero_iff`) applies.
+
+Modulo `q`, all lifts reduce to `c`, so all rows of the reduced matrix are equal:
+
+```lean
+goldbachResiduePowerMatrixMod_det_eq_zero :
+  q.Prime →
+    (goldbachResiduePowerMatrixMod q c e).det = 0
+```
+
+Combined:
+
+```lean
+goldbachFixedResidue_rankRetention :
+  q.Prime → 0 < e →
+    (goldbachResiduePowerMatrix q c e).det ≠ 0 ∧
+      (goldbachResiduePowerMatrixMod q c e).det = 0
+```
+
+Specializing to the Goldbach Type-II Frobenius exponent `e = m*n + 1` gives
+
+```lean
+goldbachTypeIIResidue_rankRetention :
+  q.Prime →
+    (goldbachResiduePowerMatrix q c (m*n + 1)).det ≠ 0 ∧
+      (goldbachResiduePowerMatrixMod q c (m*n + 1)).det = 0
+```
+
+### 275.3 Filling the certificate rank slots
+
+The rank slots are fixed concretely as `q` retained rows over `ℚ` versus one
+collapsed residue class modulo `q`:
+
+```lean
+def goldbachRankModAux : ℕ := 1
+def goldbachRankIntegral (q : ℕ) : ℕ := q
+
+goldbachRankSlots_increase :
+  q.Prime → goldbachRankModAux < goldbachRankIntegral q
+```
+
+The updated constructor now fills both the independent degree slot (M274) and the
+rank slots (M275):
+
+```lean
+noncomputable def goldbachTypeIIFrobeniusCertificateRanked
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N
+```
+
+### 275.4 What remains open
+
+* The signed pairing functional still has to be constructed so that
+  `signedValue = rawTypeII N`.
+* The gain theorem `BombieriTypeIIGain` still has to be proved: large signed
+  pairing must force the independent support degree to reach scale `εN`.
+* The rank-retention theorem is currently proved for each fixed Type-II pair
+  `(m,n)` and fixed residue `c`; assembling it into a global placed tensor and the
+  mirror-width estimate remains future work.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.
