@@ -1444,6 +1444,37 @@ theorem large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight
     exists_tensorPower_combinedHeight_ge p r (largeTypeIIWitness N) hpos' e2 N
   exact ⟨r, k, hrpos, hkpos, hle⟩
 
+
+/-! ## Signed pairing on tensor powers of the weighted Type-II witness -/
+
+/-- Signed sum pairing on a finite real tensor. -/
+noncomputable def tensorSignedPairing {X : Type} [Fintype X] (T : X → ℝ) : ℝ :=
+  ∑ x, T x
+
+/-- The signed pairing of the `k`-fold tensor power is the `k`-th power of
+the base signed pairing. -/
+theorem tensorSignedPairing_tensorPower {X : Type} [Fintype X]
+    (T : X → ℝ) (k : ℕ) :
+    tensorSignedPairing (tensorPower T k) = (tensorSignedPairing T) ^ k := by
+  unfold tensorSignedPairing
+  rw [Fintype.sum_pow]
+  rfl
+
+/-- Signed pairing of a tensor power of the weighted Type-II witness. -/
+noncomputable def weightedTypeIISignedPairing (N k : ℕ) : ℝ :=
+  tensorSignedPairing (tensorPower (largeTypeIIWitness N) k)
+
+theorem weightedTypeIISignedPairing_eq_pow (N k : ℕ) :
+    weightedTypeIISignedPairing N k = (rawTypeII N) ^ k := by
+  unfold weightedTypeIISignedPairing
+  rw [tensorSignedPairing_tensorPower]
+  unfold tensorSignedPairing
+  rw [sum_largeTypeIIWitness]
+
+theorem weightedTypeIISignedPairing_one (N : ℕ) :
+    weightedTypeIISignedPairing N 1 = rawTypeII N := by
+  rw [weightedTypeIISignedPairing_eq_pow, pow_one]
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1483,3 +1514,5 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.weightedTypeIITropicalHeight_budget
 #print axioms B1B1Port.ATGTypeII.combinedWeightedTypeIIHeight_positive_of_large_rawTypeII
 #print axioms B1B1Port.ATGTypeII.large_rawTypeII_imp_amplified_combinedWeightedTypeIIHeight
+#print axioms B1B1Port.ATGTypeII.tensorSignedPairing_tensorPower
+#print axioms B1B1Port.ATGTypeII.weightedTypeIISignedPairing_eq_pow

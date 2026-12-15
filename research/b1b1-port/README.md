@@ -16603,3 +16603,42 @@ Those are still the missing steps for a full instance of `ATGTypeIIInterface` / 
 All declarations compile under Lean 4.36.0 and depend only on
 `[propext, Classical.choice, Quot.sound]`.  No production module, trusted import list, or
 platform catalogue was changed.
+
+
+## Milestone 268: signed pairing on the tensor-power weighted Type-II witness
+
+The signed pairing for finite real tensors and its tensor-power law are now defined and proved:
+
+```lean
+tensorSignedPairing (T : X → ℝ) := ∑ x, T x
+
+tensorSignedPairing_tensorPower (T : X → ℝ) (k : ℕ) :
+  tensorSignedPairing (tensorPower T k) =
+    (tensorSignedPairing T) ^ k
+```
+
+The proof uses `Fintype.sum_pow` and the definition of `tensorPower`.
+
+For the weighted Type-II witness this gives the amplified signed pairing:
+
+```lean
+weightedTypeIISignedPairing (N k : ℕ) :=
+  tensorSignedPairing (tensorPower (largeTypeIIWitness N) k)
+
+weightedTypeIISignedPairing_eq_pow (N k : ℕ) :
+  weightedTypeIISignedPairing N k = (rawTypeII N) ^ k
+
+weightedTypeIISignedPairing_one (N : ℕ) :
+  weightedTypeIISignedPairing N 1 = rawTypeII N
+```
+
+Thus the signed pairing on the `k`-fold tensor-power witness is exactly the `k`-th power of
+the raw Type-II pairing, and level `k = 1` recovers `rawTypeII N` exactly.
+
+Open point: the amplified pairing scales as `(rawTypeII N)^k` while the M264 combined height
+scales linearly as `k` times the base height.  To instantiate `ATGTypeIIInterface` one still
+needs a single fixed witness/height budget for all thresholds (or an equivalent
+multiplicity-normalized height law); the signed pairing itself is now explicitly defined and
+kernel-checked.
+
+Compiled under Lean 4.36.0 with standard axioms only.  Committed and pushed.
