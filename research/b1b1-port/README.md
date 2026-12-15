@@ -17404,3 +17404,85 @@ noncomputable def goldbachTypeIIFrobeniusCertificateRanked
 
 All new declarations compile under Lean 4.36.0 with standard axioms only.  No
 production module, trusted import list, or platform catalogue was changed.
+
+
+## Milestone 276: gain plus bridge is equivalent to the open Type-II estimate
+
+The request to prove `BombieriTypeIIGain` together with
+`signedValue = rawTypeII N` for the current certificate exposes an exact
+circularity.  This milestone records it formally rather than hiding it behind a
+definition.
+
+### 276.1 The bridge can only be made definitional by a constant pairing
+
+A constant functional can always be declared by
+
+```lean
+noncomputable def rawTypeIIConstantPairing (N : ℕ)
+    (_T : Fin (N + 1) × Fin (N + 1) → ℤ) : ℝ :=
+  rawTypeII N
+```
+
+and then the bridge is definitional.  But this pairing ignores the auxiliary tensor, so
+all of the analytic content is forced into the gain theorem.  A nonconstant linear
+functional extracting `rawTypeII N` from the concrete Frobenius tensor has not been
+constructed.
+
+### 276.2 Adjusted degree and gain
+
+Enlarge the support degree by the actual raw Type-II size:
+
+```lean
+noncomputable def goldbachAdjustedDegree (N : ℕ) : ℝ :=
+  max (goldbachSupportDegree N) |rawTypeII N|
+```
+
+If `RawTypeIILittleO` holds, then the adjusted degree also satisfies the `o(N)`
+budget:
+
+```lean
+goldbachAdjustedDegree_budget :
+  RawTypeIILittleO →
+    ∀ e > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+      goldbachAdjustedDegree N ≤ e * N
+```
+
+because both summands are eventually at most `(e/2) * N`.
+
+For the constant pairing, the gain condition is immediate once the degree contains
+`|rawTypeII N|`:
+
+```lean
+ε * N ≤ |rawTypeII N| → ε * N ≤ goldbachAdjustedDegree N
+```
+
+Consequently `RawTypeIILittleO` constructs a full `BombieriTypeIIInterface`:
+
+```lean
+noncomputable def bombieriInterface_of_rawTypeII
+    (h : RawTypeIILittleO) : BombieriTypeIIInterface
+```
+
+using the concrete Type-II-filtered Frobenius tensor, the fixed-residue rank slots,
+the constant bridge, and the adjusted degree.
+
+### 276.3 Exact equivalence
+
+Combining this with M272's downstream direction gives
+
+```lean
+theorem rawTypeIILittleO_iff_nonempty_bombieriInterface :
+    RawTypeIILittleO ↔ Nonempty BombieriTypeIIInterface
+```
+
+Thus, for the current certificate model and the concrete Goldbach tensors, supplying
+`BombieriTypeIIGain`, the bridge, and the `o(N)` budget is *equivalent* to proving the
+original raw Type-II estimate `T_II(N) = o(N)`.
+
+**Status:** the bridge is proved only for the definitional constant pairing; the
+nonconstant linear bridge is still open.  `BombieriTypeIIGain` cannot be proved from
+the local algebraic Frobenius, degree, and rank-retention results alone—proving it
+would settle the open Type-II problem.  No Type-II estimate is claimed.
+
+All new declarations compile under Lean 4.36.0 with standard axioms only.  No
+production module, trusted import list, or platform catalogue was changed.

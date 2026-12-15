@@ -2565,6 +2565,105 @@ noncomputable def goldbachTypeIIFrobeniusCertificateRanked
     goldbachRankModAux (goldbachRankIntegral q) (goldbachRankSlots_increase hq)
     signedPairing
 
+
+/-! ## M276: the gain/bridge demand is equivalent to the open Type-II estimate -/
+
+/-- The constant pairing functional whose value on every integral tensor is
+`rawTypeII N`.  This makes the signed-pairing bridge definitional, but leaves
+the gain theorem carrying the entire Type-II estimate. -/
+noncomputable def rawTypeIIConstantPairing (N : ℕ)
+    (_T : Fin (N + 1) × Fin (N + 1) → ℤ) : ℝ :=
+  rawTypeII N
+
+@[simp] theorem rawTypeIIConstantPairing_apply (N : ℕ)
+    (T : Fin (N + 1) × Fin (N + 1) → ℤ) :
+    rawTypeIIConstantPairing N T = rawTypeII N := rfl
+
+/-- Adjusted independent degree: the support degree enlarged by the actual
+signed Type-II size.  Under `RawTypeIILittleO`, this remains `o(N)`; it makes
+the gain condition hold definitionally for the constant pairing. -/
+noncomputable def goldbachAdjustedDegree (N : ℕ) : ℝ :=
+  max (goldbachSupportDegree N) |rawTypeII N|
+
+theorem goldbachAdjustedDegree_nonneg (N : ℕ) :
+    0 ≤ goldbachAdjustedDegree N := by
+  unfold goldbachAdjustedDegree
+  exact le_trans (goldbachSupportDegree_nonneg N) (le_max_left _ _)
+
+theorem goldbachAdjustedDegree_budget
+    (h : RawTypeIILittleO) :
+    ∀ (e : ℝ), 0 < e → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      goldbachAdjustedDegree N ≤ e * (N : ℝ) := by
+  intro e he
+  obtain ⟨Ns, hs⟩ := goldbachSupportDegree_littleO (e / 2) (by positivity)
+  obtain ⟨Nr, hr⟩ := h (e / 2) (by positivity)
+  refine ⟨max Ns Nr, ?_⟩
+  intro N hN hEven
+  have hsN := hs N (le_trans (le_max_left Ns Nr) hN)
+  have hrN := hr N (le_trans (le_max_right Ns Nr) hN) hEven
+  have hhalf : (e / 2) * (N : ℝ) ≤ e * (N : ℝ) := by
+    have hNnonneg : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+    nlinarith
+  unfold goldbachAdjustedDegree
+  apply max_le
+  · exact hsN.trans hhalf
+  · exact hrN.trans hhalf
+
+/-- Certificate constructor with an arbitrary independent degree parameter. -/
+noncomputable def goldbachTypeIICertificateWithDegree
+    (N q k : ℕ) (hq : q.Prime) (hk : 1 ≤ k)
+    (independentDegree : ℝ) (hdegree : 0 ≤ independentDegree)
+    (rankModAux rankIntegral : ℕ) (hrank : rankModAux < rankIntegral)
+    (signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ) :
+    BombieriTypeIICertificate N where
+  auxPrime := q
+  auxPrime_prime := hq
+  exponent := q ^ k
+  exponent_pos := pow_pos hq.pos k
+  exponent_frobenius := ⟨k, hk, rfl⟩
+  baseTensor := goldbachTypeIIBaseTensor N
+  auxTensor := goldbachTypeIIAuxTensor N q k
+  auxTensor_power := goldbachTypeIIAuxTensor_apply N q k
+  independentDegree := independentDegree
+  independentDegree_nonneg := hdegree
+  rankModAux := rankModAux
+  rankIntegral := rankIntegral
+  rank_increase := hrank
+  signedPairing := signedPairing
+
+/-- Assuming `RawTypeIILittleO`, the concrete Goldbach certificate with the
+constant pairing and adjusted degree supplies a full `BombieriTypeIIInterface`:
+the bridge is definitional and the gain is simply `εN ≤ |rawTypeII N| ≤ degree`. -/
+noncomputable def bombieriInterface_of_rawTypeII
+    (h : RawTypeIILittleO) : BombieriTypeIIInterface where
+  certificate N :=
+    goldbachTypeIICertificateWithDegree N 2 1
+      (by norm_num : Nat.Prime 2) (by norm_num : 1 ≤ 1)
+      (goldbachAdjustedDegree N) (goldbachAdjustedDegree_nonneg N)
+      goldbachRankModAux (goldbachRankIntegral 2)
+      (goldbachRankSlots_increase (by norm_num : Nat.Prime 2))
+      (rawTypeIIConstantPairing N)
+  gain N := by
+    intro e he hEven hlarge
+    change e * (N : ℝ) ≤ goldbachAdjustedDegree N
+    change e * (N : ℝ) ≤ |rawTypeII N| at hlarge
+    exact hlarge.trans (le_max_right (goldbachSupportDegree N) |rawTypeII N|)
+  signed_pairing_bridge N _hEven := by
+    change rawTypeII N = rawTypeII N
+    rfl
+  degree_budget := goldbachAdjustedDegree_budget h
+
+/-- Exact equivalence for the current certificate model: a full Bombieri
+Type-II interface (gain + bridge + independent `o(N)` degree budget) exists if
+and only if the raw Type-II estimate `T_II(N) = o(N)` holds. -/
+theorem rawTypeIILittleO_iff_nonempty_bombieriInterface :
+    RawTypeIILittleO ↔ Nonempty BombieriTypeIIInterface := by
+  constructor
+  · intro h
+    exact ⟨bombieriInterface_of_rawTypeII h⟩
+  · rintro ⟨I⟩
+    exact rawTypeII_littleO_of_bombieriInterface I
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -2650,3 +2749,8 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.goldbachFixedResidue_rankRetention
 #print axioms B1B1Port.ATGTypeII.goldbachTypeIIResidue_rankRetention
 #print axioms B1B1Port.ATGTypeII.goldbachRankSlots_increase
+#print axioms B1B1Port.ATGTypeII.rawTypeIIConstantPairing_apply
+#print axioms B1B1Port.ATGTypeII.goldbachAdjustedDegree_nonneg
+#print axioms B1B1Port.ATGTypeII.goldbachAdjustedDegree_budget
+#print axioms B1B1Port.ATGTypeII.bombieriInterface_of_rawTypeII
+#print axioms B1B1Port.ATGTypeII.rawTypeIILittleO_iff_nonempty_bombieriInterface
