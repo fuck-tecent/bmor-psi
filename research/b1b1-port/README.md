@@ -16882,3 +16882,164 @@ premise of `FixedTypeIIHeightGain` holds at `N=24`, `e=1/32`, while its conclusi
 The full file compiles under Lean 4.36.0.  The audits of `rawTypeII_twentyFour`,
 `tensorMaxAbs_largeTypeIIWitness_twentyFour`, and `not_fixedTypeIIHeightGain` each return exactly
 `[propext, Classical.choice, Quot.sound]`.  No production module or platform catalogue changed.
+
+
+## Milestone 272: Bombieri-style Frobenius auxiliary-power certificate for Type II
+
+This milestone starts a construction outside the M270 same-entry product-formula
+model.  It follows the four requirements stated for the next theorem, and mirrors the
+separation of data and bound used by the ERH `Reflection/Mirror` template: a data
+structure (`MirrorData` there), a signed functional bound (`MirrorBound` / `Gain` there),
+and a downstream theorem consuming the bound.
+
+### 272.1 Frobenius `r`-th power and local multiplicity
+
+The file now defines the pointwise power tensor and the Frobenius congruence at an
+auxiliary prime `q`:
+
+```lean
+def pointwisePowerTensor {X : Type} (B : X → ℤ) (r : ℕ) : X → ℤ :=
+  fun x => (B x) ^ r
+
+def IsPointwiseRthPower {X : Type} (A : X → ℤ) (r : ℕ) : Prop :=
+  ∃ B : X → ℤ, A = pointwisePowerTensor B r
+```
+
+The key arithmetic facts proved are:
+
+```lean
+pointwisePowerTensor_dvd_pow :
+  (p : ℤ) ∣ B x → ((p : ℤ) ^ r) ∣ pointwisePowerTensor B r x
+
+zmod_pow_prime_pow_eq_self :
+  q.Prime → 1 ≤ k → (z : ZMod q) → z ^ (q ^ k) = z
+
+zmod_sum_pow_prime_pow_eq_sum :
+  q.Prime → (∑ i ∈ s, f i) ^ (q ^ k) = ∑ i ∈ s, (f i) ^ (q ^ k)
+```
+
+Thus if the exponent is a positive power of the fixed auxiliary prime `q`, the
+auxiliary object is already an `r`-th power and local multiplicity `r` at a prime
+dividing the base entry costs no normalized tensor degree.  The certificate
+projections are:
+
+```lean
+bombieriCertificate_localMultiplicity :
+  (p : ℤ) ∣ C.baseTensor x → ((p : ℤ) ^ C.exponent) ∣ C.auxTensor x
+
+bombieriCertificate_residueCongruence :
+  ((C.baseTensor x ^ C.exponent : ℤ) : ZMod C.auxPrime) =
+    (C.baseTensor x : ZMod C.auxPrime)
+```
+
+### 272.2 Independent degree measure
+
+`BombieriTypeIICertificate N` carries a separate real field
+
+```lean
+independentDegree : ℝ
+independentDegree_nonneg : 0 ≤ independentDegree
+```
+
+It is intentionally **not** `intEntryArchHeight` or `log |C.auxTensor x|` of the same
+integral entry.  The interface budget therefore applies to `independentDegree`, not to
+the Archimedean log-size used in M270.  This is the precise structural escape from
+`actual_incidence_gain_budget_conflict`; it does not assert that any specific
+independent degree law has yet been proved for the Goldbach tensor.
+
+### 272.3 Rank increase after fixing auxiliary residues
+
+The residual rank-jump mechanism is formalized concretely.  For a fixed residue `c`
+modulo an auxiliary prime `q`, define the lifted rows
+
+```lean
+def fixedResidueRow (q : ℕ) (c : ℤ) (v : Fin q) : ℤ :=
+  (q : ℤ) * (v.val : ℤ) + c
+```
+
+All rows are congruent to `c` modulo `q`.  The Vandermonde determinant over `ℚ` is
+nonzero while the reduced determinant modulo `q` vanishes:
+
+```lean
+fixedResidueVandermonde_det_ne_zero :
+  q.Prime → (Matrix.vandermonde (fun v : Fin q =>
+    ((fixedResidueRow q c v : ℤ) : ℚ))).det ≠ 0
+
+fixedResidueVandermonde_det_eq_zero_mod_aux :
+  q.Prime → (Matrix.vandermonde (fun v : Fin q =>
+    ((fixedResidueRow q c v : ℤ) : ZMod q))).det = 0
+
+fixedResidue_rankJump :
+  q.Prime → (det_ℚ ≠ 0) ∧ (det_ZModq = 0)
+```
+
+This is the Goldbach version of the Bombieri/ERH rank-increase nonvanishing pattern:
+fixing the auxiliary residue retains full rank over the characteristic-zero side while
+the auxiliary reduction collapses rank.  The certificate records the corresponding
+integer rank slots `rankModAux < rankIntegral`; the Goldbach-specific rows and
+residue constraints have not yet been constructed.
+
+### 272.4 Signed pairing bridge and downstream theorem
+
+Each certificate supplies a signed functional on the auxiliary integral tensor:
+
+```lean
+signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ
+
+noncomputable def BombieriTypeIICertificate.signedValue (C) : ℝ :=
+  C.signedPairing C.auxTensor
+```
+
+The required gain theorem for one certificate is isolated as
+
+```lean
+def BombieriTypeIIGain (N : ℕ) (C : BombieriTypeIICertificate N) : Prop :=
+  ∀ ε > 0, Even N →
+    ε * N ≤ |C.signedValue| → ε * N ≤ C.independentDegree
+```
+
+and the global interface packages certificates, gain, bridge, and budget:
+
+```lean
+structure BombieriTypeIIInterface where
+  certificate : ∀ N, BombieriTypeIICertificate N
+  gain : ∀ N, BombieriTypeIIGain N (certificate N)
+  signed_pairing_bridge : ∀ N, Even N →
+    (certificate N).signedValue = rawTypeII N
+  degree_budget : ∀ ε > 0, ∃ N₀, ∀ N ≥ N₀, Even N →
+    (certificate N).independentDegree ≤ ε * N
+```
+
+The kernel-checked downstream consequence is
+
+```lean
+theorem rawTypeII_littleO_of_bombieriInterface
+    (I : BombieriTypeIIInterface) : RawTypeIILittleO
+```
+
+using the same `ε/2` budget argument as `rawTypeII_of_atgInterface`, but now with the
+gain and budget living on different objects (`signedValue` of the Frobenius-power
+auxiliary tensor versus the independent degree field).
+
+### 272.5 Status of the four missing Goldbach inputs
+
+What is now formalized:
+
+* Frobenius-power local multiplicity and residue preservation at an auxiliary prime;
+* the independent-degree interface field and its `o(N)` budget role;
+* a concrete fixed-residue Vandermonde rank-jump model;
+* the signed pairing bridge position and the conditional `RawTypeIILittleO` theorem.
+
+What is still open (the actual research theorem, not hidden in the definitions):
+
+* constructing the Goldbach Frobenius auxiliary tensor and its base tensor;
+* proving the Goldbach-specific independent degree bound `o(N)`;
+* proving that fixing the Goldbach auxiliary residues retains rank/nonvanishing;
+* proving `BombieriTypeIIGain` and the signed pairing identity
+  `signedValue = rawTypeII N` for that construction.
+
+The new interface is not refuted by M271's `N=24` counterexample because the failed
+fixed height has been replaced by an independent certificate degree; no claim is made
+that a certificate exists yet.  All new declarations compile under Lean 4.36.0 and use
+only the standard axioms `[propext, Classical.choice, Quot.sound]`.  No production
+module, trusted import list, or platform catalogue was changed.

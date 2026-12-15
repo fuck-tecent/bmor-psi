@@ -1820,6 +1820,204 @@ theorem actual_incidence_gain_budget_conflict
   have heδ : e ≤ δ := le_of_mul_le_mul_right hchain hNR
   linarith
 
+
+/-! ## M272: Bombieri-style Frobenius auxiliary-power certificate for Type II -/
+
+/-- Pointwise `r`-th power of an integral tensor.  This is the algebraic
+shape of an auxiliary tensor that is already an `r`-th power, as in
+Bombieri's Stepanov argument. -/
+def pointwisePowerTensor {X : Type} (B : X → ℤ) (r : ℕ) : X → ℤ :=
+  fun x => (B x) ^ r
+
+/-- A tensor is already an `r`-th power entrywise. -/
+def IsPointwiseRthPower {X : Type} (A : X → ℤ) (r : ℕ) : Prop :=
+  ∃ B : X → ℤ, A = pointwisePowerTensor B r
+
+/-- Every prime dividing a base entry contributes full `r`-fold
+multiplicity to the pointwise `r`-th power, with no repeated tensor product. -/
+theorem pointwisePowerTensor_dvd_pow {X : Type} {p r : ℕ} {B : X → ℤ}
+    {x : X} (h : (p : ℤ) ∣ B x) :
+    ((p : ℤ) ^ r) ∣ pointwisePowerTensor B r x := by
+  unfold pointwisePowerTensor
+  exact pow_dvd_pow_of_dvd h r
+
+/-- Frobenius congruence at the auxiliary prime: if the exponent is a
+positive power of `q`, then `z^(q^k) = z` in `ZMod q`. -/
+theorem zmod_pow_prime_pow_eq_self {q : ℕ} (hq : q.Prime) (z : ZMod q)
+    {k : ℕ} (hk : 1 ≤ k) : z ^ (q ^ k) = z := by
+  have : Fact q.Prime := ⟨hq⟩
+  induction k with
+  | zero => omega
+  | succ k ih =>
+      cases k with
+      | zero => simp
+      | succ m =>
+          rw [pow_succ, pow_mul, ih (Nat.succ_pos m)]
+          exact ZMod.pow_card z
+
+/-- Frobenius is additive on finite sums for a positive power of the
+auxiliary prime `q`. -/
+theorem zmod_sum_pow_prime_pow_eq_sum
+    {ι : Type} {q : ℕ} (hq : q.Prime) (s : Finset ι) (f : ι → ZMod q)
+    (k : ℕ) :
+    (∑ i ∈ s, f i) ^ (q ^ k) = ∑ i ∈ s, (f i) ^ (q ^ k) := by
+  have : Fact q.Prime := ⟨hq⟩
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, add_pow_char_pow, ih]
+
+/-- Fixed-residue lift rows `y_v = q*v + c`: all rows are congruent to the
+fixed auxiliary residue `c` modulo `q`. -/
+def fixedResidueRow (q : ℕ) (c : ℤ) (v : Fin q) : ℤ :=
+  (q : ℤ) * (v.val : ℤ) + c
+
+/-- After fixing the residue `c` modulo the auxiliary prime `q`, the `q`
+lifted rows are distinct over `ℚ`, so their Vandermonde determinant is
+nonzero. -/
+theorem fixedResidueVandermonde_det_ne_zero
+    {q : ℕ} (hq : q.Prime) (c : ℤ) :
+    (Matrix.vandermonde (fun v : Fin q =>
+      ((fixedResidueRow q c v : ℤ) : ℚ))).det ≠ 0 := by
+  apply Matrix.det_vandermonde_ne_zero_iff.mpr
+  intro i j hij
+  have hqQ : (0 : ℚ) < (q : ℚ) := by exact_mod_cast hq.pos
+  have hcast : (q : ℚ) * (i.val : ℚ) + (c : ℚ) =
+      (q : ℚ) * (j.val : ℚ) + (c : ℚ) := by
+    simpa [fixedResidueRow] using hij
+  have hval : (i.val : ℚ) = (j.val : ℚ) := by nlinarith
+  have hvalN : i.val = j.val := by exact_mod_cast hval
+  exact Fin.ext hvalN
+
+/-- The same fixed-residue Vandermonde determinant collapses to zero modulo
+the auxiliary prime `q`, because all rows reduce to the single residue `c`. -/
+theorem fixedResidueVandermonde_det_eq_zero_mod_aux
+    {q : ℕ} (hq : q.Prime) (c : ℤ) :
+    (Matrix.vandermonde (fun v : Fin q =>
+      ((fixedResidueRow q c v : ℤ) : ZMod q))).det = 0 := by
+  have hq2 : 2 ≤ q := hq.two_le
+  let i0 : Fin q := ⟨0, by omega⟩
+  let i1 : Fin q := ⟨1, by omega⟩
+  have hne : i0 ≠ i1 := by
+    intro h
+    have : (0 : ℕ) = 1 := congrArg Fin.val h
+    omega
+  apply Matrix.det_zero_of_row_eq hne
+  funext j
+  have h0 : ((fixedResidueRow q c i0 : ℤ) : ZMod q) = (c : ZMod q) := by
+    unfold fixedResidueRow
+    push_cast
+    simp
+  have h1 : ((fixedResidueRow q c i1 : ℤ) : ZMod q) = (c : ZMod q) := by
+    unfold fixedResidueRow
+    push_cast
+    simp
+  simp [Matrix.vandermonde, h0, h1]
+
+/-- Combined rank-jump certificate after fixing an auxiliary residue: full
+rank over `ℚ`, collapsed rank modulo `q`. -/
+theorem fixedResidue_rankJump
+    {q : ℕ} (hq : q.Prime) (c : ℤ) :
+    (Matrix.vandermonde (fun v : Fin q =>
+      ((fixedResidueRow q c v : ℤ) : ℚ))).det ≠ 0 ∧
+    (Matrix.vandermonde (fun v : Fin q =>
+      ((fixedResidueRow q c v : ℤ) : ZMod q))).det = 0 :=
+  ⟨fixedResidueVandermonde_det_ne_zero hq c,
+    fixedResidueVandermonde_det_eq_zero_mod_aux hq c⟩
+
+/-- The four-part Bombieri certificate needed by M270.3 for a target `N`:
+1. an auxiliary integral tensor already a Frobenius `r`-th power at an
+   auxiliary prime `q`;
+2. an independent degree/size measure, not the Archimedean log-size of the
+   same integral entry;
+3. a positive rank increase after fixing auxiliary residues;
+4. a signed pairing functional on the auxiliary integer tensor. -/
+structure BombieriTypeIICertificate (N : ℕ) where
+  auxPrime : ℕ
+  auxPrime_prime : auxPrime.Prime
+  exponent : ℕ
+  exponent_pos : 0 < exponent
+  exponent_frobenius : ∃ k : ℕ, 1 ≤ k ∧ exponent = auxPrime ^ k
+  baseTensor : Fin (N + 1) × Fin (N + 1) → ℤ
+  auxTensor : Fin (N + 1) × Fin (N + 1) → ℤ
+  auxTensor_power : ∀ x, auxTensor x = (baseTensor x) ^ exponent
+  independentDegree : ℝ
+  independentDegree_nonneg : 0 ≤ independentDegree
+  rankModAux : ℕ
+  rankIntegral : ℕ
+  rank_increase : rankModAux < rankIntegral
+  signedPairing : (Fin (N + 1) × Fin (N + 1) → ℤ) → ℝ
+
+/-- Signed pairing value of the auxiliary tensor itself. -/
+noncomputable def BombieriTypeIICertificate.signedValue {N : ℕ}
+    (C : BombieriTypeIICertificate N) : ℝ :=
+  C.signedPairing C.auxTensor
+
+/-- The Bombieri local multiplicity consequence: a prime dividing a base
+entry divides the auxiliary tensor entry with exponent `C.exponent`. -/
+theorem bombieriCertificate_localMultiplicity
+    {N : ℕ} (C : BombieriTypeIICertificate N) {p : ℕ}
+    {x : Fin (N + 1) × Fin (N + 1)}
+    (hdvd : (p : ℤ) ∣ C.baseTensor x) :
+    ((p : ℤ) ^ C.exponent) ∣ C.auxTensor x := by
+  rw [C.auxTensor_power x]
+  exact pow_dvd_pow_of_dvd hdvd C.exponent
+
+/-- Frobenius at the auxiliary prime preserves the entry modulo `q` when the
+exponent is a positive power of `q`. -/
+theorem bombieriCertificate_residueCongruence
+    {N : ℕ} (C : BombieriTypeIICertificate N)
+    (x : Fin (N + 1) × Fin (N + 1)) :
+    ((C.baseTensor x ^ C.exponent : ℤ) : ZMod C.auxPrime) =
+      (C.baseTensor x : ZMod C.auxPrime) := by
+  rcases C.exponent_frobenius with ⟨k, hk, hpow⟩
+  have h := zmod_pow_prime_pow_eq_self C.auxPrime_prime
+    (C.baseTensor x : ZMod C.auxPrime) hk
+  rw [hpow]
+  simpa [Int.cast_pow] using h
+
+/-- The exact signed-degree gain theorem required for a Bombieri certificate.
+Unlike M270's same-entry product-formula obstruction, the conclusion is an
+independent degree bound, not `intEntryArchHeight` of the same integer. -/
+def BombieriTypeIIGain (N : ℕ) (C : BombieriTypeIICertificate N) : Prop :=
+  ∀ (ε : ℝ), 0 < ε → Even N →
+    ε * (N : ℝ) ≤ |C.signedValue| →
+      ε * (N : ℝ) ≤ C.independentDegree
+
+/-- A global Bombieri-style Type-II interface: at every target `N` it has a
+Frobenius auxiliary-power certificate, its gain theorem, a signed pairing
+bridge to `rawTypeII N`, and an independent `o(N)` degree budget. -/
+structure BombieriTypeIIInterface where
+  certificate : ∀ N : ℕ, BombieriTypeIICertificate N
+  gain : ∀ N : ℕ, BombieriTypeIIGain N (certificate N)
+  signed_pairing_bridge : ∀ N : ℕ, Even N →
+    (certificate N).signedValue = rawTypeII N
+  degree_budget : ∀ (ε : ℝ), 0 < ε → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+    (certificate N).independentDegree ≤ ε * (N : ℝ)
+
+/-- A Bombieri-style interface with independent degree budget and signed
+pairing bridge implies the raw Type-II estimate `T_II(N) = o(N)`. -/
+theorem rawTypeII_littleO_of_bombieriInterface
+    (I : BombieriTypeIIInterface) : RawTypeIILittleO := by
+  intro ε hε
+  obtain ⟨N₀, hbudget⟩ := I.degree_budget (ε / 2) (by positivity)
+  refine ⟨max N₀ 1, ?_⟩
+  intro N hN hEven
+  have hNge1 : 1 ≤ N := le_trans (le_max_right N₀ 1) hN
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  by_contra hnot
+  have hlarge : ε * (N : ℝ) ≤ |rawTypeII N| := le_of_lt (lt_of_not_ge hnot)
+  have hbridge := I.signed_pairing_bridge N hEven
+  have hlargeCert : ε * (N : ℝ) ≤ |(I.certificate N).signedValue| := by
+    rw [hbridge]
+    exact hlarge
+  have hgain := I.gain N ε hε hEven hlargeCert
+  have hsmall : (I.certificate N).independentDegree ≤ (ε / 2) * (N : ℝ) :=
+    hbudget N (le_trans (le_max_left N₀ 1) hN) hEven
+  have hhalf : (ε / 2) * (N : ℝ) < ε * (N : ℝ) := by nlinarith
+  linarith
+
 end B1B1Port.ATGTypeII
 
 #print axioms B1B1Port.ATGTypeII.frobenius_typeII_iff
@@ -1869,3 +2067,12 @@ end B1B1Port.ATGTypeII
 #print axioms B1B1Port.ATGTypeII.rawTypeII_twentyFour
 #print axioms B1B1Port.ATGTypeII.tensorMaxAbs_largeTypeIIWitness_twentyFour
 #print axioms B1B1Port.ATGTypeII.not_fixedTypeIIHeightGain
+#print axioms B1B1Port.ATGTypeII.pointwisePowerTensor_dvd_pow
+#print axioms B1B1Port.ATGTypeII.zmod_pow_prime_pow_eq_self
+#print axioms B1B1Port.ATGTypeII.zmod_sum_pow_prime_pow_eq_sum
+#print axioms B1B1Port.ATGTypeII.fixedResidueVandermonde_det_ne_zero
+#print axioms B1B1Port.ATGTypeII.fixedResidueVandermonde_det_eq_zero_mod_aux
+#print axioms B1B1Port.ATGTypeII.fixedResidue_rankJump
+#print axioms B1B1Port.ATGTypeII.bombieriCertificate_localMultiplicity
+#print axioms B1B1Port.ATGTypeII.bombieriCertificate_residueCongruence
+#print axioms B1B1Port.ATGTypeII.rawTypeII_littleO_of_bombieriInterface
