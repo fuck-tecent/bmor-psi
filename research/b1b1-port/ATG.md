@@ -698,9 +698,11 @@ No production module, trusted import list, or platform catalogue was changed.
 
 # MA4 — a root-degree encoding that makes the atoms algebraic, and the sharp budget
 
-**Milestone type:** paper-level derivation from the MA3 setup and the `Tensor/Dual` statements. No
-new Lean declaration in the port, and no Type-II estimate is claimed. Nothing here has been
-formalized; the caveats in §4 apply.
+**Milestone type:** paper-level derivation from the MA3 setup and the `Tensor/Dual` statements,
+with the algebraically checkable parts now formalized in
+`research/b1b1-port/ma4_root_degree.lean`. No Type-II estimate is claimed. The open
+Diophantine-approximation and finite-place discussions remain paper-level; the caveats in §4
+apply.
 
 This milestone advances the block in three ways: it resolves the type-level incompatibility between
 the bridge and the probe theorem, it quantifies the budget obligation sharply, and it closes the
@@ -820,6 +822,7 @@ format cost.
 | the `N^{-1}`-relative approximation to a cheap atom pair | open, now precisely stated |
 | `TP`-cheapness of the `q^{1/r}` atoms in all conjugates | open |
 | finite-place / product-formula route | closed, wrong direction |
+| Lean formalization (`ma4_root_degree.lean`) | root atoms integral over `ℤ` with house bound; split-power support identity; exact `r² A_r → T^×` limit; sharp budget rearrangement |
 
 Caveats:
 
