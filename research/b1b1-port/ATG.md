@@ -1,0 +1,836 @@
+# MA1 — ATG path consolidation
+
+**Milestone type:** survey and consolidation. No new Lean declarations in the port. No Type-II
+estimate is claimed.
+
+This milestone rearranges the ATG routes that were surveyed in `~/github.com/openai/math/lean` into a
+single ranked document, and records the structural findings that determine which of them can pay.
+It supersedes the ad-hoc path list in `Tensor.Dual.md`, which remains the detailed survey of the
+`Transcendence/Tensor/Dual` subtree.
+
+- **Predecessors in the port:** M258–M281 (`atg_type_ii.lean`, 0 `sorry`, all audits
+  `[propext, Classical.choice, Quot.sound]`).
+- **Scope of the survey:** ~2000 files across 8 subtrees of `openai/math`.
+- **Toolchain:** `openai/math` is `leanprover/lean4:v4.34.1` / Mathlib `d13f23b723b8`; the port is
+  v4.36.0 / `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. Nothing was imported across the two.
+- **Verification convention:** **[V]** = statement read directly in the source and checked;
+  **[S]** = directory-survey result, not individually re-read.
+
+---
+
+## 1. The target
+
+For even `N`, `U = ⌊N^{1/5}⌋₊`, and `a_m = Σ_{d|m, d>U} μ(d)`:
+
+```text
+rawTypeII N  =  Σ_{m,n > U, 2mn < N}  a_m · Λ(n) · Λ(N − m·n)
+RawTypeIILittleO  :  ∀ ε > 0, ∃ N₀, ∀ N ≥ N₀, Even N → |rawTypeII N| ≤ ε·N
+```
+
+The ATG interface is `ATGTypeIIInterface` (M258.3.1): a system with `signed_height_gain`
+(`|signedPairing| ≥ εN ⟹ εN ≤ height`) and a witness with `height ≤ o(N)`, giving
+`rawTypeII_of_atgInterface : ATGTypeIIInterface → RawTypeIILittleO`. Both M272's
+`BombieriTypeIIInterface` and M278's `rawTypeII_littleO_of_structuralDualGain` are the same shape
+with a certificate in place of the height.
+
+---
+
+## 2. The obstruction chain that shaped M272–M281
+
+| milestone | finding |
+|---|---|
+| **M259** | four candidate bilinear inequalities all fail: Vandermonde blocks are full rank; `r_c ∈ {0,1}` both occur so no per-prime gain; `K_N^(root) ≍ N`, `K_N^(fibre) ≍ N log N`; single-copy `log rank = O(log N)` |
+| **M270** | `actual_incidence_gain_budget_conflict`: `e·N ≤ r log p ≤ log\|A\| ≤ δ·N` with `δ < e` is impossible — the budget cannot be the Archimedean log-size of the same nonzero integer carrying the `p^r` divisibility |
+| **M271** | `not_fixedTypeIIHeightGain`: the exact pointwise gain proposition is false at `N = 24` (`\|rawTypeII 24\| = 2(log 2)² ≈ 0.9609 > 3/4` while `fixedTypeIIHeight 24 ≈ 0.6533 < 3/4`) |
+| **M276** | `rawTypeIILittleO_iff_nonempty_bombieriInterface`: gain + bridge + budget is **equivalent** to the open Type-II estimate — a reformulation, not a route |
+| **M279** | `localData_not_imply_bombieriGain`; and the fixed-residue determinant is `2^e` with `e = mn+1 = Θ(N)`, so the integer nonvanishing witness has `Θ(N)` log-size |
+| **M281** | the gain is exactly a size comparison: `BombieriTypeIIGain N C ⟺ \|C.signedValue\| ≤ C.independentDegree`; with `independentDegree ≈ N^{4/5}` this is a **power saving**, strictly stronger than `o(N)` |
+
+The library states the M270 obstruction itself, as a lemma:
+`LocalEstimates/EmbeddingRates/Rates.lean:135 rate_abs_log` — **[V]**
+`Rate K (fun _ σ => |log ‖σ x‖|) (2 · height x)`.
+
+---
+
+## 3. The paths, ranked by fit
+
+### 3.1 `Transcendence/Tensor/Dual` — best fit
+
+The framework's object is a degree-`n` polynomial with integer coefficients:
+
+```text
+F(x) = Σ_{i : Fin n → I} f(i) · ∏_k x(i k)
+splitDot f j a b   =   the j-th Taylor coefficient of F(a + t·b)
+PairVanishes f θ a b   ⟺   F(a + t b) has a zero of order > θ·n at t = 0
+```
+
+| declaration | file:line | content | status |
+|---|---|---|---|
+| `norm_splitDot_step` | `Dual/SplitPowerLocal.lean:98` | `‖splitDot f j a b‖ ≤ exp((c(D+F+4) + H − (θ'−θ)P)·n)` — a signed bilinear contraction bounded by format + coefficient height + entry size − multiplicity gain; `c` is 1 archimedean / 0 ultrametric | **[V]** |
+| `PairVanishes.far` | `Dual/SplitPowerLocal.lean:145` | `D+F+4+H < θ·P` and `splitDot f 0 Y 0 ≠ 0` ⟹ `‖Y − a‖ > e^{H−P}` (root separation) | **[V]** |
+| `splitDot` / `PairVanishes` | `Dual/SplitPower.lean:88`, `:124` | the definitions; `splitDot_zero : splitDot f 0 a b = Σ_i f(i)·∏_k a(i k)` | **[V]** |
+| `Multiplicity.assemblyStep` / `LaurentMultiplicity.assemblyStep` | `Dual/Multiplicity.lean:533`, `:523` | `f` with `\|f i\| ≤ 2^(10^6·B·(h/g)·n)`, `splitDot f 0 Y Y ≠ 0`, and `PairVanishes f θ a b` on every atom of price `≤ w−g` | **[V]** |
+| `mesh_separate` | `Dual/Separation.lean:278` | a small integral signed functional, nonzero on the target, annihilating cheap algebraic-integer atoms | **[V]** |
+| `eventually_compress` / `eventually_tp_span` | `Dual/Symmetric.lean:128`, `:148` | many symmetric copies cost only `ε·n` extra bits | **[V]** |
+
+**This is the closest thing in the library to the missing bridge, and it is discharged.**
+
+### 3.2 `Pressure/Sector` — budget on the multiplier's valuation
+
+`Pressure/Tag/Contraction.lean:24 Laws.contract` — **[V]**: contract a degree index by a signed sum
+with arbitrary multiplier `u`, pay `log v(u)` out of the score, and `b.pressure p ≤ a.pressure p`.
+The budget sits on the **multiplier's valuation**, not on the output's Archimedean size — M270's
+obstruction escaped by construction. `Laws` is discharged (`Pressure/Sector/Proof.lean:19`).
+
+Budget half: `Transform.pick` (`Comparison.lean:102`) makes the cost `w·log|t|/(m·n)`,
+`Transform.bound` (`Transform.lean:141`) bounds degrees linearly, and
+`Graded.count` (`Count.lean:45`) gives `log (Iic (n•d)).card / n → 0` — **[V]**, so the cost is
+`o(N)`. `repeat_rate` (`Kernel.lean:62`) gives multiplicity with no normalized loss.
+
+### 3.3 `Reflection/Fan` — the digit-split
+
+- `Fan/Theorem.lean:10 splitting` — **[S]** exact additive decomposition in the ring into up to
+  `Q+3` pieces at `10000·log² Q` extra log-width (`o(Q)`, hence `o(N)` for `Q ≤ N`).
+- `Fan/Spectral.lean:67 decompose` — **[S]** a **linear** partition of unity of operators, hence
+  applicable to signed combinations.
+- `Fan/Pad.lean:167 pads_exist` — **[S]** `log card H ≤ log card G + Q^{-496}`.
+
+This is M279.3's "digit-split / filtered-power reduction", already proved.
+
+### 3.4 `Reflection/FrobRead` — the Frobenius read
+
+`FrobRead/Propagation.lean:63 press_frob`, `FrobRead/MaskPrice.lean:21 maskPrice_frob` — **[S]**:
+adding a copy leg for a genuine prime-field signal costs additive `Aq/t → 0`, using
+`ZMod.pow_card_pow : z ^ q ^ i = z` — the same engine as the port's `z^N = z^{mn+1}` in `F_p`.
+Caveat: `FrobCover` is assumed, discharged only at `Activation/Extraction/Residue.lean:47`.
+
+### 3.5 `Primes/Digit` — unit adjustment
+
+`Primes/Digit/Balance.lean:44 exists_balanced_generator` — **[V]**:
+`∃ C > 0, ∀ I principal, I.absNorm = e^{dh} ⟹ ∃ y, ⟨y⟩ = I ∧ ∀ σ, e^{h−C} ≤ ‖σ y‖ ≤ e^{h+C}`,
+with `C` uniform in the prime. **It weakens M270's obstruction rather than removing it**: `p^r | A`
+forces `log N((A)) ≥ r log p`, and the balanced generator has Archimedean size
+`(1/d)·log N((A)) + O(1)`, so `e ≤ δ` becomes `e ≤ [K:ℚ]·δ`. It would only pay over a tower of
+growing degree.
+
+`Comparison/Saturation.lean:27 Saturation` — **[V]**:
+`n·(τ·Δ·log q − C/R) ≤ J.readCost V (fun e i => Q.res (o i e)) (F.scale τ)` — multiplicity `n`
+linear on the gain side, a single read in the product group on the cost side.
+
+### 3.6 `Reflection/Mirror` — tried, insufficient
+
+M280 added `mirror_reveal_center_le` to `openai/math` (build 9144 jobs, audits clean). It gives
+`Cₙ ≤ √2·n·log q` with no `MirrorData` hypothesis, so the two-sided package is
+`n log q (I∞ − 5/T) ≤ Cₙ ≤ √2 n log q`. Both sides scale as `n log q`, so if `n log q = o(N)` the
+lower bound cannot certify an `εN` gain, and if `n log q ≥ εN` the upper bound is not `o(N)`.
+**Closed as insufficient.** (The numeral `I∞ = (√2−1)/2` in M280.1 is not kernel-checked; the `√2`
+is — `Plane` is `WithLp 2` and `width_pair : width {a,b} = dist a b`.)
+
+---
+
+## 4. Structural finding: `a = b` is degenerate
+
+For `n` and `j`, with `a = b`:
+
+```text
+splitPower n j a a i  =  Σ_{s ∈ powersetCard j univ} ∏_{k∉s} a(i k) · ∏_{k∈s} a(i k)
+                      =  C(n, j) · ∏_k a(i k)
+```
+
+so `splitDot f j a a = C(n,j)·splitDot f 0 a a`, every derivative is proportional to the value, and
+`PairVanishes f θ a a` collapses to `F(a) = 0`. Equivalently `F(a + t a) = (1+t)^n F(a)` — no
+vanishing at `t = 0` unless `F(a) = 0`.
+
+**The framework's multiplicity of vanishing lives in the direction `b − a`.** A single-leg encoding
+(`n = 3`, `I = M ⊕ N ⊕ P`, all coordinates from the weight function `a`) therefore has **no
+multiplicity room at all**, and cannot use `Tensor/Dual`. The Type-II sum must be presented as a
+genuinely bilinear form with `a ≠ b`.
+
+---
+
+## 5. The step-4 theorem, candidate form
+
+answer.md step 4 asks for "a geometric lower bound that retains the signed bilinear information";
+§5 asks "whether the geometry can detect cancellation between arithmetic weights attached to a
+shared multiplicative index while keeping the additive target `N` fixed". The candidate statement
+is a **nonvanishing theorem for an algebraic-integer auxiliary object, whose geometric lower bound
+is coupled to the signed Type-II sum** — and the library already proves the general form of it
+(§3.1, `Multiplicity.assemblyStep`).
+
+```lean
+/-- Step-4 theorem, candidate form. -/
+structure GoldbachBilinearATG (N : ℕ) where
+  n : ℕ                              -- multiplicity (degree of the auxiliary form)
+  I : Type                           -- characters mod N, plus a unit
+  f : (Fin n → I) → ℤ                -- the auxiliary algebraic-integer object
+  a b : I → ℂ                        -- the two legs of the bilinear form
+  Y : I → ℤ                          -- the target point
+  D F H P θ θ' w g d : ℝ
+  hD : (Fintype.card I : ℝ) ≤ exp D            -- format complexity
+  hf : ∀ i, |(f i : ℝ)| ≤ exp (F * n)          -- coefficient height
+  ha : ∀ i, ‖a i‖ ≤ exp H
+  hb : ∀ i, ‖b i‖ ≤ exp H
+  -- (1) nonvanishing on the target
+  hne  : splitDot f 0 Y Y ≠ 0
+  -- (2) cheap-locus vanishing: order θ·n on every configuration of price ≤ w − g
+  hvan : ∀ a' b', price a' ≤ w - g → price b' ≤ w + d → PairVanishes f θ a' b'
+  -- (3) bridge: the signed Type-II sum is the first derivative against the legs
+  hbridge : splitDot f 1 a b = 2 * (n.choose 2) * φ N * rawTypeII N
+  -- (4) multiplicity excess at the Goldbach pair
+  hgain : c * (D + F + 4) + H - (log N + 2 * log n) / n ≤ (θ' - θ) * P
+```
+
+Then `norm_splitDot_step` at `j = 1` gives `|rawTypeII N| = o(N)`.
+
+**The bridge (3)** uses the character expansion `T_II(N) = (1/φ(N)) Σ_χ χ(−1) D_χ conj(P_χ) + O_ε(N^ε)`
+with `I = Chars ⊕ {1}`, `a(1) = 1`, `b(1) = 0`, and `f` supported on `n`-tuples with exactly two
+equal character coordinates. Then `splitPower n 1 a b i = 2·a(χ)·b(χ)` on that support, so the
+multiplicity enters as `C(n,2)` and amortizes the fixed costs. `F = 0` because `f` is `0/±1`.
+
+| obligation | status |
+|---|---|
+| (1) nonvanishing | **discharged** — `Multiplicity.assemblyStep` |
+| (2) cheap-locus vanishing | **discharged** — same theorem |
+| (3) bridge | Goldbach-specific, not formalized |
+| (4) multiplicity excess | Goldbach-specific, and this is the real theorem |
+
+**Circularity risk.** Obligation (4) says "the Goldbach pair has price `≤ w − g`". In the library,
+price is the `TP` functional — a width × log-cardinality budget — so (4) is the budget problem
+restated as a price inequality. What changes relative to M274/M278 is that it is a **ratio**
+statement (`h/g`), not an absolute degree: `Multiplicity.lift`'s coefficient height is
+`10^6·B·(h/g)·n`, so the overhead-to-gap ratio is what matters, not an absolute `N^{4/5}`. That is
+why this formulation avoids the M281 overshoot — but it does not make (4) easier, only better posed.
+
+**Constants caveat.** `10^6`, `400√θ`, and the `2dθ + 400√θ ≤ g/2` rate are tuned for the library's
+separation/transcendence conclusion, not for a magnitude bound. Re-deriving them for an `o(N)`
+estimate would be part of the work, and it is not obvious that the `θ·P ≳ 2 log N` requirement
+survives.
+
+---
+
+## 6. No-gos and assumed interfaces
+
+- **No bridge statement exists anywhere** in the surveyed trees. `TensorRate/Basic.lean:30 IsPoint`
+  requires additivity **for readable `t`** (locally disjoint, non-cancelling), and
+  `Spectrum.lean:80 point_iff` characterises the class as monotone semiring homs composed with
+  `tensorClass`. A signed contraction is not in that class.
+- **No flux lemma, no `log(rank)` height functional, no `o(N)` budget.** Every spec in
+  `Transcendence/Tensor` assumes the fixed constant `Width L.supp 100`; the framework is per-copy
+  asymptotic in `n`.
+- **`Tropical/` is upper-bound only** (`Tropical/Laws.lean:222,239,275,305,482`) — independently
+  confirming M263's `tropical_signed_height_gain_fails`.
+- **Impossibility results** (useful as no-gos for naive couplings): `Tensor/Robust/Spec.lean:55
+  RobustPrice` (a price gap `g` against an overhead `h` must satisfy `u·h < v·g`) and
+  `Tensor/Robust/BlockSpec.lean:57 BlockObstruction`. `RobustPrice` is the closest analogue of the
+  ATG paper's `modular:thm:diagonals`, but qualitative (`∀ᶠ n`, no `−o(m)`) and a non-existence.
+- **A clean negative on budgets**: `TensorRate/Copy/Divisibility.lean:230 least_ramp` — **[S]** a
+  `2^n × 2^n` identity-like array requires denominator exponent `n²(2^n − 1)`, precision cost per
+  unit `→ 1`.
+- **Assumed, no instance anywhere** (repo-wide grep): `Copy.Barrier`/`Sharp`
+  (`Copy/Bounds.lean:317,338`), `Copy.Coordinate` (`:392`), `Copy.VolumeBound`, `ModularLaws`
+  (`Modular.lean:39`), `CopyLaw`, `DilationLaw`, `Spectral`, `RankLine`, `FrobCover`.
+- **Magnitude bounds that do exist carry obstructed budgets**: `log(card I)`
+  (`Robust/Table.lean:155 trim`), `n·(log n + h)` (`MatrixApprox/Det.lean:21 norm_det_le`),
+  `R^d·remezCost d` (`Shared/Grid/Remez.lean:238 linear_le`).
+- `Activation/Arch/Word.lean:44 arch_words` and `:25 arch_le_of_sum_le_exp` are exactly the two
+  obstructed magnitude bounds (same-entry Archimedean, and L1).
+
+---
+
+## 7. Next steps
+
+1. **Formalize the bridge (§5, obligation 3).** `I = Chars ⊕ {1}`, `a(1) = 1`, `b(1) = 0`, `f`
+   supported on `n`-tuples with exactly two equal character coordinates, and prove
+   `splitDot f 1 a b = 2·C(n,2)·φ(N)·rawTypeII N`. This is a pure encoding lemma and is the
+   cheapest item on the list.
+2. **State `GoldbachBilinearATG` in the port** as a `Prop`/structure, so that the four obligations
+   are individually visible and the two discharged ones can be cited.
+3. **Reformulate `signed_height_gain` at logarithmic scale.** As stated it demands `ε·N ≤ height`,
+   which no framework height can satisfy (`H = log rank ≤ log(N+1)`); `norm_splitDot_step` is stated
+   as `log‖κ‖ ≤ (complexity + entry size − gain)·n`.
+4. **Investigate obligation (4) as a price inequality**, not a degree inequality — the
+   overhead-to-gap ratio `h/g` is the quantity that matters.
+5. **Do not re-derive the tropical or L1 cases** (M263, M259.3, `Tropical/`, `arch_le_of_sum_le_exp`).
+
+---
+
+## 8. Caveats
+
+- Nothing here was compiled against the port's pinned toolchain; `openai/math` is v4.34.1.
+- **[S]** items are directory-survey results. Read the declaration before relying on it.
+- `norm_splitDot_step` bounds a *polynomial-coefficient* contraction (`splitPower n j a b i` is a
+  product of `j` of the `n` coordinates). Whether the Goldbach witness can be presented in that
+  shape is the first thing to check, and it is not checked here.
+- The `Multiplicity` / `LaurentMultiplicity` / `NoisyProbe` chain is discharged via explicit
+  `assemblyStep` theorems applied by hand, not `instance`s.
+- No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA2 — `Multiplicity.assemblyStep` and the character-atom bottleneck
+
+**Milestone type:** source audit and paper-level arithmetic encoding. No new Lean declaration in the
+port, and no Type-II estimate is claimed. This milestone qualifies MA1 §5: the generic assembler is
+proved, but its output is not yet a Goldbach probe with the prescribed bridge support.
+
+## 1. Exact scope of the assembler
+
+`OAI/NumberTheory/Transcendence/Tensor/Dual/Multiplicity.lean:523,533` proves
+
+```lean
+LaurentMultiplicity.assemblyStep [Arith.TransferLaws] [RobustPrice] : LaurentMultiplicity
+Multiplicity.assemblyStep        [Arith.TransferLaws] [RobustPrice] : Multiplicity
+```
+
+Both declarations were checked in the native OpenAI environment and have exactly the axioms
+`[propext, Classical.choice, Quot.sound]`. The input classes also have assembled versions:
+`Arith.TransferLaws.assembled` and `RobustPrice.assembled` are combined in
+`Transcendence/PadicLogarithms/Theorems.lean:158-167` to produce
+`LaurentMultiplicity.assembled`.
+
+For a prescribed wire/triple-generated target `Y`, layout, lift, and numerical parameters, the
+assembler eventually produces an integral functional `f` satisfying:
+
+```text
+|f i| ≤ 2^(10^6·B·(h/g)·n),
+splitDot f 0 Y Y ≠ 0,
+PairVanishes f θ a b
+```
+
+for every pair satisfying the corresponding algebraic-integer `Atom` house and price conditions.
+The numerical hypotheses include
+
+```text
+0 < g ≤ d ≤ h,   1 ≤ d,
+2dθ + 400√θ ≤ g/2,
+```
+
+together with the `IsTarget`, width, format-cardinality, and entropy hypotheses in `Dual/Spec.lean`.
+
+Thus this is the right assembler for the **probe-existence and local-vanishing mechanism**. It is
+not by itself the Goldbach-specific geometric lower bound: its nonvanishing assertion concerns the
+prescribed target `Y`, not `Dχ`, `Pχ`, or `rawTypeII N`.
+
+The matched continuation is `Dual/SplitPowerLocal.lean:145 PairVanishes.far`. Its decisive budget is
+
+```text
+D + F + 4 + H < θ·P,
+```
+
+where `D` is format complexity, `F` is probe coefficient height, `H` is entry size, and `P` is the
+proximity/amplification scale. A Goldbach application must therefore control all of these, not
+merely construct algebraic-integer coordinates.
+
+## 2. Literal `(Dχ, conj Pχ)` is not an algebraic-integer atom
+
+`Atom.integral` requires every coordinate to lie in `qbar` and be integral over `ℤ`. The literal
+character sums contain `Λ(r)=log p`; for a prime `p`, `log p` is transcendental. Consequently the
+termwise weighted coordinates are not algebraic-integer coordinates. Although an aggregate could
+accidentally cancel to an algebraic number, there is no general uniform proof that the aggregated
+`Dχ` and `Pχ` satisfy `Atom.integral`.
+
+This is a representation problem, not a reason to reject the assembler.
+
+## 3. Exact prime-power algebraic-integer repair
+
+For integers `r,s`, separate the logarithmic weights from the character values:
+
+```text
+Aχ(r) = Σ_{m,n>U, mn<X, n=r} a_m·χ(mr),
+Bχ(s) = if X<s<N then χ(s) else 0.
+```
+
+Since `a_m ∈ ℤ` and character values are zero or roots of unity, every `Aχ(r)`, `Bχ(s)`, and
+complex conjugate `conj Bχ(s)` is an algebraic integer. The original sums are recovered exactly:
+
+```latex
+D_\chi=\sum_r\Lambda(r)A_\chi(r),\qquad
+P_\chi=\sum_s\Lambda(s)B_\chi(s),
+```
+
+and
+
+```latex
+D_\chi\overline{P_\chi}
+=\sum_{r,s}\Lambda(r)\Lambda(s)\,
+  A_\chi(r)\overline{B_\chi(s)}.
+```
+
+This exact decomposition includes prime powers and does not require a separate Abel-summation
+approximation. The nonnegative logarithmic weights remain outside the algebraic atom. If a linear
+observation vanishes componentwise, its weighted sum also vanishes.
+
+However, `splitDot` is generally multilinear, not linear in the whole atom. Therefore this formula
+does not by itself permit the logarithmic weights to be inserted into a generic probe conclusion; a
+compatible polarization or contraction is still required.
+
+## 4. House bounds and TP-cheapness are different problems
+
+For the unweighted components, roots of unity retain modulus one under every embedding
+`σ : qbar →+* ℂ`. Crude summation bounds therefore give plausible polynomial-in-`N` houses, or
+`B=O(log N)` after normalization. Splitting `a_m` further into signed divisor terms can reduce the
+individual character factors to house at most one, at the cost of a larger format.
+
+The remaining `Atom` condition is substantially harder:
+
+```text
+TP at w-g for the base atom,
+TP at w+d for the direction,
+for every embedding σ (and every nonzero Laurent evaluation parameter when lifted).
+```
+
+`TP` is an asymptotic exact tensor-supply condition (`ShortSupply` of tensor powers), not a norm or
+magnitude estimate. Neither a house bound nor GRH's estimate for `|Pχ|` implies it. A proof at the
+canonical complex embedding also does not cover arbitrary conjugate character tensors.
+
+Thus the natural first arithmetic target is an **integral prime-power character atom with uniform
+all-conjugates house and TP bounds**. Its construction remains open.
+
+## 5. `PairVanishes` is not automatically the shared-character correlation
+
+For an atom pair `(a,b)`, consider
+
+```text
+Q(t) = Σ_w f(w)·∏_{k=1}^r (a(w_k)+t·b(w_k)).
+```
+
+`PairVanishes f θ a b` says that the Taylor coefficients of orders `j≤θr` vanish. The degree-one
+coefficient is
+
+```text
+Σ_w f(w)·Σ_{s=1}^r b(w_s)·∏_{k≠s} a(w_k).
+```
+
+By contrast, Goldbach needs essentially
+
+```text
+Σ_χ χ(-1)·Dχ·conj(Pχ),
+```
+
+with one shared character index. The generic degree-one coefficient contains independent word
+indices and `r-1` factors of `a`; degree zero contains no `Pχ`, and higher degrees contain higher
+powers. No direct identification with the Type-II correlation follows.
+
+In particular, MA1 §5's proposed bridge support—tuples with exactly two equal character
+coordinates—cannot simply be imposed on the output of `Multiplicity.assemblyStep`. The assembler
+produces some functional nonzero on `Y`; it does not guarantee that this functional has that
+prescribed support. Accordingly, MA1's “discharged” labels for nonvanishing and cheap-locus
+vanishing are **generic assembler statements**, not independently discharged Goldbach obligations.
+The Goldbach application needs either:
+
+* a proof that the assembler's actual probe is compatible with the bridge; or
+* a specialized assembly theorem allowing the required probe/target format.
+
+The `j=0` target nonvanishing alone is not the signed bilinear bridge.
+
+## 6. Additional obligations before the assembler can close step 4
+
+Even after house and TP-cheapness, the following remain:
+
+1. **Probe–correlation bridge.** Align a mixed-degree `splitDot f j a b` with the signed Type-II
+   character sum, including the shared index and `χ(-1)` factor.
+2. **Target representation and proximity.** Supply the wire/triple-generated `IsTarget` format and,
+   for `PairVanishes.far`, the required closeness to its integral target.
+3. **Global size budget.** Absorb the probe height `2^(10^6·B·(h/g)·n)` and prove
+   `D+F+4+H<θP` (or the appropriate `θ',θ` variant in `norm_splitDot_step`).
+4. **Uniformity in `N`.** The assembler is eventual in the tensor-copy parameter for each fixed
+   setup. Goldbach varies the character alphabet, houses, modulus, and target with `N`; the eventual
+   threshold and all price estimates must be controlled accordingly.
+5. **Principal character.** Treat its main-term contribution separately; the nonprincipal GRH bound
+   does not apply to it.
+6. **Exact-zero versus quantitative smallness.** `PairVanishes` gives exact local vanishing at
+   `t=0`, not directly an `o(N)` bound at `t=1`. It must be used through a legitimate separation,
+   product-formula, or contradiction argument.
+
+The original full-rank/incidence-encoding obstruction also remains: `assemblyStep` does not make
+the Goldbach tensor cheap.
+
+## 7. Assessment and next concrete targets
+
+The proposed reading is viable as a **research program**, and it avoids M281's fixed-degree
+power-saving equivalence because it uses the split-power probe machinery rather than
+`BombieriTypeIIGain`. The bottleneck is not algebraic integrality alone; the exact prime-power
+decomposition above addresses that part.
+
+The next three concrete targets are, in order:
+
+1. define the finite integral prime-power character format and prove its house bounds;
+2. prove uniform all-conjugates TP-cheapness and target proximity;
+3. construct a compatible target/probe polarization carrying the signed shared-character
+   correlation, then verify the numerical and uniformity budgets.
+
+Until targets 2 and 3 are met, `Multiplicity.assemblyStep` supplies the local mechanism but does
+not close `answer.md` step 4. No production module, trusted import list, or platform catalogue was
+changed.
+
+---
+
+# MA3 — independent review: concrete rank, perturbation, and summation obstructions
+
+**Milestone type:** external paper review followed by two independent mathematical audits. No new
+Lean declaration in the port, and no Type-II estimate is claimed. The source review is
+`ATG-review.md`; the question supplied to it is `ATG.question.md`.
+
+The review gives genuine progress by supplying explicit constructions and tests for the current
+block. It does not produce a compatible Goldbach atom/probe or a uniform upper bound. Two auditors
+independently checked the character factorization, Propositions 1, 4, and 5, and Section 3. They
+reported no substantive mathematical error, subject to the scope qualifications below. Proposition
+3 should additionally list `0≤P`, matching `norm_splitDot_step`; this omission does not affect its
+algebra.
+
+## 1. The exact incidence matrix behind the character pairing
+
+Let `Φ=φ(N)` and let `K` be the diagonal sign matrix `diag(χ(-1))`.  For prime powers, define the
+unweighted character components `x_q` and `y_p` exactly as in `ATG-review.md` §1. Then
+
+```text
+M_qp = Φ⁻¹·x_qᵀKy_p
+     = Σ_{ν,β≥1, q^ν>U, m>U,
+          m q^ν + p^β = N, X<p^β<N, (p,N)=1} a_m.
+```
+
+The sign matrix is essential: character orthogonality selects `m q^ν+p^β=N`. The half-intervals force
+the only possible positive multiple of `N` to be `N` itself, and nonunit terms vanish from the
+character vectors. The entries are integers, even though the factorization has cyclotomic entries.
+
+For the unit-restricted Type-II sum,
+
+```text
+T^×(N) = Σ_{q,p} M_qp·(log q)·(log p)
+```
+
+exactly. The nonunit reflected terms have nonzero Λ only at powers of primes dividing `N`; their
+total cost is `Oε(N^ε)`. The even and odd projections of the unsigned character sum are respectively
+`+ΦT^×/2` and `-ΦT^×/2`, while the unreflected sum vanishes by the disjoint half-intervals.
+
+**Audit:** all range, parity, orthogonality, prime-power-weight, and nonunit-error checks passed.
+
+## 2. Proposition 1: a large negative-identity incidence submatrix
+
+For arbitrarily large even `N`, the matrix `M` contains `-I_L` with
+
+```text
+L ≫ N^(4/5)/(log N)².
+```
+
+The rows can be chosen with primes `q>√N`, and the columns with primes `p>X`.
+
+The construction takes triples of primes in disjoint ranges
+
+```text
+r≍Y,   q≍Y^4,   p≍10Y^5,   N=rq+p.
+```
+
+Then `N` is even, `N≍Y^5`, `U<r`, `q>√N`, and `p>X`. Prime-number-theorem counting and averaging over
+`N` give `≫Y^4/(log Y)²` distinct usable rows. After choosing one triple per row, unique
+factorization makes the reflected primes distinct and makes every off-diagonal entry zero. On the
+diagonal the only factorization is `N-p=rq`, and `a_r=μ(r)=-1`.
+
+The explicit check at `N=112` uses rows `(11,13,17)` and columns `(79,73,61)`, with complements
+`3·11`, `3·13`, and `3·17`, respectively; it gives exactly `-I₃`.
+
+### Consequence for corrections
+
+A common decoded correction of rank `<L` cannot reproduce this matrix. More precisely, every matrix
+`R` of rank at most `h<L` satisfies
+
+```text
+‖(-I_L)-R‖_F² ≥ L-h.
+```
+
+This is a mandatory test for any proposed common split-component correction. It concerns
+approximation of the matrix itself, not the error of one weighted scalar contraction. It does not
+rule out pair-dependent, high-rank, nonlinear, or approximate constructions.
+
+## 3. Lemma 2: the full perturbation family becomes a divisibility test
+
+For `h_j(u)=J_j(a+u e,b)`, the full line-vanishing hypothesis
+
+```text
+J_i(a-e,b+t e)=0     for i≤R and every scalar t
+```
+
+is equivalent, in characteristic zero, to
+
+```text
+(1+u)^(R+1-j) divides h_j(u)       for every j≤R.
+```
+
+It suffices to know the vanishing at `R+1` distinct values of `t`. Expanding
+`F(a-e+zb+w e)=Σ d_ik z^i w^k` and setting `w=zt` gives `d_ik=0` for `i+k≤R`; substituting `w=1+u`
+proves the divisibility. The converse follows by expansion around `u=-1`.
+
+Consequences:
+
+* if `deg h_j≤R-j`, then `J_j(a,b)=0`;
+* a nonzero affine `h₁` cannot survive when `R≥2`;
+* at `R=1`, the only possible nonzero affine form is proportional to `1+u`;
+* if `h_j(u)=C(A+uB)^ℓ` with `A≠0`, then necessarily `R+1-j≤ℓ`.
+
+This is a reusable necessary-and-sufficient test for the exact `hvan` hypothesis omitted from early
+short summaries. It applies without any matrix structure.
+
+The rank-one terminology still requires care: an abstract one-parameter direction `e` need not
+decode to a rank-one matrix. Proposition 1 applies only after proving the appropriate decoded rank
+bound.
+
+## 4. Proposition 3: no saving from the pure single-extra-coordinate normalization
+
+For a homogeneous form with one distinguished coordinate `w`, a pure shift
+`e=(δ,0,0)`, and a universal readout of `(xᵀKy)^k`, the review computes the exact cost of shrinking
+`δ`. Homogeneity and Lemma 2 force the complementary exponent to be at least the multiplicity
+allowance. The resulting coefficient-height comparison shows that, after taking the `k`th root and
+undoing normalization, the Archimedean estimate supplied by `norm_splitDot_step` alone is at least
+as large as the trivial `e^(2H)` bound.
+
+This rigorously rules out a saving from that specific pure single-coordinate implementation. The
+statement should include `0≤P`; all other important restrictions are already stated: exact
+polynomial identity for all `x,y`, one distinguished coordinate, pure shift, nonzero target pairing,
+and the full vanishing family.
+
+The conclusion is only about the **numerical right-hand side of the existing norm theorem**. It
+does not lower-bound the actual correlation or exclude several interacting coordinates, non-pure
+shifts, nonlinear encodings, approximate vanishing, or a sharper arithmetic estimate.
+
+## 5. Proposition 4: absolute reflected-prime summation is unconditionally too large
+
+For infinitely many even `N`,
+
+```text
+Σ_{X<p<N, p prime} |c_(N-p)|·log p ≫ N.
+```
+
+The proof uses triples `N=rq+p` with
+
+```text
+r between Z^(1/4) and Z^(1/3),
+q between Z/r and 2Z/r,
+p between 3Z and 4Z.
+```
+
+Both `r,q` exceed `U`, and `p>X`. The only contributing ordered factorizations of `rq` are `(r,q)` and
+`(q,r)`, so
+
+```text
+c_rq = -log q-log r = -log(rq).
+```
+
+Prime-number-theorem partial summation gives `≫Z²/(log Z)²` triples. Unique factorization prevents
+double counting after grouping by `(N,p)`, and averaging over `O(Z)` possible even `N` yields the
+claimed `≫N` absolute sum.
+
+Thus perfect evaluation of every fixed-`p` inner sum followed by the triangle inequality over `p`
+cannot prove uniform `o(N)`. This says nothing against cancellation between different `p` before
+taking absolute values.
+
+## 6. Proposition 5: individual GRH character bounds do not determine the correlation
+
+Under Dirichlet GRH, the review constructs **synthetic** real weights `w_j`, supported on units in
+`X<j<N`, with:
+
+* `0≤w_j≤log j`;
+* support size asymptotic to `N/log N`;
+* exact principal mass `Σ_j w_j=P_χ₀`;
+* nonprincipal character estimates `|Σ_j w_jχ(j)|≪√N(log N)²`;
+* but signed correlation `Σ_{k<X} c_k w_(N-k)≤-cN log N` for some absolute `c>0`.
+
+The construction combines smoothed semiprime boxes with a principal-mass correction supported on
+primes. The box masses, GRH smoothed character estimates, support sizes, and correction multiplier
+were independently checked.
+
+Therefore the listed support, nonnegativity, size, sparsity, principal-mass, and individual
+character bounds are insufficient to prove the desired correlation estimate. This does not obstruct
+arguments using the actual prime support, additional character identities, or cross-modulus
+correlations. The weights are deliberately not claimed to be prime-supported.
+
+## 7. External mean-square input: sparse exceptions, not uniform Type II
+
+The review cites Zhou–Zou–Yang–Miao–Yang, *A mean-square estimate for the binary Goldbach problem
+under Dirichlet GRH* (Hexagon 2612.01454v1). Its source reports a Lean 4.36.0 proof of
+
+```text
+Σ_{Z<N≤2Z} |G(N)-N·𝔖(N)|² ≪ε Z^(19/8+ε)
+```
+
+under primitive Dirichlet GRH, with only the three standard logical axioms and GRH as an explicit
+premise. Human mathematical review is still pending, and this external result has not been imported
+into the present development.
+
+Combined with the reviewed GRH/Vaughan reduction, it gives, for every fixed `A>0`,
+
+```text
+#{even N∈(Z,2Z] : |T_II(N)|>N/(log N)^A}
+  ≪_(A,ε) Z^(3/8+ε).
+```
+
+This is a real almost-all/exceptional-set consequence, but individual exceptional integers remain
+uncontrolled. It does not solve the uniform target.
+
+## 8. Logarithmic algebraic independence is not currently available
+
+Section 3.2's aggregate algebraic-entry argument is explicitly conditional on algebraic
+independence of prime logarithms (only suitable quadratic monomials are needed there). The linked
+`openai/math/lean/docs/382.md` is a scope/comparator page, not evidence of a proved theorem in this
+context. Its linked `ComparatorChallenges/ComplexLogarithms.lean` declarations contain `sorry`.
+
+Accordingly, this conditional argument is not an available input. The split-prime matrix/rank
+argument needs no logarithmic-independence hypothesis and is unaffected.
+
+## 9. Effect on the current block
+
+The review supplies three durable design rules:
+
+1. **Write the actual polynomial `h_j(u)` and apply Lemma 2** before trying to prove any price or
+   height estimate.
+2. **State the correction's rank after decoding** and test it against the `-I_L` incidence matrix.
+3. **Track the exact normalization divisor**; a pure extra-coordinate shrink can erase the entire
+   nominal norm-estimate saving.
+
+These are genuine constraints on the joint atom/probe construction. They do not rule out arbitrary
+ATG methods, nonlinear or high-rank encodings, pair-dependent corrections, or sharper arithmetic
+estimates. No compatible cheap atom, signed bridge, or independent uniform budget has yet been
+constructed, so the project remains blocked at the same joint-existence problem, now with sharper
+tests.
+
+No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA4 — a root-degree encoding that makes the atoms algebraic, and the sharp budget
+
+**Milestone type:** paper-level derivation from the MA3 setup and the `Tensor/Dual` statements. No
+new Lean declaration in the port, and no Type-II estimate is claimed. Nothing here has been
+formalized; the caveats in §4 apply.
+
+This milestone advances the block in three ways: it resolves the type-level incompatibility between
+the bridge and the probe theorem, it quantifies the budget obligation sharply, and it closes the
+finite-place route.
+
+## 1. The root-degree encoding
+
+MA3 §4's prime-power repair makes the components `Aχ(r)`, `Bχ(s)` algebraic integers, but the
+logarithmic weights still have to live in `a`, `b`, so it does not resolve the type-level block. A
+different encoding does.
+
+For a root degree `r ≥ 1`, with index type `I = Q ⊕ P ⊕ {1}`, put
+
+```text
+a_r(q) = q^(1/r) − 1   (q ∈ Q)      a_r|_P = 1     a_r|_1 = 1
+b_r(p) = p^(1/r) − 1   (p ∈ P)      b_r|_Q = 0     b_r|_1 = 0
+```
+
+`q^{1/r}` is a root of `x^r − q`, which is Eisenstein at `q`. Hence `q^{1/r}` is an algebraic
+integer of degree `r`, and all its conjugates have modulus `q^{1/r}`. Therefore
+
+```text
+a_r, b_r : I → qbar  are algebraic integers,
+house  B = log₂(N^(1/r) + 1) ≈ (1/r)·log₂ N
+```
+
+so `Atom.integral` (`Dual/Spec.lean:37`) is type-compatible, and the house is small rather than
+large.
+
+With `f` supported on `n`-tuples carrying exactly one `Q` and one `P` coordinate,
+
+```text
+splitPower n 1 a_r b_r i  =  (q^(1/r) − 1)(p^(1/r) − 1)
+splitDot   f 1 a_r b_r    =  Σ_{q,p} f_qp (q^(1/r) − 1)(p^(1/r) − 1)  =:  A_r
+```
+
+and since `r(q^{1/r} − 1) → log q`,
+
+```text
+T^×  =  lim_{r→∞}  r² · A_r
+```
+
+exactly, because the sum is finite for fixed `N`.
+
+So the bridge is `T^× = lim_{r→∞} r² · splitDot f 1 a_r b_r` with `f = M` integer-valued, and the
+transcendence is confined to the limit rather than to the atoms. This is the first encoding found in
+which the probe theorem's `Atom` hypothesis and the bridge are simultaneously satisfiable.
+
+## 2. The sharp form of the budget
+
+Putting the bridge's structural requirements into `norm_splitDot_step`:
+
+- the bridge needs `n ≥ 2`, since `splitPower 1 1 a b i = b(i 0)` makes `a` disappear;
+- `card I ≥ card P ≈ N/(2 log N)`, because `b` must index the reflected primes.
+
+At the Archimedean place (`c = 1`),
+
+```text
+c·D·n  ≥  2·(log N − log log N − log 2)
+```
+
+while `|A_r| ≤ εN/r²` allows only `log N − 2 log r` in the exponent. The gap must be closed by the
+multiplicity gain:
+
+```text
+(θ' − θ)·P·n  ≥  log N + 2 log r − O(log log N)
+```
+
+`Multiplicity.lift` supplies `θ ≤ 1/2`, so with `n = 2`,
+
+```text
+P  ≥  log N + 2 log r − O(log log N)
+```
+
+Since `he : ‖e i‖ ≤ exp(H − P)`, the obligation is:
+
+> the Goldbach pair must lie within relative distance `≲ (log N)^{O(1)}/(N·r²)` of a cheap atom
+> pair, at which the probe vanishes to order `θ'·n`, while at the pair itself it vanishes only to
+> order `θ·n`.
+
+This is the sharpest form of the budget derived so far. It uses only the framework's own bound and
+the bridge's structural requirements, and it is a strong Diophantine approximation statement.
+
+## 3. The finite-place route runs the wrong way
+
+At finite places `ArchCost` gives `c = 0`, so
+
+```text
+‖splitDot f j a b‖_v  ≤  exp((H_v − (θ'−θ)P_v)·n)
+```
+
+with no `D` and no `F`. For `a_r(q) = q^{1/r} − 1`, `q^{1/r}` is a non-unit at `v | q` and a unit
+elsewhere, so `q^{1/r} − 1` is a unit at every finite place: `H_v = 0`. The bound then gives
+`|A_r|_v < 1`, i.e. `A_r` is divisible.
+
+But `A_r` is an algebraic integer, so the product formula gives
+
+```text
+|A_r|_∞  =  ∏_{v finite} |A_r|_v^{−n_v}  ≥  1
+```
+
+Divisibility at a finite place forces a larger Archimedean size. The framework's finite-place
+estimate therefore pushes `|A_r|_∞` up, not down: the product-formula route is the nonvanishing
+direction, which is what the framework was built for, not the magnitude-bound direction. It is
+closed for the present purpose.
+
+The Archimedean place is the only one that bounds `|A_r|` from above, and it carries the `2 log N`
+format cost.
+
+## 4. Status and caveats
+
+| item | status |
+|---|---|
+| bridge `T^× = lim r² · splitDot f 1 a_r b_r` | derived, exact in the limit |
+| `a_r, b_r` algebraic integers, house `(1/r)log N` | derived; resolves the type-level block |
+| format cost `2 log N` against an allowed `log N` | **barrier**; the gain must supply `≥ log N` |
+| the `N^{-1}`-relative approximation to a cheap atom pair | open, now precisely stated |
+| `TP`-cheapness of the `q^{1/r}` atoms in all conjugates | open |
+| finite-place / product-formula route | closed, wrong direction |
+
+Caveats:
+
+- The Eisenstein step and the limit `r²A_r → T^×` are elementary and are stated here with
+  confidence. The budget arithmetic in §2 is where a second check is most useful.
+- Nothing has been checked against the Lean definitions of `splitPower`, `Atom`, or
+  `norm_splitDot_step` beyond what MA2 and MA3 already record.
+- The `2 log N` format cost assumes `card I ≥ card P`. Any encoding with a smaller index type would
+  reduce it, but the bridge requires `b` to index the reflected primes, so `card P` appears to be a
+  floor.
+- The `N^{-1}` approximation obligation is stated as a requirement, not as an obstruction. Nothing
+  in MA3 rules it out.
+
+No production module, trusted import list, or platform catalogue was changed.
