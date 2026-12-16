@@ -842,9 +842,10 @@ No production module, trusted import list, or platform catalogue was changed.
 
 # MA5 — corrected root-degree budget: `n>4`, uniform limit, and finite-place repair
 
-**Milestone type:** paper-level mathematical derivation and correction of MA4. No Lean work was done
-at this stage, and no Type-II estimate is claimed. This milestone supersedes MA4 §2's `n=2`
-specialization and qualifies its “sharp budget” wording.
+**Milestone type:** paper-level mathematical derivation and correction of MA4, with the
+algebraically checkable MA5 corrections now formalized in namespace `B1B1Port.MA5` of
+`research/b1b1-port/ma4_root_degree.lean`. No Type-II estimate is claimed. This milestone
+supersedes MA4 §2's `n=2` specialization and qualifies its “sharp budget” wording.
 
 MA4's exact algebraic bridge survives. Its proposed use of the generic multiplicity assembler does
 not survive unchanged: degree eligibility and the assembler's rate inequality impose stronger
@@ -1116,5 +1117,10 @@ If the polynomial-factor test fails, the direct construction fails before any pr
 holds, cheapness, probe compatibility, and the uniform budget remain open. Nothing here proves
 `T^×(N)=o(N)` or closes `answer.md` step 4.
 
-No Lean work was performed for MA5, and no production module, trusted import list, or platform
-catalogue was changed.
+The algebraically checkable MA5 corrections are formalized in `ma4_root_degree.lean`
+(namespace `B1B1Port.MA5`): the corrected house bound `B ≤ 1 + log₂ N / r`, the
+assembler/eligibility deductions `θ' < 1/4`, `(θ'-θ)n < n/4 - 1`, and `n > 4`, the corrected
+proximity lower bound `P > 4L_N/(n-4)`, the degree bound `deg h₁ ≤ n - 1`, the
+Hasse-vanishing factor test `(1+X)^R ∣ h₁`, the affine `R ≤ 1` exception, and the abstract
+uniform/diagonal-limit implications. The finite-place ultrametric/global-norm correction remains a
+paper-level argument; no production module, trusted import list, or platform catalogue was changed.

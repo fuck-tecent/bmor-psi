@@ -450,3 +450,292 @@ theorem ma4_gain_lower_bound_from_step
 end
 
 end B1B1Port.MA4
+
+namespace B1B1Port.MA5
+
+open Polynomial Filter B1B1Port.MA4
+open scoped Topology BigOperators
+
+noncomputable section
+
+/-! ## House normalization correction — MA5 §1 -/
+
+/-- Uniform bits house bound: `B ≤ 1 + (log₂ N)/r` for `1 ≤ q ≤ N`. -/
+lemma rootHouse_le_one_add_log_div {N q r : ℕ} (hN : 1 ≤ N) (hqN : q ≤ N)
+    (hr : 0 < r) :
+    rootHouse q r ≤ 1 + Real.log (N : ℝ) / ((r : ℝ) * Real.log 2) := by
+  let x : ℝ := (q : ℝ) ^ (1 / (r : ℝ))
+  let y : ℝ := (N : ℝ) ^ (1 / (r : ℝ))
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  have hx_nonneg : 0 ≤ x := Real.rpow_nonneg (Nat.cast_nonneg q) _
+  have hy_pos : 0 < y := Real.rpow_pos_of_pos hNpos _
+  have hxy : x ≤ y :=
+    Real.rpow_le_rpow (Nat.cast_nonneg q) (by exact_mod_cast hqN) (by positivity)
+  have hlog2pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have h1_le_y : 1 ≤ y := Real.one_le_rpow (by exact_mod_cast hN) (by positivity)
+  have hsum_le : x + 1 ≤ 2 * y := by linarith
+  have hx1_pos : 0 < x + 1 := by linarith
+  have hlog_le : Real.log (x + 1) ≤ Real.log (2 * y) :=
+    Real.log_le_log hx1_pos hsum_le
+  have hlog_rhs : Real.log (2 * y) =
+      Real.log 2 + (1 / (r : ℝ)) * Real.log (N : ℝ) := by
+    rw [Real.log_mul (by norm_num) (ne_of_gt hy_pos)]
+    rw [show y = (N : ℝ) ^ (1 / (r : ℝ)) from rfl]
+    rw [Real.log_rpow hNpos]
+  have hlog_le' : Real.log (x + 1) ≤
+      Real.log 2 + (1 / (r : ℝ)) * Real.log (N : ℝ) := hlog_le.trans_eq hlog_rhs
+  unfold rootHouse
+  calc
+    Real.log ((q : ℝ) ^ (1 / (r : ℝ)) + 1) / Real.log 2
+        ≤ (Real.log 2 + (1 / (r : ℝ)) * Real.log (N : ℝ)) / Real.log 2 := by
+          exact div_le_div_of_nonneg_right hlog_le' hlog2pos.le
+    _ = 1 + Real.log (N : ℝ) / ((r : ℝ) * Real.log 2) := by
+          field_simp [hlog2pos.ne']
+
+/-! ## Degree eligibility and assembler constraints — MA5 §2 -/
+
+/-- The assembler rate inequality forces `θ' < 1/4`. -/
+lemma assembler_theta'_lt_quarter {d g θ' : ℝ}
+    (hd : 1 ≤ d) (hgd : g ≤ d) (hθ' : 0 < θ')
+    (hrate : 2 * d * θ' + 400 * Real.sqrt θ' ≤ g / 2) :
+    θ' < 1 / 4 := by
+  have hsqrt : 0 < Real.sqrt θ' := Real.sqrt_pos.mpr hθ'
+  have hdpos : 0 < d := by linarith
+  have hstrict : 2 * d * θ' < d / 2 := by linarith
+  have : 2 * θ' < 1 / 2 := by
+    -- divide by d > 0
+    nlinarith [mul_lt_mul_of_pos_left hstrict (inv_pos.mpr hdpos)]
+  linarith
+
+/-- Degree-one eligibility (`1 ≤ θ n`) and the higher-order bound
+(`θ' < 1/4`) cap the available gain gap. -/
+lemma theta_gap_lt {n θ θ' : ℝ} (hn : 0 < n) (hdeg : 1 ≤ θ * n)
+    (hθ' : θ' < 1 / 4) :
+    (θ' - θ) * n < n / 4 - 1 := by
+  have hθ'n : θ' * n < n / 4 := by
+    have := mul_lt_mul_of_pos_right hθ' hn
+    linarith
+  nlinarith
+
+/-- Positive gain under degree-one eligibility and `θ' < 1/4` forces `n > 4`. -/
+lemma n_gt_four_of_positive_gain {n θ θ' : ℝ} (hn : 0 < n)
+    (hdeg : 1 ≤ θ * n) (hθ' : θ' < 1 / 4) (hgap : θ < θ') :
+    4 < n := by
+  by_contra h
+  have hnle : n ≤ 4 := le_of_not_gt h
+  have hlt := theta_gap_lt (θ := θ) (θ' := θ') hn hdeg hθ'
+  have hcoefpos : 0 < (θ' - θ) * n :=
+    mul_pos (sub_pos.mpr hgap) hn
+  have hle : n / 4 - 1 ≤ 0 := by linarith
+  linarith
+
+/-! ## Corrected necessary proximity budget — MA5 §3 -/
+
+/-- Under degree eligibility and the assembler bound, the gain condition forces
+`P > 4 L_N / (n - 4)` for `n > 4`. -/
+lemma corrected_proximity_budget {L_N θ θ' P n : ℝ}
+    (hL : 0 < L_N) (hn : 4 < n) (hdeg : 1 ≤ θ * n)
+    (hθ' : θ' < 1 / 4) (hgap : θ < θ')
+    (hgain : L_N ≤ (θ' - θ) * P * n) :
+    4 * L_N / (n - 4) < P := by
+  have hnpos : 0 < n := by linarith
+  have hcoefpos : 0 < θ' - θ := sub_pos.mpr hgap
+  have hcoefnpos : 0 < (θ' - θ) * n := mul_pos hcoefpos hnpos
+  have hPpos : 0 < P := by
+    by_contra hP
+    have hPle : P ≤ 0 := le_of_not_gt hP
+    have : (θ' - θ) * P * n ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hcoefpos.le hPle) hnpos.le
+    linarith
+  have hgap_lt := theta_gap_lt (θ := θ) (θ' := θ') hnpos hdeg hθ'
+  have hprod_lt : (θ' - θ) * P * n < (n / 4 - 1) * P := by
+    have := mul_lt_mul_of_pos_right hgap_lt hPpos
+    nlinarith
+  have hL_lt : L_N < (n / 4 - 1) * P := hgain.trans_lt hprod_lt
+  have hden : 0 < n - 4 := by linarith
+  rw [div_lt_iff₀ hden]
+  nlinarith
+
+/-! ## Polynomial-factor test for the general split-power readout — MA5 §4 -/
+
+/-- `h₁(u) = splitDot f 1 (a + u e) b` as a polynomial in `u`. -/
+def h1Poly {I S : Type} [Fintype I] [CommRing S] {n : ℕ}
+    (f : (Fin n → I) → ℤ) (a e b : I → S) : S[X] :=
+  splitDot (R := S[X]) f 1
+    (fun i => C (a i) + X * C (e i))
+    (fun i => C (b i))
+
+private lemma natDegree_sum_le_of_forall {ι S : Type} [Semiring S]
+    (s : Finset ι) (g : ι → S[X]) {B : ℕ}
+    (h : ∀ i ∈ s, (g i).natDegree ≤ B) :
+    (∑ i ∈ s, g i).natDegree ≤ B := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert x s hx ih =>
+      rw [Finset.sum_insert hx]
+      exact (natDegree_add_le _ _).trans
+        (max_le (h x (Finset.mem_insert_self x s))
+          (ih fun i hi => h i (Finset.mem_insert_of_mem hi)))
+
+lemma linear_poly_natDegree_le_one {S : Type} [Semiring S] [Nontrivial S] (c e : S) :
+    (C c + X * C e : S[X]).natDegree ≤ 1 := by
+  have hC : (C c : S[X]).natDegree ≤ 1 := by rw [natDegree_C]; omega
+  have hmul : (X * C e : S[X]).natDegree ≤ 1 := by
+    calc
+      (X * C e : S[X]).natDegree ≤ X.natDegree + (C e).natDegree := natDegree_mul_le
+      _ = 1 := by simp [natDegree_X, natDegree_C]
+  exact (natDegree_add_le _ _).trans (max_le hC hmul)
+
+/-- The general split-power readout `h₁` has degree at most `n - 1` in `u`. -/
+lemma h1Poly_natDegree_le {I S : Type} [Fintype I] [CommRing S] [Nontrivial S]
+    {n : ℕ} (f : (Fin n → I) → ℤ) (a e b : I → S) :
+    (h1Poly f a e b).natDegree ≤ n - 1 := by
+  classical
+  unfold h1Poly splitDot
+  apply natDegree_sum_le_of_forall
+  intro i _
+  have hsingle : ((f i : S[X]) * splitPower n 1
+      (fun i => C (a i) + X * C (e i)) (fun i => C (b i)) i).natDegree ≤ n - 1 := by
+    rw [splitPower_sum]
+    have hsp : (∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard 1,
+        (∏ k ∈ s, C (b (i k))) *
+          ∏ k ∈ (Finset.univ : Finset (Fin n)) \ s,
+            (C (a (i k)) + X * C (e (i k)))).natDegree ≤ n - 1 := by
+      apply natDegree_sum_le_of_forall
+      intro s hs
+      have hs_card : s.card = 1 := (Finset.mem_powersetCard.mp hs).2
+      let p : S[X] := ∏ k ∈ s, C (b (i k))
+      let q : S[X] :=
+        ∏ k ∈ (Finset.univ : Finset (Fin n)) \ s,
+          (C (a (i k)) + X * C (e (i k)))
+      change (p * q).natDegree ≤ n - 1
+      have hp : p.natDegree ≤ 0 := by
+        calc
+          p.natDegree ≤ ∑ k ∈ s, (C (b (i k)) : S[X]).natDegree := natDegree_prod_le _ _
+          _ = 0 := by simp [natDegree_C]
+      have hq : q.natDegree ≤ n - 1 := by
+        calc
+          q.natDegree ≤ ∑ k ∈ (Finset.univ : Finset (Fin n)) \ s,
+              (C (a (i k)) + X * C (e (i k))).natDegree := natDegree_prod_le _ _
+          _ ≤ ∑ _k ∈ (Finset.univ : Finset (Fin n)) \ s, (1 : ℕ) := by
+              apply Finset.sum_le_sum
+              intro k hk
+              exact linear_poly_natDegree_le_one (a (i k)) (e (i k))
+          _ = ((Finset.univ : Finset (Fin n)) \ s).card := by simp
+          _ = n - 1 := by
+              rw [Finset.card_sdiff_of_subset (Finset.subset_univ s),
+                Finset.card_univ, Fintype.card_fin, hs_card]
+      calc
+        (p * q).natDegree ≤ p.natDegree + q.natDegree := natDegree_mul_le
+        _ ≤ 0 + (n - 1) := Nat.add_le_add hp hq
+        _ = n - 1 := by omega
+    calc
+      ((f i : S[X]) * (∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard 1,
+        (∏ k ∈ s, C (b (i k))) *
+          ∏ k ∈ (Finset.univ : Finset (Fin n)) \ s,
+            (C (a (i k)) + X * C (e (i k))))).natDegree
+          ≤ (f i : S[X]).natDegree +
+              (∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard 1,
+                (∏ k ∈ s, C (b (i k))) *
+                  ∏ k ∈ (Finset.univ : Finset (Fin n)) \ s,
+                    (C (a (i k)) + X * C (e (i k)))).natDegree := natDegree_mul_le
+      _ ≤ 0 + (n - 1) := by
+          have hfdeg : (f i : S[X]).natDegree = 0 := natDegree_intCast (f i)
+          rw [hfdeg]
+          exact Nat.add_le_add_left hsp 0
+      _ = n - 1 := by omega
+  exact hsingle
+
+/-- Vanishing of the first `R` Hasse derivatives at `-1` is equivalent to
+divisibility of `h₁` by `(1 + X)^R`. -/
+lemma X_add_one_pow_dvd_of_hasseDeriv_eval_neg_one
+    {S : Type} [CommRing S] (h : S[X]) (R : ℕ)
+    (hvan : ∀ k < R, (hasseDeriv k h).eval (-1) = 0) :
+    (X + 1) ^ R ∣ h := by
+  have hiff := Polynomial.X_sub_C_pow_dvd_iff (p := h) (t := (-1 : S)) (n := R)
+  have hsub : X - C (-1 : S) = X + 1 := by
+    rw [map_neg, map_one]
+    ring
+  rw [hsub] at hiff
+  rw [hiff, Polynomial.X_pow_dvd_iff]
+  intro d hd
+  have ht := Polynomial.taylor_coeff (-1 : S) h d
+  rw [Polynomial.taylor_apply] at ht
+  rw [ht]
+  exact hvan d hd
+
+/-- Affine exception: a nonzero polynomial of degree at most one divisible by
+`(1 + X)^R` forces `R ≤ 1`. -/
+lemma affine_factor_dvd_degree_le_one {S : Type} [CommRing S] [Nontrivial S]
+    [NoZeroDivisors S] {h : S[X]} {R : ℕ}
+    (hdeg : h.natDegree ≤ 1) (hdvd : (X + 1) ^ R ∣ h) (hne : h ≠ 0) :
+    R ≤ 1 := by
+  have hx1_ne : (X + 1 : S[X]) ≠ 0 := by
+    intro hz
+    have := congrArg (Polynomial.eval (0 : S)) hz
+    simp at this
+  have hdvddeg : ((X + 1) ^ R : S[X]).natDegree ≤ h.natDegree :=
+    Polynomial.natDegree_le_of_dvd hdvd hne
+  have hdegpow : ((X + 1) ^ R : S[X]).natDegree = R := by
+    rw [natDegree_pow]
+    have hdegx : (X + 1 : S[X]).natDegree = 1 := by
+      simp
+    rw [hdegx, mul_one]
+  rw [hdegpow] at hdvddeg
+  omega
+
+/-! ## Uniform two-variable diagonal criterion — MA5 §6 -/
+
+/-- Pointwise diagonal triangle estimate. -/
+lemma diagonal_abs_bound {F T η N : ℝ}
+    (h1 : |F - T| ≤ η * N / 2) (h2 : |F| ≤ η * N / 2) :
+    |T| ≤ η * N := by
+  have h : |T| ≤ |T - F| + |F| := by
+    calc
+      |T| = |(T - F) + F| := by ring_nf
+      _ ≤ |T - F| + |F| := abs_add_le _ _
+  have htf : |T - F| = |F - T| := abs_sub_comm T F
+  linarith
+
+/-- Diagonal criterion for a sequence of two-variable approximants. -/
+def DiagonalCriterion (F : ℕ → ℕ → ℝ) (T : ℕ → ℝ) : Prop :=
+  ∀ η : ℝ, 0 < η → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+    ∃ r : ℕ, |F N r - T N| ≤ η * (N : ℝ) / 2 ∧
+      |F N r| ≤ η * (N : ℝ) / 2
+
+theorem littleO_of_diagonalCriterion {F : ℕ → ℕ → ℝ} {T : ℕ → ℝ}
+    (h : DiagonalCriterion F T) :
+    ∀ η : ℝ, 0 < η → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      |T N| ≤ η * (N : ℝ) := by
+  intro η hη
+  obtain ⟨N₀, hN₀⟩ := h η hη
+  refine ⟨N₀, ?_⟩
+  intro N hN
+  obtain ⟨r, hr1, hr2⟩ := hN₀ N hN
+  exact diagonal_abs_bound hr1 hr2
+
+/-- Uniform two-variable criterion: if `|F N r| ≤ η N` uniformly for
+`N ≥ N₀(η)` and `r ≥ r₀(η)`, then the limit `T N` is also `≤ η N`. -/
+theorem littleO_of_uniform_two_variable {F : ℕ → ℕ → ℝ} {T : ℕ → ℝ}
+    (hlim : ∀ N : ℕ, Tendsto (fun r : ℕ => F N r) atTop (𝓝 (T N)))
+    (huniform : ∀ η : ℝ, 0 < η → ∃ N₀ R₀ : ℕ,
+      ∀ N : ℕ, N₀ ≤ N → ∀ r : ℕ, R₀ ≤ r →
+        |F N r| ≤ η * (N : ℝ)) :
+    ∀ η : ℝ, 0 < η → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      |T N| ≤ η * (N : ℝ) := by
+  intro η hη
+  obtain ⟨N₀, R₀, h⟩ := huniform (η / 2) (by positivity)
+  refine ⟨N₀, ?_⟩
+  intro N hN
+  have hbound : |T N| ≤ (η / 2) * (N : ℝ) := by
+    apply le_of_tendsto (hlim N).abs
+    filter_upwards [eventually_ge_atTop R₀] with r hr
+    simpa [abs_abs] using h N hN r hr
+  have hNnonneg : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+  have hhalf : (η / 2) * (N : ℝ) ≤ η * (N : ℝ) := by nlinarith
+  linarith
+
+end
+
+end B1B1Port.MA5
