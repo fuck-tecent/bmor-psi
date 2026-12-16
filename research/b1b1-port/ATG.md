@@ -1124,3 +1124,70 @@ proximity lower bound `P > 4L_N/(n-4)`, the degree bound `deg h₁ ≤ n - 1`, t
 Hasse-vanishing factor test `(1+X)^R ∣ h₁`, the affine `R ≤ 1` exception, and the abstract
 uniform/diagonal-limit implications. The finite-place ultrametric/global-norm correction remains a
 paper-level argument; no production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA5.1 — the polynomial-factor test, run concretely
+
+**Milestone type:** symbolic computational test of MA5 §8's necessary factor condition. No new Lean
+declaration; the test is a `sympy` computation (`/tmp/opencode/ma5_factor_test.py`), not kernel-checked.
+No Type-II estimate is claimed.
+
+## 1. The derived degree-one readout
+
+For the pair-supported root construction (one `Q`, one `P`, and `n−2` "one" coordinates), with
+perturbation `e`, the degree-one readout is
+
+```text
+h₁(u) = splitDot f 1 (a+u·e) b
+      = Σ_{q,p} M_qp · (p^(1/r)−1) · ((q^(1/r)−1) + u·e(q)) · (1 + u·e(1))^(n−2).
+```
+
+The `(1+u·e(1))^(n−2)` factor comes from the `n−2` padding "one" coordinates (each carries
+`a(1)+u·e(1) = 1+u·e(1)`); the `b` factor sits on the unique `P` coordinate, the `Q` coordinate
+carries `(q^(1/r)−1)+u·e(q)`.
+
+## 2. Test results
+
+Parameters: `r=2`, `Q={2,3}`, `P={5,7}`, `M={(2,5):1,(2,7):−1,(3,5):2,(3,7):1}`, `e(q)={2:1,3:−1}`.
+The multiplicity of `(u+1)` as a factor of `h₁` was computed by successive derivatives at `u=−1`.
+
+| `n` | `θ` range | required `R=⌊θ'n⌋` | `e(1)=1` | `e(1)=2` |
+|---|---|---|---|---|
+| 5  | `[1/5,1/4)`  | 1     | mult `(u+1)` = 3 → **PASS** | mult = 0 → **FAIL** |
+| 9  | `[2/9,1/4)`  | 1,2   | mult = 7 → **PASS**         | mult = 0 → **FAIL** |
+| 13 | `[3/13,1/4)` | 1,2,3 | mult = 11 → **PASS**        | mult = 0 → **FAIL** |
+
+For `n=2` (the concrete `ma4_root_degree.lean` implementation) there are no padding ones (`n−2=0`),
+`h₁` is affine, and `h₁(−1)` is generally nonzero → **FAIL**, consistent with MA5 §2's "no positive
+gain at `n=2`."
+
+## 3. Decisive finding
+
+**The factor test is not unconditionally fatal; it passes iff `e(1)=1`.**
+
+* When `e(1)=1`, `h₁` carries `(1+u)^(n−2)`. Since `R=⌊θ'n⌋ < n/4 ≤ n−2` for `n≥5`, the necessary
+  factor `(1+u)^R ∣ h₁(u)` holds (with room to spare).
+* When `e(1)≠1`, the multiplicity of `(u+1)` is `0`, so the test fails for every `R≥1`.
+
+Thus the test imposes the sharp perturbation constraint **`e(1)=1`**, rather than blocking the
+general-`n` construction outright.
+
+## 4. Interpretation and caveats
+
+* The passing multiplicity `n−2` is **padding-derived** (from the trivial "one" coordinates), not
+  from genuine Goldbach incidence structure. Passing the factor test this way does not by itself
+  yield genuine cancellation; it is a structural artifact of the pair-supported encoding.
+* The real question shifts to **compatibility**: can the assembler's perturbation family satisfy
+  `e(1)=1`, the bridge `f=M`, and the cheap-locus vanishing simultaneously? This is MA5 §5's
+  bridge/probe compatibility issue, now made concrete.
+* The remaining obstacles are unchanged: all-conjugates `TP`-cheapness, bridge/probe compatibility
+  (now including `e(1)=1`), the `2 log N` format-cost barrier, and the uniform `r,N` diagonal.
+
+**Caveats.** This is a `sympy` computation at one fixed parameter set, not a Lean proof and not a
+universal statement over all `M`, `e`, primes, or `r`. It demonstrates the *structural* dependence on
+`e(1)` (the `(1+u·e(1))^(n−2)` factor is exact for the pair-supported form), but the numeric
+multiplicities are illustrative. The `e(1)=1` compatibility with the assembler is **not** checked
+here. Nothing proves `T^×(N)=o(N)` or closes `answer.md` step 4.
+
+No production module, trusted import list, or platform catalogue was changed.
