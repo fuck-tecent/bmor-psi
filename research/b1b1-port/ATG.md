@@ -837,3 +837,272 @@ Caveats:
   in MA3 rules it out.
 
 No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA5 — corrected root-degree budget: `n>4`, uniform limit, and finite-place repair
+
+**Milestone type:** paper-level mathematical derivation and correction of MA4. No Lean work was done
+at this stage, and no Type-II estimate is claimed. This milestone supersedes MA4 §2's `n=2`
+specialization and qualifies its “sharp budget” wording.
+
+MA4's exact algebraic bridge survives. Its proposed use of the generic multiplicity assembler does
+not survive unchanged: degree eligibility and the assembler's rate inequality impose stronger
+conditions. The current concrete `n=2` root-degree implementation cannot obtain positive
+multiplicity gain. A general-`n` version is not ruled out; MA3's Lemma 2 supplies a polynomial-factor
+test, but no general `R=1` restriction without an additional affineness hypothesis.
+
+## 1. What remains valid from MA4
+
+The following statements are unaffected:
+
+* the positive root `q^(1/r)` is an algebraic integer, and `q^(1/r)-1` satisfies the proved house
+  bound in all conjugates;
+* the pair-supported split-power evaluation gives the finite double sum
+  `A_r=Σ M_qp(q^(1/r)-1)(p^(1/r)-1)`;
+* for each fixed `N`, `r²A_r→T^×=Σ M_qp(log q)(log p)`;
+* the Archimedean format term has the stated `log N` scale;
+* the finite-place product-formula argument points toward nonvanishing, not toward an Archimedean
+  upper bound.
+
+These resolve a type-level encoding problem only. They do not show that the generic assembler can
+produce the same `f=M` used by the bridge.
+
+### House normalization correction
+
+MA4's approximate house formula should carry an additive constant. From
+
+```text
+|σ(q^(1/r)-1)| ≤ q^(1/r)+1 ≤ N^(1/r)+1 ≤ 2·N^(1/r)
+```
+
+one gets the uniform bits bound
+
+```text
+B ≤ 1 + (log₂ N)/r.
+```
+
+For fixed `N` and `r→∞`, this upper bound tends to `1`, not `0`; `N^(1/r)+1→2`. For fixed `r` and
+large `N`, MA4's `(1/r)log N` term is the varying part. This correction does not worsen the derived
+necessary budget.
+
+## 2. Degree-one eligibility and the assembler force `n>4`
+
+MA4 §2 uses a degree-one bridge. `norm_splitDot_step` permits this only when
+
+```text
+1 ≤ θ·n,   hence θ ≥ 1/n.
+```
+
+The higher-order family in that theorem is at order `θ'`. If this family is supplied by the current
+`Multiplicity.lift` assembler, its parameters satisfy
+
+```text
+g≤d,   1≤d,   2dθ'+400√θ'≤g/2.
+```
+
+Consequently
+
+```text
+2dθ'+400√θ' ≤ d/2.
+```
+
+Since `400√θ'>0` for `θ'>0`, this forces the strict bound
+
+```text
+θ' < 1/4,
+```
+
+which is stronger than the displayed `θ'≤1/2` in the class specification.
+
+Combining degree eligibility with the higher-order bound gives
+
+```text
+(θ'-θ)·n < (1/4)·n - 1 = n/4 - 1.
+```
+
+In particular, positive gain `θ'>θ≥1/n` requires
+
+```text
+n>4.
+```
+
+Therefore **MA4's `n=2` specialization has `θ'−θ=0` at best and cannot supply the claimed positive
+gain**. The `ma4_root_degree.lean` arithmetic rearrangement is correct as an implication, but its
+`n=2` interpretation does not satisfy the degree-one/gain requirements of the proposed assembler
+route.
+
+This deduction is conditional on using the current assembler to supply `hvan`; the abstract
+`norm_splitDot_step` itself does not impose the assembler's rate inequality.
+
+## 3. Corrected necessary proximity budget
+
+Keep MA4's notation for the necessary format-dominated gain:
+
+```text
+L_N = log N + 2 log r - O(log log N).
+```
+
+MA4 derives the necessary condition
+
+```text
+(θ'-θ)·P·n ≥ L_N.
+```
+
+Under the corrected parameter constraints, for fixed integer `n≥5`,
+
+```text
+(θ'-θ)·n < n/4-1,
+```
+
+so the necessary proximity condition becomes
+
+```text
+P > 4·L_N/(n-4).
+```
+
+For example, the first possible degree `n=5` requires `P>4L_N`, rather than MA4's `P≥L_N` at `n=2`.
+Since `‖e i‖≤exp(H-P)`, this strengthens the required closeness accordingly; at `n=5` it is roughly
+fourth-power smaller in `N·r²` up to the remaining logarithmic factors.
+
+This is still a **necessary**, not sufficient, budget. Section 4 explains why “sharp” would be too
+strong.
+
+## 4. Lemma 2 restricts the affine root readout to `R=1`
+
+For fixed `b` and `f`,
+
+```text
+h₁(u) = splitDot f 1 (a+u e) b
+```
+
+is affine in `u`, because the degree-one split power contains exactly one `b` factor. Write
+
+```text
+h₁(u) = A_r + u·S_r.
+```
+
+Assume the desired coefficient is nonzero: `A_r≠0`. Positive gain and degree eligibility imply
+
+```text
+θ'·n > θ·n ≥ 1,
+```
+
+so `R=⌊θ'n⌋≥1`. MA3's Lemma 2 now forces divisibility of `h₁` by `(1+u)^R`.
+
+* If `S_r=0`, then `h₁` is the nonzero constant `A_r`; divisibility already fails at `R=1`.
+* If `S_r≠0` and `R≥2`, a nonzero affine polynomial cannot be divisible by `(1+u)^R`; this also
+  fails.
+* The only remaining possibility is **exactly `R=1`**, with
+
+  ```text
+  1 < θ'·n < 2,
+  h₁(u) = A_r·(1+u),
+  ```
+
+  so in particular `S_r=A_r`.
+
+Thus the current nonzero affine root readout has a precise exceptional window: positive gain must
+sit at `R=1`, and the perturbation must move the root pairing by exactly the same affine factor.
+If a concrete construction has constant `h₁`, reaches `R≥2`, or lacks this exact identity, it
+cannot satisfy the full perturbation hypothesis used for the gain.
+
+This does not close every root-degree encoding. A non-affine readout, higher-degree polarization,
+pair-dependent correction, or a different higher-order source remains outside this argument. It
+closes the naive `n=2` model and sharply constrains the direct general-`n` affine model.
+
+## 5. The MA4 budget is necessary, not a complete sharp budget
+
+MA4's gain lower bound drops the nonnegative `F+4+H` contribution. That is valid for a necessary
+inequality, but an actual application must control the full term
+
+```text
+n·(D+F+4+H) - (θ'-θ)·P·n.
+```
+
+Moreover, the bridge and generic assembler currently want incompatible degrees of freedom:
+
+* the explicit root bridge uses `f=M`, whose `0/±1` coefficients would give a trivial coefficient
+  height (`F=0` in natural-log normalization);
+* `Multiplicity.assemblyStep` supplies an existential probe with its own potentially large height,
+  but no guarantee that this probe equals `M` or has the prescribed pair support.
+
+One cannot simultaneously assume the bridge's `f=M`, its `F=0`, and the assembler's `hvan` without
+proving that compatibility. The corrected budget is therefore a lower bound for the candidate
+bridge, not evidence that the generic probe satisfies it.
+
+The format entropy parameter `B` must also cover the character/prime format, not merely the small
+root house. Any probe-height estimate depending on `B·h/g` must include that format cost.
+
+## 6. The root limit needs a uniform diagonal argument
+
+The exact limit `r²A_r→T^×` is for fixed `N`. To deduce `T^×(N)=o(N)`, one must control the
+approximation error and the local norm bound together. A sufficient diagonal requirement is:
+
+```text
+for every η>0, eventually in even N, choose r=r(N) and n=n(N) with
+|r²A_(N,r)-T^×(N)| ≤ ηN/2,
+r²|A_(N,r)| ≤ ηN/2.
+```
+
+No theorem currently permits the limits in `r` and `N` to be interchanged. The assembler's eventual
+threshold may depend on `N`, `r`, the layout, and all price parameters.
+
+The root approximation error can be made explicit. Uniformly for prime inputs bounded by `N` and
+for `r≥log N`, Taylor expansion gives a bound of shape
+
+```text
+r²A_r - T^× = O((log N)^3·S_N/r),
+S_N = Σ_{q,p}|M_qp|.
+```
+
+Thus making the bridge error `o(N)` may require `r` to grow with `N` and with the absolute incidence
+mass `S_N`. The resulting additional `2 log r` appears in the gain budget above. No estimate for
+`S_N`, no choice of `r(N)`, and no uniform assembler threshold currently closes this diagonal step.
+
+This is not a proof that the diagonal step fails. It is a precise extra obligation that was hidden
+by taking the fixed-`N` limit first.
+
+## 7. Finite-place correction: the unit claim is false, but the conclusion survives
+
+MA4 §3 says that `q^(1/r)-1` is a unit at every finite place. This is false in general. For example,
+with `q=3` and `r=2`, the norm of `√3-1` is `-2`, so it is not a unit at primes above `2`.
+
+The needed normalization is nevertheless valid for a different reason: `q^(1/r)-1` is an algebraic
+integer, so at every finite place the ultrametric inequality gives
+
+```text
+|q^(1/r)-1|_v ≤ 1,
+```
+
+and one may take `H_v=0`. At places above `q`, the positive valuation of `q^(1/r)` also makes the
+subtracted element a unit; at other places it need not be one.
+
+The product-formula direction is therefore unchanged. For a nonzero algebraic integer `A_r`, strict
+finite-place divisibility forces larger, not smaller, Archimedean size. The finite-place route
+remains closed for the desired upper bound, but MA4's unit-based justification is superseded by the
+integrality/ultrametric argument.
+
+## 8. Current decisive test and status
+
+The next concrete test is no longer the `n=2` budget. For a general-`n` root construction, first
+write the affine polynomial `h₁(u)` explicitly and check whether it satisfies
+
+```text
+n≥5,   0<θ'<1/4,   1≤θn<θ'n,
+R=⌊θ'n⌋=1,   h₁(u)=A_r·(1+u),   A_r≠0.
+```
+
+Then prove, for that exact perturbation family:
+
+1. all-conjugates `TP` cheapness and the error-size bound;
+2. compatibility with the actual assembler-produced probe;
+3. the corrected gain/proximity inequality;
+4. the uniform `r(N),n(N)` diagonal estimate.
+
+If the affine identity or `R=1` window fails, the direct root-degree affine route fails before any
+price estimate. If it holds, cheapness, probe compatibility, and the uniform budget remain open.
+Nothing here proves `T^×(N)=o(N)` or closes `answer.md` step 4.
+
+No Lean work was performed for MA5, and no production module, trusted import list, or platform
+catalogue was changed.
