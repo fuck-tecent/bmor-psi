@@ -1191,3 +1191,209 @@ multiplicities are illustrative. The `e(1)=1` compatibility with the assembler i
 here. Nothing proves `T^×(N)=o(N)` or closes `answer.md` step 4.
 
 No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA5.2 — correction: `L_N` is the `n=2` value, and the proximity floor is `4 log N`
+
+**Milestone type:** paper-level correction of MA5 §3. No new Lean declaration in the port, and no
+Type-II estimate is claimed. Nothing here has been formalized.
+
+MA5 §3 reuses MA4's `L_N = log N + 2 log r − O(log log N)` for arbitrary `n`. That value is the
+**`n=2` specialization**: MA4 §2 derived it with `n=2` explicitly, where the format cost
+`c·D·n = 2(log N − log log N − log 2)` exceeds the allowed `log N − 2 log r` by exactly
+`log N + 2 log r + O(log log N)`. For general `n` the format cost is `c·D·n`, so the gap grows
+linearly with `n`.
+
+## 1. The corrected necessary condition
+
+From `norm_splitDot_step` at the Archimedean place (`c=1`) against the target `|A_r| ≤ εN/r²`,
+
+```text
+(θ'−θ)·P·n  ≥  (c·(D+F+4) + H)·n − log N + 2 log r − log ε
+```
+
+with the parameter values already established in MA4/MA5:
+
+```text
+D ≥ log(card I) = log N − log log N − log 2        (card I ≈ N/(2 log N))
+F ≥ 0                                              (f = M, integer entries)
+H = log 2 + (log N)/r                              (|q^(1/r) − 1| ≤ 2·N^(1/r))
+```
+
+so
+
+```text
+(θ'−θ)·P·n  ≥  (n−1)·log N + 2 log r + (n/r)·log N − n·log log N + 4n − log ε
+```
+
+which is linear in `n`, not constant.
+
+## 2. The corrected proximity requirement
+
+MA5 §2's `(θ'−θ)·n < n/4 − 1 = (n−4)/4` is unaffected, so
+
+```text
+P  >  4·[(n−1)·log N + 2 log r + (n/r)·log N − n·log log N + 4n − log ε] / (n−4)
+```
+
+| `n` | MA5 §3's `4L_N/(n−4)` | corrected |
+|---|---|---|
+| 5 | `4 log N + 8 log r + …` | `16 log N + 8 log r + (20/r)·log N − 20 log log N + 80 − 4 log ε` |
+| `→ ∞` | `→ 0` | `4 log N − 4 log log N + 16 + (4/r)·log N + O((log r)/n)` |
+
+Since `‖e i‖ ≤ exp(H − P)`, the required relative accuracy is
+
+```text
+n = 5     :  ≲ N^(−16 − 20/r) · r^(−8) · (log N)^20
+n → ∞     :  ≲ N^(−4 − 4/r)  · (log N)^4
+```
+
+Two consequences that MA5 §3 states incorrectly:
+
+* at `n=5` the requirement is **sixteenth-power**, not "roughly fourth-power smaller in `N·r²`";
+* as `n→∞` the requirement **floors at `4 log N`** and does not vanish. Larger `n` helps, but only
+  from `16 log N` down to `4 log N`, because the format cost `c·(D+F+4)·n` grows linearly and is
+  exactly what the gain has to pay for.
+
+The best case the route can reach is therefore `N^(−4)` relative accuracy, not `N^(−1)` as in MA4
+and not arbitrarily small as in MA5 §3.
+
+## 3. What is unaffected
+
+* **MA5 §2's `n > 4`.** That deduction uses only `θ' < 1/4` and `θ ≥ 1/n`; it is independent of `P`.
+* **MA5.1's factor test and `e(1)=1`.** That is a statement about the multiplicity of `(u+1)` in
+  `h₁`, not about `P`.
+* **MA4 §1's bridge** `T^× = lim_{r→∞} r²·splitDot f 1 a_r b_r` and the algebraic-integer encoding.
+* **MA5 §1's house correction** `B ≤ 1 + (log₂ N)/r`.
+* **MA4 §3's closure of the finite-place route.**
+
+## 4. Caveats
+
+* `H = log 2 + (log N)/r` is the entry size of `a_r`, `b_r` only. If a construction uses a different
+  padding value than `1` on the unit coordinates, `H` changes and §1 must be recomputed.
+* `D ≥ log(card I)` uses `card I ≈ N/(2 log N)`. Any encoding with a smaller index type would reduce
+  the format cost, but the bridge requires `b` to index the reflected primes, so `card P` appears to
+  be a floor.
+* `F ≥ 0` is used as a lower bound. A nonzero coefficient height only worsens the requirement.
+* The `n→∞` floor is a limit of the necessary condition, not a statement that the assembler can be
+  run at arbitrarily large `n` with all other hypotheses uniform in `n`.
+
+No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA5.3 — both branches of the factor test fail the MA5.2 budget
+
+**Milestone type:** paper-level derivation plus a numerical test at accessible `N`. No new Lean
+declaration in the port, and no Type-II estimate is claimed. Scripts:
+`/tmp/opencode/ma5_3_test.py`, `/tmp/opencode/ma5_3_validate.py`. These are conditional heuristics,
+not proofs.
+
+This milestone answers the question raised after MA5.2: with `n ≤ 4` excluded, is there a candidate
+at larger `N` that satisfies MA5.1's factor condition inside the MA5.2 budget? The answer is **no**,
+and the gap widens with `N`.
+
+## 1. The factor condition splits into exactly two branches
+
+For the pair-supported bridge `f = M`, `a = a_r`, `b = b_r`, MA5.1 §1 gives
+
+```text
+h₁(u) = (1 + u·e(1))^(n−2) · (A' + u·B')
+A' = Σ_{q,p} M_qp (q^(1/r) − 1)(p^(1/r) − 1)  =  A_r
+B' = Σ_{q,p} M_qp (p^(1/r) − 1)·e(q)
+```
+
+MA5 §2 forces `θ' ≥ θ ≥ 1/n`, hence `R = ⌊θ'n⌋ ≥ 1`, so MA3's Lemma 2 requires `(1+u)^R ∣ h₁(u)` and
+therefore `h₁(−1) = 0`. That gives two exhaustive branches.
+
+### Branch 1: `e(1) = 1`
+
+The factor `(1+u)^{n−2}` appears, so the condition holds automatically for `n ≥ 4`. This is MA5.1's
+passing configuration. But `he : ‖e i‖ ≤ exp(H − P)` with `e(unit) = 1` forces
+
+```text
+P ≤ H
+```
+
+and then the exponent of `norm_splitDot_step` satisfies
+
+```text
+c(D+F+4) + H − (θ'−θ)P  ≥  c(D+F+4) + (1 − θ' + θ)H  ≥  c(D+F+4) + (3/4)H
+```
+
+using `θ' − θ < 1/4` from MA5 §2. With `c(D+F+4) ≥ log N − log log N − log 2 + 4` and
+`H ≥ (1/r)·log N`,
+
+```text
+≥  log N·(1 + 3/(4r)) − O(log log N)
+```
+
+against the MA5.2 target `log N − 2 log r`. For `n ≥ 5` and `r ≥ 1` this is at least `8.75·log N`
+against `log N`. **Branch 1 is excluded analytically, independently of `N`.**
+
+### Branch 2: `e(1) ≠ 1`
+
+Then `h₁(−1) = 0` forces `A' = B'`, that is
+
+```text
+Σ_q C_q·e(q) = A_r ,      C_q = Σ_p M_qp (p^(1/r) − 1)
+```
+
+and with `|e(q)| ≤ δ` this gives the necessary lower bound
+
+```text
+δ  ≥  ρ  :=  |A_r| / Σ_q |C_q|
+```
+
+while the budget requires `δ ≤ exp(H − P)`.
+
+## 2. Numerical test of branch 2
+
+`P = 4 log N` is the MA5.2 large-`n` floor; at `n = 5` the requirement is `P > 16 log N`, so the
+budget is smaller still and the verdict is robust to that choice.
+
+| `N` | `r` | `\|A_r\|` | `Σ\|C_q\|` | `ρ` | budget `exp(H−P)` | `ρ`/budget |
+|---|---|---|---|---|---|---|
+| 2000 | 2 | 8723.8 | 2910.7 | 3.00 | 2.86e-12 | 1.05e12 |
+| 8000 | 2 | 111038 | 24291 | 4.57 | 2.21e-14 | 2.07e14 |
+| 20000 | 2 | 307037 | 55646 | 5.52 | 8.90e-16 | 6.20e15 |
+| 50000 | 2 | 1893983 | 235579 | 8.04 | 3.59e-17 | 2.24e17 |
+| 50000 | 4 | 26618 | 15900 | 1.67 | 2.55e-18 | 6.56e17 |
+
+`ρ` stays `O(1)` and grows slowly (`0.93 → 8.04` over `N = 2000 → 50000` at `r = 2`), while the
+budget shrinks like `N^(−4+1/r)`. The ratio grows like `N^(4−1/r)`: observed `2.1·10^5` across the
+tested range, against `25^3.8 ≈ 1.8·10^5` for the predicted exponent.
+
+`ρ = O(1)` also means `|A_r|` is not small relative to `Σ|C_q|`: there is no strong cancellation in
+that ratio at accessible `N`, consistent with MA3's Proposition 4.
+
+**Verdict.** Neither branch can meet the MA5.2 budget, and the gap grows with `N`. Testing larger
+`N` makes it worse, not better.
+
+## 3. An indexing bug found and fixed in the `M` construction
+
+MA3 §1's formula ranges over primes `p` with `X < p^β < N`, which includes `p ≤ X` with `β ≥ 2`
+(for example `3^10 = 59049 > X`). A first implementation that skipped all primes `p ≤ X` lost about
+1.5 % of `T^×`. After the fix,
+
+```text
+Σ_{q,p} M_qp·log q·log p   =   Σ_{k<X, (N−k,N)=1} c_k·Λ(N−k)
+```
+
+to `3·10^(−16)` relative at `N = 2000, 8000, 20000`. The error did not change the verdict, but it is
+recorded so the shortcut is not repeated.
+
+## 4. Scope and caveats
+
+* The test covers `R = 1`, the minimal case. Larger `R` adds conditions and can only worsen it.
+* It assumes `f = M`, which the bridge forces.
+* `H = log(N^(1/r) + 1)` is the entry size of `a_r`. A different padding value changes `H` and would
+  require recomputing §1, but it does not change the branch structure.
+* Branch 1's exclusion is analytic and `N`-independent. Branch 2's is numerical over
+  `N = 2000 … 50000`; the growth law `N^(4−1/r)` is the reason the conclusion is not expected to
+  reverse, but it is not a proof.
+* Nothing here rules out a different bridge encoding, a non-pair-supported `f`, or a sharper
+  estimate. It rules out the pair-supported `f = M` bridge inside the MA5.2 budget.
+
+No production module, trusted import list, or platform catalogue was changed.
