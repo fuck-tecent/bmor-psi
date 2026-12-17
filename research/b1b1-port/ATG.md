@@ -423,6 +423,10 @@ The Goldbach application needs either:
 
 The `j=0` target nonvanishing alone is not the signed bilinear bridge.
 
+**Scope note (MA8.1):** this correction closes only the *prescription shortcut* — it does not
+declare the character candidate or the two-equal-character support route dead. The two paths
+above (probe compatibility, specialized assembly theorem) remain open; see MA8 §6 and MA8.1.
+
 ## 6. Additional obligations before the assembler can close step 4
 
 Even after house and TP-cheapness, the following remain:
@@ -1927,3 +1931,48 @@ that the finite-`N` numerics contradict the asymptotic target are all withdrawn.
 non-pair-supported probes, other polarizations, additional perturbation coordinates, approximate
 vanishing, and genuinely different sources of higher-order vanishing remain outside this conditional
 calculation. No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA8.1 — scope clarification: the prescribed-support closure is shortcut-only
+
+**Milestone type:** status/scope clarification for the path-tree viewer, syncing `ATG.json` with
+the corrected MA7/MA8 audit. No new mathematics, no Lean work, and no Type-II estimate is claimed.
+
+## 1. What the MA2 §5 correction actually closes
+
+MA2 §5 stands as written: `Multiplicity.assemblyStep` produces *some* functional nonzero on `Y`;
+no theorem guarantees that its actual probe has MA1 §5's prescribed two-equal-character support.
+The support therefore cannot be imposed on the generic assembler's output after the fact, and
+MA1's "discharged" labels for nonvanishing and cheap-locus vanishing were generic assembler
+statements, not independently discharged Goldbach obligations.
+
+What is closed is exactly this **prescription shortcut**: "take the generic assembler's output and
+declare it to have the prescribed support." In the path tree this is the node `prescribed-support`,
+whose `dead` status applies to the shortcut only.
+
+## 2. What is not closed
+
+The character candidate itself is **not** dead: MA8 §6 withdraws the initial candidate-closure
+claim (its format, perturbation, budget, logical, and integrality arguments all required
+correction). The route to a probe carrying the required two-equal-character support with sign
+`f(i)=χ(-1)` remains open through the two paths MA2 §5 itself lists:
+
+1. **Probe compatibility** — prove that the assembler's actual probe is compatible with the
+   sign-normalized character bridge (tree node `probe-compatibility`, pending).
+2. **Specialized assembly theorem** — prove a variant of `assemblyStep` producing a probe with the
+   required format and bridge support (tree node `specialized-assembly`, pending).
+
+The corrected MA8 conditional `n=2` compatibility bound constrains a fixed vanishing/budget
+package; it does not close either path, general `n≥3`, or the assembler-independent route.
+
+## 3. Viewer sync
+
+`ATG.json` node `prescribed-support` is relabeled "Shortcut: prescribe two-equal-character support
+on the generic assembler (MA2 correction)" with tags `correction`, `shortcut-only`; its summary
+names the two pending paths explicitly. A scope note is added at the end of MA2 §5. No status of
+any other node changes: the candidate (`bilinear-candidate`), the bridge (`bilinear-bridge`),
+general degrees (`general-degrees`), and both open paths remain pending, and corrected MA7's
+reopened Branch 2 `R=1` package remains pending.
+
+No production module, trusted import list, or platform catalogue was changed.

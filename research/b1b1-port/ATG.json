@@ -3,7 +3,7 @@
     "title": "ATG Path Trees",
     "subtitle": "Route status for closing RawTypeIILittleO via ATG",
     "updated": "2026-12-18",
-    "source": "ATG.md (MA1–MA8, corrected), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
+    "source": "ATG.md (MA1–MA8.1, corrected), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
     "statusHelp": {
       "dead": "Closed analytically, refuted, or shown insufficient for the stated encoding.",
       "pending": "Open, untried, or only partially established; not yet proved or disproved.",
@@ -14,7 +14,7 @@
     "id": "root",
     "label": "Close RawTypeIILittleO via ATG",
     "status": "pending",
-    "milestone": "MA1–MA8 · M258–M281",
+    "milestone": "MA1–MA8.1 · M258–M281",
     "evidence": "Target · currently blocked",
     "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. Corrected MA7 reopens the pair-supported f=M root-degree Branch 2 at R=1, and corrected MA8 withdraws the claim that the MA1 §5 character bilinear candidate is dead. Branch 1 of the root probe and the initial MA7/MA8 no-go arguments are dead; both candidate routes remain open subject to separate size/integrality budgets.",
     "tags": [
@@ -92,13 +92,14 @@
               },
               {
                 "id": "prescribed-support",
-                "label": "Prescribed two-equal-character support from generic assembler",
+                "label": "Shortcut: prescribe two-equal-character support on the generic assembler (MA2 correction)",
                 "status": "dead",
-                "milestone": "MA2 §5",
-                "evidence": "MA2 correction to MA1",
-                "summary": "assemblyStep does not allow the probe support to be prescribed after the fact; no theorem says its actual probe has MA1's proposed two-equal-character support. This MA2 correction still applies, but it does not declare the whole candidate dead; the corrected MA8 closure claim is withdrawn.",
+                "milestone": "MA2 §5 · MA8.1 (scope)",
+                "evidence": "MA2 §5 correction stands; MA8 §6 withdraws the candidate closure",
+                "summary": "Shortcut-only closure: assemblyStep produces some functional nonzero on Y, and no theorem guarantees MA1's prescribed two-equal-character support, so the support cannot be imposed on the generic output after the fact (MA1's 'discharged' labels were generic statements). This does NOT close the character candidate or the support route: obtaining the required support remains open via (i) proving the assembler's actual probe compatible with the bridge (node probe-compatibility) or (ii) a specialized assembly theorem (node specialized-assembly), both pending. MA8 §6 withdraws the claim that the candidate is dead.",
                 "tags": [
-                  "correction"
+                  "correction",
+                  "shortcut-only"
                 ]
               },
               {
