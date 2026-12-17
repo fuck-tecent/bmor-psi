@@ -40,3 +40,5 @@ __pycache__/
 
 # Scratch directories created by the skill verification scripts
 scratch/
+
+atg_server

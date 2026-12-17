@@ -1622,17 +1622,16 @@ No production module, trusted import list, or platform catalogue was changed.
 
 ---
 
-# MA7 — Branch 2 fails the full vanishing family; the pair-supported root bridge is closed
+# MA7 — corrected coefficient audit: Branch 2 with `R=1` remains open
 
-**Milestone type:** paper-level exact coefficient computation. No Lean work was performed at this
-stage, and no Type-II estimate is claimed. This milestone strengthens MA5.3: Branch 2 is excluded
-analytically by `hvan`, not merely by its numerical proximity budget.
+**Milestone type:** corrected paper-level exact coefficient computation, independently audited. No
+Lean work was performed at this stage, and no Type-II estimate is claimed. The initial MA7 claim of
+an analytic Branch 2 closure used incorrect `J₀` and `J₁` coefficients and is **withdrawn**.
 
-Together with MA6's analytic exclusion of Branch 1, this closes the current **pair-supported
-`f=M` root-degree bridge** for every nonzero target coefficient. It does not rule out a different
-bridge, a non-pair-supported probe, or additional independent perturbation coordinates.
+The valid parts are the degree-one readout, its root condition `A=B`, and the exclusion of `R≥2`
+for nonzero `A`. Full `R=1` vanishing does **not** force `A=0`.
 
-## 1. Branch 2 data
+## 1. Branch 2 data and the valid root condition
 
 Use the ordered pair-supported convention of MA6 and write
 
@@ -1664,11 +1663,10 @@ After this identity,
 h₁(u)=C·A·(1+uδ)^(n-2)·(1+u).
 ```
 
-If `A≠0`, the factor `(1+u)` occurs only once because `U=1-δ≠0`. Hence `R≥2` is impossible. Branch 2
-can therefore have only `R=1`, and it must satisfy both `J₀=0` and `J₁=0` on the whole perturbed
-line.
+If `A≠0`, the factor `(1+u)` occurs only once because `U≠0`. Hence `R≥2` is impossible. Branch 2 can
+therefore have only `R=1`, and it must satisfy both `J₀=0` and `J₁=0` on the whole perturbed line.
 
-## 2. Exact coefficients on the perturbed line
+## 2. Corrected coefficients on the perturbed line
 
 For one supported ordered tuple, put `ε=e(q)`. The polynomial at `(a-e,b+t e)` is exactly
 
@@ -1676,61 +1674,256 @@ For one supported ordered tuple, put `ε=e(q)`. The polynomial at `(a-e,b+t e)` 
 G(z) = ((α_q-ε)+z·t·ε)·(1+z·β_p)·(U+z·t·δ)^(n-2).
 ```
 
-Summing over the ordered tuples gives
+Define the additional unweighted sums
 
 ```text
-J₀ = U^(n-2)·(A-B).
+A₀ = Σ M_qp·α_q,
+E₀ = Σ M_qp·e(q).
 ```
 
-For `J₁`, the constant term comes from selecting the `P` direction, and the `t`-coefficient comes
-from selecting either the `Q` direction or one of the `n-2` unit directions. The exact coefficients
-are
+Expanding `G` through degree one in `z` and summing over the ordered tuples gives, with the common
+normalization `C` included,
 
 ```text
-J₁|_(t^0) = U^(n-2)·(A-B),
-J₁|_(t^1) = U^(n-3)·[U·B+(n-2)·δ·(A-B)].
+J₀ = C·U^(n-2)·(A₀-E₀),
+
+J₁ = C·U^(n-2)·(A-B)
+     + C·t·U^(n-3)·[U·E₀+(n-2)·δ·(A₀-E₀)].
 ```
 
-These formulas use `n≥3`; MA5 already restricts positive gain to `n≥5`. All signs and exponents were
-also checked symbolically on a concrete `n=5` example.
+The `P` direction supplies the constant term `(A-B)`. The `Q` direction supplies `E₀`, **not** `B`,
+because its linear `z`-term does not select the factor `β_p`. Likewise `J₀` sees `α_q-e(q)`, not
+`β_p(α_q-e(q))`. These were the two errors in the initial MA7 formulas.
 
-## 3. The contradiction for a nonzero target
+For `n≥5`, all displayed powers are nonnegative. The identities were checked symbolically and by an
+independent algebraic audit.
 
-Full vanishing through `R=1` first requires `A=B`, recovering the Branch 2 root condition. Under that
-identity, the `t`-coefficient simplifies to
+## 3. What full `R=1` vanishing actually implies
+
+Full vanishing gives successively
 
 ```text
-J₁|_(t^1) = U^(n-2)·B.
+A₀=E₀        from J₀=0,
+E₀=0         from the surviving t-coefficient of J₁,
+A=B          from the constant term of J₁, equivalently from h₁(-1)=0.
 ```
 
-Since `U≠0`, full vanishing forces `B=0`. But `A=B`, so it also forces `A=0`.
+Thus the exact conditions are compactly
 
-Therefore:
+```text
+A=B,   A₀=E₀=0.
+```
 
-> **Branch 2 cannot satisfy the full `hvan` family whenever `A≠0`.**
+They impose no vanishing condition on `A` or `B`. The initial inference `A=B ⇒ A=0` was therefore
+false.
 
-No proximity parameter or numerical estimate is needed. If a large/nonzero Type-II value is sought,
-the root bridge gives `A_r~T^×/r²`; thus any nonzero `T^×` has `A_r≠0` eventually along the root
-sequence, so this obstruction is exactly what prevents the intended contradiction argument.
+There are abstract algebraic counterexamples to that inference. Take one `q`, two `p` values with
+weights `M=1,-1`, set `α_q=e(q)=s≠0`, and choose distinct `β₁,β₂`. Then
 
-The `A=0` case supplies no large signed pairing and cannot help prove cancellation by contradiction.
-Likewise `R=0` gives no positive gain and is outside the intended route.
+```text
+A₀=E₀=0,
+A=B=s·(β₁-β₂)≠0,
+```
 
-## 4. Combined verdict for the current encoding
+so all corrected `R=1` conditions hold with a nonzero target. This example concerns only the
+polynomial algebra; it does not satisfy or refute the separate arithmetic size budget.
 
-* **Branch 1 (`e(1)=1`):** passes the polynomial/vanishing test, but MA6 proves that `P≤H` leaves a
-  strictly positive Archimedean exponent. Joint padding rescaling does not repair it.
-* **Branch 2 (`e(1)≠1`):** cannot satisfy full `R=1` vanishing for nonzero `A`; `R≥2` is also
-  impossible for nonzero `A` by the simple factorization above.
+## 4. Corrected status
 
-Thus the current pair-supported `f=M` root-degree construction has no viable nonzero branch under
-the present assembler/local-norm route. This is now an **analytic dead end for that exact encoding**,
-not a numerical conjecture.
+* **Branch 1 (`e(1)=1`):** MA6's analytic no-go is unaffected. Exact padding vanishing passes, but
+  `P≤H` leaves a strictly positive Archimedean exponent, and joint padding rescaling does not repair
+  it.
+* **Branch 2 (`e(1)≠1`, `R≥2`):** impossible for nonzero `A`, by the valid affine-factor argument.
+* **Branch 2 (`e(1)≠1`, `R=1`):** **reopened**. Its exact vanishing conditions are `A=B` and
+  `A₀=E₀=0`; the proximity/size budget still has to be tested separately.
 
-The result does not rule out non-pair-supported probes, a different polarization of the character
-correlation, perturbations on additional independent coordinates, or a genuinely different source
-of higher-order vanishing. It also does not constitute a general impossibility theorem for ATG.
+MA5.3's numerical Branch 2 `ρ` test is therefore not superseded by an analytic proof. It remains
+finite-range numerical evidence only. The pair-supported `f=M` root-degree bridge is **not closed**
+as initially claimed. No production module, trusted import list, or platform catalogue was changed.
 
-MA5.3's numerical Branch 2 `ρ` test is superseded as a proof device: the full coefficient family
-already gives the stronger exact obstruction. No production module, trusted import list, or platform
-catalogue was changed.
+---
+
+# MA8 — character bilinear candidate: corrected audit and conditional `n=2` test
+
+**Milestone type:** corrected paper-level derivation, independently audited, plus numerical checks at
+accessible `N`. No Lean work was performed, and no Type-II estimate is claimed. The numbers below are
+conditional heuristics, not proofs. The initial MA8 claim that the MA1 §5 character candidate is a
+dead route is **withdrawn**: its format, perturbation, budget, logical, and integrality arguments all
+required correction.
+
+A conditional fixed-package compatibility statement survives at `n=2`. Neither the general-`n`
+character candidate nor the assembler-independent route is closed by this milestone.
+
+## 1. Exact candidate and bridge
+
+Let `Φ=φ(N)` and define the signed character correlation
+
+```text
+S_N = Σ_χ χ(-1)·D_χ·conj(P_χ).
+```
+
+Take `I = Chars ⊕ {1}`, `a(χ)=D_χ`, `b(χ)=conj(P_χ)`, `a(1)=1`, and `b(1)=0`. On every ordered tuple
+with exactly two equal `χ` coordinates and units elsewhere, the probe coefficient must carry the sign
+`f(i)=χ(-1)`; support alone does not determine the bridge. On that support,
+
+```text
+splitPower n 1 a b i = 2·D_χ·conj(P_χ),
+splitDot   f 1 a b   = n(n-1)·S_N,
+```
+
+with `n(n-1)=2·C(n,2)`. Coefficients in `{0,±1}` give `F=0`.
+
+The exact unit-restricted identity from MA3 is
+
+```text
+S_N = Φ·T^×(N),
+T_II(N) = T^×(N) + R_N,
+R_N = O_η(N^η).
+```
+
+Thus the exact split-power bridge uses `T^×`, **not** `T_II`. For fixed `η<1`, `R_N=o(N)`, so the
+error can be absorbed at the end of an asymptotic argument but cannot be dropped from finite-`N`
+algebra.
+
+## 2. Format cost alone does not force `n=2`
+
+At the Archimedean place, `norm_splitDot_step` gives
+
+```text
+log|splitDot f 1 a b| ≤ n·(D+F+4+H-ΔP),
+Δ = θ'-θ.
+```
+
+Consequently, obtaining `|T^×|≤εN` through the exact bridge requires the gain condition
+
+```text
+nΔP ≥ n(D+F+4+H) - log(n(n-1)·Φ·N·ε).
+```
+
+The initial MA8 comparison omitted `-nΔP`. Since no general upper bound on `P` is supplied, proximity
+gain can pay a fixed format cost. Therefore format cost does not force `n=2`, and the initial
+deduction `(n-2)log N≤log(n(n-1))` is invalid.
+
+If one separately specializes to `n=2`, MA5 excludes positive gain when the **current assembler**
+supplies `hvan`. Without the invalid format reduction, that says nothing about general `n≥3`.
+
+## 3. Corrected perturbation and budget at `n=2`
+
+Assume now a separately specialized `n=2` package with `P>0`, positive gain, the full `hvan` family,
+and all hypotheses of `norm_splitDot_step`. The padding is empty and
+
+```text
+h₁(u) = 2·Σ_χ χ(-1)·(D_χ+u·e(χ))·conj(P_χ).
+```
+
+Thus `h₁(-1)=0` reads exactly
+
+```text
+Σ_χ χ(-1)·e(χ)·conj(P_χ) = S_N = Φ·T^×(N).
+```
+
+Put `ρ=‖e‖_∞` and `M=max_χ|P_χ|`. The triangle inequality over all `Φ` characters gives
+
+```text
+|S_N| ≤ ρ·Σ_χ|P_χ| ≤ ρ·Φ·M ≤ ρ·Φ·e^H,
+```
+
+and hence
+
+```text
+ρ ≥ |S_N|/(Φ·e^H) = |T^×|·e^(-H).
+```
+
+For arbitrary complex perturbations, the actual infimum subject to the single linear equation is
+`|S_N|/Σ_χ|P_χ|`, by phase alignment. The initial MA8 expression `Φ|T_II|/M` is neither that minimum
+nor a valid necessary lower bound.
+
+The exact budget at `n=2` is
+
+```text
+ΔP ≥ D+F+4+H - (1/2)·log(2·Φ·N·ε).
+```
+
+At `n=2`, the assumption `Δ≤1/2` can be made without the assembler: degree-one eligibility permits
+normalizing `θ` to `1/2`, and `θ'` can be capped effectively at `1`, since split-power coefficients
+above degree `n` vanish automatically. This normalization must be stated explicitly. By contrast,
+the current assembler cannot supply positive gain at `n=2` at all.
+
+Using `P≥0` and `Δ≤1/2`, the budget implies
+
+```text
+exp(H-P) ≤ 2·Φ·N·ε·exp(-2D-2F-8-H).
+```
+
+Combining this with the corrected perturbation bound and cancelling `H` gives
+
+```text
+|S_N| ≤ 2·Φ²·N·ε·exp(-2D-2F-8)
+      ≤ 2·N·ε·exp(-2F-8),
+```
+
+where the last step uses `exp D≥Φ+1≥Φ`. Equivalently,
+
+```text
+|T^×(N)| ≤ (2N/Φ)·ε·exp(-2F-8),
+|T_II(N)| ≤ |R_N| + (2N/Φ)·ε·exp(-2F-8).
+```
+
+Compatibility of this fixed `n=2` package therefore requires
+
+```text
+ε ≥ Φ·|T^×(N)|·exp(2F+8)/(2N).
+```
+
+This replaces the initial MA8 bound, which was too strong by a factor of `N` under its own budget
+convention.
+
+## 4. Corrected numerical values and their logical scope
+
+Using MA5.3's measured `|T^×|` and the corrected compatibility threshold with `F=0` gives:
+
+| `N` | `\|T^×\|` | `φ(N)` | corrected required `ε` |
+|---|---|---|---|
+| 2000 | 1435.8 | 800 | ≥ 8.56·10⁵ |
+| 8000 | 8195.4 | 3200 | ≥ 4.89·10⁶ |
+| 20000 | 13618.9 | 8000 | ≥ 8.12·10⁶ |
+| 50000 | 45038.9 | 20000 | ≥ 2.69·10⁷ |
+
+These are conditional fixed-instance checks, not proofs and not exact lower bounds for `T_II`. They
+do not contradict the asymptotic little-o target: that target asks, for each `ε`, for a statement
+eventually in `N`, not for one fixed-`N` package to remain viable as `ε→0`.
+
+More generally, the corrected calculation gives a conditional upper bound, not a self-contradiction.
+To obtain a genuine route no-go, one would need an independent theorem forcing the prescribed probe,
+full vanishing family, and budget to exist, together with an independent lower bound violating the
+compatibility inequality at the same `N,ε`. MA8 supplies neither. In a proof by contradiction, such
+an incompatibility could instead be the desired success step.
+
+## 5. Integrality is unresolved, not disproved
+
+Each nonzero individual term `log(p)·ζ`, with `ζ` a root of unity, is transcendental. A sum of such
+terms need not be transcendental: it can cancel to an algebraic number. Thus the initial MA8 claim
+that the aggregated `D_χ` and `conj(P_χ)` are transcendental, and hence fail `Atom.integral`, is
+invalid.
+
+There is also a type-level issue: the literal coordinates are complex numbers, whereas `Atom`
+expects coordinates in `qbar`. No algebraic representative or integrality proof is currently
+available. This is an unresolved hypothesis, not a proved obstruction. `norm_splitDot_step` itself
+does not require integrality; integrality matters only when invoking the assembler's `Atom`
+condition. The absence of one particular `q^(1/r)` repair does not rule out other algebraic
+decompositions or encodings.
+
+## 6. Corrected verdict and scope
+
+The strongest defensible conclusion is:
+
+> For the sign-normalized pair-supported character encoding at `n=2`, assuming positive gain, the
+> full line-vanishing family, and the stated perturbation and budget hypotheses, one obtains the
+> corrected `ε`-dependent upper bound above. An independent lower bound violating it would rule out
+> that fixed vanishing/budget package.
+
+The claims that format cost forces `n=2`, that the entire MA1 §5 character candidate is dead, and
+that the finite-`N` numerics contradict the asymptotic target are all withdrawn. General degrees,
+non-pair-supported probes, other polarizations, additional perturbation coordinates, approximate
+vanishing, and genuinely different sources of higher-order vanishing remain outside this conditional
+calculation. No production module, trusted import list, or platform catalogue was changed.

@@ -3,7 +3,7 @@
     "title": "ATG Path Trees",
     "subtitle": "Route status for closing RawTypeIILittleO via ATG",
     "updated": "2026-12-17",
-    "source": "ATG.md (MA1–MA8), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
+    "source": "ATG.md (MA1–MA8, corrected), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
     "statusHelp": {
       "dead": "Closed analytically, refuted, or shown insufficient for the stated encoding.",
       "pending": "Open, untried, or only partially established; not yet proved or disproved.",
@@ -16,7 +16,7 @@
     "status": "pending",
     "milestone": "MA1–MA7 · M258–M281",
     "evidence": "Target · currently blocked",
-    "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. Both MA1 §5 candidate bridges are now dead: the pair-supported f=M root-degree bridge (MA4–MA7) and the character bilinear bridge (MA8).",
+    "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. Corrected MA7 reopens the pair-supported f=M root-degree Branch 2 at R=1, and corrected MA8 withdraws the claim that the MA1 §5 character bilinear candidate is dead. Branch 1 of the root probe and the initial MA7/MA8 no-go arguments are dead; both candidate routes remain open subject to separate size/integrality budgets.",
     "tags": [
       "target",
       "blocked"
@@ -28,18 +28,18 @@
         "status": "pending",
         "milestone": "MA1 §3.1 · MA2–MA7",
         "evidence": "Best fit · K-OAI components + port Lean",
-        "summary": "Closest library match: split-power probe with norm_splitDot_step, Multiplicity.assemblyStep, and PairVanishes.far. The generic mechanism is verified, but both MA1 §5 candidate encodings are dead: the pair-supported f=M root-degree bridge (MA6 + MA7) and the character bilinear candidate (MA8). Non-pair-supported probes, different polarizations, and extra perturbation coordinates remain open under Tensor/Dual.",
+        "summary": "Closest library match: split-power probe with norm_splitDot_step, Multiplicity.assemblyStep, and PairVanishes.far. The generic mechanism is verified. Corrected MA7 shows the pair-supported f=M root-degree bridge is NOT closed: Branch 1 is dead by MA6, R≥2 is impossible for A≠0, but Branch 2 at R=1 is reopened with conditions A=B and A₀=E₀=0. Corrected MA8 withdraws the earlier character-candidate closure and leaves only a conditional fixed n=2 compatibility statement. Both candidate encodings remain open in general.",
         "tags": [
           "primary route"
         ],
         "children": [
           {
             "id": "bilinear-candidate",
-            "label": "Character bilinear candidate (MA1 §5 · MA8)",
-            "status": "dead",
-            "milestone": "MA1 §5 · MA2 §5 · MA8",
-            "evidence": "Closed by MA8 (budget + integrality)",
-            "summary": "MA1 §5 proposed I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and two-equal-character support, giving splitDot f 1 a b = n(n−1)·φ(N)·T_II(N). MA2 had already corrected MA1's 'discharged' labels (assembler does not prescribe support). MA8 now closes the candidate entirely: format cost forces n=2, the n=2 perturbation budget requires ε ≳ 10^9–10^12, and literal character sums fail integrality.",
+            "label": "Character bilinear candidate (MA1 §5 · MA8 corrected)",
+            "status": "pending",
+            "milestone": "MA1 §5 · MA2 §5 · MA8 (corrected)",
+            "evidence": "Accurate paper-level bridge; conditional n=2 package only",
+            "summary": "MA1 §5 proposed I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and support on tuples with exactly two equal character coordinates. The corrected audit requires sign f(i)=χ(−1) on that support and gives splitDot f 1 a b = n(n−1)·S_N with S_N=Φ·T^×(N), not T_II directly. Format cost alone does not force n=2; corrected MA8 keeps only a conditional n=2 upper bound/compatibility threshold. Integrality is unresolved, not disproved. The earlier claim that this route is dead is withdrawn.",
             "tags": [
               "candidate"
             ],
@@ -80,11 +80,11 @@
               },
               {
                 "id": "bilinear-bridge",
-                "label": "Character bilinear bridge identity",
-                "status": "dead",
+                "label": "Sign-normalized character bilinear bridge identity",
+                "status": "pending",
                 "milestone": "MA1 §5 · MA8 §1",
-                "evidence": "Exact paper-level identity; route closed by MA8",
-                "summary": "With I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and support on tuples with two equal character coordinates, splitPower n 1 a b = 2·Dχ·conj Pχ and splitDot f 1 a b = n(n−1)·φ(N)·T_II(N) = 2·C(n,2)·φ(N)·T_II(N). The identity is exact, but the route using it is closed by MA8's budget and integrality obstructions.",
+                "evidence": "Paper-level exact; not formalized",
+                "summary": "Take I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and on tuples with exactly two equal χ coordinates and units elsewhere set f(i)=χ(−1). Then splitPower n 1 a b = 2·Dχ·conj Pχ and splitDot f 1 a b = n(n−1)·S_N, where S_N=Σχ χ(−1)Dχ conj Pχ = Φ·T^×(N). Since T_II(N)=T^×(N)+R_N with R_N=Oη(N^η), the exact bridge uses T^×, not T_II; R_N is absorbable asymptotically for η<1 but not at finite N.",
                 "tags": [
                   "bridge",
                   "open"
@@ -96,7 +96,7 @@
                 "status": "dead",
                 "milestone": "MA2 §5",
                 "evidence": "MA2 correction to MA1",
-                "summary": "assemblyStep does not allow the probe support to be prescribed after the fact; no theorem says its actual probe has MA1's proposed two-equal-character support. MA8 closes this candidate independently of the assembler.",
+                "summary": "assemblyStep does not allow the probe support to be prescribed after the fact; no theorem says its actual probe has MA1's proposed two-equal-character support. This MA2 correction still applies, but it does not declare the whole candidate dead; the corrected MA8 closure claim is withdrawn.",
                 "tags": [
                   "correction"
                 ]
@@ -136,38 +136,50 @@
               },
               {
                 "id": "ma8-format-cost",
-                "label": "MA8 Test 1 — format cost forces n=2",
+                "label": "MA8 §2 — withdrawn: format cost forces n=2",
                 "status": "dead",
-                "milestone": "MA8 §2",
-                "evidence": "Budget obstruction · paper-level",
-                "summary": "card I=φ(N)+1 gives Archimedean format cost n·log N. The target |T_II|≤εN and the bridge give log|splitDot| ≤ 2 log N + 2 log n, so (n−2)·log N ≤ log(n(n−1)), which fails for n≥3 at large N. Hence n=2 is forced; MA5 §2 excludes n≤4 under the assembler's hvan.",
+                "milestone": "MA8 §2 (corrected)",
+                "evidence": "Withdrawn argument",
+                "summary": "The initial comparison omitted the −nΔP gain term. norm_splitDot_step gives log|splitDot f 1 a b| ≤ n(D+F+4+H−ΔP), so the gain condition is nΔP ≥ n(D+F+4+H) − log(n(n−1)·Φ·N·ε). Proximity gain can pay a fixed format cost, so format cost alone does not force n=2; the deduction (n−2)log N ≤ log(n(n−1)) is invalid. Specializing to n=2 only excludes positive gain under the current assembler, not general n≥3.",
                 "tags": [
-                  "dead route",
-                  "budget"
+                  "withdrawn",
+                  "correction"
                 ]
               },
               {
                 "id": "ma8-perturbation-epsilon",
-                "label": "MA8 Test 2 — n=2 perturbation couples ε to the target",
-                "status": "dead",
-                "milestone": "MA8 §3",
-                "evidence": "Paper derivation + numerical check",
-                "summary": "At n=2, h₁(−1)=0 requires Σχ χ(−1)e(χ)conj Pχ = φ(N)T_II(N), so minimal ‖e‖_∞ ≥ φ(N)|T_II|/e^H. Combining with the n=2 norm budget gives φ(N)|T_II| ≤ 2ε·e^(−8)·e^(−2F), i.e. ε ≥ φ(N)|T_II|e^{2F}/(2e^{-8}). Measured data need ε ≳ 10^9–10^12 while the target needs ε→0. This test does not use the assembler.",
+                "label": "MA8 §3 — conditional n=2 perturbation/budget bound",
+                "status": "pending",
+                "milestone": "MA8 §3 (corrected)",
+                "evidence": "Conditional paper-level derivation",
+                "summary": "For a separately specialized n=2 package with P>0, positive gain, full hvan, and the norm_splitDot_step hypotheses: ρ=‖e‖∞ ≥ |T^×|e^(−H) (corrected from Φ|T_II|/M). With the explicit Δ≤1/2 normalization, the budget yields |S_N| ≤ 2·Φ²·N·ε·e^(−2D−2F−8) ≤ 2·N·ε·e^(−2F−8), equivalently |T^×| ≤ (2N/Φ)·ε·e^(−2F−8). Compatibility requires ε ≥ Φ·|T^×|·e^(2F+8)/(2N). This is a conditional upper bound, not a self-contradiction or route no-go.",
                 "tags": [
-                  "dead route",
-                  "contradiction"
+                  "conditional",
+                  "n=2"
                 ]
               },
               {
                 "id": "ma8-integrality",
-                "label": "MA8 Test 3 — literal character sums fail Atom.integral",
-                "status": "dead",
-                "milestone": "MA8 §4",
-                "evidence": "Obstruction",
-                "summary": "Dχ and conj Pχ are sums of Λ(n)χ(n), i.e. logarithms times roots of unity, hence transcendental. Atom.integral (Dual/Spec.lean:37) fails; unlike the root-degree route there is no q^(1/r) repair for character sums.",
+                "label": "MA8 §5 — integrality unresolved, not disproved",
+                "status": "pending",
+                "milestone": "MA8 §5 (corrected)",
+                "evidence": "Open hypothesis",
+                "summary": "Individual terms log(p)·ζ with ζ a root of unity are transcendental, but sums can cancel to algebraic numbers, so the claim that aggregated Dχ and conj Pχ are transcendental is invalid. There is also a type-level issue: literal coordinates are complex while Atom expects qbar. No algebraic representative or integrality proof is currently available; norm_splitDot_step does not require integrality, only the assembler Atom condition does.",
                 "tags": [
-                  "dead route",
+                  "open",
                   "integrality"
+                ]
+              },
+              {
+                "id": "ma8-numerics",
+                "label": "MA8 §4 — corrected conditional numerical thresholds",
+                "status": "pending",
+                "milestone": "MA8 §4 (corrected)",
+                "evidence": "Conditional fixed-instance checks · not proofs",
+                "summary": "Using MA5.3 measured |T^×| and F=0, the corrected compatibility threshold gives ε ≥ 8.56e5 at N=2000, 4.89e6 at N=8000, 8.12e6 at N=20000, and 2.69e7 at N=50000. These are finite-N conditional checks, not proofs or exact lower bounds for T_II, and they do not contradict the eventual little-o target.",
+                "tags": [
+                  "conditional",
+                  "numerical"
                 ]
               }
             ]
@@ -372,10 +384,10 @@
           {
             "id": "root-degree",
             "label": "Root-degree encoding (pair-supported f=M)",
-            "status": "dead",
-            "milestone": "MA4–MA7",
-            "evidence": "Lean MA4–MA6 · MA7 exact paper",
-            "summary": "The algebraic root atoms and exact r²A_r→T^× limit work, but every nonzero branch of this pair-supported root-degree bridge is now closed: Branch 1 fails Archimedean gain (MA6), Branch 2 fails full vanishing (MA7).",
+            "status": "pending",
+            "milestone": "MA4–MA7 (corrected)",
+            "evidence": "Lean MA4–MA6 · corrected/audited MA7",
+            "summary": "Root atoms and the exact r²A_r→T^× limit work. Branch 1 is closed analytically by MA6, and Branch 2 R≥2 is impossible for A≠0. Corrected MA7 reopens Branch 2 at R=1: full vanishing gives A=B and A₀=E₀=0 with no condition forcing A=0; an abstract nonzero-target algebraic example exists. The pair-supported f=M root-degree bridge is therefore NOT closed; the proximity/size budget remains to be tested.",
             "tags": [
               "closed encoding",
               "dead end"
@@ -454,12 +466,12 @@
               {
                 "id": "factor-test",
                 "label": "General-n polynomial-factor test (1+u)^R ∣ h₁(u)",
-                "status": "dead",
-                "milestone": "MA5 §8 · MA5.1–MA7",
-                "evidence": "Splits into Branch 1 and Branch 2, both closed",
-                "summary": "The necessary factor test for the concrete pair-supported model split into Branch 1 (e(1)=1) and Branch 2 (e(1)≠1); both are now closed by exact obstruction arguments.",
+                "status": "pending",
+                "milestone": "MA5 §8 · MA5.1–MA7 (corrected)",
+                "evidence": "Branch 1 dead; Branch 2 R=1 reopened",
+                "summary": "The necessary factor test for the pair-supported model splits into Branch 1 and Branch 2. Branch 1 is dead by MA6 (Archimedean no-gain). For Branch 2 with A≠0, R≥2 is impossible, but corrected MA7 shows R=1 survives with conditions A=B, A₀=E₀=0. The factor test no longer closes the pair-supported root bridge.",
                 "tags": [
-                  "closed encoding"
+                  "partially reopened"
                 ],
                 "children": [
                   {
@@ -489,24 +501,38 @@
                   },
                   {
                     "id": "branch2",
-                    "label": "Branch 2 (e(1)≠1, B'=A_r)",
-                    "status": "dead",
-                    "milestone": "MA5.3 · MA7",
-                    "evidence": "Exact paper obstruction",
-                    "summary": "Root condition gives A=B, so h₁(u)=C·A·(1+uδ)^(n−2)(1+u). For A≠0, R≥2 is impossible. Full R=1 vanishing on the perturbed line forces B=0, hence A=0. No nonzero target remains.",
+                    "label": "Branch 2 (e(1)≠1, R=1 package) — reopened",
+                    "status": "pending",
+                    "milestone": "MA5.3 · MA7 (corrected)",
+                    "evidence": "Corrected exact coefficients + independent audit",
+                    "summary": "Root condition gives A=B and h₁(u)=C·A·(1+uδ)^(n−2)(1+u). For A≠0, R≥2 is impossible. At R=1, corrected coefficients give J₀=C·U^(n−2)(A₀−E₀), J₁=C·U^(n−2)(A−B)+C·t·U^(n−3)[U·E₀+(n−2)δ(A₀−E₀)]. Full R=1 vanishing is exactly A=B and A₀=E₀=0, which does not force A=0. The initial MA7 closure used incorrect J₀/J₁ and is withdrawn; the proximity/size budget still has to be tested separately.",
                     "tags": [
-                      "dead branch"
+                      "reopened",
+                      "pending budget"
                     ],
                     "children": [
                       {
                         "id": "ma7-coeff",
-                        "label": "MA7 exact perturbed-line coefficients J₀, J₁",
+                        "label": "MA7 §2 — corrected perturbed-line coefficients J₀, J₁",
                         "status": "verified",
-                        "milestone": "MA7 §1–3",
-                        "evidence": "Exact symbolic check",
-                        "summary": "J₀=U^(n−2)(A−B); J₁|_{t⁰}=U^(n−2)(A−B); J₁|_{t¹}=U^(n−3)[U·B+(n−2)δ(A−B)]. Under A=B, full vanishing forces B=0 and A=0.",
+                        "milestone": "MA7 §1–3 (corrected)",
+                        "evidence": "Corrected paper-level exact identity, independently audited",
+                        "summary": "At (a−e, b+t e), one tuple contributes G(z)=((α_q−ε)+z·t·ε)(1+z·β_p)(U+z·t·δ)^(n−2). With A₀=ΣM_qp α_q and E₀=ΣM_qp e(q): J₀=C·U^(n−2)(A₀−E₀), J₁=C·U^(n−2)(A−B)+C·t·U^(n−3)[U·E₀+(n−2)δ(A₀−E₀)]. The initial formulas using B in place of E₀ were wrong and are withdrawn.",
                         "tags": [
-                          "exact check"
+                          "corrected audit",
+                          "paper-level"
+                        ]
+                      },
+                      {
+                        "id": "ma7-counterexample",
+                        "label": "MA7 §3 — abstract nonzero-target R=1 example",
+                        "status": "verified",
+                        "milestone": "MA7 §3 (corrected)",
+                        "evidence": "Paper-level algebraic example",
+                        "summary": "Take one q, two p values with weights M=1,−1, α_q=e(q)=s≠0, and distinct β₁,β₂. Then A₀=E₀=0 and A=B=s(β₁−β₂)≠0, so all corrected R=1 vanishing conditions hold with a nonzero target. This concerns polynomial algebra only and does not decide the separate arithmetic size budget.",
+                        "tags": [
+                          "counterexample",
+                          "paper-level"
                         ]
                       }
                     ]
@@ -539,11 +565,11 @@
           },
           {
             "id": "open-after-ma7",
-            "label": "Open alternatives inside Tensor/Dual (post-MA7/MA8)",
+            "label": "Open alternatives and corrections (post-MA7/MA8)",
             "status": "pending",
-            "milestone": "MA7 §4 · MA8 §5",
+            "milestone": "MA7 §4 (corrected) · MA8 §6",
             "evidence": "Explicitly not ruled out",
-            "summary": "MA7 closes the pair-supported f=M root-degree encoding and MA8 closes the MA1 §5 character bilinear candidate. Neither rules out a non-pair-supported probe, a different polarization of the character correlation, perturbations on additional independent coordinates, or a genuinely different source of higher-order vanishing. MA8 adds the need to decouple the ε-dependence from the perturbation size.",
+            "summary": "Corrected MA7 reopens Branch 2 R=1; corrected MA8 withdraws the character-candidate closure. Non-pair-supported probes, different polarizations, additional perturbation coordinates, approximate vanishing, and genuinely different higher-order vanishing sources remain outside the current conditional calculations. Both MA1 §5 candidate encodings also remain open in general.",
             "tags": [
               "open",
               "next routes"
@@ -553,40 +579,41 @@
                 "id": "non-pair-supported",
                 "label": "Non-pair-supported probe",
                 "status": "pending",
-                "summary": "Construct a probe whose support is not the ordered pair-supported family of MA6/MA7.",
+                "summary": "Construct a probe whose support is not the ordered pair-supported family of MA6/MA7. Remains outside the current corrected MA7/MA8 conditional calculations.",
                 "tags": [
                   "open"
-                ]
+                ],
+                "milestone": "MA7 §4 (corrected) · MA8 §6"
               },
               {
                 "id": "different-polarization",
                 "label": "Different polarization of the character correlation",
                 "status": "pending",
-                "summary": "Replace the current ordered-pair / root-degree polarization while retaining the signed shared-character bridge. Explicitly not ruled out by MA7 or MA8.",
+                "summary": "Replace the current ordered-pair / root-degree polarization while retaining the signed shared-character bridge. Remains outside the current corrected MA7/MA8 conditional calculations.",
                 "tags": [
                   "open"
                 ],
-                "milestone": "MA7 §4 · MA8 §5"
+                "milestone": "MA7 §4 (corrected) · MA8 §6"
               },
               {
                 "id": "extra-perturbations",
                 "label": "Perturbations on additional independent coordinates",
                 "status": "pending",
-                "summary": "Use more than one rank-one perturbation direction to obtain higher-order vanishing and gain. Explicitly not ruled out by MA7 or MA8.",
+                "summary": "Use more than one rank-one perturbation direction to obtain higher-order vanishing and gain. Remains outside the current corrected MA7/MA8 conditional calculations.",
                 "tags": [
                   "open"
                 ],
-                "milestone": "MA7 §4 · MA8 §5"
+                "milestone": "MA7 §4 (corrected) · MA8 §6"
               },
               {
                 "id": "new-vanishing",
                 "label": "Genuinely different higher-order vanishing source",
                 "status": "pending",
-                "summary": "Find a vanishing mechanism not based on the pair-supported polynomial factorization. Explicitly not ruled out by MA7 or MA8.",
+                "summary": "Find a vanishing mechanism not based on the pair-supported polynomial factorization. Remains outside the current corrected MA7/MA8 conditional calculations.",
                 "tags": [
                   "open"
                 ],
-                "milestone": "MA7 §4 · MA8 §5"
+                "milestone": "MA7 §4 (corrected) · MA8 §6"
               },
               {
                 "id": "specialized-assembly",
@@ -600,14 +627,25 @@
               },
               {
                 "id": "decouple-epsilon",
-                "label": "Decouple ε-dependence from perturbation size",
+                "label": "Independent lower bound vs conditional n=2 compatibility threshold",
                 "status": "pending",
-                "milestone": "MA8 §5",
-                "evidence": "Open outside current Tensor/Dual framework",
-                "summary": "MA8 observes that norm_splitDot_step's budget carries ε through exp(H−P), while vanishing ties the perturbation size to the target; both candidate bridges die from this coupling. A route avoiding it needs an estimate whose ε-dependence is not coupled to the perturbation size.",
+                "milestone": "MA8 §4 · §6 (corrected)",
+                "evidence": "Open · required for a genuine no-go",
+                "summary": "Corrected MA8 gives only a conditional upper bound. To obtain a genuine route no-go, one needs an independent theorem forcing the prescribed probe, full vanishing family, and budget to exist, plus an independent lower bound violating the compatibility inequality at the same N,ε. In a contradiction proof such an incompatibility could instead be the desired success step.",
                 "tags": [
                   "open",
                   "structural requirement"
+                ]
+              },
+              {
+                "id": "general-degrees",
+                "label": "General degrees n≥3 for the character candidate",
+                "status": "pending",
+                "milestone": "MA8 §2 · §6 (corrected)",
+                "evidence": "Open",
+                "summary": "Corrected MA8 shows format cost alone does not force n=2 because proximity gain ΔP can pay the format cost. General n≥3 character encodings remain outside the conditional n=2 calculation.",
+                "tags": [
+                  "open"
                 ]
               }
             ]
