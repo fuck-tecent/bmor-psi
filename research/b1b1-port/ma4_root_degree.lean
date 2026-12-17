@@ -739,3 +739,575 @@ theorem littleO_of_uniform_two_variable {F : ℕ → ℕ → ℝ} {T : ℕ → �
 end
 
 end B1B1Port.MA5
+
+namespace B1B1Port.MA6
+
+open Polynomial Filter B1B1Port.MA4
+open scoped Topology BigOperators
+
+noncomputable section
+
+/-! ## The permutation-invariant ordered support and padding probe -/
+
+/-- All ordered tuples with `Q q` in position `k`, `P p` in position `l`,
+and the unit coordinate elsewhere. -/
+def orderedTuple {Q P : Type} (n : ℕ) (q : Q) (p : P)
+    (k l : Fin n) : Fin n → MA4Index Q P :=
+  fun t => if t = k then ma4Q q else if t = l then ma4P p else ma4One Q P
+
+/-- Coefficient placed on an ordered tuple parameter: only distinct ordered
+position pairs receive the weight `F q p`. -/
+def orderedPairCoeff {Q P : Type} (n : ℕ) (F : Q → P → ℤ)
+    (x : Q × P × Fin n × Fin n) : ℤ :=
+  if x.2.2.1 ≠ x.2.2.2 then F x.1 x.2.1 else 0
+
+/-- The full permutation-invariant ordered-pair weight. -/
+def orderedPairWeight {Q P : Type} [Fintype Q] [Fintype P] (n : ℕ)
+    (F : Q → P → ℤ) (i : Fin n → MA4Index Q P) : ℤ := by
+  classical
+  exact ∑ x : Q × P × Fin n × Fin n,
+    if i = orderedTuple n x.1 x.2.1 x.2.2.1 x.2.2.2
+      then orderedPairCoeff n F x else 0
+
+/-- Generic delta-weight formula for `splitDot`. -/
+private lemma splitDot_of_delta {A I R : Type} [Fintype A] [Fintype I]
+    [DecidableEq I] [CommRing R]
+    {n : ℕ} (coeff : A → ℤ) (target : A → Fin n → I)
+    (j : ℕ) (a b : I → R) :
+    splitDot (R := R)
+        (fun i => ∑ x : A, if i = target x then coeff x else 0) j a b =
+      ∑ x : A, (coeff x : R) * splitPower n j a b (target x) := by
+  classical
+  unfold splitDot
+  push_cast
+  simp_rw [Finset.sum_mul]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [Finset.sum_eq_single (target x)]
+  · simp
+  · intro i _ hi
+    simp [hi]
+  · intro h
+    simp at h
+
+-- Specialized version with the MA4 index type.
+lemma splitDot_orderedPairWeight_ma4 {Q P R : Type}
+    [Fintype Q] [Fintype P] [CommRing R] {n : ℕ}
+    (F : Q → P → ℤ) (j : ℕ) (a b : MA4Index Q P → R) :
+    splitDot (orderedPairWeight n F) j a b =
+      ∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+        if k ≠ l then
+          (F q p : R) * splitPower n j a b (orderedTuple n q p k l)
+        else 0 := by
+  classical
+  have hdelta :
+      splitDot (orderedPairWeight n F) j a b =
+        ∑ x : Q × P × Fin n × Fin n,
+          (orderedPairCoeff n F x : R) *
+            splitPower n j a b (orderedTuple n x.1 x.2.1 x.2.2.1 x.2.2.2) := by
+    apply splitDot_of_delta (A := Q × P × Fin n × Fin n)
+      (I := MA4Index Q P) (R := R)
+      (coeff := orderedPairCoeff n F)
+      (target := fun x => orderedTuple n x.1 x.2.1 x.2.2.1 x.2.2.2)
+  rw [hdelta]
+  -- Flatten the product type sums and expand the coefficient.
+  simp only [Fintype.sum_prod_type, orderedPairCoeff]
+  apply Finset.sum_congr rfl
+  intro q _
+  apply Finset.sum_congr rfl
+  intro p _
+  apply Finset.sum_congr rfl
+  intro k _
+  apply Finset.sum_congr rfl
+  intro l _
+  by_cases hkl : k ≠ l
+  · simp [hkl]
+  · simp [hkl]
+
+/-- The padding perturbation `e(1)=1`, `e(Q)=e(P)=0`. -/
+def padE (Q P : Type) : MA4Index Q P → qbar
+  | Sum.inl _ => 0
+  | Sum.inr (Sum.inl _) => 0
+  | Sum.inr (Sum.inr _) => 1
+
+/-- Perturbed first leg `a + u e`. -/
+def rootAWithPad {Q P : Type} (qval : Q → ℕ) (r : ℕ) (u : qbar) :
+    MA4Index Q P → qbar :=
+  fun i => rootA qval r i + u * padE Q P i
+
+/-- First leg of the full family `a - e`. -/
+def rootAMinusE {Q P : Type} (qval : Q → ℕ) (r : ℕ) :
+    MA4Index Q P → qbar :=
+  fun i => rootA qval r i - padE Q P i
+
+/-- Direction of the full family `b + t e`. -/
+def rootBPlusTE {Q P : Type} (pval : P → ℕ) (r : ℕ) (t : qbar) :
+    MA4Index Q P → qbar :=
+  fun i => rootB pval r i + t * padE Q P i
+
+/-! ## Product factorization on an ordered support tuple -/
+
+lemma prod_orderedTuple {Q P R : Type} [CommMonoid R] (n : ℕ)
+    (q : Q) (p : P) (k l : Fin n) (hkl : k ≠ l)
+    (f : MA4Index Q P → R) :
+    (∏ t : Fin n, f (orderedTuple n q p k l t)) =
+      f (ma4Q q) * f (ma4P p) * f (ma4One Q P) ^ (n - 2) := by
+  classical
+  let g : Fin n → R := fun t => f (orderedTuple n q p k l t)
+  have hsub : ({k, l} : Finset (Fin n)) ⊆ Finset.univ := Finset.subset_univ _
+  have hprod := Finset.prod_sdiff hsub (f := g)
+  have hpair : (∏ x ∈ ({k, l} : Finset (Fin n)), g x) =
+      f (ma4Q q) * f (ma4P p) := by
+    rw [Finset.prod_pair hkl]
+    have hk : g k = f (ma4Q q) := by
+      simp [g, orderedTuple]
+    have hl : g l = f (ma4P p) := by
+      simp [g, orderedTuple, hkl.symm]
+    rw [hk, hl]
+  have hrest : (∏ x ∈ (Finset.univ \ ({k, l} : Finset (Fin n))), g x) =
+      f (ma4One Q P) ^ (n - 2) := by
+    have hconst : ∀ x ∈ (Finset.univ \ ({k, l} : Finset (Fin n))),
+        g x = f (ma4One Q P) := by
+      intro x hx
+      simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_insert,
+        Finset.mem_singleton, true_and] at hx
+      have hxk : x ≠ k := fun h => hx (Or.inl h)
+      have hxl : x ≠ l := fun h => hx (Or.inr h)
+      simp [g, orderedTuple, hxk, hxl]
+    rw [Finset.prod_congr rfl hconst, Finset.prod_const]
+    congr 1
+    rw [Finset.card_sdiff_of_subset hsub, Finset.card_univ, Fintype.card_fin,
+      Finset.card_pair hkl]
+  rw [← hprod, hrest, hpair]
+  exact mul_comm _ _
+
+/-- Counting ordered distinct position pairs in `Fin n × Fin n`. -/
+lemma sum_fin_ne (n : ℕ) (x : qbar) :
+    (∑ k : Fin n, ∑ l : Fin n, if k ≠ l then x else 0) =
+      (n : qbar) * ((n - 1 : ℕ) : qbar) * x := by
+  have hinner (k : Fin n) :
+      (∑ l : Fin n, if k ≠ l then x else 0) = ((n - 1 : ℕ) : qbar) * x := by
+    rw [← Finset.sum_filter]
+    rw [Finset.sum_const, nsmul_eq_mul]
+    congr 1
+    rw [Finset.filter_ne Finset.univ k,
+      Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ, Fintype.card_fin]
+  calc
+    (∑ k : Fin n, ∑ l : Fin n, if k ≠ l then x else 0)
+        = ∑ _k : Fin n, ((n - 1 : ℕ) : qbar) * x := by
+          apply Finset.sum_congr rfl
+          intro k _
+          exact hinner k
+    _ = (n : qbar) * (((n - 1 : ℕ) : qbar) * x) := by
+          simp [Finset.sum_const, nsmul_eq_mul]
+    _ = (n : qbar) * ((n - 1 : ℕ) : qbar) * x := by ring
+
+/-! ## Coefficient evaluation helpers -/
+
+lemma coeff_one_padProduct {R : Type} [CommRing R] (α β c : R) (m : ℕ) :
+    ((C α) * (1 + X * C β) * (C c) ^ m).coeff 1 = α * β * c ^ m := by
+  have hpoly : (C α) * (1 + X * C β) * (C c) ^ m =
+      C (α * c ^ m) + C (α * β * c ^ m) * X := by
+    rw [show (C c : R[X]) ^ m = C (c ^ m) by rw [Polynomial.C_pow]]
+    rw [show Polynomial.C (α * c ^ m) =
+        Polynomial.C α * Polynomial.C (c ^ m) by rw [Polynomial.C_mul]]
+    rw [show Polynomial.C (α * β * c ^ m) =
+        Polynomial.C α * Polynomial.C β * Polynomial.C (c ^ m) by
+          rw [show α * β * c ^ m = (α * β) * c ^ m by ring,
+            Polynomial.C_mul, Polynomial.C_mul]]
+    ring
+  rw [hpoly, Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C]
+  norm_num
+
+lemma coeff_fullFamilyProduct {R : Type} [CommRing R] (α β t : R) (n j : ℕ) (hn : 2 ≤ n) :
+    ((C α) * (1 + X * C β) * (X * C t) ^ (n - 2)).coeff j =
+      if j = n - 2 then α * t ^ (n - 2)
+      else if j = n - 1 then α * β * t ^ (n - 2) else 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  have hnm2 : m + 2 - 2 = m := by omega
+  have hnm1 : m + 2 - 1 = m + 1 := by omega
+  rw [hnm2, hnm1]
+  have hpoly : (C α) * (1 + X * C β) * (X * C t) ^ m =
+      C (α * t ^ m) * X ^ m + C (α * β * t ^ m) * X ^ (m + 1) := by
+    rw [mul_pow, show (C t : R[X]) ^ m = C (t ^ m) by rw [Polynomial.C_pow]]
+    rw [show (X : R[X]) ^ (m + 1) = X ^ m * X by rw [pow_succ]]
+    rw [show Polynomial.C (α * t ^ m) =
+        Polynomial.C α * Polynomial.C (t ^ m) by rw [Polynomial.C_mul]]
+    rw [show Polynomial.C (α * β * t ^ m) =
+        Polynomial.C α * Polynomial.C β * Polynomial.C (t ^ m) by
+          rw [show α * β * t ^ m = (α * β) * t ^ m by ring,
+            Polynomial.C_mul, Polynomial.C_mul]]
+    ring
+  rw [hpoly, Polynomial.coeff_add, Polynomial.coeff_C_mul_X_pow,
+    Polynomial.coeff_C_mul_X_pow]
+  by_cases h1 : j = m
+  · simp [h1]
+  · by_cases h2 : j = m + 1
+    · simp [h2]
+    · simp [h1, h2]
+
+/-! ## Exact MA6 readout identities -/
+
+lemma splitPower_pad_perturbation {Q P : Type} {qval : Q → ℕ} {pval : P → ℕ}
+    (r n : ℕ) (_hn : 2 ≤ n) (_q q' : Q) (_p p' : P) (k l : Fin n) (hkl : k ≠ l)
+    (u : qbar) :
+    splitPower n 1 (rootAWithPad qval r u) (rootB pval r)
+        (orderedTuple n q' p' k l) =
+      rootLeg (qval q') r * rootLeg (pval p') r * (1 + u) ^ (n - 2) := by
+  unfold splitPower
+  rw [prod_orderedTuple n q' p' k l hkl
+    (f := fun i => C (rootAWithPad qval r u i) + X * C (rootB pval r i))]
+  have hQ : C (rootAWithPad qval r u (ma4Q (P := P) q')) +
+      X * C (rootB pval r (ma4Q (P := P) q')) = C (rootLeg (qval q') r) := by
+    simp [rootAWithPad, rootA, rootB, padE, ma4Q]
+  have hP : C (rootAWithPad qval r u (ma4P (Q := Q) p')) +
+      X * C (rootB pval r (ma4P (Q := Q) p')) =
+      (1 : qbar[X]) + X * C (rootLeg (pval p') r) := by
+    simp [rootAWithPad, rootA, rootB, padE, ma4P]
+  have hO : C (rootAWithPad qval r u (ma4One Q P)) +
+      X * C (rootB pval r (ma4One Q P)) = C (1 + u) := by
+    simp [rootAWithPad, rootA, rootB, padE, ma4One]
+  rw [hQ, hP, hO]
+  exact coeff_one_padProduct _ _ _ _
+
+lemma splitPower_full_family {Q P : Type} {qval : Q → ℕ} {pval : P → ℕ}
+    (r n j : ℕ) (hn : 2 ≤ n) (q' : Q) (p' : P) (k l : Fin n) (hkl : k ≠ l)
+    (t : qbar) :
+    splitPower n j (rootAMinusE qval r) (rootBPlusTE pval r t)
+        (orderedTuple n q' p' k l) =
+      if j = n - 2 then rootLeg (qval q') r * t ^ (n - 2)
+      else if j = n - 1 then
+        rootLeg (qval q') r * rootLeg (pval p') r * t ^ (n - 2)
+      else 0 := by
+  unfold splitPower
+  rw [prod_orderedTuple n q' p' k l hkl
+    (f := fun i => C (rootAMinusE qval r i) + X * C (rootBPlusTE pval r t i))]
+  have hQ : C (rootAMinusE qval r (ma4Q (P := P) q')) +
+      X * C (rootBPlusTE pval r t (ma4Q (P := P) q')) = C (rootLeg (qval q') r) := by
+    simp [rootAMinusE, rootBPlusTE, rootA, rootB, padE, ma4Q]
+  have hP : C (rootAMinusE qval r (ma4P (Q := Q) p')) +
+      X * C (rootBPlusTE pval r t (ma4P (Q := Q) p')) =
+      (1 : qbar[X]) + X * C (rootLeg (pval p') r) := by
+    simp [rootAMinusE, rootBPlusTE, rootA, rootB, padE, ma4P]
+  have hO : C (rootAMinusE qval r (ma4One Q P)) +
+      X * C (rootBPlusTE pval r t (ma4One Q P)) = X * C t := by
+    simp [rootAMinusE, rootBPlusTE, rootA, rootB, padE, ma4One]
+  rw [hQ, hP, hO]
+  exact coeff_fullFamilyProduct _ _ _ _ _ hn
+
+/-- Factor a scalar out of a double sum. -/
+private lemma sum_qp_const_mul {Q P : Type} [Fintype Q] [Fintype P]
+    (c : qbar) (X : Q → P → qbar) :
+    (∑ q : Q, ∑ p : P, c * X q p) = c * ∑ q : Q, ∑ p : P, X q p := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q _
+  rw [Finset.mul_sum]
+
+/-- The exact MA6 degree-one readout:
+`h₁(u) = n(n-1) A_r (1+u)^(n-2)`. -/
+theorem h1_ordered_formula {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (pval : P → ℕ) (F : Q → P → ℤ)
+    (r n : ℕ) (hn : 2 ≤ n) (u : qbar) :
+    splitDot (orderedPairWeight n F) 1
+        (rootAWithPad qval r u) (rootB pval r) =
+      (n : qbar) * ((n - 1 : ℕ) : qbar) *
+        (∑ q : Q, ∑ p : P,
+          (F q p : qbar) * (rootLeg (qval q) r * rootLeg (pval p) r)) *
+        (1 + u) ^ (n - 2) := by
+  classical
+  rw [splitDot_orderedPairWeight_ma4]
+  calc
+    (∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+        if k ≠ l then
+          (F q p : qbar) * splitPower n 1 (rootAWithPad qval r u)
+            (rootB pval r) (orderedTuple n q p k l)
+        else 0)
+        = ∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+            if k ≠ l then
+              ((F q p : qbar) *
+                (rootLeg (qval q) r * rootLeg (pval p) r)) *
+                (1 + u) ^ (n - 2)
+            else 0 := by
+          apply Finset.sum_congr rfl
+          intro q _
+          apply Finset.sum_congr rfl
+          intro p _
+          apply Finset.sum_congr rfl
+          intro k _
+          apply Finset.sum_congr rfl
+          intro l _
+          by_cases hkl : k ≠ l
+          · rw [ite_eq_left hkl, ite_eq_left hkl,
+              splitPower_pad_perturbation r n hn q q p p k l hkl u]
+            ring
+          · simp [hkl]
+    _ = ∑ q : Q, ∑ p : P,
+          (n : qbar) * ((n - 1 : ℕ) : qbar) *
+            ((F q p : qbar) *
+              (rootLeg (qval q) r * rootLeg (pval p) r)) *
+            (1 + u) ^ (n - 2) := by
+          apply Finset.sum_congr rfl
+          intro q _
+          apply Finset.sum_congr rfl
+          intro p _
+          rw [show (∑ k : Fin n, ∑ l : Fin n,
+              if k ≠ l then
+                ((F q p : qbar) *
+                  (rootLeg (qval q) r * rootLeg (pval p) r)) *
+                  (1 + u) ^ (n - 2)
+              else 0) =
+            (n : qbar) * ((n - 1 : ℕ) : qbar) *
+              (((F q p : qbar) *
+                (rootLeg (qval q) r * rootLeg (pval p) r)) *
+                (1 + u) ^ (n - 2)) by
+              exact sum_fin_ne n _]
+          ring
+    _ = (n : qbar) * ((n - 1 : ℕ) : qbar) *
+          (∑ q : Q, ∑ p : P,
+            (F q p : qbar) * (rootLeg (qval q) r * rootLeg (pval p) r)) *
+          (1 + u) ^ (n - 2) := by
+          have hterm (q : Q) (p : P) :
+              (n : qbar) * ((n - 1 : ℕ) : qbar) *
+                ((F q p : qbar) *
+                  (rootLeg (qval q) r * rootLeg (pval p) r)) *
+                (1 + u) ^ (n - 2) =
+              ((n : qbar) * ((n - 1 : ℕ) : qbar) * (1 + u) ^ (n - 2)) *
+                ((F q p : qbar) *
+                  (rootLeg (qval q) r * rootLeg (pval p) r)) := by ring
+          simp_rw [hterm]
+          rw [sum_qp_const_mul]
+          ring
+
+/-- The `C_r` sum `Σ_q (q^(1/r)-1) Σ_p M_qp`. -/
+def rootPairC {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (F : Q → P → ℤ) (r : ℕ) : qbar :=
+  ∑ q : Q, rootLeg (qval q) r * ∑ p : P, (F q p : qbar)
+
+/-- The `A_r` ordered-pair sum `Σ_{q,p} M_qp (q^(1/r)-1)(p^(1/r)-1)`. -/
+def rootPairA {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (pval : P → ℕ) (F : Q → P → ℤ) (r : ℕ) : qbar :=
+  ∑ q : Q, ∑ p : P,
+    (F q p : qbar) * (rootLeg (qval q) r * rootLeg (pval p) r)
+
+/-- Coefficients of the full MA6 perturbation family. -/
+theorem splitDot_full_family {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (pval : P → ℕ) (F : Q → P → ℤ)
+    (r n j : ℕ) (hn : 2 ≤ n) (t : qbar) :
+    splitDot (orderedPairWeight n F) j
+        (rootAMinusE qval r) (rootBPlusTE pval r t) =
+      if j = n - 2 then
+        (n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2) *
+          rootPairC qval F r
+      else if j = n - 1 then
+        (n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2) *
+          rootPairA qval pval F r
+      else 0 := by
+  classical
+  rw [splitDot_orderedPairWeight_ma4]
+  by_cases hj2 : j = n - 2
+  · subst j
+    rw [ite_eq_left rfl]
+    calc
+      (∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+          if k ≠ l then
+            (F q p : qbar) * splitPower n (n - 2)
+              (rootAMinusE qval r) (rootBPlusTE pval r t)
+              (orderedTuple n q p k l)
+          else 0)
+          = ∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+              if k ≠ l then
+                ((F q p : qbar) * (rootLeg (qval q) r * t ^ (n - 2)))
+              else 0 := by
+            apply Finset.sum_congr rfl
+            intro q _
+            apply Finset.sum_congr rfl
+            intro p _
+            apply Finset.sum_congr rfl
+            intro k _
+            apply Finset.sum_congr rfl
+            intro l _
+            by_cases hkl : k ≠ l
+            · rw [ite_eq_left hkl, ite_eq_left hkl,
+                splitPower_full_family r n (n - 2) hn q p k l hkl t]
+              simp
+            · simp [hkl]
+      _ = (n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2) *
+            rootPairC qval F r := by
+            have hsum (q : Q) (p : P) :
+                (∑ k : Fin n, ∑ l : Fin n,
+                  if k ≠ l then
+                    ((F q p : qbar) * (rootLeg (qval q) r * t ^ (n - 2)))
+                  else 0) =
+                (n : qbar) * ((n - 1 : ℕ) : qbar) *
+                  ((F q p : qbar) * (rootLeg (qval q) r * t ^ (n - 2))) := by
+              exact sum_fin_ne n _
+            simp_rw [hsum]
+            have hterm (q : Q) (p : P) :
+                (n : qbar) * ((n - 1 : ℕ) : qbar) *
+                  ((F q p : qbar) * (rootLeg (qval q) r * t ^ (n - 2))) =
+                ((n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2)) *
+                  ((F q p : qbar) * rootLeg (qval q) r) := by ring
+            simp_rw [hterm]
+            rw [sum_qp_const_mul]
+            have hinner (q : Q) :
+                (∑ p : P, (F q p : qbar) * rootLeg (qval q) r) =
+                  rootLeg (qval q) r * ∑ p : P, (F q p : qbar) := by
+              rw [Finset.mul_sum]
+              apply Finset.sum_congr rfl
+              intro p _
+              ring
+            simp_rw [hinner]
+            unfold rootPairC
+            ring
+  · by_cases hj1 : j = n - 1
+    · subst j
+      have hne : ¬ (n - 1 = n - 2) := by omega
+      rw [ite_eq_right hne, ite_eq_left rfl]
+      calc
+        (∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+            if k ≠ l then
+              (F q p : qbar) * splitPower n (n - 1)
+                (rootAMinusE qval r) (rootBPlusTE pval r t)
+                (orderedTuple n q p k l)
+            else 0)
+            = ∑ q : Q, ∑ p : P, ∑ k : Fin n, ∑ l : Fin n,
+                if k ≠ l then
+                  ((F q p : qbar) *
+                    (rootLeg (qval q) r * rootLeg (pval p) r * t ^ (n - 2)))
+                else 0 := by
+              apply Finset.sum_congr rfl
+              intro q _
+              apply Finset.sum_congr rfl
+              intro p _
+              apply Finset.sum_congr rfl
+              intro k _
+              apply Finset.sum_congr rfl
+              intro l _
+              by_cases hkl : k ≠ l
+              · rw [ite_eq_left hkl, ite_eq_left hkl,
+                  splitPower_full_family r n (n - 1) hn q p k l hkl t]
+                have hne : (n - 1) ≠ n - 2 := by omega
+                simp [hne]
+              · simp [hkl]
+        _ = (n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2) *
+              rootPairA qval pval F r := by
+              have hsum (q : Q) (p : P) :
+                  (∑ k : Fin n, ∑ l : Fin n,
+                    if k ≠ l then
+                      ((F q p : qbar) *
+                        (rootLeg (qval q) r * rootLeg (pval p) r * t ^ (n - 2)))
+                    else 0) =
+                  (n : qbar) * ((n - 1 : ℕ) : qbar) *
+                    ((F q p : qbar) *
+                      (rootLeg (qval q) r * rootLeg (pval p) r * t ^ (n - 2))) := by
+                exact sum_fin_ne n _
+              simp_rw [hsum]
+              have hterm (q : Q) (p : P) :
+                  (n : qbar) * ((n - 1 : ℕ) : qbar) *
+                    ((F q p : qbar) *
+                      (rootLeg (qval q) r * rootLeg (pval p) r * t ^ (n - 2))) =
+                  ((n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2)) *
+                    ((F q p : qbar) *
+                      (rootLeg (qval q) r * rootLeg (pval p) r)) := by ring
+              simp_rw [hterm]
+              rw [sum_qp_const_mul]
+              unfold rootPairA
+              ring
+    · have hnot2 : ¬ (j = n - 2) := hj2
+      have hnot1 : ¬ (j = n - 1) := hj1
+      simp only [ite_eq_right hj2, ite_eq_right hj1]
+      apply Finset.sum_eq_zero
+      intro q _
+      apply Finset.sum_eq_zero
+      intro p _
+      apply Finset.sum_eq_zero
+      intro k _
+      apply Finset.sum_eq_zero
+      intro l _
+      by_cases hkl : k ≠ l
+      · rw [ite_eq_left hkl, splitPower_full_family r n j hn q p k l hkl t]
+        simp [hnot2, hnot1]
+      · simp [hkl]
+
+/-- Guaranteed vanishing range of the full perturbation family: all
+coefficients below `n - 2` vanish. -/
+theorem splitDot_full_family_eq_zero_of_lt {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (pval : P → ℕ) (F : Q → P → ℤ)
+    (r n j : ℕ) (hn : 2 ≤ n) (hj : j < n - 2) (t : qbar) :
+    splitDot (orderedPairWeight n F) j
+        (rootAMinusE qval r) (rootBPlusTE pval r t) = 0 := by
+  have h1 : j ≠ n - 2 := by omega
+  have h2 : j ≠ n - 1 := by omega
+  rw [splitDot_full_family qval pval F r n j hn t]
+  rw [ite_eq_right h1, ite_eq_right h2]
+
+/-- Coefficient at order `n - 2`: `n(n-1) t^(n-2) C_r`. -/
+theorem splitDot_full_family_nminus2 {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (pval : P → ℕ) (F : Q → P → ℤ)
+    (r n : ℕ) (hn : 2 ≤ n) (t : qbar) :
+    splitDot (orderedPairWeight n F) (n - 2)
+        (rootAMinusE qval r) (rootBPlusTE pval r t) =
+      (n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2) *
+        rootPairC qval F r := by
+  rw [splitDot_full_family qval pval F r n (n - 2) hn t]
+  rw [ite_eq_left rfl]
+
+/-- Coefficient at order `n - 1`: `n(n-1) t^(n-2) A_r`. -/
+theorem splitDot_full_family_nminus1 {Q P : Type} [Fintype Q] [Fintype P]
+    (qval : Q → ℕ) (pval : P → ℕ) (F : Q → P → ℤ)
+    (r n : ℕ) (hn : 2 ≤ n) (t : qbar) :
+    splitDot (orderedPairWeight n F) (n - 1)
+        (rootAMinusE qval r) (rootBPlusTE pval r t) =
+      (n : qbar) * ((n - 1 : ℕ) : qbar) * t ^ (n - 2) *
+        rootPairA qval pval F r := by
+  have hne : (n - 1) ≠ n - 2 := by omega
+  rw [splitDot_full_family qval pval F r n (n - 1) hn t]
+  rw [ite_eq_right hne, ite_eq_left rfl]
+
+/-! ## The padding budget no-go and λ-scaling identities — MA6 §3–§4 -/
+
+/-- Exact identity behind the MA6 §3 exponent estimate. -/
+lemma padding_arch_exponent_identity {D F H P Δ : ℝ} :
+    D + F + 4 + H - Δ * P - (D + F + 4 + (3 / 4) * H) =
+      (H - P) / 4 + P * (1 / 4 - Δ) := by ring
+
+/-- Since `e(1)=1` forces `P ≤ H`, the per-degree Archimedean exponent stays
+strictly positive for `0 ≤ Δ ≤ 1/4`. -/
+lemma padding_arch_exponent_pos {D F H P Δ : ℝ}
+    (hD : 0 ≤ D) (hF : 0 ≤ F) (hH : 0 ≤ H) (hPnonneg : 0 ≤ P)
+    (hPleH : P ≤ H) (hΔ : Δ ≤ 1 / 4) :
+    0 < D + F + 4 + H - Δ * P := by
+  have hdiff : 0 ≤ (H - P) / 4 + P * (1 / 4 - Δ) := by
+    apply add_nonneg
+    · exact div_nonneg (sub_nonneg.mpr hPleH) (by norm_num)
+    · exact mul_nonneg hPnonneg (sub_nonneg.mpr hΔ)
+  have hid := padding_arch_exponent_identity (D := D) (F := F) (H := H) (P := P) (Δ := Δ)
+  have hbase : 0 < D + F + 4 + (3 / 4) * H := by nlinarith
+  linarith
+
+/-- Exact λ-scaled normalization exponent identity from MA6 §4. -/
+lemma padding_lambda_normalized_identity (n D F H P Δ : ℝ) :
+    n * (D + F + 4 + H - Δ * P) - (n - 2) * (H - P) =
+      n * (D + F + 4) + 2 * H + (n - 2 - n * Δ) * P := by ring
+
+/-- For `n ≥ 5` and `Δ < 1/4`, the λ-normalized coefficient of `P` is
+strictly positive, so shrinking `|λ|` worsens the bound. -/
+lemma padding_lambda_coeff_pos {n Δ : ℝ} (hn : 5 ≤ n) (hΔ : Δ < 1 / 4) :
+    0 < n - 2 - n * Δ := by
+  have hnpos : 0 < n := by linarith
+  have hlt : n * Δ < n * (1 / 4) := mul_lt_mul_of_pos_left hΔ hnpos
+  have hbase : n - 2 - n * (1 / 4) = (3 * n - 8) / 4 := by ring
+  have hpos : 0 < (3 * n - 8) / 4 := by nlinarith
+  linarith
+
+/-- Joint scaling of the padding by `λ` contributes `λ^(n-2)` to `h₁`. -/
+lemma padding_scale_power (lam u : qbar) (n : ℕ) :
+    lam ^ (n - 2) * (1 + u) ^ (n - 2) =
+      (lam * (1 + u)) ^ (n - 2) := by
+  rw [mul_pow]
+
+end
+
+end B1B1Port.MA6

@@ -1402,9 +1402,11 @@ No production module, trusted import list, or platform catalogue was changed.
 
 # MA6 — the concrete padding probe: exact vanishing, but no Archimedean saving
 
-**Milestone type:** paper-level construction followed by an independent mathematical audit. No Lean
-work was performed, and no Type-II estimate is claimed. This records the concrete `h₁(u)` probe that
-was tested after MA5, including the normalization and off-by-one details needed to reproduce it.
+**Milestone type:** paper-level construction followed by an independent mathematical audit, with the
+exact algebraic identities now formalized in namespace `B1B1Port.MA6` of
+`research/b1b1-port/ma4_root_degree.lean`. No Type-II estimate is claimed. This records the concrete
+`h₁(u)` probe that was tested after MA5, including the normalization and off-by-one details needed
+to reproduce it.
 
 The construction is algebraically valid in the positive-gain range `n≥5`, but it is analytically
 useless under `norm_splitDot_step`. It is exactly MA5.3's Branch 1. No internal rescaling of the
@@ -1555,7 +1557,11 @@ smallness still requires strong signed cancellation in `A_r` relative to `Σ_q|C
 evidence is not a proof. Different bridge encodings, non-pair-supported probes, and sharper estimates
 also remain outside this no-go.
 
-Nothing here proves `T^×=o(N)` or closes `answer.md` step 4. No production module, trusted import
+Nothing here proves `T^×=o(N)` or closes `answer.md` step 4. The exact algebraic identities and
+budget inequalities are formalized in `ma4_root_degree.lean` (namespace `B1B1Port.MA6`), including
+the ordered support count, `h₁(u)=n(n-1)A_r(1+u)^(n-2)`, the full perturbation coefficients and
+vanishing range, the Archimedean no-gain exponent, the λ-normalization identity, and positivity of
+`(n-2)-nΔ` for `n≥5`. The analytic no-go verdict is unchanged. No production module, trusted import
 list, or platform catalogue was changed.
 
 ---
