@@ -694,8 +694,8 @@
         <strong>Could not load ATG.json.</strong> ${esc(message || "")}
         <div style="margin-top:8px">
           If you opened this page with <code>file://</code>, the browser may block local fetch.
-          Run <code>python3 -m http.server 8000</code> in this folder and open
-          <code>http://localhost:8000/ATG.html</code>, or use the
+          Run <code>go run atg_server.go</code> in this folder and open
+          <code>http://127.0.0.1:8000/ATG.html</code>, or use the
           <strong>Load local JSON</strong> button above and choose <code>ATG.json</code>.
         </div>
       </div>`;
