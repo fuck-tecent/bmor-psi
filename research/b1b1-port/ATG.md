@@ -1619,3 +1619,118 @@ shrinking `λ` strictly worsens it for `n≥5`.
   primes, or `r`.
 
 No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA7 — Branch 2 fails the full vanishing family; the pair-supported root bridge is closed
+
+**Milestone type:** paper-level exact coefficient computation. No Lean work was performed at this
+stage, and no Type-II estimate is claimed. This milestone strengthens MA5.3: Branch 2 is excluded
+analytically by `hvan`, not merely by its numerical proximity budget.
+
+Together with MA6's analytic exclusion of Branch 1, this closes the current **pair-supported
+`f=M` root-degree bridge** for every nonzero target coefficient. It does not rule out a different
+bridge, a non-pair-supported probe, or additional independent perturbation coordinates.
+
+## 1. Branch 2 data
+
+Use the ordered pair-supported convention of MA6 and write
+
+```text
+A = A_r = Σ M_qp·α_q·β_p,
+B = Σ M_qp·β_p·e(q),
+δ = e(1) ≠ 1,
+U = 1-δ ≠ 0.
+```
+
+The degree-one readout is
+
+```text
+h₁(u) = C·(1+uδ)^(n-2)·(A+uB),
+```
+
+with `C=n(n-1)` (or a different nonzero normalization for another ordered convention).
+
+Positive gain requires `R=⌊θ'n⌋≥1`, and the intended budget forces `P>0`, so the full `hvan` family
+is active. The necessary root condition `h₁(-1)=0` gives
+
+```text
+A=B.
+```
+
+After this identity,
+
+```text
+h₁(u)=C·A·(1+uδ)^(n-2)·(1+u).
+```
+
+If `A≠0`, the factor `(1+u)` occurs only once because `U=1-δ≠0`. Hence `R≥2` is impossible. Branch 2
+can therefore have only `R=1`, and it must satisfy both `J₀=0` and `J₁=0` on the whole perturbed
+line.
+
+## 2. Exact coefficients on the perturbed line
+
+For one supported ordered tuple, put `ε=e(q)`. The polynomial at `(a-e,b+t e)` is exactly
+
+```text
+G(z) = ((α_q-ε)+z·t·ε)·(1+z·β_p)·(U+z·t·δ)^(n-2).
+```
+
+Summing over the ordered tuples gives
+
+```text
+J₀ = U^(n-2)·(A-B).
+```
+
+For `J₁`, the constant term comes from selecting the `P` direction, and the `t`-coefficient comes
+from selecting either the `Q` direction or one of the `n-2` unit directions. The exact coefficients
+are
+
+```text
+J₁|_(t^0) = U^(n-2)·(A-B),
+J₁|_(t^1) = U^(n-3)·[U·B+(n-2)·δ·(A-B)].
+```
+
+These formulas use `n≥3`; MA5 already restricts positive gain to `n≥5`. All signs and exponents were
+also checked symbolically on a concrete `n=5` example.
+
+## 3. The contradiction for a nonzero target
+
+Full vanishing through `R=1` first requires `A=B`, recovering the Branch 2 root condition. Under that
+identity, the `t`-coefficient simplifies to
+
+```text
+J₁|_(t^1) = U^(n-2)·B.
+```
+
+Since `U≠0`, full vanishing forces `B=0`. But `A=B`, so it also forces `A=0`.
+
+Therefore:
+
+> **Branch 2 cannot satisfy the full `hvan` family whenever `A≠0`.**
+
+No proximity parameter or numerical estimate is needed. If a large/nonzero Type-II value is sought,
+the root bridge gives `A_r~T^×/r²`; thus any nonzero `T^×` has `A_r≠0` eventually along the root
+sequence, so this obstruction is exactly what prevents the intended contradiction argument.
+
+The `A=0` case supplies no large signed pairing and cannot help prove cancellation by contradiction.
+Likewise `R=0` gives no positive gain and is outside the intended route.
+
+## 4. Combined verdict for the current encoding
+
+* **Branch 1 (`e(1)=1`):** passes the polynomial/vanishing test, but MA6 proves that `P≤H` leaves a
+  strictly positive Archimedean exponent. Joint padding rescaling does not repair it.
+* **Branch 2 (`e(1)≠1`):** cannot satisfy full `R=1` vanishing for nonzero `A`; `R≥2` is also
+  impossible for nonzero `A` by the simple factorization above.
+
+Thus the current pair-supported `f=M` root-degree construction has no viable nonzero branch under
+the present assembler/local-norm route. This is now an **analytic dead end for that exact encoding**,
+not a numerical conjecture.
+
+The result does not rule out non-pair-supported probes, a different polarization of the character
+correlation, perturbations on additional independent coordinates, or a genuinely different source
+of higher-order vanishing. It also does not constitute a general impossibility theorem for ATG.
+
+MA5.3's numerical Branch 2 `ρ` test is superseded as a proof device: the full coefficient family
+already gives the stronger exact obstruction. No production module, trusted import list, or platform
+catalogue was changed.
