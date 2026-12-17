@@ -3,7 +3,7 @@
     "title": "ATG Path Trees",
     "subtitle": "Route status for closing RawTypeIILittleO via ATG",
     "updated": "2026-12-17",
-    "source": "ATG.md (MA1–MA7), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
+    "source": "ATG.md (MA1–MA8), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
     "statusHelp": {
       "dead": "Closed analytically, refuted, or shown insufficient for the stated encoding.",
       "pending": "Open, untried, or only partially established; not yet proved or disproved.",
@@ -16,8 +16,11 @@
     "status": "pending",
     "milestone": "MA1–MA7 · M258–M281",
     "evidence": "Target · currently blocked",
-    "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. The pair-supported f=M root-degree bridge is closed for every nonzero target.",
-    "tags": ["target", "blocked"],
+    "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. Both MA1 §5 candidate bridges are now dead: the pair-supported f=M root-degree bridge (MA4–MA7) and the character bilinear bridge (MA8).",
+    "tags": [
+      "target",
+      "blocked"
+    ],
     "children": [
       {
         "id": "tensor-dual",
@@ -25,17 +28,21 @@
         "status": "pending",
         "milestone": "MA1 §3.1 · MA2–MA7",
         "evidence": "Best fit · K-OAI components + port Lean",
-        "summary": "Closest library match: split-power probe with norm_splitDot_step, Multiplicity.assemblyStep, and PairVanishes.far. The mechanism is verified, but the Goldbach-specific atom, bridge, probe compatibility, and budgets remain the block. The pair-supported f=M root-degree encoding is closed by MA6 + MA7.",
-        "tags": ["primary route"],
+        "summary": "Closest library match: split-power probe with norm_splitDot_step, Multiplicity.assemblyStep, and PairVanishes.far. The generic mechanism is verified, but both MA1 §5 candidate encodings are dead: the pair-supported f=M root-degree bridge (MA6 + MA7) and the character bilinear candidate (MA8). Non-pair-supported probes, different polarizations, and extra perturbation coordinates remain open under Tensor/Dual.",
+        "tags": [
+          "primary route"
+        ],
         "children": [
           {
             "id": "bilinear-candidate",
-            "label": "Goldbach bilinear candidate (MA1 §5)",
-            "status": "pending",
-            "milestone": "MA1 §5 · MA2 §5",
-            "evidence": "Paper-level proposal; split-power machinery verified",
-            "summary": "Proposed GoldbachBilinearATG with a degree-one bridge splitDot f 1 a b = 2·C(n,2)·φ(N)·rawTypeII N. MA2 corrects MA1's 'discharged' labels: the assembler proves generic existence, not the prescribed Goldbach support or signed correlation.",
-            "tags": ["candidate"],
+            "label": "Character bilinear candidate (MA1 §5 · MA8)",
+            "status": "dead",
+            "milestone": "MA1 §5 · MA2 §5 · MA8",
+            "evidence": "Closed by MA8 (budget + integrality)",
+            "summary": "MA1 §5 proposed I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and two-equal-character support, giving splitDot f 1 a b = n(n−1)·φ(N)·T_II(N). MA2 had already corrected MA1's 'discharged' labels (assembler does not prescribe support). MA8 now closes the candidate entirely: format cost forces n=2, the n=2 perturbation budget requires ε ≳ 10^9–10^12, and literal character sums fail integrality.",
+            "tags": [
+              "candidate"
+            ],
             "children": [
               {
                 "id": "norm-splitdot-step",
@@ -44,7 +51,9 @@
                 "milestone": "MA1 §3.1",
                 "evidence": "K-OAI · Dual/SplitPowerLocal.lean:98",
                 "summary": "Signed contraction bound ‖splitDot f j a b‖ ≤ exp((c(D+F+4)+H−(θ'−θ)P)·n). Requires the full rank-one family vanishing hvan, 0<P, and degree eligibility j≤θn.",
-                "tags": ["K-OAI"]
+                "tags": [
+                  "K-OAI"
+                ]
               },
               {
                 "id": "pairvanishes-far",
@@ -53,7 +62,9 @@
                 "milestone": "MA1 §3.1",
                 "evidence": "K-OAI · Dual/SplitPowerLocal.lean:145",
                 "summary": "Root separation under D+F+4+H < θP with splitDot f 0 Y 0 ≠ 0. Separate specialization; it is not a hypothesis of norm_splitDot_step.",
-                "tags": ["K-OAI"]
+                "tags": [
+                  "K-OAI"
+                ]
               },
               {
                 "id": "assembler",
@@ -62,16 +73,22 @@
                 "milestone": "MA1 §3.1 · MA2 §1",
                 "evidence": "K-OAI · Dual/Multiplicity.lean:533",
                 "summary": "Generic assembler constructs an integral probe f with height 2^(10^6·B·(h/g)·n), nonzero on a prescribed target, and cheap-locus vanishing. It does not prescribe a Goldbach support or signed Type-II bridge.",
-                "tags": ["K-OAI", "generic"]
+                "tags": [
+                  "K-OAI",
+                  "generic"
+                ]
               },
               {
                 "id": "bilinear-bridge",
-                "label": "Goldbach split-power bridge identity",
-                "status": "pending",
-                "milestone": "MA1 §7 · MA2 §6",
-                "evidence": "Paper-level candidate, not formalized",
-                "summary": "Need a mixed-degree identity link from splitDot f j a b to the signed shared-character Type-II correlation, including Λ weights, χ(−1), and degree eligibility j≤θn (for j=1 need 1≤θn).",
-                "tags": ["bridge", "open"]
+                "label": "Character bilinear bridge identity",
+                "status": "dead",
+                "milestone": "MA1 §5 · MA8 §1",
+                "evidence": "Exact paper-level identity; route closed by MA8",
+                "summary": "With I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and support on tuples with two equal character coordinates, splitPower n 1 a b = 2·Dχ·conj Pχ and splitDot f 1 a b = n(n−1)·φ(N)·T_II(N) = 2·C(n,2)·φ(N)·T_II(N). The identity is exact, but the route using it is closed by MA8's budget and integrality obstructions.",
+                "tags": [
+                  "bridge",
+                  "open"
+                ]
               },
               {
                 "id": "prescribed-support",
@@ -79,8 +96,10 @@
                 "status": "dead",
                 "milestone": "MA2 §5",
                 "evidence": "MA2 correction to MA1",
-                "summary": "assemblyStep does not allow the probe support to be prescribed after the fact. No theorem says its actual probe has MA1's proposed two-equal-character support, so that exact encoding claim is invalid.",
-                "tags": ["correction"]
+                "summary": "assemblyStep does not allow the probe support to be prescribed after the fact; no theorem says its actual probe has MA1's proposed two-equal-character support. MA8 closes this candidate independently of the assembler.",
+                "tags": [
+                  "correction"
+                ]
               },
               {
                 "id": "uniformity",
@@ -89,7 +108,9 @@
                 "milestone": "MA2 §6 · ATG.block §6",
                 "evidence": "Open",
                 "summary": "The assembler is eventual in the copy parameter for a fixed setup. Goldbach varies the alphabet, houses, modulus, and target with N, so threshold uniformity must be controlled.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               },
               {
                 "id": "principal-character",
@@ -98,7 +119,9 @@
                 "milestone": "MA2 §6",
                 "evidence": "Open",
                 "summary": "GRH bounds apply only to nonprincipal characters; the principal-character contribution needs a separate treatment.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               },
               {
                 "id": "exact-zero-to-quant",
@@ -107,7 +130,45 @@
                 "milestone": "MA2 §6",
                 "evidence": "Open",
                 "summary": "PairVanishes gives exact local vanishing at t=0, not directly an o(N) bound at t=1. Needs a legitimate separation, product-formula, or contradiction argument.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
+              },
+              {
+                "id": "ma8-format-cost",
+                "label": "MA8 Test 1 — format cost forces n=2",
+                "status": "dead",
+                "milestone": "MA8 §2",
+                "evidence": "Budget obstruction · paper-level",
+                "summary": "card I=φ(N)+1 gives Archimedean format cost n·log N. The target |T_II|≤εN and the bridge give log|splitDot| ≤ 2 log N + 2 log n, so (n−2)·log N ≤ log(n(n−1)), which fails for n≥3 at large N. Hence n=2 is forced; MA5 §2 excludes n≤4 under the assembler's hvan.",
+                "tags": [
+                  "dead route",
+                  "budget"
+                ]
+              },
+              {
+                "id": "ma8-perturbation-epsilon",
+                "label": "MA8 Test 2 — n=2 perturbation couples ε to the target",
+                "status": "dead",
+                "milestone": "MA8 §3",
+                "evidence": "Paper derivation + numerical check",
+                "summary": "At n=2, h₁(−1)=0 requires Σχ χ(−1)e(χ)conj Pχ = φ(N)T_II(N), so minimal ‖e‖_∞ ≥ φ(N)|T_II|/e^H. Combining with the n=2 norm budget gives φ(N)|T_II| ≤ 2ε·e^(−8)·e^(−2F), i.e. ε ≥ φ(N)|T_II|e^{2F}/(2e^{-8}). Measured data need ε ≳ 10^9–10^12 while the target needs ε→0. This test does not use the assembler.",
+                "tags": [
+                  "dead route",
+                  "contradiction"
+                ]
+              },
+              {
+                "id": "ma8-integrality",
+                "label": "MA8 Test 3 — literal character sums fail Atom.integral",
+                "status": "dead",
+                "milestone": "MA8 §4",
+                "evidence": "Obstruction",
+                "summary": "Dχ and conj Pχ are sums of Λ(n)χ(n), i.e. logarithms times roots of unity, hence transcendental. Atom.integral (Dual/Spec.lean:37) fails; unlike the root-degree route there is no q^(1/r) repair for character sums.",
+                "tags": [
+                  "dead route",
+                  "integrality"
+                ]
               }
             ]
           },
@@ -118,7 +179,10 @@
             "milestone": "MA2",
             "evidence": "Paper-level integrality repair; cheapness open",
             "summary": "Construct a finite integral prime-power character format and atoms carrying the signed shared-character correlation, with uniform house and all-conjugates TP bounds.",
-            "tags": ["open", "central block"],
+            "tags": [
+              "open",
+              "central block"
+            ],
             "children": [
               {
                 "id": "literal-atom",
@@ -127,7 +191,9 @@
                 "milestone": "MA2 §2",
                 "evidence": "Obstruction",
                 "summary": "Coordinates contain logarithms from Λ; no algebraic-integrality proof exists.",
-                "tags": ["dead encoding"]
+                "tags": [
+                  "dead encoding"
+                ]
               },
               {
                 "id": "prime-power-decomp",
@@ -136,7 +202,10 @@
                 "milestone": "MA2 §3",
                 "evidence": "Paper-level [P]",
                 "summary": "Aχ(r)=Σ_{m,n>U, mn<X, n=r} a_m χ(mr) and Bχ(s)=χ(s) for X<s<N. Recovers Dχ and Pχ exactly with Λ weights; removes the literal integrality obstruction but not house or TP bounds.",
-                "tags": ["paper", "repair"]
+                "tags": [
+                  "paper",
+                  "repair"
+                ]
               },
               {
                 "id": "house-bounds",
@@ -145,7 +214,9 @@
                 "milestone": "MA2 §4",
                 "evidence": "[P/O]",
                 "summary": "Crude polynomial-in-N bounds look plausible after normalization, but the uniform all-conjugates house estimate for the proposed format is unproved.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               },
               {
                 "id": "tp-cheapness",
@@ -154,7 +225,10 @@
                 "milestone": "MA2 §4",
                 "evidence": "Open",
                 "summary": "TP is an asymptotic exact tensor-supply condition, not a magnitude estimate. GRH bounds on |Pχ| do not imply TP-cheapness for every conjugate.",
-                "tags": ["open", "central block"]
+                "tags": [
+                  "open",
+                  "central block"
+                ]
               },
               {
                 "id": "target-representation",
@@ -163,7 +237,9 @@
                 "milestone": "MA2 §6",
                 "evidence": "Open",
                 "summary": "Supply a wire/triple-generated IsTarget representation and closeness to the integral target for PairVanishes.far or norm_splitDot_step.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               },
               {
                 "id": "rank-one-hvan",
@@ -172,7 +248,10 @@
                 "milestone": "MA2 §6 · ATG.block §2",
                 "evidence": "Open (pair-supported probes closed)",
                 "summary": "hvan must hold on (a−e, b+t·e) for all t, not only at (a,b). The pair-supported root probes fail; a different probe remains open.",
-                "tags": ["open", "central block"]
+                "tags": [
+                  "open",
+                  "central block"
+                ]
               },
               {
                 "id": "signed-bridge",
@@ -181,7 +260,10 @@
                 "milestone": "MA2 §5–6",
                 "evidence": "Open",
                 "summary": "Align a mixed-degree splitDot f j a b with the signed shared-character Type-II sum, including the shared index and χ(−1) factor.",
-                "tags": ["open", "bridge"]
+                "tags": [
+                  "open",
+                  "bridge"
+                ]
               },
               {
                 "id": "probe-compatibility",
@@ -190,7 +272,10 @@
                 "milestone": "MA2 §5",
                 "evidence": "Open",
                 "summary": "Constructing an atom and a probe separately is insufficient; they must be compatible instances of one assembly. Either prove the actual probe carries the bridge or prove a specialized assembly theorem.",
-                "tags": ["open", "central block"]
+                "tags": [
+                  "open",
+                  "central block"
+                ]
               },
               {
                 "id": "grh-shortcuts",
@@ -199,7 +284,9 @@
                 "milestone": "MA3 §5–7",
                 "evidence": "Obstruction",
                 "summary": "Individual GRH character bounds and absolute reflected-prime summation lose signed cancellation and are too large; sparse mean-square input does not give uniform Type II.",
-                "tags": ["dead shortcut"]
+                "tags": [
+                  "dead shortcut"
+                ]
               }
             ]
           },
@@ -210,7 +297,9 @@
             "milestone": "MA3",
             "evidence": "Independent review",
             "summary": "Candidate shortcuts examined in the independent review were all obstructed. These no-gos do not rule out the split-power program itself.",
-            "tags": ["no-go audit"],
+            "tags": [
+              "no-go audit"
+            ],
             "children": [
               {
                 "id": "incidence-vandermonde",
@@ -219,7 +308,9 @@
                 "milestone": "MA3 §1–2 · M259",
                 "evidence": "Paper / audit",
                 "summary": "Large negative-identity incidence blocks appear and Vandermonde blocks are full rank; no per-prime gain.",
-                "tags": ["obstruction"]
+                "tags": [
+                  "obstruction"
+                ]
               },
               {
                 "id": "perturbation-divisibility",
@@ -228,7 +319,9 @@
                 "milestone": "MA3 §3",
                 "evidence": "Paper",
                 "summary": "The permutation/divisibility mechanism of the full perturbation family does not by itself supply a usable signed gain.",
-                "tags": ["obstruction"]
+                "tags": [
+                  "obstruction"
+                ]
               },
               {
                 "id": "single-extra-coordinate",
@@ -237,7 +330,9 @@
                 "milestone": "MA3 §4",
                 "evidence": "Paper",
                 "summary": "No saving is obtained from the pure single-extra-coordinate normalization.",
-                "tags": ["no saving"]
+                "tags": [
+                  "no saving"
+                ]
               },
               {
                 "id": "absolute-reflected-primes",
@@ -246,7 +341,9 @@
                 "milestone": "MA3 §5",
                 "evidence": "Unconditional obstruction",
                 "summary": "Absolute summation is unconditionally too large and loses the signed correlation.",
-                "tags": ["obstruction"]
+                "tags": [
+                  "obstruction"
+                ]
               },
               {
                 "id": "individual-grh-bounds",
@@ -255,7 +352,9 @@
                 "milestone": "MA3 §6",
                 "evidence": "Obstruction",
                 "summary": "Individual GRH character bounds do not determine the shared-character correlation.",
-                "tags": ["obstruction"]
+                "tags": [
+                  "obstruction"
+                ]
               },
               {
                 "id": "log-independence",
@@ -264,7 +363,9 @@
                 "milestone": "MA3 §8",
                 "evidence": "Not currently available",
                 "summary": "Logarithmic algebraic independence is not currently available for the required objects.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               }
             ]
           },
@@ -275,7 +376,10 @@
             "milestone": "MA4–MA7",
             "evidence": "Lean MA4–MA6 · MA7 exact paper",
             "summary": "The algebraic root atoms and exact r²A_r→T^× limit work, but every nonzero branch of this pair-supported root-degree bridge is now closed: Branch 1 fails Archimedean gain (MA6), Branch 2 fails full vanishing (MA7).",
-            "tags": ["closed encoding", "dead end"],
+            "tags": [
+              "closed encoding",
+              "dead end"
+            ],
             "children": [
               {
                 "id": "root-atoms",
@@ -284,7 +388,10 @@
                 "milestone": "MA4 §1",
                 "evidence": "Lean B1B1Port.MA4 · ma4_root_degree.lean",
                 "summary": "Root atoms are integral over ℤ with house bound; split-power support identity is formalized.",
-                "tags": ["Lean 4.36", "K-port"]
+                "tags": [
+                  "Lean 4.36",
+                  "K-port"
+                ]
               },
               {
                 "id": "root-bridge-limit",
@@ -293,7 +400,10 @@
                 "milestone": "MA4 §1",
                 "evidence": "Lean B1B1Port.MA4",
                 "summary": "Ordered-pair bridge and exact limit r²A_r → T^× are formalized.",
-                "tags": ["Lean 4.36", "K-port"]
+                "tags": [
+                  "Lean 4.36",
+                  "K-port"
+                ]
               },
               {
                 "id": "format-cost-barrier",
@@ -302,7 +412,10 @@
                 "milestone": "MA4 §2 · MA5 §5",
                 "evidence": "Budget obstruction",
                 "summary": "card I ≥ card P forces a 2 log N format cost; the gain must supply at least log N. The MA4/MA5 inequality is necessary, not a complete sharp budget.",
-                "tags": ["budget", "barrier"]
+                "tags": [
+                  "budget",
+                  "barrier"
+                ]
               },
               {
                 "id": "finite-place",
@@ -311,7 +424,9 @@
                 "milestone": "MA4 §3",
                 "evidence": "Closed · wrong direction",
                 "summary": "A non-Archimedean estimate pushes |A_r|_∞ up, not down; the product-formula route is closed for this purpose.",
-                "tags": ["no-go"]
+                "tags": [
+                  "no-go"
+                ]
               },
               {
                 "id": "ma5-budget",
@@ -320,7 +435,10 @@
                 "milestone": "MA5",
                 "evidence": "Lean B1B1Port.MA5 · ma4_root_degree.lean",
                 "summary": "Corrected house bound B≤1+log₂N/r; degree-one eligibility and assembler force θ'<1/4 and n>4; corrected proximity lower bound and degree/Hasse-vanishing tests formalized.",
-                "tags": ["Lean 4.36", "K-port"]
+                "tags": [
+                  "Lean 4.36",
+                  "K-port"
+                ]
               },
               {
                 "id": "naive-n2-gain",
@@ -329,7 +447,9 @@
                 "milestone": "MA5 §2",
                 "evidence": "Closed",
                 "summary": "Degree-one eligibility and assembler constraints force n>4; the naive n=2 gain is impossible.",
-                "tags": ["no-go"]
+                "tags": [
+                  "no-go"
+                ]
               },
               {
                 "id": "factor-test",
@@ -338,7 +458,9 @@
                 "milestone": "MA5 §8 · MA5.1–MA7",
                 "evidence": "Splits into Branch 1 and Branch 2, both closed",
                 "summary": "The necessary factor test for the concrete pair-supported model split into Branch 1 (e(1)=1) and Branch 2 (e(1)≠1); both are now closed by exact obstruction arguments.",
-                "tags": ["closed encoding"],
+                "tags": [
+                  "closed encoding"
+                ],
                 "children": [
                   {
                     "id": "branch1",
@@ -347,7 +469,9 @@
                     "milestone": "MA5.3 · MA6",
                     "evidence": "Exact Lean identities; analytic no-gain",
                     "summary": "Passes exact algebraic vanishing, but MA6 proves P≤H leaves a strictly positive Archimedean exponent. Joint λ-rescaling does not repair it and worsens the bound for n≥5.",
-                    "tags": ["dead branch"],
+                    "tags": [
+                      "dead branch"
+                    ],
                     "children": [
                       {
                         "id": "ma6-lean",
@@ -356,7 +480,10 @@
                         "milestone": "MA6 · MA6.1",
                         "evidence": "Lean B1B1Port.MA6 · ma4_root_degree.lean",
                         "summary": "Formalized h₁(u)=n(n−1)A_r(1+u)^(n−2), all perturbation coefficients and vanishing below n−2, J_{n−2}=n(n−1)t^{n−2}C_r, J_{n−1}=n(n−1)t^{n−2}A_r, positive Archimedean exponent under P≤H, and λ-rescaling identities.",
-                        "tags": ["Lean 4.36", "K-port"]
+                        "tags": [
+                          "Lean 4.36",
+                          "K-port"
+                        ]
                       }
                     ]
                   },
@@ -367,7 +494,9 @@
                     "milestone": "MA5.3 · MA7",
                     "evidence": "Exact paper obstruction",
                     "summary": "Root condition gives A=B, so h₁(u)=C·A·(1+uδ)^(n−2)(1+u). For A≠0, R≥2 is impossible. Full R=1 vanishing on the perturbed line forces B=0, hence A=0. No nonzero target remains.",
-                    "tags": ["dead branch"],
+                    "tags": [
+                      "dead branch"
+                    ],
                     "children": [
                       {
                         "id": "ma7-coeff",
@@ -376,7 +505,9 @@
                         "milestone": "MA7 §1–3",
                         "evidence": "Exact symbolic check",
                         "summary": "J₀=U^(n−2)(A−B); J₁|_{t⁰}=U^(n−2)(A−B); J₁|_{t¹}=U^(n−3)[U·B+(n−2)δ(A−B)]. Under A=B, full vanishing forces B=0 and A=0.",
-                        "tags": ["exact check"]
+                        "tags": [
+                          "exact check"
+                        ]
                       }
                     ]
                   }
@@ -389,7 +520,9 @@
                 "milestone": "MA4 §4 · MA5 §8",
                 "evidence": "Open",
                 "summary": "Not settled by integrality or house bounds; would have been required before any price estimate.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               },
               {
                 "id": "root-uniform-diagonal",
@@ -398,46 +531,62 @@
                 "milestone": "MA5 §6",
                 "evidence": "Open",
                 "summary": "The root limit needs a uniform diagonal argument across r and N; not proved.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               }
             ]
           },
           {
             "id": "open-after-ma7",
-            "label": "Open alternatives inside Tensor/Dual (post-MA7)",
+            "label": "Open alternatives inside Tensor/Dual (post-MA7/MA8)",
             "status": "pending",
-            "milestone": "MA7 §4",
+            "milestone": "MA7 §4 · MA8 §5",
             "evidence": "Explicitly not ruled out",
-            "summary": "MA7 closes only the current pair-supported f=M root-degree encoding. It does not rule out a different bridge, a non-pair-supported probe, another polarization, or additional independent perturbation coordinates.",
-            "tags": ["open", "next routes"],
+            "summary": "MA7 closes the pair-supported f=M root-degree encoding and MA8 closes the MA1 §5 character bilinear candidate. Neither rules out a non-pair-supported probe, a different polarization of the character correlation, perturbations on additional independent coordinates, or a genuinely different source of higher-order vanishing. MA8 adds the need to decouple the ε-dependence from the perturbation size.",
+            "tags": [
+              "open",
+              "next routes"
+            ],
             "children": [
               {
                 "id": "non-pair-supported",
                 "label": "Non-pair-supported probe",
                 "status": "pending",
                 "summary": "Construct a probe whose support is not the ordered pair-supported family of MA6/MA7.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
               },
               {
                 "id": "different-polarization",
                 "label": "Different polarization of the character correlation",
                 "status": "pending",
-                "summary": "Replace the current ordered-pair / root-degree polarization while retaining the signed shared-character bridge.",
-                "tags": ["open"]
+                "summary": "Replace the current ordered-pair / root-degree polarization while retaining the signed shared-character bridge. Explicitly not ruled out by MA7 or MA8.",
+                "tags": [
+                  "open"
+                ],
+                "milestone": "MA7 §4 · MA8 §5"
               },
               {
                 "id": "extra-perturbations",
                 "label": "Perturbations on additional independent coordinates",
                 "status": "pending",
-                "summary": "Use more than one rank-one perturbation direction to obtain higher-order vanishing and gain.",
-                "tags": ["open"]
+                "summary": "Use more than one rank-one perturbation direction to obtain higher-order vanishing and gain. Explicitly not ruled out by MA7 or MA8.",
+                "tags": [
+                  "open"
+                ],
+                "milestone": "MA7 §4 · MA8 §5"
               },
               {
                 "id": "new-vanishing",
                 "label": "Genuinely different higher-order vanishing source",
                 "status": "pending",
-                "summary": "Find a vanishing mechanism not based on the pair-supported polynomial factorization.",
-                "tags": ["open"]
+                "summary": "Find a vanishing mechanism not based on the pair-supported polynomial factorization. Explicitly not ruled out by MA7 or MA8.",
+                "tags": [
+                  "open"
+                ],
+                "milestone": "MA7 §4 · MA8 §5"
               },
               {
                 "id": "specialized-assembly",
@@ -445,7 +594,21 @@
                 "status": "pending",
                 "milestone": "MA2 §5",
                 "summary": "Prove a specialized variant of assemblyStep producing a probe with the required format and bridge support.",
-                "tags": ["open"]
+                "tags": [
+                  "open"
+                ]
+              },
+              {
+                "id": "decouple-epsilon",
+                "label": "Decouple ε-dependence from perturbation size",
+                "status": "pending",
+                "milestone": "MA8 §5",
+                "evidence": "Open outside current Tensor/Dual framework",
+                "summary": "MA8 observes that norm_splitDot_step's budget carries ε through exp(H−P), while vanishing ties the perturbation size to the target; both candidate bridges die from this coupling. A route avoiding it needs an estimate whose ε-dependence is not coupled to the perturbation size.",
+                "tags": [
+                  "open",
+                  "structural requirement"
+                ]
               }
             ]
           }
@@ -458,7 +621,9 @@
         "milestone": "MA1 §3.2",
         "evidence": "Laws discharged · o(N) budget half exists",
         "summary": "The budget sits on the multiplier's valuation, escaping M270's same-entry obstruction. Laws and the o(N) budget half are discharged; the Goldbach character/atom bridge is missing.",
-        "tags": ["secondary route"],
+        "tags": [
+          "secondary route"
+        ],
         "children": [
           {
             "id": "pressure-laws",
@@ -467,7 +632,9 @@
             "milestone": "MA1 §3.2",
             "evidence": "K-OAI · Pressure/Sector/Proof.lean:19",
             "summary": "Contracts a degree index by a signed sum with arbitrary multiplier u, pays log v(u) from the score, and preserves pressure.",
-            "tags": ["K-OAI"]
+            "tags": [
+              "K-OAI"
+            ]
           },
           {
             "id": "pressure-budget",
@@ -476,14 +643,18 @@
             "milestone": "MA1 §3.2",
             "evidence": "K-OAI",
             "summary": "Cost w·log|t|/(m·n), linear degree bound, and log(card)/n → 0 give an o(N) budget; repeat_rate gives multiplicity without normalized loss.",
-            "tags": ["K-OAI"]
+            "tags": [
+              "K-OAI"
+            ]
           },
           {
             "id": "pressure-goldbach-bridge",
             "label": "Goldbach signed-correlation bridge into Pressure/Sector",
             "status": "pending",
             "summary": "No encoding of the shared-character Type-II correlation or its atom price/probe in this framework yet.",
-            "tags": ["open"]
+            "tags": [
+              "open"
+            ]
           }
         ]
       },
@@ -494,7 +665,10 @@
         "milestone": "MA1 §3.3",
         "evidence": "Library components via survey [S]",
         "summary": "Exact additive decomposition, linear partition of unity, and padding are already proved per the directory survey. Missing: coupling to the Goldbach signed Type-II pairing and budget.",
-        "tags": ["secondary route", "survey"],
+        "tags": [
+          "secondary route",
+          "survey"
+        ],
         "children": [
           {
             "id": "fan-splitting",
@@ -503,7 +677,9 @@
             "milestone": "MA1 §3.3",
             "evidence": "Survey [S] · not individually re-read",
             "summary": "Exact additive decomposition into up to Q+3 pieces at 10000·log²Q extra log-width, which is o(Q) hence o(N) for Q≤N.",
-            "tags": ["survey [S]"]
+            "tags": [
+              "survey [S]"
+            ]
           },
           {
             "id": "fan-spectral",
@@ -512,7 +688,9 @@
             "milestone": "MA1 §3.3",
             "evidence": "Survey [S]",
             "summary": "Linear partition of unity of operators, applicable to signed combinations.",
-            "tags": ["survey [S]"]
+            "tags": [
+              "survey [S]"
+            ]
           },
           {
             "id": "fan-pad",
@@ -521,14 +699,18 @@
             "milestone": "MA1 §3.3",
             "evidence": "Survey [S]",
             "summary": "Padding exists with log card H ≤ log card G + Q^(−496).",
-            "tags": ["survey [S]"]
+            "tags": [
+              "survey [S]"
+            ]
           },
           {
             "id": "fan-bridge",
             "label": "Goldbach signed Type-II coupling and budget",
             "status": "pending",
             "summary": "Digit-split is not yet connected to the signed shared-character correlation or its price inequality.",
-            "tags": ["open"]
+            "tags": [
+              "open"
+            ]
           }
         ]
       },
@@ -539,7 +721,10 @@
         "milestone": "MA1 §3.4",
         "evidence": "Survey [S] · FrobCover caveat",
         "summary": "Adding a copy leg for a genuine prime-field signal costs additive Aq/t → 0 via Frobenius. FrobCover is assumed and only discharged in one place.",
-        "tags": ["secondary route", "survey"],
+        "tags": [
+          "secondary route",
+          "survey"
+        ],
         "children": [
           {
             "id": "frobread-mechanism",
@@ -548,7 +733,9 @@
             "milestone": "MA1 §3.4",
             "evidence": "Survey [S] · FrobRead/Propagation.lean:63, MaskPrice.lean:21",
             "summary": "Frobenius propagation and price mechanism using ZMod.pow_card_pow (z^q^i = z).",
-            "tags": ["survey [S]"]
+            "tags": [
+              "survey [S]"
+            ]
           },
           {
             "id": "frob-cover",
@@ -557,14 +744,18 @@
             "milestone": "MA1 §3.4",
             "evidence": "Assumed; one discharge",
             "summary": "Assumed in FrobRead, discharged only at Activation/Extraction/Residue.lean:47.",
-            "tags": ["open"]
+            "tags": [
+              "open"
+            ]
           },
           {
             "id": "frob-goldbach",
             "label": "Goldbach bridge via z^N = z^{mn+1} in F_p",
             "status": "pending",
             "summary": "Needs a Goldbach-specific construction, compatibility, and budget.",
-            "tags": ["open"]
+            "tags": [
+              "open"
+            ]
           }
         ]
       },
@@ -575,7 +766,9 @@
         "milestone": "MA1 §3.5",
         "evidence": "Components exist · growing-degree caveat",
         "summary": "Balanced generator and Saturation components exist. This weakens M270's obstruction to e≤[K:ℚ]δ and would only pay over a tower of growing degree.",
-        "tags": ["secondary route"],
+        "tags": [
+          "secondary route"
+        ],
         "children": [
           {
             "id": "balanced-generator",
@@ -584,7 +777,9 @@
             "milestone": "MA1 §3.5",
             "evidence": "K-OAI · Primes/Digit/Balance.lean:44",
             "summary": "Uniform balanced generator with Archimedean size (1/d)log N(I)+O(1).",
-            "tags": ["K-OAI"]
+            "tags": [
+              "K-OAI"
+            ]
           },
           {
             "id": "saturation",
@@ -593,14 +788,18 @@
             "milestone": "MA1 §3.5",
             "evidence": "K-OAI",
             "summary": "Multiplicity n is linear on the gain side, with a single read in the product group on the cost side.",
-            "tags": ["K-OAI"]
+            "tags": [
+              "K-OAI"
+            ]
           },
           {
             "id": "digit-goldbach",
             "label": "Growing-degree tower + Goldbach instantiation",
             "status": "pending",
             "summary": "Only pays over a tower of growing degree; no Goldbach-specific instantiation or bridge is built.",
-            "tags": ["open"]
+            "tags": [
+              "open"
+            ]
           }
         ]
       },
@@ -611,7 +810,9 @@
         "milestone": "MA1 §3.6 · M280",
         "evidence": "K-OAI upper bound + existing lower bound",
         "summary": "Closed as insufficient: both bounds scale as n log q. If n log q = o(N), the lower bound cannot certify an εN gain; if n log q ≥ εN, the upper bound is not o(N).",
-        "tags": ["closed route"],
+        "tags": [
+          "closed route"
+        ],
         "children": [
           {
             "id": "mirror-upper",
@@ -620,7 +821,9 @@
             "milestone": "M280",
             "evidence": "K-OAI · openai/math Reflection/Mirror/Upper.lean",
             "summary": "Unconditional kernel-checked upper bound C_n ≤ √2·n·log q (the √2 is kernel-checked; the numeral I∞=(√2−1)/2 is not).",
-            "tags": ["K-OAI"]
+            "tags": [
+              "K-OAI"
+            ]
           },
           {
             "id": "mirror-lower",
@@ -629,7 +832,9 @@
             "milestone": "M280 · ERH Mirror",
             "evidence": "K-OAI",
             "summary": "n log q·(I∞−5/T) ≤ C_n; same n log q scale as the upper bound.",
-            "tags": ["K-OAI"]
+            "tags": [
+              "K-OAI"
+            ]
           },
           {
             "id": "mirror-verdict",
@@ -638,7 +843,9 @@
             "milestone": "MA1 §3.6",
             "evidence": "Insufficient",
             "summary": "No independent o(N) arithmetic degree law is obtained from the matched n log q bounds.",
-            "tags": ["insufficient"]
+            "tags": [
+              "insufficient"
+            ]
           },
           {
             "id": "mirror-goldbach-tensor",
@@ -647,7 +854,10 @@
             "milestone": "MA1 §3.6",
             "evidence": "Missing",
             "summary": "No Goldbach-specific placed tensor/PlanePrice or matching arithmetic upper bound exists; the route is closed as insufficient regardless.",
-            "tags": ["open component", "route closed"]
+            "tags": [
+              "open component",
+              "route closed"
+            ]
           }
         ]
       },
@@ -658,42 +868,54 @@
         "milestone": "M258–M281 · MA1 §6 · ATG.block §7",
         "evidence": "Checked and rejected",
         "summary": "Do not reintroduce as solutions. These close the earlier height, product-formula, rank-only, and fixed-degree shortcuts; they do not rule out the split-power route.",
-        "tags": ["no-go collection"],
+        "tags": [
+          "no-go collection"
+        ],
         "children": [
           {
             "id": "m258-m269",
             "label": "M258–M269 fixed-witness / product-formula construction",
             "status": "dead",
             "summary": "Same-entry gain/budget conflict (M270), and the exact pointwise gain proposition is false at N=24 (M271).",
-            "tags": ["dead construction"]
+            "tags": [
+              "dead construction"
+            ]
           },
           {
             "id": "m270",
             "label": "M270 same-entry product-formula amplification",
             "status": "dead",
             "summary": "p^r divides nonzero A forces r log p ≤ log|A|; incompatible with the smaller δN Archimedean budget when δ<e. Also stated as rate_abs_log in the library.",
-            "tags": ["no-go"]
+            "tags": [
+              "no-go"
+            ]
           },
           {
             "id": "m271",
             "label": "M271 FixedTypeIIHeightGain",
             "status": "dead",
             "summary": "False at N=24: |rawTypeII 24| ≈ 0.9609 > 3/4 while fixedTypeIIHeight 24 ≈ 0.6533 < 3/4.",
-            "tags": ["counterexample"]
+            "tags": [
+              "counterexample"
+            ]
           },
           {
             "id": "m259",
             "label": "M259 four candidate bilinear inequalities",
             "status": "dead",
             "summary": "Vandermonde blocks full rank; r_c∈{0,1} both occur so no per-prime gain; K_N^(root)≍N, K_N^(fibre)≍N log N; single-copy log rank O(log N).",
-            "tags": ["no-go"]
+            "tags": [
+              "no-go"
+            ]
           },
           {
             "id": "m276",
             "label": "M276 constant pairing / adjusted degree",
             "status": "dead",
             "summary": "Gain + bridge + o(N) degree budget is equivalent to RawTypeIILittleO; a circular reformulation, not a route.",
-            "tags": ["circular"]
+            "tags": [
+              "circular"
+            ]
           },
           {
             "id": "m278",
@@ -702,28 +924,37 @@
             "milestone": "M278",
             "evidence": "Lean · atg_type_ii.lean",
             "summary": "goldbachStructuralDegree N = max(goldbachSupportDegree N) q with goldbachSupportDegree N = N/(U_N+1) ~ N^{4/5}; o(N) support-degree proof independent of rawTypeII.",
-            "tags": ["Lean 4.36", "K-port"]
+            "tags": [
+              "Lean 4.36",
+              "K-port"
+            ]
           },
           {
             "id": "m279",
             "label": "M279 local rank alone",
             "status": "dead",
             "summary": "Local rank/degree fields do not imply gain; the fixed-residue determinant is 2^e with e=mn+1=Θ(N) and log-size Θ(N).",
-            "tags": ["no-go"]
+            "tags": [
+              "no-go"
+            ]
           },
           {
             "id": "m281",
             "label": "M281 fixed structural Bombieri gain",
             "status": "dead",
             "summary": "BombieriTypeIIGain with structural degree is exactly |rawTypeII N| ≤ goldbachStructuralDegree N·2: an O(N^{4/5}) power saving, strictly stronger than o(N).",
-            "tags": ["too strong"]
+            "tags": [
+              "too strong"
+            ]
           },
           {
             "id": "l1-tropical",
             "label": "L1 and tropical heights",
             "status": "dead",
             "summary": "Known obstruction/counterexamples remain; Tropical is upper-bound only and tropical signed height gain fails (M263).",
-            "tags": ["no-go"]
+            "tags": [
+              "no-go"
+            ]
           },
           {
             "id": "robust-price",
@@ -731,7 +962,9 @@
             "status": "dead",
             "milestone": "MA1 §6",
             "summary": "RobustPrice requires u·h < v·g; it is a qualitative non-existence and not a Goldbach bridge. Copy.Barrier/Sharp/Coordinate and VolumeBound have no instances.",
-            "tags": ["no-go"]
+            "tags": [
+              "no-go"
+            ]
           }
         ]
       }
