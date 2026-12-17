@@ -1397,3 +1397,219 @@ recorded so the shortcut is not repeated.
   estimate. It rules out the pair-supported `f = M` bridge inside the MA5.2 budget.
 
 No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA6 — the concrete padding probe: exact vanishing, but no Archimedean saving
+
+**Milestone type:** paper-level construction followed by an independent mathematical audit. No Lean
+work was performed, and no Type-II estimate is claimed. This records the concrete `h₁(u)` probe that
+was tested after MA5, including the normalization and off-by-one details needed to reproduce it.
+
+The construction is algebraically valid in the positive-gain range `n≥5`, but it is analytically
+useless under `norm_splitDot_step`. It is exactly MA5.3's Branch 1. No internal rescaling of the
+padding repairs it.
+
+## 1. Ordered pair-supported functional
+
+Write
+
+```text
+α_q = q^(1/r)-1,
+β_p = p^(1/r)-1.
+```
+
+For each `(q,p)`, assign the integer coefficient `M_qp` to **every ordered tuple** having `Qq` in one
+position, `Pp` in another, and the unit coordinate in the remaining `n-2` positions. There are
+`n(n-1)` such ordered tuples. This permutation-invariant convention is necessary for the displayed
+normalization; support alone does not determine it.
+
+The root atoms are `a(Q)=α_q`, `a(P)=a(1)=1`, and `b(P)=β_p`, with `b(Q)=b(1)=0`. Perturb only the
+padding coordinate:
+
+```text
+e(Q)=0,   e(P)=0,   e(1)=1.
+```
+
+For `A_r=Σ M_qp α_q β_p`, the exact degree-one readout is
+
+```text
+h₁(u) = splitDot f 1 (a+u e) b
+      = n(n-1)·A_r·(1+u)^(n-2).
+```
+
+The bridge normalization is therefore
+
+```text
+T^× = lim_(r→∞) [r²/(n(n-1))]·h₁(0)
+    = lim_(r→∞) r²·A_r.
+```
+
+A formal `pairWeight` using only one canonical ordered tuple would omit the `n(n-1)` factor.
+
+## 2. Exact vanishing on the full perturbation family
+
+At `(a-e,b+t e)`, the unit coordinate of `a-e` is zero. On each supported tuple, the polynomial in
+the split variable `z` is exactly
+
+```text
+G_(q,p,t)(z) = α_q·(1+z·β_p)·(z·t)^(n-2)
+             = t^(n-2)·α_q·(z^(n-2)+β_p·z^(n-1)).
+```
+
+Thus
+
+```text
+J_i(a-e,b+t e)=0       for 0≤i≤n-3,
+```
+
+while the next two coefficients are
+
+```text
+J_(n-2) = n(n-1)·t^(n-2)·C_r,
+J_(n-1) = n(n-1)·t^(n-2)·A_r,
+```
+
+where `C_r=Σ_q α_q·Σ_p M_qp`.
+
+So the guaranteed vanishing range ends at `n-3`, **not** `n-2`. Order `n-2` additionally requires
+`C_r=0`, and a larger order is impossible when `A_r≠0`. This off-by-one correction is also visible
+from Lemma 2 applied to `h₀(u)=n(n-1)C_r(1+u)^(n-2)`.
+
+For the current assembler's positive-gain range,
+
+```text
+R=⌊θ'n⌋ < n/4 ≤ n-3       (n≥5),
+```
+
+so the full required vanishing family holds. In particular, the concrete `n=5`, `R=1` case has
+`J₀=J₁=0` for every `t`, and `h₁(u)=20A_r(1+u)^3`.
+
+This proves that the algebraic factor/vanishing test can be passed, but the multiplicity comes from
+padding, not from genuine Goldbach cancellation.
+
+## 3. The error-size hypothesis destroys the gain
+
+Since `e(1)=1`, the hypothesis
+
+```text
+‖e i‖ ≤ exp(H-P)
+```
+
+forces
+
+```text
+P≤H.
+```
+
+Let `Δ=θ'-θ`. In the current assembler range `0<Δ<1/4`, the per-degree Archimedean exponent is
+
+```text
+E = D+F+4+H-ΔP
+  ≥ D+F+4+(1-Δ)H
+  ≥ D+F+4+(3/4)H
+  > 0.
+```
+
+Thus positive gain can consume at most the `H` contribution and can never offset the positive format
+term `D+F+4`. No negative exponent is possible. The exact vanishing therefore supplies no saving
+under `norm_splitDot_step`.
+
+For the actual root format,
+
+```text
+D ≥ log N-log log N-log 2,
+H ≥ (log N)/r,
+```
+
+so the numerical bound remains much larger than the required
+`log|A_r|≤log N-2 log r+log ε`, even after dividing out the bridge normalization. The `n=5` example
+cannot yield `|A_r|≤εN/r²`.
+
+## 4. Jointly scaling the padding does not repair it
+
+Scale both the original padding value and its perturbation by `λ≠0`. Then
+
+```text
+h₁(u)=n(n-1)·λ^(n-2)·A_r·(1+u)^(n-2),
+```
+
+and `he` permits `log|λ|≤H-P`. After undoing the `λ^(n-2)` normalization, the audited lower bound is
+
+```text
+nE-(n-2)log|λ|-log(n(n-1))
+  ≥ n(D+F+4)+2H+((n-2)-nΔ)P-log(n(n-1)).
+```
+
+For `n≥5` and `Δ<1/4`, the coefficient `(n-2)-nΔ` is strictly positive. Shrinking `λ` therefore
+worsens rather than repairs the normalized estimate. This is the same normalization mechanism as
+MA3's Proposition 3, verified here directly for the pair-supported form.
+
+## 5. Status
+
+The concrete padding probe is **closed analytically**: it passes exact algebraic vanishing but cannot
+produce the required Archimedean decay, and no normalization internal to that padding rescues it.
+
+MA5.3's Branch 2 (`e(1)≠1` with nonzero `e(Q)` satisfying `B'=A_r`) is a different perturbation. Its
+smallness still requires strong signed cancellation in `A_r` relative to `Σ_q|C_q|`; its numerical
+evidence is not a proof. Different bridge encodings, non-pair-supported probes, and sharper estimates
+also remain outside this no-go.
+
+Nothing here proves `T^×=o(N)` or closes `answer.md` step 4. No production module, trusted import
+list, or platform catalogue was changed.
+
+---
+
+# MA6.1 — independent symbolic verification of the MA6 identities
+
+**Milestone type:** symbolic computational verification of MA6's paper-level algebra. The test is a
+`sympy` computation (`/tmp/opencode/ma6_verify.py`), exact radical arithmetic, not kernel-checked
+and not Lean. No Type-II estimate is claimed. MA6 performs no machine check of its own closed
+forms; this milestone recomputes each displayed identity brute-force from the definition of
+`splitDot` — the degree-`j` Taylor coefficient of `F(a+t b)` with
+`F(x)=Σ_i f(i)·∏_k x(i k)`, summed over every ordered tuple of the support — and compares against
+the claimed closed form. Parameters: the MA5.1 set `r=2`, `Q={2,3}`, `P={5,7}`,
+`M={(2,5):1,(2,7):−1,(3,5):2,(3,7):1}`, at `n=5` and `n=9`.
+
+## 1. Results
+
+All identities verified symbolically:
+
+| MA6 claim | status |
+|---|---|
+| each `(q,p)` carries exactly `n(n−1)` ordered tuples | verified |
+| `h₁(u) = n(n−1)·A_r·(1+u)^(n−2)` | verified at n=5, 9 |
+| `J_i(a−e, b+t e) = 0` for `0≤i≤n−3` | verified |
+| `J_(n−2) = n(n−1)·t^(n−2)·C_r`, `J_(n−1) = n(n−1)·t^(n−2)·A_r` | verified |
+| the `z`-degree is `n−1` (coefficient range ends at `n−1`) | verified |
+| bridge normalization `r²·h₁(0)/(n(n−1)) = r²·A_r` | verified |
+| λ-scaled padding: `h₁` picks up `λ^(n−2)`; `J` family with `t→λt` | verified |
+| §2 `n=5`, `R=1`: `J₀=J₁=0` for every `t`, `h₁(u)=20A_r(1+u)³` | verified |
+
+The §2 off-by-one is confirmed concretely: at `n=5`, `C_r = 3(√3−1) ≠ 0`, so `J₃ ≠ 0` and the
+guaranteed vanishing range really ends at `n−3`.
+
+The §3/§4 budget arithmetic also verifies as exact identities:
+
+```text
+E-(D+F+4+3H/4) = (H-P)/4 + P(1/4-Δ)   (>=0 under P<=H, Δ<=1/4)
+nE-(n-2)(H-P)  = n(D+F+4)+2H+((n-2)-nΔ)P
+(n-2)-n/4      = (3n-8)/4 > 0         (n>=5)
+```
+
+so the padding probe's gain can consume at most `H`, the λ-shrinkage lower bound is exact, and
+shrinking `λ` strictly worsens it for `n≥5`.
+
+## 2. What this does and does not establish
+
+* It upgrades MA6's paper-level algebra to **independently machine-checked identities** (still not
+  Lean, not kernel-checked). No closed form, normalization, or budget inequality in MA6 was found
+  wrong.
+* It changes **no verdict**: MA6's no-go is analytic and `N`-independent. This test explores and
+  relaxes no hypothesis. The remaining obstacles are unchanged: all-conjugates `TP`-cheapness,
+  bridge/probe compatibility, the `2 log N` format-cost barrier, the uniform `r,N` diagonal, and
+  MA5.3's Branch 2.
+* The test covers one parameter set at two degrees; it is not a statement over all `M`, `e`,
+  primes, or `r`.
+
+No production module, trusted import list, or platform catalogue was changed.
