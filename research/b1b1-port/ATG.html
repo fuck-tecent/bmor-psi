@@ -22,6 +22,9 @@
     --verified: #1e7d4f;
     --verified-bg: #e9f8f0;
     --verified-border: #b5e2cb;
+    --unstarted: #64748b;
+    --unstarted-bg: #f1f5f9;
+    --unstarted-border: #cbd5e1;
     --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 3px 10px rgba(15, 23, 42, .04);
   }
   * { box-sizing: border-box; }
@@ -61,7 +64,7 @@
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(120px, 1fr));
+    grid-template-columns: repeat(5, minmax(110px, 1fr));
     gap: 12px;
     margin-bottom: 14px;
   }
@@ -77,6 +80,7 @@
   .stat.dead .num { color: var(--dead); }
   .stat.pending .num { color: var(--pending); }
   .stat.verified .num { color: var(--verified); }
+  .stat.unstarted .num { color: var(--unstarted); }
 
   .toolbar {
     background: var(--panel);
@@ -117,6 +121,7 @@
   .filter-btn.dead.active { background: var(--dead); border-color: var(--dead); }
   .filter-btn.pending.active { background: var(--pending); border-color: var(--pending); }
   .filter-btn.verified.active { background: var(--verified); border-color: var(--verified); }
+  .filter-btn.unstarted.active { background: var(--unstarted); border-color: var(--unstarted); }
   .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   #fileInput { display: none; }
 
@@ -137,6 +142,7 @@
   .dot.dead { background: var(--dead); }
   .dot.pending { background: var(--pending); }
   .dot.verified { background: var(--verified); }
+  .dot.unstarted { background: var(--unstarted); }
 
   .layout {
     display: grid;
@@ -221,6 +227,7 @@
   .card.status-dead { border-left-color: var(--dead); background: linear-gradient(90deg, var(--dead-bg), #fff 42%); }
   .card.status-pending { border-left-color: var(--pending); background: linear-gradient(90deg, var(--pending-bg), #fff 42%); }
   .card.status-verified { border-left-color: var(--verified); background: linear-gradient(90deg, var(--verified-bg), #fff 42%); }
+  .card.status-unstarted { border-left-color: var(--unstarted); background: linear-gradient(90deg, var(--unstarted-bg), #fff 42%); }
   .card.context-only { opacity: .62; }
   .card-head {
     display: flex;
@@ -243,6 +250,7 @@
   .badge.dead { color: var(--dead); background: var(--dead-bg); border-color: var(--dead-border); }
   .badge.pending { color: var(--pending); background: var(--pending-bg); border-color: var(--pending-border); }
   .badge.verified { color: var(--verified); background: var(--verified-bg); border-color: var(--verified-border); }
+  .badge.unstarted { color: var(--unstarted); background: var(--unstarted-bg); border-color: var(--unstarted-border); }
   .node-title { font-weight: 650; font-size: 14px; }
   .milestone-tag {
     font-size: 11px;
@@ -356,6 +364,7 @@
       <button class="filter-btn dead" data-status="dead">Dead</button>
       <button class="filter-btn pending" data-status="pending">Pending</button>
       <button class="filter-btn verified" data-status="verified">Verified</button>
+      <button class="filter-btn unstarted" data-status="unstarted">Unstarted</button>
     </div>
     <div class="actions">
       <button class="action-btn" id="expandAll">Expand all</button>
@@ -432,7 +441,7 @@
   }
 
   function countStatuses(node) {
-    const counts = { total: 0, dead: 0, pending: 0, verified: 0 };
+    const counts = { total: 0, dead: 0, pending: 0, verified: 0, unstarted: 0 };
     walk(node, n => {
       counts.total += 1;
       if (n.status in counts) counts[n.status] += 1;
@@ -463,7 +472,8 @@
       `<div class="stat"><div class="num">${c.total}</div><div class="lbl">Total nodes</div></div>`,
       `<div class="stat dead"><div class="num">${c.dead}</div><div class="lbl">Dead</div></div>`,
       `<div class="stat pending"><div class="num">${c.pending}</div><div class="lbl">Pending</div></div>`,
-      `<div class="stat verified"><div class="num">${c.verified}</div><div class="lbl">Verified</div></div>`
+      `<div class="stat verified"><div class="num">${c.verified}</div><div class="lbl">Verified</div></div>`,
+      `<div class="stat unstarted"><div class="num">${c.unstarted}</div><div class="lbl">Unstarted</div></div>`
     ].join("");
   }
 
@@ -472,7 +482,8 @@
     els.legend.innerHTML = [
       ["dead", "Dead", help.dead || "Closed or insufficient."],
       ["pending", "Pending", help.pending || "Open or partial."],
-      ["verified", "Verified", help.verified || "Checked component."]
+      ["verified", "Verified", help.verified || "Checked component."],
+      ["unstarted", "Unstarted", help.unstarted || "Open, with no substantive work yet."]
     ].map(([status, label, text]) =>
       `<div class="item"><span class="dot ${status}"></span><strong>${esc(label)}:</strong> ${esc(text)}</div>`
     ).join("");

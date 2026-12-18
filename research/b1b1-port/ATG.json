@@ -6,8 +6,9 @@
     "source": "ATG.md (MA1–MA11.1, incl. MA8.1 and corrected MA7/MA8), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean, ma10_bridge.lean, ma11_uniform_threshold.lean",
     "statusHelp": {
       "dead": "Closed analytically, refuted, or shown insufficient for the stated encoding.",
-      "pending": "Open, untried, or only partially established; not yet proved or disproved.",
-      "verified": "Kernel-checked Lean result or source-checked library component (a component, not necessarily a solved route)."
+      "pending": "Work in progress or partially established; not yet proved or disproved.",
+      "verified": "Kernel-checked Lean result or source-checked library component (a component, not necessarily a solved route).",
+      "unstarted": "Open, with no substantive work yet; untried."
     }
   },
   "root": {
