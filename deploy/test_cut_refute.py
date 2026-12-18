@@ -122,7 +122,7 @@ class CutFlow(DeskServerTestCase):
         app.request.side_effect = lambda method, path: responses[path.removeprefix(REPO)]
         def native_guard(base, work, operation, *args):
             paths = [a.replace("/input", str(work)).replace("/base", str(base)) for a in args]
-            subprocess.run(["node", ROOT / ".github/scripts/outside-guard.mjs", operation, *paths],
+            subprocess.run(["node", self.snapshot_guard, operation, *paths],
                            check=True, stdout=subprocess.DEVNULL)
         with tempfile.TemporaryDirectory() as directory, patch("prepare_proof.guard", native_guard), patch(
                 "prepare_proof.os.chown"), patch.dict(os.environ, {
@@ -540,6 +540,10 @@ class CutFlow(DeskServerTestCase):
             return subprocess.check_output(["lake", "env", *args], cwd=project, text=True).strip()
         self.lean = lake("which", "lean")
         self.env = {**os.environ, "LEAN_PATH": str(self.output) + os.pathsep + lake("printenv", "LEAN_PATH")}
+        # Opt-in Jenkins replay needs the matching historical trusted snapshot.
+        base = Path(os.environ["GOLDBACH_REPLAY_TEST_BASE"]).resolve(strict=True)
+        self.snapshot_guard = base.parent / ".github/scripts/outside-guard.mjs"
+        self.assertTrue(self.snapshot_guard.is_file(), "Missing legacy guard in the trusted replay snapshot")
         plan = self.exercise(True)
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -550,7 +554,7 @@ class CutFlow(DeskServerTestCase):
                 prepare_assembly(plan, self.snapshot, work)
             leaf.write_bytes(saved)
             key, file, source = prepare_assembly(plan, self.snapshot, work)
-            subprocess.run(["node", ROOT / ".github/scripts/outside-guard.mjs", "assembly-closure",
+            subprocess.run(["node", self.snapshot_guard, "assembly-closure",
                             self.snapshot, work / "imports.json", file, work], check=True, stdout=subprocess.DEVNULL)
             self.assertEqual(set((work / "outside-build-order.txt").read_text().splitlines()), {
                 plan["proof"]["module"], *(p["module"] for p in plan["proof"]["premises"])})

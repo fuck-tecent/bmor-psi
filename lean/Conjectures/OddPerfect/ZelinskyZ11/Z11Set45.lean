@@ -1,0 +1,233 @@
+import Conjectures.OddPerfect.ZelinskyZ11.Z11Set45Part6
+
+namespace Z11
+
+private def codess5_23_53_320 (p : ℕ) : ℕ :=
+  let x := p / 18285
+  (pick x 3810361
+    (pick x 3747563
+    (pick x 3732889
+    (pick x 3725399
+    (pick x 3721651 0x1600833d2190c8440c0556819 0x1a7d67be82204072190c8440805ce819)
+    (pick x 3728399 0x7bb409282211020190884422110883807fcd16f3419
+    (pick x 3732133 0x158c2c11d04422041f219088102aa503a6819 0x17211088101e59b725f419)))
+    (pick x 3740381
+    (pick x 3739601 0x573a23b4190c844141724fd85de819 0x37b2d1229148442211031958fd8f019)
+    (pick x 3743869 0x4d8c7c05d7584aa1c8642206019
+    (pick x 3744127 0x44681b51a4d239088440c1a43211088107c8442204016f4059a 0x2a29b36d419088100fc50676819))))
+    (pick x 3784409
+    (pick x 3765739
+    (pick x 3751619 0x2cead3211088442206147322c0850ac19 0x1f28908828137459088442211088183c950112819)
+    (pick x 3766033 0x293a4bd427a83211030110881092419
+    (pick x 3777841 0xddec146b6fa1484422060321108810 0xe25b0601dd643219088441401c6819)))
+    (pick x 3796571
+    (pick x 3788143 0x9455e4d2691c8643211020202832110881056419
+    (pick x 3791891 0x4814390c864321105009bcf604aaca419 0x5d54f95c844143fba14864220600db86c19))
+    (pick x 3800317 0x29219088442211088442821d10d850e819
+    (pick x 3806813 0x63aab2110200c28b2390884408264220a03127ac19 0xf96160b7afe7693a419)))))
+    (pick x 3863999
+    (pick x 3847301
+    (pick x 3821443
+    (pick x 3819047 0x15b41108810eda9fab8059a 0x8b78380b5eb2c8e4321908844220a019)
+    (pick x 3832951 0x448a43211021524596182a
+    (pick x 3845269 0x82f0581702debde819 0x1c86422043d229148a422261492fac19)))
+    (pick x 3854689
+    (pick x 3851621 0xf4e3b0541584422042997a419 0x3c45d60b9bac1c50642206019)
+    (pick x 3858383 0x5e5a13749908844220604550a4321108810
+    (pick x 3862823 0xf90c864220a3108b7a914844080886819 0x26cec46d023a0c8442204052190c864321908844284d5a819))))
+    (pick x 3901459
+    (pick x 3888961
+    (pick x 3875237 0x652ab229148440804925d87fa819 0x9434b3283211088287d9d0322819)
+    (pick x 3896429 0xe944a242204027696ee12be819
+    (pick x 3900163 0x2551a4b239088442211088442211088180469f9808e8b0c8642204019 0x31ed60f50b148442211088307a419)))
+    (pick x 3931427
+    (pick x 3902711 0xa7439148642211020390c86422110201feaca419
+    (pick x 3908951 0x1b5044082e42211088440c016355818a819 0x8dd1f1406f619088442216019))
+    (pick x 4081267 0xb8d051a1c844083aaaac84422040686f2c19
+    (pick x 4224089 0x56ca3486422110e047203655ea8e419 0x5805bfd686b2819))))))
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_320 : segment 18285 18304 53 1 1847 1877 :=
+  segment_ok 1024 codess5_23_53_320 (by decide +kernel)
+
+private def codess5_23_53_322 (p : ℕ) : ℕ :=
+  let x := p / 18285
+  (pick x 3829003
+    (pick x 3764777
+    (pick x 3752123
+    (pick x 3740861
+    (pick x 3729599 0x41c7b0c86422110885014864221e052110d00ce7d6221a
+    (pick x 3733573 0x2c99ee2247211088440c0472819 0xda9264e30aa819))
+    (pick x 3744847 0xb22914844086647d81c76419
+    (pick x 3748369 0x8b4991c8a452110700aadf2f2e813a819 0x1d8cd88da049411050630ace729)))
+    (pick x 3756121
+    (pick x 3752363 0x5ee45844e258232819
+    (pick x 3753443 0x17abf6f90c8440c0a4321908844220e132390c8440c0116819 0x252b94ca242211088440c26b81b6c22419))
+    (pick x 3759631 0x24197dde83219088103dccebe2419
+    (pick x 3763637 0x23accb04050202929 0x16175864221108844220a020276c19))))
+    (pick x 3804679
+    (pick x 3783667
+    (pick x 3772333 0x3cb06c82d0b0a0c8642206019
+    (pick x 3776111 0x10a1585fa2c844140cfe889 0x8d2b0881004343908828302d05ba819))
+    (pick x 3785909 0x15a90c34d4a4f9
+    (pick x 3789943 0x33bb360fea53295c8440806e2819 0x6a340da872110884422060115404ba86419)))
+    (pick x 3810113
+    (pick x 3808433 0x24a813d06422110883833ad9b228f8b
+    (pick x 3808733 0x7205860a0714190c8440c064220400de7ac19 0x6dd2f98892c844140112819))
+    (pick x 3812491 0x2b2110881007fdb3cc7419
+    (pick x 3827203 0xc2aeca1f4069a52419 0xe38d598173a7a489)))))
+    (pick x 3925231
+    (pick x 3872251
+    (pick x 3851671
+    (pick x 3831281 0xa43dfb1b7d01de8e9
+    (pick x 3832781 0x1a843b148a422110215aaa3e419 0x1d81361068321102004bace55956419))
+    (pick x 3853481 0x1b8a0c8642211088442211088f8088440808608e5c3e499
+    (pick x 3857587 0x85e2c1b5564221108818b15d1ad2819 0x21e6e523914864220405264ec08942c19)))
+    (pick x 3883513
+    (pick x 3876377 0x11f3be0a42211088443406432110884428010d433c
+    (pick x 3878117 0x64220403211088100bd66b81908844080236819 0xcba21ecca6c98e419))
+    (pick x 3887651 0x46358642204075210604422042c9
+    (pick x 3909791 0x389a46347529f2190881886419 0x2514390c8440c0633ecb2290884408044081906819))))
+    (pick x 4135031
+    (pick x 3970327
+    (pick x 3934787 0x3a512190c86432190c84422110d16e3eb604aafe419
+    (pick x 3946121 0x1b318898074ada419 0x3ed06432190c8642204031d4060a22419))
+    (pick x 3996133 0x1937b6190884414224b219088441c29aa819
+    (pick x 4045487 0xa42211020290c8440c0293fd8e4e979 0x6b6829d3a452110201908844081b1a819)))
+    (pick x 4622383
+    (pick x 4161467 0x36cd749748643211030324ace419
+    (pick x 4320143 0xadb5827a148a42211020062a7a419 0x27949ac199d2d593e419))
+    (pick x 4830173 0x8294190c84422041d211088440c06e6ac97a529
+    (pick x 5092301 0xbd2d8a45211020065f37032ace419 0x5d50a43219088300fb4f2b0b419))))))
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_322 : segment 18285 18304 53 1 1877 1907 :=
+  segment_ok 1024 codess5_23_53_322 (by decide +kernel)
+
+private def codess5_23_53_324 (p : ℕ) : ℕ :=
+  let x := p / 18285
+  (pick x 3858521
+    (pick x 3812093
+    (pick x 3789209
+    (pick x 3762511
+    (pick x 3728437 0xe6c2c72391c8a432110d007da76529 0xd1a04f5291c8642211088b8082a4b)
+    (pick x 3774349 0x30e2dd299148a4220430b356d59 0x1227a2fc2444cb))
+    (pick x 3801131
+    (pick x 3800651 0x1924a00d0494390c8642206019 0x31172c6f74171a9e419)
+    (pick x 3808279 0x3066b051c5b66a0b34190c8442204019 0x2caf4d24b229088440806c2e585ce949)))
+    (pick x 3824087
+    (pick x 3819721
+    (pick x 3812609 0x22f8160642211020a101b4f019 0xcf19629088380f83d5e13419)
+    (pick x 3820261 0x1a0280b1279404ba 0xab3b0c844220c052290c844220400fd146ead))
+    (pick x 3845377
+    (pick x 3831739 0x694588ca4ca2472390c864321908844221e019 0x17f9d844220404fd40c2ae2559)
+    (pick x 3846419 0x541597aa0884408472a850b40fba 0x1ad7dc7032190c844080cfe819))))
+    (pick x 3900607
+    (pick x 3881477
+    (pick x 3872663
+    (pick x 3869303 0xb7bfb47f41bebb2990c864221a019 0x93df701657a47229148a4321908844221a019)
+    (pick x 3877651 0x190c84422042365bac14f62c19 0x722d84422041403cec199404ea))
+    (pick x 3888373
+    (pick x 3884357 0x4cd0442211088180c8440c1ad280df405aa3e419 0x2e091b038fdb3e4e93a419)
+    (pick x 3896051 0x705064220a009dd0bb3d 0x3297bac8442211030e15a3e419)))
+    (pick x 4086701
+    (pick x 3931133
+    (pick x 3903847 0x625ac32110b134d5565f4a 0x2b341105011088440c1a42204154341fda)
+    (pick x 4042169 0x1fd06422260347eac14462c19 0x2cbe9b15f35bc2419))
+    (pick x 4155353
+    (pick x 4099559 0x449a4b2390c844221108844221108844280f5eac38d029a1c8642204019 0x2776db6510ea07f40c28321908844220a019)
+    (pick x 4233469 0x1484422040c724ad6014e819 0x3188ab04ffab03872b)))))
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_324 : segment 18285 18304 53 1 1907 1973 :=
+  segment_ok 1024 codess5_23_53_324 (by decide +kernel)
+
+private def codess5_23_53_326 (p : ℕ) : ℕ :=
+  let x := p / 18285
+  (pick x 4258141
+    (pick x 3979961
+    (pick x 3968039 0x1ff3e16012923cc 0x1ce2873d4a472190c8441416baa1922419)
+    (pick x 4039811 0x3af9f60e4b5618ea5e419 0x1954a45219088442860ceb5851a819))
+    (pick x 4417547
+    (pick x 4377361 0xaceac82d0642211088584695129e819 0x5f9cf61cc9d6071a9e419)
+    (pick x 4555657 0x24a04341908828449a472290c844220c0565b2c19 0x3a4721105059088442211031f9ff96056a)))
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_326 : segment 18285 18304 53 1 1973 1999 :=
+  segment_ok 1024 codess5_23_53_326 (by decide +kernel)
+
+private def codess5_23_53_328 (p : ℕ) : ℕ :=
+  let x := p / 18285
+  (pick x 4238581
+    (pick x 4223887 0x3d28944864220408728ea6012a819 0x1669f219088101eb4190882802c01b3a419)
+    (pick x 4294193 0x222c631a12e819d0e42204019
+    (pick x 5674499 0x63abb8190bb5cf4290c864220c019 0x435bb0c8643211060390c84422110a028da5e419)))
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_328 : segment 18285 18304 53 1 1999 2039 :=
+  segment_ok 1024 codess5_23_53_328 (by decide +kernel)
+
+private def codess5_23_53_330 (p : ℕ) : ℕ :=
+  let x := p / 18285
+  (pick x 5258581 0x3a0dd920e6cf2d033a1c8642204019
+    (pick x 7651667 0xf2d584aa088100c9758442204329 0xd1c2c220a0225d09b3d3a419))
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_330 : segment 18285 18304 53 1 2039 2087 :=
+  segment_ok 1024 codess5_23_53_330 (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_332 : segment 18285 18304 53 1 2087 2143 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_333 : segment 18285 18304 53 1 2143 2239 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_334 : segment 18285 18304 53 1 2239 2297 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+private def codess5_23_53_335 (_p : ℕ) : ℕ :=
+  0x37741908844220a132690c864220610f4eac19
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_335 : segment 18285 18304 53 1 2297 2417 :=
+  segment_ok 1024 codess5_23_53_335 (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_337 : segment 18285 18304 53 1 2417 2539 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+private def codess5_23_53_338 (_p : ℕ) : ℕ :=
+  0x5e432110300a85b0881029d5012a819
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_338 : segment 18285 18304 53 1 2539 2657 :=
+  segment_ok 1024 codess5_23_53_338 (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_340 : segment 18285 18304 53 1 2657 2729 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_341 : segment 18285 18304 53 1 2729 2887 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_342 : segment 18285 18304 53 1 2887 3109 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_343 : segment 18285 18304 53 1 3109 3457 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+set_option maxHeartbeats 1200000 in
+lemma s5_23_53_344 : segment 18285 18304 53 1 3457 3854 :=
+  segment_ok 1024 (fun _ => 0) (by decide +kernel)
+
+lemma clear_5_23_53 : cleared 5 23 53 :=
+  finished (joinSegment (joinSegment (joinSegment (joinSegment (joinSegment (joinSegment s5_23_53_0 (joinSegment s5_23_53_43 s5_23_53_44)) (joinSegment s5_23_53_77 (joinSegment s5_23_53_78 s5_23_53_100))) (joinSegment (joinSegment s5_23_53_101 (joinSegment s5_23_53_117 s5_23_53_118)) (joinSegment s5_23_53_130 (joinSegment s5_23_53_131 s5_23_53_141)))) (joinSegment (joinSegment (joinSegment s5_23_53_142 (joinSegment s5_23_53_151 s5_23_53_152)) (joinSegment s5_23_53_159 (joinSegment s5_23_53_160 s5_23_53_167))) (joinSegment (joinSegment s5_23_53_168 (joinSegment s5_23_53_175 s5_23_53_176)) (joinSegment s5_23_53_182 (joinSegment s5_23_53_183 s5_23_53_189))))) (joinSegment (joinSegment (joinSegment (joinSegment s5_23_53_190 (joinSegment s5_23_53_195 s5_23_53_196)) (joinSegment s5_23_53_201 (joinSegment s5_23_53_202 s5_23_53_206))) (joinSegment (joinSegment s5_23_53_207 (joinSegment s5_23_53_212 s5_23_53_213)) (joinSegment s5_23_53_218 (joinSegment s5_23_53_219 s5_23_53_224)))) (joinSegment (joinSegment (joinSegment s5_23_53_225 (joinSegment s5_23_53_230 s5_23_53_231)) (joinSegment s5_23_53_236 (joinSegment s5_23_53_237 s5_23_53_239))) (joinSegment (joinSegment s5_23_53_243 (joinSegment s5_23_53_244 s5_23_53_246)) (joinSegment (joinSegment s5_23_53_248 s5_23_53_250) (joinSegment s5_23_53_252 s5_23_53_254)))))) (joinSegment (joinSegment (joinSegment (joinSegment (joinSegment s5_23_53_256 (joinSegment s5_23_53_258 s5_23_53_260)) (joinSegment s5_23_53_262 (joinSegment s5_23_53_264 s5_23_53_266))) (joinSegment (joinSegment s5_23_53_268 (joinSegment s5_23_53_270 s5_23_53_272)) (joinSegment s5_23_53_274 (joinSegment s5_23_53_276 s5_23_53_278)))) (joinSegment (joinSegment (joinSegment s5_23_53_280 (joinSegment s5_23_53_282 s5_23_53_284)) (joinSegment s5_23_53_286 (joinSegment s5_23_53_288 s5_23_53_290))) (joinSegment (joinSegment s5_23_53_292 (joinSegment s5_23_53_294 s5_23_53_296)) (joinSegment s5_23_53_298 (joinSegment s5_23_53_300 s5_23_53_302))))) (joinSegment (joinSegment (joinSegment (joinSegment s5_23_53_304 (joinSegment s5_23_53_306 s5_23_53_308)) (joinSegment s5_23_53_310 (joinSegment s5_23_53_312 s5_23_53_314))) (joinSegment (joinSegment s5_23_53_316 (joinSegment s5_23_53_318 s5_23_53_320)) (joinSegment s5_23_53_322 (joinSegment s5_23_53_324 s5_23_53_326)))) (joinSegment (joinSegment (joinSegment s5_23_53_328 (joinSegment s5_23_53_330 s5_23_53_332)) (joinSegment s5_23_53_333 (joinSegment s5_23_53_334 s5_23_53_335))) (joinSegment (joinSegment s5_23_53_337 (joinSegment s5_23_53_338 s5_23_53_340)) (joinSegment (joinSegment s5_23_53_341 s5_23_53_342) (joinSegment s5_23_53_343 s5_23_53_344)))))))
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+end Z11

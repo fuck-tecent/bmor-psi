@@ -1,0 +1,7 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedGroupDisjoint11.CheckedCells
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedDisjointness.BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks_SwGroupDisjointCore
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedEnvCerts.BuchstabSwitchingK2.FiniteSlabs.Certs_Chunk11
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedGroupDisjoint11 :
+    ∀ c ∈ BuchstabSwitchingK2.FiniteSlabs.chunk11.certs, BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkCellDisjointAndBnd 11 c = true := by
+  exact BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.groupDisjoint_11_ok

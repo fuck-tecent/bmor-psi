@@ -32,7 +32,7 @@ description: Derive new importable Lean tool modules from already-verified Goldb
 ## 3. 模块规范
 
 - 模块名 `Conjectures.<课题>.<引理>`（平台只接受这种三段式；后两段都必须大写字母开头、只含字母和数字，不能带下划线），
-  文件 `lean/Conjectures/<课题>/<引理>.lean`，主定理名与模块名一致。`verify_tool.py` 不检查模块名本身，命名后对照 `.github/scripts/outside-guard.mjs` 的 `FILE_RE`。
+  文件 `lean/Conjectures/<课题>/<引理>.lean`，主定理名与模块名一致。`verify_tool.py` 不检查模块名本身，请核对任务指定的 `file` 和 `module`，并按[线上参与指南](https://www.goldbach.tech/join-zh.txt)检查导入。
 - 文件顶部每行一个 `import`，之后**不得再出现 `import` 字样**。
 - 可复用定义与引理放在 `namespace Conjectures.Goldbach.<Lemma>_aux` 里，公开、不要 `private`。
 - 静态守卫红线（代码和注释都算）：禁用 `"`、`«»`、`x%y`（用 `Nat.mod`）、`native_decide`/`bv_decide`、

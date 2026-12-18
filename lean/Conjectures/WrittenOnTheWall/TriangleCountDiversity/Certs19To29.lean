@@ -1,0 +1,1 @@
+import Conjectures.WrittenOnTheWall.TriangleCountDiversity.Certs19To29.Part002

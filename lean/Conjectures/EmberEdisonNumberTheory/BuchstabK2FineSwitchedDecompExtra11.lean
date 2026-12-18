@@ -1,0 +1,9 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedDecompExtra11.CheckedCells
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedMassDecomp.BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks_SwDecompCover
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedEnvCerts.BuchstabSwitchingK2.FiniteSlabs.Certs_Chunk11
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedDecompExtra01.Equivalence
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedDecompExtra11 :
+    ∀ c ∈ BuchstabSwitchingK2.FiniteSlabs.chunk11.certs, BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkCellDecompExtra 11 c = true := by
+  intro c hc
+  exact BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkCellDecompExtraPure_eq 11 c ▸ BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.decompExtraPure_11_ok c hc

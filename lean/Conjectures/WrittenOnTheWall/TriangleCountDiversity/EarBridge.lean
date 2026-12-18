@@ -1,0 +1,1 @@
+import Conjectures.WrittenOnTheWall.TriangleCountDiversity.EarBridge.Part002

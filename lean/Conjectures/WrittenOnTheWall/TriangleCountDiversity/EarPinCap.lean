@@ -1,0 +1,1 @@
+import Conjectures.WrittenOnTheWall.TriangleCountDiversity.EarPinCap.Part001

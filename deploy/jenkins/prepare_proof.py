@@ -72,6 +72,7 @@ def generated_task(module):
 
 
 def guard(base, work, *args, quiet=False, timeout=30):
+    """Legacy Jenkins only. The guard belongs to the trusted snapshot, never the submission."""
     result = subprocess.run([
         "docker", "run", "--rm", "--pull", "never", "--runtime", "runc",
         "--network", "none", "--read-only", "--cap-drop", "ALL",

@@ -25,6 +25,7 @@ from warm_proof_cache import warm
 class KernelReplayIntegrationTests(unittest.TestCase):
     def setUp(self):
         base = Path(os.environ["GOLDBACH_REPLAY_TEST_BASE"])
+        self.snapshot_guard = base.resolve().parent / ".github/scripts/outside-guard.mjs"
         toolchain = Path(os.environ["GOLDBACH_REPLAY_TEST_TOOLCHAIN"])
         checker = Path(os.environ.get("GOLDBACH_REPLAY_TEST_CHECKER", base / ".lake/build/bin/checklemma"))
         ownership = Path(__file__).resolve().parents[2] / ".github/scripts/build-ownership.sh"
@@ -124,7 +125,7 @@ class KernelReplayIntegrationTests(unittest.TestCase):
         self.install_grh_modules(["Lib.Base", "Lib.Speed"])
         base = self.project.parent
         (base / ".github/scripts").mkdir(parents=True)
-        shutil.copyfile(Path(__file__).resolve().parents[2] / ".github/scripts/outside-guard.mjs",
+        shutil.copyfile(self.snapshot_guard,
                         base / ".github/scripts/outside-guard.mjs")
         plain, mixed, leaf = ["Conjectures.Demo." + n for n in ("Plain", "Mixed", "Leaf")]
         for mod, content in [(plain, f"import Mathlib\ntheorem {plain} : True := trivial\n"),
@@ -175,9 +176,8 @@ class KernelReplayIntegrationTests(unittest.TestCase):
 
     def test_prewarmer_builds_once_without_a_submission(self):
         base = self.project.parent
-        guard = Path(__file__).resolve().parents[2] / ".github/scripts/outside-guard.mjs"
         (base / ".github/scripts").mkdir(parents=True)
-        shutil.copyfile(guard, base / ".github/scripts/outside-guard.mjs")
+        shutil.copyfile(self.snapshot_guard, base / ".github/scripts/outside-guard.mjs")
         dep = "Conjectures.Demo.Preheated"
         source = self.project / module_path(dep)
         source.parent.mkdir(parents=True)

@@ -1,0 +1,24 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedHeadCheckWindow11.Proof
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedHeadCheckWindow11 :
+  (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkWinDual (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.step8Dual false true) 210 8
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_pr.toList = true) ∧
+  (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkWinDual (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.step8Dual false true) 218 8
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_pr.toList = true) ∧
+  (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkWinDual (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.step8Dual false true) 226 8
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_pr.toList = true) ∧
+  (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkWinDual (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.step8Dual false true) 234 8
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_pr.toList = true) ∧
+  (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.checkWinDual (BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.step8Dual false true) 242 8
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_0_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_1_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_2_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_3_r0.toList BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_F_4_r0.toList
+    BuchstabSwitchingK2.FiniteSlabs.SwAuditData.hd_8_47_T_0_pr.toList = true) := by
+  exact ⟨BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.check_8_47_s0_210, BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.check_8_47_s0_218, BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.check_8_47_s0_226, BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.check_8_47_s0_234, BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.check_8_47_s0_242⟩

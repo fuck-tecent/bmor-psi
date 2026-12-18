@@ -1,0 +1,38 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_00
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_01
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_02
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_03
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_04
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_05
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_06
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_07
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_08
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_09
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_10
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_11
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_12
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_13
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_14
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_15
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_16
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_17
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_18
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_19
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_20
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_21
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16.SwCellCheck_16_22
+
+namespace BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks
+open BuchstabSwitchingK2.FiniteSlabs
+
+theorem swCellCheck_16_ok : ∀ c ∈ chunk16.certs, CellCheckValid inv128Val 16 c := by
+  have h0 : ∀ c ∈ chunk16.certs.drop 0, CellCheckValid inv128Val 16 c :=
+    (list_drop_mem_split 0 4 swCellCheck_16_00_ok (list_drop_mem_split 4 4 swCellCheck_16_01_ok (list_drop_mem_split 8 4 swCellCheck_16_02_ok (list_drop_mem_split 12 4 swCellCheck_16_03_ok (list_drop_mem_split 16 4 swCellCheck_16_04_ok (list_drop_mem_split 20 4 swCellCheck_16_05_ok (list_drop_mem_split 24 4 swCellCheck_16_06_ok (list_drop_mem_split 28 4 swCellCheck_16_07_ok (list_drop_mem_split 32 4 swCellCheck_16_08_ok (list_drop_mem_split 36 4 swCellCheck_16_09_ok (list_drop_mem_split 40 4 swCellCheck_16_10_ok (list_drop_mem_split 44 4 swCellCheck_16_11_ok (list_drop_mem_split 48 4 swCellCheck_16_12_ok (list_drop_mem_split 52 4 swCellCheck_16_13_ok (list_drop_mem_split 56 4 swCellCheck_16_14_ok (list_drop_mem_split 60 4 swCellCheck_16_15_ok (list_drop_mem_split 64 4 swCellCheck_16_16_ok (list_drop_mem_split 68 4 swCellCheck_16_17_ok (list_drop_mem_split 72 4 swCellCheck_16_18_ok (list_drop_mem_split 76 4 swCellCheck_16_19_ok (list_drop_mem_split 80 4 swCellCheck_16_20_ok (list_drop_mem_split 84 4 swCellCheck_16_21_ok (list_drop_mem_split 88 2 swCellCheck_16_22_ok (fun _ hc => by rw [show chunk16.certs.drop 90 = [] from rfl] at hc; cases hc))))))))))))))))))))))))
+  simpa only [List.drop_zero] using h0
+
+end BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck16 :
+  ∀ c ∈ BuchstabSwitchingK2.FiniteSlabs.chunk16.certs,
+  BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.CellCheckValid BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.inv128Val 16 c :=
+  BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.swCellCheck_16_ok

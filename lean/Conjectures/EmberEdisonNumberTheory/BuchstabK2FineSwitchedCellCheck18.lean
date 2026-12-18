@@ -1,0 +1,51 @@
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_00
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_01
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_02
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_03
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_04
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_05
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_06
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_07
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_08
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_09
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_10
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_11
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_12
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_13
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_14
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_15
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_16
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_17
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_18
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_19
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_20
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_21
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_22
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_23
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_24
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_25
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_26
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_27
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_28
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_29
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_30
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_31
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_32
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_33
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_34
+import Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18.SwCellCheck_18_35
+
+namespace BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks
+open BuchstabSwitchingK2.FiniteSlabs
+
+theorem swCellCheck_18_ok : ∀ c ∈ chunk18.certs, CellCheckValid inv128Val 18 c := by
+  have h0 : ∀ c ∈ chunk18.certs.drop 0, CellCheckValid inv128Val 18 c :=
+    (list_drop_mem_split 0 1 swCellCheck_18_00_ok (list_drop_mem_split 1 1 swCellCheck_18_01_ok (list_drop_mem_split 2 1 swCellCheck_18_02_ok (list_drop_mem_split 3 1 swCellCheck_18_03_ok (list_drop_mem_split 4 1 swCellCheck_18_04_ok (list_drop_mem_split 5 1 swCellCheck_18_05_ok (list_drop_mem_split 6 1 swCellCheck_18_06_ok (list_drop_mem_split 7 1 swCellCheck_18_07_ok (list_drop_mem_split 8 1 swCellCheck_18_08_ok (list_drop_mem_split 9 1 swCellCheck_18_09_ok (list_drop_mem_split 10 1 swCellCheck_18_10_ok (list_drop_mem_split 11 1 swCellCheck_18_11_ok (list_drop_mem_split 12 1 swCellCheck_18_12_ok (list_drop_mem_split 13 1 swCellCheck_18_13_ok (list_drop_mem_split 14 1 swCellCheck_18_14_ok (list_drop_mem_split 15 1 swCellCheck_18_15_ok (list_drop_mem_split 16 1 swCellCheck_18_16_ok (list_drop_mem_split 17 1 swCellCheck_18_17_ok (list_drop_mem_split 18 1 swCellCheck_18_18_ok (list_drop_mem_split 19 1 swCellCheck_18_19_ok (list_drop_mem_split 20 1 swCellCheck_18_20_ok (list_drop_mem_split 21 1 swCellCheck_18_21_ok (list_drop_mem_split 22 1 swCellCheck_18_22_ok (list_drop_mem_split 23 1 swCellCheck_18_23_ok (list_drop_mem_split 24 1 swCellCheck_18_24_ok (list_drop_mem_split 25 1 swCellCheck_18_25_ok (list_drop_mem_split 26 1 swCellCheck_18_26_ok (list_drop_mem_split 27 1 swCellCheck_18_27_ok (list_drop_mem_split 28 1 swCellCheck_18_28_ok (list_drop_mem_split 29 1 swCellCheck_18_29_ok (list_drop_mem_split 30 1 swCellCheck_18_30_ok (list_drop_mem_split 31 1 swCellCheck_18_31_ok (list_drop_mem_split 32 1 swCellCheck_18_32_ok (list_drop_mem_split 33 1 swCellCheck_18_33_ok (list_drop_mem_split 34 1 swCellCheck_18_34_ok (list_drop_mem_split 35 1 swCellCheck_18_35_ok (fun _ hc => by rw [show chunk18.certs.drop 36 = [] from rfl] at hc; cases hc)))))))))))))))))))))))))))))))))))))
+  simpa only [List.drop_zero] using h0
+
+end BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks
+
+theorem Conjectures.EmberEdisonNumberTheory.BuchstabK2FineSwitchedCellCheck18 :
+  ∀ c ∈ BuchstabSwitchingK2.FiniteSlabs.chunk18.certs,
+  BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.CellCheckValid BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.inv128Val 18 c :=
+  BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.swCellCheck_18_ok

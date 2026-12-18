@@ -1,0 +1,184 @@
+import Conjectures.EmberEdisonNumberTheory.LandauRecursiveSharedThresholdTriple.SharedTriple
+import Mathlib
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows1.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 0 16 = 135039306 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows17.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 16 16 = 862842154 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows33.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 32 16 = 2094799109 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows49.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 48 16 = 3211296613 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows65.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 64 16 = 4978095485 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows81.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 80 16 = 7300019677 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows97.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 96 16 = 9569462793 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows113.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 112 16 = 11763993517 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows129.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 128 16 = 13888786328 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Kernel check of one consecutive row range of the canonical grid.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows145.replay :
+    Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 144 16 = 15981832256 := by
+  decide +kernel
+
+end
+
+section
+
+/-
+SPDX-License-Identifier: Apache-2.0
+Goldbach entry for the mathematics of CGandGameEngineLearner.
+https://github.com/CGandGameEngineLearner/landau-fourth-problem-1.323/blob/42cd8945093d9c82379dc9193b2e5fb6c8758c78/lean/Landau/HarmanRecursiveCertificate.lean
+-/
+
+theorem Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160 : ((Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 0 16 = 135039306) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 16 16 = 862842154) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 32 16 = 2094799109) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 48 16 = 3211296613) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 64 16 = 4978095485) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 80 16 = 7300019677) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 96 16 = 9569462793) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 112 16 = 11763993517) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 128 16 = 13888786328) ∧
+  (Landau.weightedTripleChunkShared 1200 300 339 (72 * 1200 * 300) (Landau.floorScaled (4 * 1200 + 5 * 339 - 3) (72 * 1200 * 300)) 144 16 = 15981832256)) := by
+  exact ⟨Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows1.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows17.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows33.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows49.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows65.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows81.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows97.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows113.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows129.replay, Conjectures.EmberEdisonNumberTheory.LandauRecursiveCertificateCompactCells338Part339.Cell339.Original.Landau339TripleR1to160.Rows145.replay⟩
+
+end
