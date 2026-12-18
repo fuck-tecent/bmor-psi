@@ -8,7 +8,8 @@
       "dead": "Closed analytically, refuted, or shown insufficient for the stated encoding.",
       "pending": "Work in progress or partially established; not yet proved or disproved.",
       "verified": "Kernel-checked Lean result or source-checked library component (a component, not necessarily a solved route).",
-      "unstarted": "Open, with no substantive work yet; untried."
+      "unstarted": "Open, with no substantive work yet; untried.",
+      "offPath": "Orthogonal flag: not on the logical path to the Type-II conclusion; audits, no-gos, constraints, numerics, or withdrawn claims. Status is tracked independently."
     }
   },
   "root": {
