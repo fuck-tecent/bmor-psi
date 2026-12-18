@@ -1976,3 +1976,655 @@ general degrees (`general-degrees`), and both open paths remain pending, and cor
 reopened Branch 2 `R=1` package remains pending.
 
 No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA9 — the prescribed two-equal-character support caps the vanishing order at 2
+
+**Milestone type:** paper-level exact coefficient computation plus a numerical check at accessible
+`N`, re-derived against the corrected MA7/MA8/MA8.1. No Lean work was performed, and no Type-II
+estimate is claimed. The numbers below are conditional heuristics, not proofs. Scripts:
+`research/b1b1-port/ma9_support.py` (collapse and cap, brute-force checked) and
+`research/b1b1-port/ma9_retry.py` (everything below).
+
+This milestone answers the question MA2 §5 left open: what does a probe with MA1 §5's prescribed
+two-equal-character support actually do to the `Tensor/Dual` multiplicity mechanism? The answer is
+that it caps the order of vanishing at 2, which removes the mechanism.
+
+## 1. Setup, taken from corrected MA8 §1
+
+```text
+I = Chars ⊕ {u},  a(χ)=D_χ,  b(χ)=conj(P_χ),  a(u)=1,  b(u)=0
+S     = { w : exactly two coordinates equal a common χ ∈ Chars,
+              the other n−2 coordinates equal u }
+S_χ   = the class of χ,        f(w) = χ(−1) on S_χ
+F_χ   = Σ_{w∈S_χ} f(w) = C(n,2)·χ(−1)                     (sign-twisted, not constant)
+splitDot f 1 a b = 2·Σ_χ F_χ·D_χ·conj(P_χ) = n(n−1)·S_N
+S_N = Φ·T^×(N),   T_II = T^× + R_N,   R_N = O_η(N^η)
+```
+
+`|S_χ| = C(n,2)`: both positions carry the *same* character, so a tuple is fixed by the 2-element
+set of positions. MA6's ordered pair support has the two positions carrying *different* values and
+therefore counts `n(n−1)`. With `f ≡ χ(−1)` on `S_χ` this gives
+`splitDot f 1 a b = 2·C(n,2)·Φ·T^×(N)`, since `2·C(n,2) = n(n−1)`. Because
+`T^×(N)=rawTypeII N−R_N`, MA1 §5's literal raw-Type-II `hbridge` holds exactly only when `R_N=0`;
+MA10 gives the kernel-checked failure at `N=12`.
+
+## 2. The collapse
+
+On `S_χ` the product `∏_k (a(w_k) + t·b(w_k))` is `(a(χ)+t·b(χ))²·(a(u)+t·b(u))^(n−2)`,
+independent of which two positions carry `χ`. Hence
+
+```text
+Σ_j splitDot f j A B · t^j  =  (A(u) + t·B(u))^(n−2) · G_{A,B}(t)
+G_{A,B}(t) = Σ_χ F_χ·(A(χ) + t·B(χ))² ,     deg G ≤ 2
+```
+
+Brute-force checked against the definition of `splitPower`/`splitDot` at `n = 2,3,4,5,6` for every
+`j`, with `|S_χ| = 1,3,6,10,15`. **The entire `PairVanishes` structure factors through a
+quadratic.**
+
+## 3. The order cap
+
+```text
+ord₀ P  =  ord₀ G  +  ord₀ (A(u)+t·B(u))^(n−2)
+```
+
+so:
+
+| condition | `ord₀ P` | consequence |
+|---|---|---|
+| `A(u) ≠ 0` | `= ord₀ G ≤ 2` | `PairVanishes f θ A B` ⟹ `θ·n < 2` |
+| `n = 2` (padding factor is `1`) | `= ord₀ G ≤ 2` | `PairVanishes f θ A B` ⟹ `θ·n < 2` |
+| `n ≥ 3`, `A(u) = 0`, `B(u) ≠ 0` | `≥ n−2` | uncapped |
+| `A(u) = B(u) = 0` | `∞` | `PairVanishes` holds trivially |
+
+The framework's whole content is vanishing to order `θ·n`. The prescribed support caps it at **2**
+unless the base point's padding coordinate is exactly zero.
+
+## 4. Branch A — capped, and the framework is inert
+
+Applies when `n = 2`, or `n ≥ 3` with `e(u) ≠ 1`, since `(a−e)(u) = 1 − e(u)`.
+
+`G_0` is not identically zero. Its `t²`-coefficient is
+
+```text
+Σ_χ F_χ·b(χ)² = C(n,2)·conj(Q),     Q := Σ_χ χ(−1)·P_χ²
+Q = φ(N)·Σ_{X<s,t<N, st ≡ −1 (N)} Λ(s)·Λ(t)
+```
+
+measured nonzero at every tested `N`:
+
+| `N` | `φ(N)` | `#pairs` | `Q` |
+|---|---|---|---|
+| 2000 | 800 | 28 | `1.080·10⁶` |
+| 8000 | 3200 | 60 | `1.408·10⁷` |
+| 20000 | 8000 | 126 | `9.167·10⁷` |
+| 50000 | 20000 | 288 | `6.327·10⁸` |
+
+So `θ'·n < 2`. With the `j = 1` read requiring `θ·n ≥ 1` and a gain requiring `θ ≤ θ'`, the gain
+satisfies `(θ'−θ)·n < 1`, and `hvan` reduces to exactly three linear conditions:
+
+```text
+Σ_χ χ(−1)·(a−e)(χ)²          = 0
+Σ_χ χ(−1)·(a−e)(χ)·b(χ)      = 0
+Σ_χ χ(−1)·(a−e)(χ)·e(χ)      = 0
+```
+
+The middle one gives `S_N = Σ_χ χ(−1)·e(χ)·conj(P_χ)`, hence `|T^×(N)| ≤ ‖e‖_∞·max_χ|P_χ|` — the
+corrected MA8 §3 perturbation bound. Comparing this direct triangle inequality with
+`norm_splitDot_step`, the framework's exponent exceeds it by
+
+```text
+n·(D+F+4) + (n−1)·H − log(n(n−1)·Φ·M) + P·(1 − (θ'−θ)·n)  >  0
+```
+
+with `M = max_χ|P_χ|`. Measured gap, in log units, at the most favourable `P → 0`,
+`(θ'−θ)·n → 1`:
+
+| `N` | `n=2` | `n=3` | `n=5` |
+|---|---|---|---|
+| 2000 | `+13.99` | `+30.49` | `+64.46` |
+| 8000 | `+15.38` | `+34.64` | `+74.17` |
+| 20000 | `+16.29` | `+37.39` | `+80.57` |
+| 50000 | `+17.21` | `+40.14` | `+87.00` |
+
+**So in Branch A the framework's estimate is strictly weaker than a direct triangle inequality that
+the same single orthogonality condition already gives.** `PairVanishes` is used only at `j = 1`, as
+one linear condition; the multiplicity contributes nothing.
+
+## 5. Branch B — the budget is impossible
+
+Applies when `n ≥ 3` and `e(u) = 1`. Then `‖e‖_∞ ≥ 1`, so `exp(H−P) ≥ 1` and `P ≤ H`. The padding
+buys at most `θ' < 1` (from `ord₀ P = n−2+ord₀ G ≤ n`), and `θ ≥ 1/n`, so
+
+```text
+exponent  >  n·(D+F+4) + H
+log ε     >  n·(D+F+4) + H − log(n(n−1)·Φ·N)
+```
+
+using `D ≥ log(φ(N)+1)` and `H ≥ log max_χ|P_χ| ≥ log P_{χ₀}`. Measured minimum admissible `ε`:
+
+| `N` | `n=3` | `n=4` | `n=5` |
+|---|---|---|---|
+| 2000 | `8.7·10⁹` | `1.9·10¹⁴` | `5.0·10¹⁸` |
+| 8000 | `1.4·10¹¹` | `1.2·10¹⁶` | `1.3·10²¹` |
+| 20000 | `8.6·10¹¹` | `1.9·10¹⁷` | `5.0·10²²` |
+| 50000 | `5.4·10¹²` | `3.0·10¹⁸` | `1.9·10²⁴` |
+
+This uses the *weaker* `θ' < 1`; the assembler's `θ' ≤ 1/2` makes it worse. The little-o target needs
+`ε` arbitrarily small. **Branch B is dead for every `n ≥ 3` and `ε < 1`.**
+
+## 6. The nonvanishing obligation carries no Goldbach information
+
+`IsTarget.zero_or_one` (`Tensor/Robust/Spec.lean:84`) forces the target to be `0/1`-valued. With the
+identity lift,
+
+```text
+splitDot f 0 Y Y = C(n,2)·Y(u)^(n−2)·Σ_{χ ∈ supp Y} χ(−1)
+nonzero  ⟺  Y(u) ≠ 0  ∧  Σ_{χ ∈ supp Y} χ(−1) ≠ 0
+```
+
+Under the prescribed support the assembler's nonvanishing is a statement about the target indicator
+only. This confirms MA2 §1, MA2 §5 and MA8.1 independently.
+
+## 7. Scope and caveats
+
+* **What this proves.** If a probe with the prescribed two-equal-character support exists, then
+  either its vanishing order is capped at 2 — and `norm_splitDot_step` is strictly weaker than a
+  direct triangle inequality — or the base point's padding coordinate must be exactly zero, and the
+  budget then needs `ε ≳ 10⁹ … 10²⁴`. In neither case can the framework's `θ·n`-order vanishing be
+  the source of the estimate.
+* **What this does not prove.** It does not close `probe-compatibility` or `specialized-assembly`
+  (MA8.1), and it does not show that no such probe exists. It is a statement about the *combination*
+  of prescribed support with the multiplicity mechanism, not about either path separately.
+* **Relation to corrected MA7.** MA7's reopened Branch 2 concerns the root bridge with two positions
+  carrying *different* values (`n(n−1)` ordered tuples, readout `C·(1+uδ)^(n−2)·(A+uB)`). MA9's
+  support has both positions carrying the same character (`C(n,2)` tuples, a quadratic readout), so
+  MA7's correction does not bear on it and MA9 does not bear on MA7's `R=1` package.
+* **Branch A is not a contradiction.** It yields the conditional bound
+  `|T^×(N)| ≤ ε·K(N,n)` with `K ≪ 1`. Per corrected MA8 §4 the target's quantifier order is
+  `∀ε ∃N₀ ∀N ≥ N₀`, so no fixed-`N` package may be driven to `ε → 0`. An earlier draft of this
+  milestone claimed `T_II(N) = 0` follows; that inference is invalid and is not made here.
+* **Integrality is not addressed.** Corrected MA8 §5 withdrew the transcendence argument for `D_χ`
+  and `conj(P_χ)`; MA9 does not use it.
+* **Superseded script.** `research/b1b1-port/ma9_budget.py` was written before the MA8 correction
+  and still encodes the withdrawn constant-`F` assumption and the invalid `T_II(N) = 0` conclusion.
+  It is superseded by `ma9_retry.py`; its Branch A section should not be relied on.
+
+No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA10 — the sign-normalized character bilinear bridge identity: proved; MA1 §5's literal form refuted
+
+**Milestone type:** Lean formalization of the exact bridge identity
+(`research/b1b1-port/ma10_bridge.lean`, namespace `B1B1Port.MA10`), with an independent numerical
+cross-check (`ma10_bridge_check.py`, `ma10_family_check.py`). No Type-II estimate is claimed, and no
+other obligation of MA1 §5 is discharged.
+
+This closes the path-tree node `bilinear-bridge` (MA1 §5 · MA8 §1), previously recorded as
+"paper-level exact; not formalized".
+
+## 1. The statement, as formalized
+
+With `X = N/2`, an arbitrary cutoff `U`, `I = Chars ⊕ {1}`, `a(χ) = D_χ`, `b(χ) = conj P_χ`,
+`a(1) = 1`, `b(1) = 0`, and the probe `f = χ(−1)` on the tuples with exactly two equal character
+coordinates and units elsewhere:
+
+```text
+D_χ  = Σ_{m,n>U, 2mn<N} a_m·Λ(n)·χ(mn)
+P_χ  = Σ_{N/2<s<N} Λ(s)·χ(s)
+T^×  = Σ_{m,n>U, 2mn<N, (N−mn,N)=1} a_m·Λ(n)·Λ(N−mn)
+R_N  = Σ_{m,n>U, 2mn<N, (N−mn,N)>1} a_m·Λ(n)·Λ(N−mn)
+```
+
+`splitPower` / `splitDot` are the port's `B1B1Port.MA4` definitions and `rawTypeII` /
+`truncatedMoebius` are `B1B1Port.ATGTypeII` definitions; the file imports both.
+
+## 2. What is proved
+
+| declaration | content |
+|---|---|
+| `support_iff`, `signProbe_signTuple`, `signProbe_eq_zero_of_not_support` | the probe's support is exactly the prescribed one, with value `χ(−1)` |
+| `splitPower_one_bridge` | on a support tuple, `splitPower n 1 a b = 2·D_χ·conj P_χ` |
+| `splitDot_signProbe_one` | `splitDot f 1 a b = n(n−1)·Σ_χ χ(−1)·a(χ)·b(χ)`, over any commutative ring |
+| `sum_chars_bridge` | `Σ_χ χ(−1)·D_χ·conj(P_χ) = φ(N)·T^×(N)` |
+| `sign_normalized_bridge` | `splitDot f 1 a b = n(n−1)·φ(N)·T^×(N)` for every `N > 1`, every `U`, every `n` |
+| `sign_normalized_bridge_choose` | the MA1 §5 form, with `2·C(n,2)` in place of `n(n−1)` |
+| `sign_normalized_bridge_rawTypeII` | the same at the cutoff of `rawTypeII`, with `T^× = rawTypeII − R_N` |
+| `signProbe_charSign_mem` | the coefficients lie in `{0, ±1}`, so `F = 0` |
+
+The proof of `sum_chars_bridge` uses `conj(χ(s)) = χ(s⁻¹)` and Dirichlet orthogonality
+`Σ_χ χ(x) = φ(N)·[x = 1]`; the range conditions `2mn < N` and `N/2 < s < N` force `s + mn = N`, and
+non-units contribute `0`.
+
+## 3. MA1 §5's literal `hbridge` is false
+
+`rawTypeII N = T^×(N) + R_N` is proved (`rawTypeII_eq_unit_add_nonUnit`), and at `N = 12`
+
+```text
+nonUnitTypeII_twelve   : R_12 = −(log 2)²
+unitTypeII_twelve      : T^×(12) = 0
+rawTypeII_twelve       : rawTypeII 12 = −(log 2)²
+ma1_hbridge_false_twelve :
+    splitDot f 1 a b ≠ 2·C(n,2)·φ(12)·rawTypeII 12        for every n ≥ 2
+```
+
+So MA1 §5's `hbridge` cannot hold as an exact identity for the prescribed legs. The exact bridge uses
+`T^×`, exactly as corrected MA8 §1 states. `R_N ≠ 0` at `N=12` and at many numerically tested values,
+but `R_50000=0` exactly (there are no contributing nonunit reflected terms). Thus nonzero corrections
+are not confined to the smallest example, but they do not occur at every tested `N`.
+
+## 4. Verification
+
+Lean 4.36.0 / Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, 0 `sorry`. The eleven theorems
+whose axioms are printed at the end of the file depend only on
+`[propext, Classical.choice, Quot.sound]`. The file imports `atg_type_ii` and `ma4_root_degree`, so
+those two must be built to `.olean` first; the commands are in the file header.
+
+## 5. Independent numerical cross-check
+
+`ma10_bridge_check.py` builds every Dirichlet character mod `N`, computes `D_χ`, `P_χ` and `S_N`
+directly, and evaluates `splitDot` by brute force from the definition of `splitPower`.
+
+| `N` | `rawTypeII` | `T^×` | `R_N` | MA8 §4 `\|T^×\|` |
+|---|---|---|---|---|
+| 12 | −0.480453 | 0 | −0.480453 | |
+| 100 | −52.972617 | −52.492164 | −0.480453 | |
+| 2000 | −1436.270971 | −1435.790518 | −0.480453 | 1435.8 |
+| 8000 | −8195.912263 | −8195.431810 | −0.480453 | 8195.4 |
+| 20000 | −13614.205442 | −13618.905570 | 4.700128 | 13618.9 |
+| 50000 | −45038.878779 | −45038.878779 | 0.000000 | 45038.9 |
+
+`S_N = φ(N)·T^×(N)` holds to at most `3·10^(−16)` relative error for every tested `N ≤ 2000`, and the
+brute-force `splitDot` matches `n(n−1)·φ(N)·T^×(N)` for `n = 2, 3, 4, 5` to at most `10^(−14)`
+relative error.
+
+For `N = p(p+q²)` with odd primes `p,q`, `q < √p`, and `q > U`, the `p²` term alone contributes
+`−(log p)² − 2·log p·log q` to `R_N`; other reflected prime powers can add terms of either sign.
+The first three tested instances satisfy `q > U`; the last two have `q < U` and test only the nonzero
+total, not this conditional three-term formula. `ma10_family_check.py` sums all contributions by
+divisor enumeration without `O(N)` sieve arrays; the five instances tested, up to `N ≈ 1.7·10¹²`,
+all have `R_N ≠ 0`.
+
+## 6. Scope and caveats
+
+* Only the bridge identity is settled. Obligations (1), (2) and (4) of MA1 §5 remain open; MA9's
+  order cap, the integrality question and `TP`-cheapness are untouched.
+* `R_N = O_η(N^η)` is not formalized; it is the standard divisor-count estimate.
+* The refutation of the literal MA1 §5 form is kernel-checked at `N = 12`. The numerical evidence
+  shows `R_N ≠ 0` at many tested values and at all five tested members of the auxiliary family, but
+  `R_50000=0`; no infinite family is proved.
+* `bilinear-candidate` stays `pending`: a verified bridge does not produce a compatible probe, and
+  MA9's cap on the prescribed support is unaffected.
+* No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA11 — initial uniform-threshold/budget disproof (superseded by MA11.1)
+
+> **Correction notice.** The kernel-checked compression lemmas and the arithmetic lemma
+> `budget_absurd` remain valid. The broad claim that the general uniformity obligation is false, the
+> claim that no admissible copy number exists, and the displayed `max` budget inequality are
+> withdrawn. MA11.1 below gives the corrected two-lemma split and the surviving conditional budget
+> obstruction.
+
+**Milestone type:** source audit of the `∀ᶠ n` chain inside the library's assembler, a
+kernel-checked threshold lower bound and a kernel-checked budget inequality in the port
+(`research/b1b1-port/ma11_uniform_threshold.lean`, namespace `B1B1Port.MA11`, 0 `sorry`,
+axioms `[propext, Classical.choice, Quot.sound]`), and paper-level consequences. No Type-II
+estimate is claimed. Script: `research/b1b1-port/ma11_uniform_threshold.py`.
+
+This milestone answers the obligation left open in MA2 §6.4 and `ATG.block.md` §6 — *uniform
+eventual thresholds as the character format varies with `N`*. **The obligation is false**, and it
+is false without assuming anything about the Goldbach atom, the cheapness of the character
+format, or `TP`.
+
+The obstruction has two independent limbs. The **threshold limb** (§2) is the direct answer to
+the question asked: the copy-number threshold of the library's assembler is bounded below by a
+quantity proportional to the format cardinality, which is `φ(N)+1` for the character format. The
+**budget limb** (§3) is independent of the threshold and closes the route at every copy number
+the assembler can use.
+
+## 1. Where the assembler's `∀ᶠ n` comes from
+
+`Multiplicity.assemblyStep` (`Dual/Multiplicity.lean:533`) proves the class field
+`Multiplicity.lift` (`Dual/Spec.lean:56-71`), whose quantifier order is
+
+```text
+∀ {I X L E Y w B h g d θ} (hypotheses),  ∀ᶠ n in atTop,  ∃ f, …
+```
+
+so the setup — raw format `I`, layout `L`, lift `E`, target `Y`, price `w`, parameters
+`B h g d θ` — is fixed first and the threshold is existentially quantified inside. The proof chain
+is entirely `filter_upwards`:
+
+| step | file:line | eventual input |
+|---|---|---|
+| `Multiplicity.assemblyStep` | `Dual/Multiplicity.lean:533` | `eventually_probe` |
+| `eventually_probe` | `Dual/Multiplicity.lean:366` | `far`, `eventually_gt_atTop 0` |
+| `far` | `Dual/Multiplicity.lean:247` | `RobustPrice.obstruction`, `eventually_extract`, `eventually_ge_atTop 1` |
+| `eventually_extract` | `Dual/Multiplicity.lean:195` | `eventually_tp_span (S := Plane) (I := X)` at rate `g/4` |
+| `eventually_tp_span` | `Dual/Symmetric.lean:148` | `eventually_compress (I := I) (K := ℂ)` at rate `ε/(w+1)` |
+| `eventually_compress` | `Dual/Symmetric.lean:128` | `eventually_poly_le (Nat.card I)` at the same rate |
+
+Two consequences, both read directly off the source.
+
+1. **The compression alphabet is `X`, not `I`.** `eventually_extract` calls
+   `eventually_tp_span` with `(I := X)`, so the span compression happens in the space of tensors
+   over the *layout* index type `X` (the codomain of the lift). With the identity lift used by
+   `Multiplicity.exists_sep` (`Dual/Spec.lean:73`), `X = I`.
+2. **The rate fed to the compression step is `g/404`.** `eventually_extract` uses `ε = g/4` and
+   `Width L.supp 100`, and `eventually_tp_span` divides by `w+1 = 101`.
+
+So the assembler's threshold is at least the threshold of `eventually_compress` at
+`(I := X, ε := g/404)`.
+
+There is a second, geometric `∀ᶠ n` source, `RobustPrice.obstruction`, whose threshold depends on
+the wire layout and target. It is not quantified here; the compression step alone is enough.
+
+## 2. The threshold is bounded below by the format cardinality
+
+The library's span-compression conclusion at copy number `n`, rate `ε`, for an alphabet `I` and a
+field `K`, is: *for every symmetric family `A ⊆ (Fin n → I) → K` and every
+`U ∈ span A`, there are `k`, `T : Fin k → …` with `T i ∈ A` and `c : Fin k → K` such that
+`bits (Fin k) ≤ ε·n` and `U = ∑ i, c i • T i`*, where `bits (Fin k) = logb 2 k`, i.e. `k ≤ 2^(εn)`.
+
+**Theorem MA11.1 [K-port].** If that conclusion holds at `(n, ε)`, then
+
+```text
+C(card I, n)  ≤  2^(ε·n).
+```
+
+*Proof.* For each `n`-element subset `S ⊆ I`, let `setInd S` be the indicator of the words of
+length `n` whose image is exactly `S`. These tensors are symmetric, and they are linearly
+independent: evaluating a linear relation at a word with image `S` isolates the `S`-coefficient.
+Their sum `U = ∑_S setInd S` lies in the span of the family `A = {setInd S}`, and by linear
+independence it cannot be written as a combination of fewer than `C(card I, n)` members of `A`.
+Hence `2^(εn) ≥ C(card I, n)`. ∎
+
+**Theorem MA11.2 [K-port].** If `ε ≤ 1`, the conclusion fails at every `n` with
+`2 ≤ n ≤ card I / 2`. Hence any threshold `n₀(I, ε)` of the library's span-compression step
+satisfies `n₀ > card I / 2` for `ε ≤ 1`.
+
+*Proof.* `C(card I, n) ≥ C(2n, n) > 2^n ≥ 2^(εn)` for `2 ≤ n ≤ card I / 2` and `ε ≤ 1`, where
+`C(2n,n) > 2^n` is Vandermonde (`C(2n,n) = ∑_i C(n,i)² > ∑_i C(n,i) = 2^n` for `n ≥ 2`). ∎
+
+Both statements are formalized in `ma11_uniform_threshold.lean`
+(`compress_requires_choose_le`, `not_compressHolds_of_small`), with the linear-independence lemma
+`setInd_linearIndependent`. The file restates `IsSymmetric` and `bits` so that nothing is imported
+across the two toolchains.
+
+For general `ε` the same argument gives `n₀(I, ε) ≥ card I / 2^(ε+1)`: for `n ≤ card I / 2`,
+`C(card I, n) ≥ (card I / (2n))^n`, so the conclusion forces `n ≥ card I / 2^(ε+1)`.
+
+### Consequence for the character format
+
+With the identity lift and the sign-normalized character bridge of MA8 §1 / MA10,
+`X = I = Chars(N) ⊕ {1}`, so `card X = φ(N)+1`. Therefore
+
+```text
+n₀(N)  ≥  (φ(N)+1) / 2^(1 + g/404).
+```
+
+For any price gap `g < 404·(log₂(φ(N)+1) − log₂ 10)` this exceeds `5`, so the assembler cannot be
+run at any copy number in its own positive-gain range (MA5 §2: `n ≥ 5`). The measured thresholds
+are far larger than the bound:
+
+| `N` | `φ(N)+1` | `g` | `ε = g/404` | `n₀(N)` (computed) | `(φ+1)/2^(1+ε)` |
+|---|---|---|---|---|---|
+| 1000 | 401 | 404 | 1.000 | 1353 | 100 |
+| 8000 | 3201 | 404 | 1.000 | 10881 | 800 |
+| 20000 | 8001 | 404 | 1.000 | 27216 | 2000 |
+| 50000 | 20001 | 404 | 1.000 | 68057 | 5000 |
+| 50000 | 20001 | 360 | 0.891 | 81569 | 5394 |
+
+The computed column is the least `n` with `C(n+card X−1, card X−1) ≤ 2^(εn)`, i.e. the exact
+threshold of the compression statement, not of its proof.
+
+**So the threshold is not uniform in `N`; it grows at least linearly in `φ(N)`.** This is a
+statement about the library's span-compression step as stated, so it applies to any assembler
+proof that goes through it.
+
+## 3. The budget limb: the framework's estimate is vacuous at every `n ≥ 4`
+
+Independently of the threshold, the Archimedean estimate cannot be made to deliver the target for
+the character bridge, at any copy number `n ≥ 4`, at any `N`, and for any `ε ≤ 1`.
+
+Setup, from MA8 §1 and MA10 (the bridge is kernel-checked):
+
+```text
+I = Chars(N) ⊕ {u},  a(χ) = D_χ,  b(χ) = conj P_χ,  a(u) = 1,  b(u) = 0
+f = signProbe,  |f| ≤ 1,  splitDot f 1 a b = n(n−1)·φ(N)·T^×(N)
+```
+
+Hypotheses of `norm_splitDot_step` (`Dual/SplitPowerLocal.lean:98`) at the Archimedean place
+(`c = 1`), read at `j = 1`:
+
+```text
+card I ≤ exp D,  |f i| ≤ exp (F·n),  ‖a i‖ ≤ exp H,  ‖b i‖ ≤ exp H,  0 ≤ P,
+‖e i‖ ≤ exp (H − P),  0 < P → ∀ t, PairVanishes f θ' (a − e) (b + t·e),  1 ≤ θ·n.
+```
+
+so `|splitDot f 1 a b| ≤ exp(n·(D + F + 4 + H − ΔP))`, `Δ = θ' − θ`.
+
+**The necessary condition on `P`.** Since `θ' > θ ≥ 1/n`, the vanishing family at `t = 0`
+contains the degree-one coefficient:
+
+```text
+splitDot f 1 (a−e) b
+  = n(n−1)·(1 − e(u))^(n−2)·Σ_χ χ(−1)·(D_χ − e(χ))·conj P_χ  =  0.
+```
+
+* **Branch A** (`n = 2`, or `n ≥ 3` with `e(u) ≠ 1`): the prefactor is nonzero, so
+  `S_N = Σ_χ χ(−1)·e(χ)·conj P_χ` and therefore
+  `exp(H−P) ≥ ‖e‖_∞ ≥ |S_N| / Σ_χ|P_χ| ≥ |T^×| / e^H`, i.e. `P ≤ 2H − log|T^×|`.
+* **Branch B** (`n ≥ 3`, `e(u) = 1`): `‖e‖_∞ ≥ 1`, so `P ≤ H`.
+
+With `D ≥ log(φ(N)+1)`, `F ≥ 0`, `H ≥ 0` and `Δ ≤ 1/2`, both branches (and the case `P = 0`) give
+
+```text
+n(n−1)·φ(N)·|T^×|  ≤  exp(n·(log(φ(N)+1) + 4)) · max(1, |T^×|^(nΔ)).
+```
+
+Solving this inequality in the unknown `|T^×|`: for `|T^×| ≤ 1` it gives
+`|T^×| ≤ exp(n(log(φ(N)+1)+4))/(n(n−1)φ(N))`; for `|T^×| ≥ 1` and `nΔ < 1` it gives
+`|T^×| ≤ [exp(n(log(φ(N)+1)+4)) / (n(n−1)φ(N))]^(1/(1−nΔ))`; and for `|T^×| ≥ 1` and `nΔ ≥ 1` it
+gives only a *lower* bound on `|T^×|`, i.e. no upper bound at all. In the two cases where an upper
+bound exists it is at least `exp(n(log(φ(N)+1)+4))/(n(n−1)φ(N))`, so the framework can deliver
+`|T^×| ≤ ε·N` only if
+
+```text
+n·(log(φ(N)+1) + 4)  ≤  log ε + log N + log(n(n−1)) + log φ(N).          (★)
+```
+
+**Theorem MA11.3 [K-port, arithmetic].** Using `φ(N)² ≥ N/2`, the inequality (★) is impossible for
+`n ≥ 4`, `ε ≤ 1` and `N ≥ 1`. Consequently the framework's *upper* bound on `log|T^×|` is at
+least `3·log φ(N) + 13`, while the trivial triangle-inequality bound is `log N + 2·log log N`:
+the estimate is weaker than the trivial bound at every `n ≥ 4`. ∎
+
+The formal statement is `budget_absurd` in `ma11_uniform_threshold.lean`. The bound
+`φ(N)² ≥ N/2` is the elementary divisor estimate (`(p−1)² ≥ p` for `p ≥ 3`, and `p^(2a−2)(p−1)² ≥
+p^a` for `a ≥ 2`); it is taken as a hypothesis, not formalized here.
+
+Measured, at the most favourable `Δ = 0`, `F = H = 0`:
+
+| `N` | `φ(N)` | `log ε_min(4)` | `log ε_min(5)` | `log ε_min(6)` |
+|---|---|---|---|---|
+| 12 | 4 | 16.08 | 21.18 | 26.38 |
+| 100 | 40 | 20.08 | 27.28 | 34.59 |
+| 2000 | 800 | 25.97 | 36.15 | 46.43 |
+| 50000 | 20000 | 32.41 | 45.80 | 59.30 |
+
+Every entry is positive, i.e. the framework can only reach `ε > 1`. This sharpens MA9 §4–§5: MA9
+established the same phenomenon in Branch B (measured) and observed in Branch A that the
+framework is weaker than the direct triangle inequality; MA11.3 is the unconditional statement for
+both branches and every `n ≥ 4`, with no numerical input.
+
+## 4. Verdict on the obligation
+
+**The obligation is false.** In the library's framework with the character bridge:
+
+1. **No uniform threshold exists.** The threshold of the assembler is at least
+   `card X / 2^(1+g/404)`, and `card X = φ(N)+1 → ∞` (MA11.1–MA11.2, kernel-checked).
+2. **No admissible copy number exists at any `N`.** The framework's Archimedean estimate cannot
+   deliver `|T^×| ≤ εN` for `n ≥ 4` and `ε ≤ 1` (MA11.3, kernel-checked arithmetic), while the
+   assembler's positive-gain range is `n ≥ 5` (MA5 §2, from `θ' < 1/4` and `θ ≥ 1/n`).
+3. The two obstructions are logically independent: (1) is about the proof's threshold and (2) is
+   about the estimate's right-hand side. Removing the threshold problem (e.g. by a huge price gap
+   `g`) does not remove (2), and removing (2) would not make (1) uniform.
+
+So MA2 §6.4's "the eventual threshold and all price estimates must be controlled accordingly"
+cannot be satisfied: the threshold grows with the character alphabet, and at every copy number
+where the assembler could apply, the price estimate is weaker than the trivial bound.
+
+## 5. Scope and caveats
+
+* **What is kernel-checked.** MA11.1, MA11.2 and the arithmetic of MA11.3, in
+  `ma11_uniform_threshold.lean` (0 `sorry`, three standard axioms). The definitions of
+  `IsSymmetric`, `bits` and the compression conclusion are restated in the port; nothing is
+  imported from `openai/math`.
+* **What is paper-level.** The `∀ᶠ n` chain of §1 (read off the library source, not compiled
+  against the port's toolchain); the Branch A / Branch B computation of the `P` bound (the same
+  exact coefficient computation as MA8 §3 and MA9 §4, not re-formalized here); and the reduction
+  of the framework estimate to (★).
+* **The threshold bound is evadable; the budget bound is not.** The threshold is governed by
+  `card X`, the format *after* the lift, so a lift onto a bounded index type would restore
+  uniformity. The budget bound is governed by `card I`, the format on which `f`, `a`, `b`, `e`
+  live, and `norm_splitDot_step` charges `D ≥ log(card I)` for it; no lift changes that. The
+  bridge needs `card I ≥ φ(N)+1` (or `≥ card P ≈ N/(2 log N)` for the prime format of MA4), so
+  `card I → ∞` in every bridge considered in MA4–MA10.
+* **The threshold statement is about the library's `eventually_compress` as stated.** A different
+  assembler that priced the symmetric span by another method could have a smaller threshold. The
+  budget obstruction does not depend on the proof method.
+* **Not addressed.** `TP`-cheapness of the character atom, all-conjugates house bounds, the
+  `IsTarget` representation, integrality, and the principal-character main term remain exactly as
+  open as before. Nothing here says anything about `T_II(N)` itself; only about this route to it.
+* No production module, trusted import list, or platform catalogue was changed.
+
+---
+
+# MA11.1 — correction: split compression nonuniformity from general assembler uniformity
+
+**Milestone type:** mathematical audit and status correction of MA11. No new Lean declarations and no
+Type-II estimate are claimed. The two independent source/mathematics audits agree with this split.
+This section supersedes MA11's headline, §2's claim about the whole positive-gain range, §3's
+`max`-inequality reduction, and §4's broad verdict. The valid kernel-checked declarations are
+unchanged.
+
+## 1. Lemma MA11-A — the current compression statement has no uniform threshold
+
+**Status: the uniform-threshold claim is disproved; this exact shortcut is dead.**
+
+For the library's `eventually_compress`, MA11's `setInd` construction correctly proves that its
+conclusion at `(n,ε)` forces
+
+```text
+C(card I,n) ≤ 2^(εn).
+```
+
+The distinct-letter indicators are symmetric and linearly independent, and every one must occur in
+any representation of their sum. For `ε≤1`, compression therefore fails at every
+`2≤n≤card I/2`. More generally, every positive eventual threshold satisfies
+
+```text
+n₀ ≥ card I / 2^(ε+1).
+```
+
+Along the assembler's present proof chain, `ε=g/404`. With the identity-lift character format,
+`card X=card I=φ(N)+1`. Hence, for fixed or bounded `g`, there is no `N`-independent threshold for
+the compression statement or for the conjunction of premises used by the current proof chain.
+
+This does **not** say that a threshold above `5` excludes every degree in the unbounded range `n≥5`.
+It excludes only degrees below the threshold; all sufficiently large degrees remain available. Nor
+does it exclude an explicitly chosen diagonal `n(N)`.
+
+## 2. Lemma MA11-B — uniformity of the assembler's actual conclusion is open
+
+**Status: open / pending.**
+
+The remaining question is whether the existential probe conclusion of `Multiplicity.assemblyStep`,
+or a specialized variant, admits uniform or adequately controlled thresholds as the character format
+varies with `N`.
+
+Compression failure at small `n` does not imply failure of the assembler's existential conclusion:
+the current proof has only the one-way implication
+
+```text
+compression-good n + other eventual premises ⇒ assembler-good n.
+```
+
+A different proof could avoid compression. MA11-A also does not exclude a growing `g(N)`, a lift
+onto a bounded `X`, or a specialized assembler. Consequently the general uniformity obligation is
+not false on the present evidence.
+
+The correct path-tree classification is therefore:
+
+```text
+Uniform thresholds / character format as N varies       pending
+├── current compression-step uniform threshold          dead / disproved
+└── general assembler or specialized-variant uniformity pending / open
+```
+
+## 3. Correction of the budget limb
+
+The proximity computations survive with their hypotheses:
+
+```text
+Branch A (P>0, τ=|T^×|>0):  P ≤ 2H-log τ,
+Branch B (e(u)=1):          P ≤ H.
+```
+
+Here `Δ≤1/2` comes from the current assembler's order bound, not from abstract
+`norm_splitDot_step` alone. At `P=0`, the conditional `hvan` hypothesis supplies no vanishing, but
+the local budget can be estimated directly.
+
+Define
+
+```text
+R = exp(n(D+F+4+H-ΔP)),
+B = exp(n(log(Φ+1)+4)),
+C = n(n-1)·Φ·ε·N,
+τ = |T^×|.
+```
+
+The bridge and norm estimate give `n(n-1)Φτ≤R`. The correct additional inequalities are **lower**
+bounds on `R`:
+
+```text
+Branch A (0≤Δ≤1/2):  R ≥ B·τ^(nΔ),
+Branch B:            R ≥ B,
+P=0:                 R ≥ B.
+```
+
+MA11's displayed step to
+
+```text
+n(n-1)Φτ ≤ B·max(1,τ^(nΔ))
+```
+
+is invalid: it replaces the upper-bound quantity `R` by a smaller quantity. It is withdrawn, along
+with the subsequent case analysis presented as a proof of a universal no-target conclusion.
+
+The valid arithmetic declaration `budget_absurd` proves `B>C` for `n≥4`, `0<ε≤1`, and its stated
+totient hypotheses. It therefore gives the following narrower results:
+
+* **Branch B or `P=0`:** `R≥B>C`, so the norm estimate cannot deliver the target.
+* **Branch A with `τ≥1`:** `R≥B·τ^(nΔ)≥B>C`, so it again cannot deliver the target.
+* **Branch A with `0<τ<1` and `nΔ>0`:** no fixed-`N` contradiction follows. For each fixed `ε`,
+  however, the target `τ≤εN` is trivial once `N≥1/ε`; `τ=0` is immediate.
+
+Thus the surviving budget statement is only a conditional obstruction for the existing Archimedean
+estimate in the nondegenerate regime. It does not prove "no admissible copy number at any `N`" and
+does not close Lemma MA11-B or alternative Archimedean arguments.
+
+## 4. Verification and scope
+
+`ma11_uniform_threshold.lean` compiles under the pinned Lean 4.36.0 / Mathlib snapshot with no
+`sorry`. `compress_requires_choose_le`, `not_compressHolds_of_small`, and `budget_absurd` are
+mathematically valid. The first two establish Lemma MA11-A; the third is only the arithmetic comparison
+`B>C`, not the withdrawn budget reduction.
+
+No Type-II estimate, probe-existence result, or general assembler impossibility theorem is claimed.
+No production module, trusted import list, or platform catalogue was changed.

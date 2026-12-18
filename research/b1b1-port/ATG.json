@@ -3,7 +3,7 @@
     "title": "ATG Path Trees",
     "subtitle": "Route status for closing RawTypeIILittleO via ATG",
     "updated": "2026-12-18",
-    "source": "ATG.md (MA1–MA8.1, corrected), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean",
+    "source": "ATG.md (MA1–MA11.1, incl. MA8.1 and corrected MA7/MA8), ATG.block.md, atg_type_ii.lean, ma4_root_degree.lean, ma10_bridge.lean, ma11_uniform_threshold.lean",
     "statusHelp": {
       "dead": "Closed analytically, refuted, or shown insufficient for the stated encoding.",
       "pending": "Open, untried, or only partially established; not yet proved or disproved.",
@@ -14,9 +14,9 @@
     "id": "root",
     "label": "Close RawTypeIILittleO via ATG",
     "status": "pending",
-    "milestone": "MA1–MA8.1 · M258–M281",
+    "milestone": "MA1–MA11.1 · M258–M281",
     "evidence": "Target · currently blocked",
-    "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. Corrected MA7 reopens the pair-supported f=M root-degree Branch 2 at R=1, and corrected MA8 withdraws the claim that the MA1 §5 character bilinear candidate is dead. Branch 1 of the root probe and the initial MA7/MA8 no-go arguments are dead; both candidate routes remain open subject to separate size/integrality budgets.",
+    "summary": "Prove |rawTypeII N| ≤ εN via a signed bilinear ATG gain/budget certificate. The generic split-power machinery is verified, but the Goldbach-specific joint atom + probe construction is still open. Corrected MA7 reopens the pair-supported f=M root-degree Branch 2 at R=1; corrected MA8 withdraws the character-candidate closure; MA8.1 clarifies the prescribed-support shortcut is what MA2 closes; MA9 shows the prescribed two-equal-character support caps vanishing order at 2 (Branch A framework-inert, Branch B budget-impossible) without closing probe compatibility or a specialized assembly theorem; MA10 kernel-checks the sign-normalized bridge identity and refutes MA1 §5's literal rawTypeII form; MA11.1 splits nonuniformity of the current compression step (dead) from open general assembler uniformity and corrects the budget limb to a conditional obstruction.",
     "tags": [
       "target",
       "blocked"
@@ -26,9 +26,9 @@
         "id": "tensor-dual",
         "label": "Tensor/Dual split-power probe",
         "status": "pending",
-        "milestone": "MA1 §3.1 · MA2–MA8",
+        "milestone": "MA1 §3.1 · MA2–MA11.1",
         "evidence": "Best fit · K-OAI components + port Lean",
-        "summary": "Closest library match: split-power probe with norm_splitDot_step, Multiplicity.assemblyStep, and PairVanishes.far. The generic mechanism is verified. Corrected MA7 shows the pair-supported f=M root-degree bridge is NOT closed: Branch 1 is dead by MA6, R≥2 is impossible for A≠0, but Branch 2 at R=1 is reopened with conditions A=B and A₀=E₀=0. Corrected MA8 withdraws the earlier character-candidate closure and leaves only a conditional fixed n=2 compatibility statement. Both candidate encodings remain open in general.",
+        "summary": "Closest library match: split-power probe with norm_splitDot_step, Multiplicity.assemblyStep, and PairVanishes.far. The generic mechanism is verified. Corrected MA7 reopens the pair-supported f=M root-degree Branch 2 at R=1 (A=B, A₀=E₀=0) and leaves its size budget open. Corrected MA8 keeps only a conditional fixed n=2 character bound. MA8.1 clarifies that MA2 only closes the shortcut prescribing support on the generic assembler's output; probe compatibility and a specialized assembly theorem remain pending. MA9 shows that a prescribed two-equal-character support probe either has vanishing order capped at 2 with norm_splitDot_step strictly weaker than a direct triangle inequality, or requires e(u)=1 with impossible ε ≳ 10⁹–10²⁴.",
         "tags": [
           "primary route"
         ],
@@ -37,9 +37,9 @@
             "id": "bilinear-candidate",
             "label": "Character bilinear candidate (MA1 §5 · MA8 corrected)",
             "status": "pending",
-            "milestone": "MA1 §5 · MA2 §5 · MA8 (corrected)",
-            "evidence": "Accurate paper-level bridge; conditional n=2 package only",
-            "summary": "MA1 §5 proposed I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and support on tuples with exactly two equal character coordinates. The corrected audit requires sign f(i)=χ(−1) on that support and gives splitDot f 1 a b = n(n−1)·S_N with S_N=Φ·T^×(N), not T_II directly. Format cost alone does not force n=2; corrected MA8 keeps only a conditional n=2 upper bound/compatibility threshold. Integrality is unresolved, not disproved. The earlier claim that this route is dead is withdrawn.",
+            "milestone": "MA1 §5 · MA2 §5 · MA8 (corrected) · MA10",
+            "evidence": "Kernel-checked bridge (MA10); conditional n=2 package only",
+            "summary": "MA1 §5 proposed I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and support on tuples with exactly two equal character coordinates. The corrected audit requires sign f(i)=χ(−1) on that support and gives splitDot f 1 a b = n(n−1)·S_N with S_N=Φ·T^×(N), not T_II directly. Format cost alone does not force n=2; corrected MA8 keeps only a conditional n=2 upper bound/compatibility threshold. Integrality is unresolved, not disproved. MA8.1 keeps the candidate pending via probe compatibility or a specialized assembly theorem. MA9 shows the prescribed-support multiplicity mechanism is capped at order 2 (Branch A inert) or budget-impossible (Branch B), without proving no such probe exists. MA10 kernel-checks the corrected bridge identity (node bilinear-bridge) and refutes MA1 §5's literal rawTypeII form at N=12; the candidate itself stays pending.",
             "tags": [
               "candidate"
             ],
@@ -81,22 +81,22 @@
               {
                 "id": "bilinear-bridge",
                 "label": "Sign-normalized character bilinear bridge identity",
-                "status": "pending",
-                "milestone": "MA1 §5 · MA8 §1",
-                "evidence": "Paper-level exact; not formalized",
-                "summary": "Take I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and on tuples with exactly two equal χ coordinates and units elsewhere set f(i)=χ(−1). Then splitPower n 1 a b = 2·Dχ·conj Pχ and splitDot f 1 a b = n(n−1)·S_N, where S_N=Σχ χ(−1)Dχ conj Pχ = Φ·T^×(N). Since T_II(N)=T^×(N)+R_N with R_N=Oη(N^η), the exact bridge uses T^×, not T_II; R_N is absorbable asymptotically for η<1 but not at finite N.",
+                "status": "verified",
+                "milestone": "MA1 §5 · MA8 §1 · MA10",
+                "evidence": "Kernel-checked · ma10_bridge.lean (B1B1Port.MA10)",
+                "summary": "Take I=Chars⊕{1}, a(χ)=Dχ, b(χ)=conj Pχ, a(1)=1, b(1)=0, and on tuples with exactly two equal χ coordinates and units elsewhere set f(i)=χ(−1). Then splitPower n 1 a b = 2·Dχ·conj Pχ and splitDot f 1 a b = n(n−1)·S_N, where S_N=Σχ χ(−1)Dχ conj Pχ = Φ·T^×(N). MA10 proves all three links in Lean 4.36.0 (splitPower_one_bridge, splitDot_signProbe_one, sum_chars_bridge) and hence splitDot f 1 a b = n(n−1)·Φ·T^×(N) for every N>1, every cutoff U and every degree n, using the port's own splitDot/splitPower/rawTypeII definitions. It also proves rawTypeII N = T^×(N)+R_N and refutes MA1 §5's literal hbridge: at N=12, R_12 = −(log 2)² ≠ 0 and T^×(12)=0, so splitDot f 1 a b ≠ 2·C(n,2)·Φ·rawTypeII 12 for every n≥2 (ma1_hbridge_false_twelve). The exact bridge therefore uses T^×, not T_II, as corrected MA8 §1 states. R_N=Oη(N^η) remains paper-level (standard divisor estimate); R_N is nonzero at N=12 and at many tested values, but R_50000=0 exactly (there are no contributing nonunit reflected terms). No infinite family with R_N≠0 is proved.",
                 "tags": [
                   "bridge",
-                  "open"
+                  "verified"
                 ]
               },
               {
                 "id": "prescribed-support",
                 "label": "Shortcut: prescribe two-equal-character support on the generic assembler (MA2 correction)",
                 "status": "dead",
-                "milestone": "MA2 §5 · MA8.1 (scope)",
-                "evidence": "MA2 §5 correction stands; MA8 §6 withdraws the candidate closure",
-                "summary": "Shortcut-only closure: assemblyStep produces some functional nonzero on Y, and no theorem guarantees MA1's prescribed two-equal-character support, so the support cannot be imposed on the generic output after the fact (MA1's 'discharged' labels were generic statements). This does NOT close the character candidate or the support route: obtaining the required support remains open via (i) proving the assembler's actual probe compatible with the bridge (node probe-compatibility) or (ii) a specialized assembly theorem (node specialized-assembly), both pending. MA8 §6 withdraws the claim that the candidate is dead.",
+                "milestone": "MA2 §5 · MA8.1",
+                "evidence": "Shortcut-only closure",
+                "summary": "Generic assemblyStep produces some functional nonzero on Y; no theorem guarantees its actual probe has the prescribed two-equal-character support. Only the shortcut 'declare the generic output has that support' is closed. The candidate remains pending via two explicit paths: (1) probe compatibility — prove the assembler's actual probe is compatible with the sign-normalized character bridge; (2) specialized assembly theorem — produce a probe with the required format and bridge support. MA9 constrains the prescribed-support + multiplicity combination without closing either path.",
                 "tags": [
                   "correction",
                   "shortcut-only"
@@ -106,11 +106,78 @@
                 "id": "uniformity",
                 "label": "Uniform thresholds / character format as N varies",
                 "status": "pending",
-                "milestone": "MA2 §6 · ATG.block §6",
-                "evidence": "Open",
-                "summary": "The assembler is eventual in the copy parameter for a fixed setup. Goldbach varies the alphabet, houses, modulus, and target with N, so threshold uniformity must be controlled.",
+                "milestone": "MA2 §6 · ATG.block §6 · MA11.1",
+                "evidence": "Split: compression-step threshold dead; general assembler uniformity open",
+                "summary": "MA11.1 splits the obligation into two lemmas. Lemma MA11-A (dead): the current span-compression statement has no uniform threshold in N; compression at (n,ε) forces C(card I,n) ≤ 2^(εn), along the current chain ε=g/404 and card X=card I=φ(N)+1, so fixed/bounded g has no N-independent threshold for the current proof chain. This does not exclude all degrees n≥5 or a diagonal n(N). Lemma MA11-B (pending): uniformity of the existential probe conclusion of Multiplicity.assemblyStep, or a specialized variant, remains open; compression failure is only a one-way implication, and a different proof, growing g(N), bounded-X lift, or specialized assembler is not excluded. The corrected budget limb is only a conditional obstruction for the existing Archimedean estimate in the nondegenerate regime; the broad no-admissible-copy-number and max-inequality claims are withdrawn.",
                 "tags": [
-                  "open"
+                  "split status",
+                  "threshold",
+                  "budget",
+                  "conditional"
+                ],
+                "children": [
+                  {
+                    "id": "ma11-threshold",
+                    "label": "MA11.1 Lemma MA11-A — current compression-step threshold nonuniform",
+                    "status": "dead",
+                    "milestone": "MA11.1 §1 · MA11 §1–2",
+                    "evidence": "K-port · compress_requires_choose_le, not_compressHolds_of_small",
+                    "summary": "For eventually_compress at (n,ε), the setInd construction proves C(card I,n) ≤ 2^(εn); for ε≤1 compression fails at every 2≤n≤card I/2, and generally any positive eventual threshold satisfies n₀ ≥ card I/2^(ε+1). Along the assembler proof chain ε=g/404 and card X=card I=φ(N)+1, so for fixed or bounded g there is no N-independent threshold for the compression statement or the current proof chain. It does not exclude every degree in the unbounded range n≥5 or an explicitly chosen diagonal n(N).",
+                    "tags": [
+                      "K-port",
+                      "threshold lower bound",
+                      "dead shortcut"
+                    ]
+                  },
+                  {
+                    "id": "ma11b-general-uniformity",
+                    "label": "MA11.1 Lemma MA11-B — general assembler / specialized-variant uniformity",
+                    "status": "pending",
+                    "milestone": "MA11.1 §2",
+                    "evidence": "Open / pending",
+                    "summary": "Whether the existential probe conclusion of Multiplicity.assemblyStep, or a specialized variant, admits uniform or adequately controlled thresholds as the character format varies with N remains open. Compression failure at small n does not imply failure of the existential conclusion: the current proof gives only compression-good n + other eventual premises ⇒ assembler-good n. A different proof could avoid compression; growing g(N), a lift onto bounded X, or a specialized assembler are not excluded.",
+                    "tags": [
+                      "open",
+                      "uniformity"
+                    ]
+                  },
+                  {
+                    "id": "ma11-budget",
+                    "label": "MA11.1 §3 — corrected budget limb (conditional obstruction)",
+                    "status": "pending",
+                    "milestone": "MA11.1 §3",
+                    "evidence": "K-port arithmetic budget_absurd · conditional interpretation",
+                    "summary": "Proximity computations survive with hypotheses: Branch A P≤2H−log|T^×|, Branch B P≤H; Δ≤1/2 comes from the current assembler's order bound, not abstract norm_splitDot_step alone. Correct inequalities are lower bounds on R: R≥B·τ^(nΔ) (Branch A) and R≥B (Branch B or P=0). MA11's replacement of R by a smaller quantity B·max(1,τ^(nΔ)) is invalid and withdrawn, as is the universal no-target conclusion. budget_absurd proves B>C for n≥4, 0<ε≤1 under its totient hypotheses: Branch B or P=0 and Branch A with τ≥1 cannot deliver the target; Branch A with 0<τ<1 and nΔ>0 has no fixed-N contradiction. Surviving statement: conditional obstruction for the existing Archimedean estimate in the nondegenerate regime.",
+                    "tags": [
+                      "conditional",
+                      "budget obstruction",
+                      "corrected"
+                    ]
+                  },
+                  {
+                    "id": "ma11-withdrawn",
+                    "label": "MA11 broad no-go claims — withdrawn by MA11.1",
+                    "status": "dead",
+                    "milestone": "MA11.1 §3–4",
+                    "evidence": "Superseded claims",
+                    "summary": "Withdrawn: the claim that the general uniformity obligation is false, the claim that no admissible copy number exists at any N, the broad positive-gain-range exclusion, and the displayed max budget inequality. The valid kernel-checked lemmas compress_requires_choose_le, not_compressHolds_of_small, and budget_absurd remain valid; budget_absurd is only the arithmetic comparison B>C, not the withdrawn reduction.",
+                    "tags": [
+                      "withdrawn",
+                      "correction"
+                    ]
+                  },
+                  {
+                    "id": "ma11-scope",
+                    "label": "MA11.1 §3–4 — corrected scope and verification",
+                    "status": "pending",
+                    "milestone": "MA11.1 §3–4",
+                    "evidence": "Scope note",
+                    "summary": "ma11_uniform_threshold.lean compiles under pinned Lean 4.36.0 / Mathlib with 0 sorry; no Type-II estimate, probe-existence result, or general assembler impossibility theorem is claimed. The threshold bound is governed by card X (evadable by a bounded-index lift); the budget argument is governed by card I. TP-cheapness, all-conjugates house bounds, IsTarget, integrality, and principal-character main term remain open.",
+                    "tags": [
+                      "scope",
+                      "caveat"
+                    ]
+                  }
                 ]
               },
               {
@@ -181,6 +248,94 @@
                 "tags": [
                   "conditional",
                   "numerical"
+                ]
+              },
+              {
+                "id": "ma9",
+                "label": "MA9 — prescribed support caps vanishing order at 2",
+                "status": "dead",
+                "milestone": "MA9",
+                "evidence": "Paper-level exact computation + brute-force checks",
+                "summary": "For a probe with MA1 §5's prescribed two-equal-character support, the product factors through a quadratic G_{A,B}(t) of degree ≤2: Σ_j splitDot f j A B·t^j = (A(u)+tB(u))^(n−2)·G_{A,B}(t). Hence the entire PairVanishes structure collapses to order ≤2 unless the padding coordinate at the base point is exactly zero. Branch A (n=2 or e(u)≠1): order capped at 2, hvan is three linear conditions, and norm_splitDot_step is strictly weaker than a direct triangle inequality, so the framework is inert. Branch B (n≥3, e(u)=1): P≤H and the target requires ε ≳ 10⁹–10²⁴, impossible for ε<1. This closes the prescribed-support + multiplicity route, but not probe compatibility, a specialized assembly theorem, or the existence of such a probe.",
+                "tags": [
+                  "prescribed support",
+                  "vanishing cap",
+                  "dead mechanism"
+                ],
+                "children": [
+                  {
+                    "id": "ma9-collapse",
+                    "label": "MA9 §1–2 — quadratic collapse of splitDot on two-equal support",
+                    "status": "verified",
+                    "milestone": "MA9 §1–2",
+                    "evidence": "Exact paper-level identity + brute-force n=2..6",
+                    "summary": "On S_χ (tuples with exactly two equal χ coordinates and units elsewhere), |S_χ|=C(n,2), f(w)=χ(−1), F_χ=C(n,2)χ(−1), and splitDot f 1 a b = n(n−1)·S_N = 2·C(n,2)·Φ·T^×(N). The whole generating series collapses to Σ_j splitDot f j A B·t^j = (A(u)+tB(u))^(n−2)·G_{A,B}(t) with G_{A,B}(t)=Σ_χ F_χ(A(χ)+tB(χ))² of degree ≤2. Brute-force agreement checked for n=2..6.",
+                    "tags": [
+                      "exact identity",
+                      "brute-force check"
+                    ]
+                  },
+                  {
+                    "id": "ma9-order-cap",
+                    "label": "MA9 §3 — vanishing order capped at 2 unless padding coordinate is zero",
+                    "status": "verified",
+                    "milestone": "MA9 §3",
+                    "evidence": "Exact order formula",
+                    "summary": "ord₀ P = ord₀ G + ord₀(A(u)+tB(u))^(n−2). If A(u)≠0 or n=2 then ord₀ P = ord₀ G ≤ 2, so PairVanishes f θ A B implies θ·n < 2. Only n≥3 with A(u)=0 and B(u)≠0 escapes below n−2 (uncapped), and A(u)=B(u)=0 is trivial. The framework's θ·n-order mechanism has no room on this support unless the padding coordinate vanishes.",
+                    "tags": [
+                      "order cap",
+                      "exact formula"
+                    ]
+                  },
+                  {
+                    "id": "ma9-branch-a",
+                    "label": "MA9 §4 — Branch A: capped and framework-inert",
+                    "status": "dead",
+                    "milestone": "MA9 §4",
+                    "evidence": "Direct triangle inequality dominates norm_splitDot_step",
+                    "summary": "Branch A applies when n=2 or n≥3 with e(u)≠1. The t²-coefficient of G₀ is C(n,2)·conj(Q) with Q=Σχ χ(−1)Pχ², measured nonzero at N=2000..50000. Thus θ'·n<2, gain implies (θ'−θ)n<1, and hvan reduces to three linear conditions. The middle condition gives the corrected MA8 perturbation bound |T^×| ≤ ‖e‖∞ maxχ|Pχ| by a direct triangle inequality. The norm_splitDot_step exponent exceeds that direct bound by n(D+F+4)+(n−1)H−log(n(n−1)ΦM)+P(1−(θ'−θ)n)>0 (measured gaps +13.99 to +87.00), so the framework contributes nothing. Branch A is not a contradiction to the little-o target.",
+                    "tags": [
+                      "dead branch",
+                      "framework inert",
+                      "conditional"
+                    ]
+                  },
+                  {
+                    "id": "ma9-branch-b",
+                    "label": "MA9 §5 — Branch B: budget impossible for n≥3 and ε<1",
+                    "status": "dead",
+                    "milestone": "MA9 §5",
+                    "evidence": "Budget obstruction + numerical minimum ε",
+                    "summary": "Branch B applies when n≥3 and e(u)=1. Then ‖e‖∞≥1, exp(H−P)≥1 and P≤H; padding buys at most θ'<1 while θ≥1/n. The budget needs log ε > n(D+F+4)+H−log(n(n−1)ΦN), forcing ε ≳ 8.7·10⁹ (n=3) to 1.9·10²⁴ (n=5) over N=2000..50000. The little-o target needs ε arbitrarily small; Branch B is dead for every n≥3 and ε<1. The assembler's stronger θ'≤1/2 only worsens this.",
+                    "tags": [
+                      "dead branch",
+                      "budget obstruction"
+                    ]
+                  },
+                  {
+                    "id": "ma9-nonvanishing",
+                    "label": "MA9 §6 — nonvanishing obligation carries no Goldbach information",
+                    "status": "dead",
+                    "milestone": "MA9 §6",
+                    "evidence": "Target-property obstruction",
+                    "summary": "IsTarget.zero_or_one forces the target to be 0/1-valued. With the identity lift, splitDot f 0 Y Y = C(n,2)·Y(u)^(n−2)·Σ_{χ∈supp Y}χ(−1), nonzero iff Y(u)≠0 and Σ_{χ∈supp Y}χ(−1)≠0. Under prescribed support the assembler's nonvanishing is only a target-indicator statement, not Goldbach information; this confirms MA2 §1, MA2 §5, and MA8.1 independently.",
+                    "tags": [
+                      "obstruction",
+                      "no Goldbach info"
+                    ]
+                  },
+                  {
+                    "id": "ma9-scope",
+                    "label": "MA9 §7 — scope and caveats",
+                    "status": "pending",
+                    "milestone": "MA9 §7",
+                    "evidence": "Scope note",
+                    "summary": "Does not close probe-compatibility or specialized-assembly (MA8.1), and does not show no such probe exists; it concerns the combination of prescribed support with the multiplicity mechanism. Branch A is not a contradiction (quantifier order ∀ε∃N₀∀N). Distinct from corrected MA7's reopened Branch 2, which uses two positions with different values (n(n−1) ordered tuples). Integrality is not addressed. ma9_budget.py predates the MA8 correction and is superseded by ma9_support.py / ma9_retry.py; its Branch A and T_II(N)=0 conclusion should not be relied on.",
+                    "tags": [
+                      "scope",
+                      "caveat"
+                    ]
+                  }
                 ]
               }
             ]
@@ -282,9 +437,9 @@
                 "id": "probe-compatibility",
                 "label": "Compatibility with the assembler's actual probe f",
                 "status": "pending",
-                "milestone": "MA2 §5",
+                "milestone": "MA2 §5 · MA8.1",
                 "evidence": "Open",
-                "summary": "Constructing an atom and a probe separately is insufficient; they must be compatible instances of one assembly. Either prove the actual probe carries the bridge or prove a specialized assembly theorem.",
+                "summary": "Constructing an atom and a probe separately is insufficient; they must be compatible instances of one assembly. MA8.1 keeps this path open: prove the assembler's actual probe is compatible with the sign-normalized character bridge (or use the specialized assembly theorem path). MA9 does not close this obligation.",
                 "tags": [
                   "open",
                   "central block"
@@ -570,7 +725,7 @@
             "status": "pending",
             "milestone": "MA7 §4 (corrected) · MA8 §6",
             "evidence": "Explicitly not ruled out",
-            "summary": "Corrected MA7 reopens Branch 2 R=1; corrected MA8 withdraws the character-candidate closure. Non-pair-supported probes, different polarizations, additional perturbation coordinates, approximate vanishing, and genuinely different higher-order vanishing sources remain outside the current conditional calculations. Both MA1 §5 candidate encodings also remain open in general.",
+            "summary": "Corrected MA7 reopens Branch 2 R=1; corrected MA8 withdraws the character-candidate closure; MA8.1 clarifies the shortcut-only closure; MA9 closes the prescribed-support multiplicity mechanism (order cap 2 / budget impossibility) without closing probe compatibility or specialized assembly. Non-pair-supported probes, different polarizations, additional perturbation coordinates, approximate vanishing, and genuinely different higher-order vanishing sources remain outside the current conditional calculations.",
             "tags": [
               "open",
               "next routes"
@@ -620,8 +775,8 @@
                 "id": "specialized-assembly",
                 "label": "Specialized assembly theorem compatible with the Goldbach bridge",
                 "status": "pending",
-                "milestone": "MA2 §5",
-                "summary": "Prove a specialized variant of assemblyStep producing a probe with the required format and bridge support.",
+                "milestone": "MA2 §5 · MA8.1",
+                "summary": "Prove a specialized variant of assemblyStep producing a probe with the required two-equal-character format, sign f(i)=χ(−1), and bridge support. MA8.1 keeps this path pending; MA9 shows the prescribed-support multiplicity mechanism itself is capped at order 2 or budget-impossible, without showing such a probe cannot exist.",
                 "tags": [
                   "open"
                 ]
